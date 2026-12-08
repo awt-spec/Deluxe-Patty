@@ -3,7 +3,7 @@ import { Cifra, Vacio } from "../../piezas";
 import Link from "next/link";
 import { hayMonto, monedaDe, plataMontos, sumar } from "@/lib/crm/dinero";
 import type { Foto } from "@/lib/datos/tipos";
-import { precio } from "@/lib/formato";
+import { precio, textoBanos } from "@/lib/formato";
 import { ETIQUETA_ESTADO, ordenarFotos } from "@/lib/panel/formularios";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../aviso";
@@ -116,7 +116,7 @@ export default async function Propiedades({
     const principal = fotos[0];
     const datos = [
       p.habitaciones ? `${p.habitaciones} ${p.habitaciones === 1 ? "cuarto" : "cuartos"}` : null,
-      p.banos ? `${String(p.banos).replace(".", ",")} ${p.banos === 1 ? "baño" : "baños"}` : null,
+      p.banos ? textoBanos(p.banos) : null,
       p.m2_construccion ? `${Number(p.m2_construccion).toLocaleString("es-CR")} m²` : p.m2_terreno ? `${Number(p.m2_terreno).toLocaleString("es-CR")} m² terreno` : null,
     ].filter(Boolean);
     const visitas = visitasDe.get(p.id) ?? 0;

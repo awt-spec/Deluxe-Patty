@@ -32,17 +32,23 @@ export function precio(valor: number, moneda: string | null): string {
 }
 
 /**
+ * Solo la cifra de los baños, para cuando la etiqueta va aparte ("Baños" con un ícono): 4.5 → "4½", 0.5 → "½",
+ * 2 → "2"; otros decimales con coma (2.25 → "2,25"). Solo para cantidades de baños (no para precios).
+ */
+export function numeroBanos(n: number): string {
+  const v = Math.round(n * 100) / 100;
+  const entero = Math.trunc(v);
+  const resto = Math.round((v - entero) * 100) / 100;
+  if (resto === 0.5) return entero > 0 ? `${entero}½` : "½";
+  if (resto === 0) return String(entero);
+  return String(v).replace(".", ",");
+}
+
+/**
  * Baños como se dicen en Costa Rica: 4.5 → "4½ baños", 1 → "1 baño", 0.5 → "½ baño", 1.5 → "1½ baños"; otros decimales
  * con coma (2.25 → "2,25 baños"). Solo para cantidades de baños (no para precios).
  */
 export function textoBanos(n: number): string {
   const v = Math.round(n * 100) / 100;
-  const entero = Math.trunc(v);
-  const resto = Math.round((v - entero) * 100) / 100;
-  if (resto === 0.5) {
-    const cifra = entero > 0 ? `${entero}½` : "½";
-    return `${cifra} ${entero >= 1 ? "baños" : "baño"}`;
-  }
-  if (resto === 0) return `${entero} ${entero === 1 ? "baño" : "baños"}`;
-  return `${String(v).replace(".", ",")} baños`;
+  return `${numeroBanos(v)} ${v === 1 || v === 0.5 ? "baño" : "baños"}`;
 }

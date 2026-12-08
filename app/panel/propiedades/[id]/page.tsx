@@ -1,6 +1,6 @@
 import { IconoAbajo, IconoArriba, IconoCamara, IconoDocumento, IconoEstrella, IconoMegafono } from "../../iconos";
 import { ComoLlegar } from "../../como-llegar";
-import { precio } from "@/lib/formato";
+import { numeroBanos, precio } from "@/lib/formato";
 import { Volver } from "../../volver";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -114,7 +114,7 @@ export default async function Propiedad({
   const lugar = [p.zona, p.canton && p.canton !== p.zona ? p.canton : null, p.provincia].filter(Boolean).join(", ");
   const datos = [
     p.habitaciones !== null ? { valor: String(p.habitaciones), nombre: p.habitaciones === 1 ? "cuarto" : "cuartos" } : null,
-    p.banos !== null ? { valor: String(p.banos).replace(".", ","), nombre: p.banos === 1 ? "baño" : "baños" } : null,
+    p.banos !== null ? { valor: numeroBanos(p.banos), nombre: p.banos === 1 ? "baño" : "baños" } : null,
     p.m2_construccion !== null ? { valor: Number(p.m2_construccion).toLocaleString("es-CR"), nombre: "m² construidos" } : null,
     p.m2_terreno !== null ? { valor: Number(p.m2_terreno).toLocaleString("es-CR"), nombre: "m² de terreno" } : null,
   ].filter((d): d is { valor: string; nombre: string } => !!d);

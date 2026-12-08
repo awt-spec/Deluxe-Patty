@@ -74,10 +74,13 @@ describe("agregar casa conversando", () => {
       "Casa en venta",
       "Escazú",
       "$450.000",
-      "3 cuartos · 2,5 baños · 320 m² de construcción",
+      "3 cuartos · 2½ baños · 320 m² de construcción",
       "piscina · seguridad 24/7",
     ]);
     expect(resumenFicha({ ...casa, operacion: "alquiler", precio: 2200 })).toContain("$2.200 al mes");
+    const medio = resumenFicha({ ...casa, banos: 4.5 }).join(" ");
+    expect(medio).toContain("4½ baños");
+    expect(medio).not.toMatch(/4[.,]5/);
   });
 
   it("se guarda con las mismas reglas que el formulario", () => {

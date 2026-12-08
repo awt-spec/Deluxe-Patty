@@ -2,7 +2,7 @@ import type { Cerebro } from "../asistente/cerebro";
 import type { Consumo } from "../asistente/costo";
 import type { Corredor, FichaParcial } from "../datos/tipos";
 import { ETIQUETA_TIPO, leerPropiedad, type DatosPropiedad, type Validado } from "../panel/formularios";
-import { precio as formatoPrecio } from "../formato";
+import { precio as formatoPrecio, textoBanos } from "../formato";
 
 // "Agregar casa" conversando: el corredor cuenta la propiedad con sus palabras, Claude llena la ficha y
 // el código decide si ya se puede guardar (venta o alquiler, tipo, zona y precio) o qué preguntar.
@@ -97,7 +97,7 @@ export function resumenFicha(f: FichaParcial): string[] {
       : "",
     [
       f.habitaciones !== null ? `${f.habitaciones} ${f.habitaciones === 1 ? "cuarto" : "cuartos"}` : null,
-      f.banos !== null ? `${n(f.banos)} ${f.banos === 1 ? "baño" : "baños"}` : null,
+      f.banos !== null ? textoBanos(f.banos) : null,
       f.m2_construccion !== null ? `${n(f.m2_construccion)} m² de construcción` : null,
       f.m2_terreno !== null ? `${n(f.m2_terreno)} m² de terreno` : null,
     ]

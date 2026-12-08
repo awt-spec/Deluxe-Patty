@@ -7,6 +7,7 @@ import type { AnuncioE24 } from "../encuentra24/parsear";
 import type { SenalCruda } from "../encuentra24/senales";
 import type { CanalMensaje, DatosMensajeDueno } from "../panel/mensaje-dueno";
 import { lineaAhora } from "../agenda/formato";
+import { numeroBanos } from "../formato";
 import type { OperacionApartarCruda } from "../agenda/apartar-ia";
 import { OPS_IMAGEN, OPS_VIDEO, type OperacionCruda, type TurnoChat } from "../redes/chat";
 import { MODOS_TEXTO, type ModoTexto } from "../redes/texto-ia";
@@ -491,7 +492,7 @@ export function fichaPropiedades(propiedades: Propiedad[]): string {
         linea("Ubicación", [p.distrito, p.canton, p.provincia].filter(Boolean).join(", ")),
         linea("Zona", p.zona),
         linea("Habitaciones", p.habitaciones),
-        linea("Baños", p.banos),
+        linea("Baños", p.banos === null ? null : numeroBanos(p.banos)),
         linea("Construcción m²", p.m2_construccion),
         linea("Terreno m²", p.m2_terreno),
         linea("Amenidades", p.amenidades),

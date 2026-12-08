@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { textoBanos } from "../lib/formato";
+import { numeroBanos, textoBanos } from "../lib/formato";
 import { mensajePropuesta, type CasaPropuesta } from "../lib/crm/propuestas";
+
+describe("numeroBanos", () => {
+  it("da solo la cifra, con ½ para el medio baño", () => {
+    expect(numeroBanos(0.5)).toBe("½");
+    expect(numeroBanos(1)).toBe("1");
+    expect(numeroBanos(1.5)).toBe("1½");
+    expect(numeroBanos(2)).toBe("2");
+    expect(numeroBanos(4.5)).toBe("4½");
+    expect(numeroBanos(2.25)).toBe("2,25");
+  });
+});
 
 describe("textoBanos", () => {
   it("escribe el medio baño con ½ y el resto con coma", () => {
@@ -10,6 +21,13 @@ describe("textoBanos", () => {
     expect(textoBanos(2)).toBe("2 baños");
     expect(textoBanos(4.5)).toBe("4½ baños");
     expect(textoBanos(2.25)).toBe("2,25 baños");
+  });
+
+  it("el medio baño sale como ½, nunca como 3,5 ni 3.5", () => {
+    for (const n of [0.5, 1.5, 3.5, 4.5]) {
+      expect(textoBanos(n)).toContain("½");
+      expect(textoBanos(n)).not.toMatch(/[.,]5/);
+    }
   });
 });
 
