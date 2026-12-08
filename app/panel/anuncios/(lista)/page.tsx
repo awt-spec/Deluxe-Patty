@@ -1,10 +1,11 @@
 import { enlaceWhatsApp } from "@/lib/anuncios/atribucion";
 import { DIAS_REPORTE } from "@/lib/anuncios/reporte";
 import { crearRepositorioSupabase } from "@/lib/datos/repositorio";
-import { diaEn, fechaCorta } from "@/lib/formato";
+import { diaEn } from "@/lib/formato";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import Link from "next/link";
 import { Aviso } from "../../aviso";
+import { VigenciaAnuncio } from "../vigencia";
 import { IconoAnuncio, IconoCasa } from "../../iconos";
 import { EncabezadoPagina, Vacio } from "../../piezas";
 
@@ -30,7 +31,6 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
   );
   // En el día del corredor (de noche en Costa Rica, en UTC ya es mañana).
   const hoy = diaEn(corredor.zona_horaria);
-  const enUnaSemana = diaEn(corredor.zona_horaria, 7);
   // Texto preparado de los que faltan por publicar, para copiarlo a Encuentra24.
   const { data: borradores } = await supabase
     .from("anuncios_e24")
@@ -67,8 +67,6 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
         </Vacio>
       )}
       {anuncios.map((a) => {
-        const vence = a.vence_en && a.estado === "activo" ? a.vence_en : null;
-        const pronto = vence !== null && vence <= enUnaSemana;
         return (
           <article key={a.id} className="tarjeta pila">
             <div className="fila">
@@ -79,8 +77,8 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
               <span>
                 <strong>{a.contactos_periodo}</strong> <span className="suave">contactos · {a.contactos_total} en total</span>
               </span>
-              {vence && <span className={`insignia ${pronto ? "alerta" : ""}`}>{vence < hoy ? "vencido" : `vence el ${fechaCorta(vence)}`}</span>}
             </div>
+            <VigenciaAnuncio id={a.id} estado={a.estado} venceEn={a.vence_en} hoy={hoy} volver="lista" />
             {a.estado === "activo" && a.contactos_periodo === 0 && (
               <p className="suave">Sin contactos: revisa foto principal, título o precio.</p>
             )}

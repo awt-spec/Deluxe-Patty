@@ -8,6 +8,7 @@ import type { Corredor, Foto } from "../datos/tipos";
 import { quitarEtiquetas } from "../asistente/etiquetas";
 import { copiarFotoExterna } from "../fotos/copiar";
 import { ErrorDatos } from "../monitoreo/errores";
+import { venceEn } from "../anuncios/vigencia";
 import { borrarClavesViejas } from "./datos";
 import { siguienteCodigo } from "../panel/formularios";
 import { conversarFicha, datosParaGuardar, faltantes } from "../propiedades/conversar";
@@ -214,7 +215,7 @@ async function marcarPublicado(d: DependenciasAnuncio, corredor: Corredor, p: Pa
   if (refs.length === 0) return null;
   const { data, error } = await d.db
     .from("anuncios_e24")
-    .select("id, corredor_id, propiedad_id, referencia, titulo, publicado_en")
+    .select("id, corredor_id, propiedad_id, referencia, titulo, publicado_en, vence_en, estado")
     .eq("corredor_id", corredor.id)
     .in("referencia", refs);
   verificar(error, "marcarPublicado (anuncio)");
@@ -223,6 +224,8 @@ async function marcarPublicado(d: DependenciasAnuncio, corredor: Corredor, p: Pa
     propiedad_id: string | null;
     titulo: string | null;
     publicado_en: string | null;
+    vence_en?: string | null;
+    estado?: string;
   }[];
   if (propios.length === 0) return null;
   // Con dos referencias propias en la misma página no se adivina cuál es: no se marca nada.
@@ -236,8 +239,15 @@ async function marcarPublicado(d: DependenciasAnuncio, corredor: Corredor, p: Pa
   const anuncio = propios[0];
 
   const cambios: Record<string, unknown> = { estado: "activo", url: p.url, e24_id: p.e24Id, ultima_lectura_at: ahora.toISOString() };
-  // No hay regla de vencimiento en el código (vence_en no se calcula): solo se anota desde cuándo está publicado.
-  if (!anuncio.publicado_en) cambios.publicado_en = fechaIso(fechaLocal(ahora, corredor.zona_horaria));
+  const hoy = fechaIso(fechaLocal(ahora, corredor.zona_horaria));
+  if (!anuncio.publicado_en) cambios.publicado_en = hoy;
+  if (anuncio.estado === "vencido") {
+    // Lo leyó otra vez en Encuentra24: lo renovó. Vuelve a durar 30 días y a avisar.
+    cambios.vence_en = venceEn(hoy);
+    cambios.aviso_vencimiento_enviado_at = null;
+  } else if (!anuncio.vence_en) {
+    cambios.vence_en = venceEn((cambios.publicado_en as string | undefined) ?? anuncio.publicado_en ?? hoy);
+  }
   const r = await d.db.from("anuncios_e24").update(cambios).eq("corredor_id", corredor.id).eq("id", anuncio.id);
   if (r.error?.code === "23505") {
     return { ok: false, motivo: "ocupado", mensaje: "Ese anuncio de Encuentra24 ya está enlazado a otro de tus anuncios. Revísalo en el panel, en Más y luego Anuncios." };

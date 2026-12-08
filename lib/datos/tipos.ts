@@ -277,6 +277,11 @@ export interface AnuncioResumen {
   contactos_total: number;
 }
 
+export interface AnuncioSinVencimiento {
+  id: string;
+  publicado_en: string;
+}
+
 export interface AnuncioPorVencer {
   id: string;
   titulo: string | null;

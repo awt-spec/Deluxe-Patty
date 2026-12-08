@@ -23,6 +23,8 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
       .not("clave", "like", "leer_anuncio:%")
       .not("clave", "like", "busqueda_hecha:%")
       .not("clave", "like", "busqueda_auto:%")
+      // Marcas del match proactivo (casa ya propuesta o descartada para un cliente).
+      .not("clave", "like", "propuesta%")
       .order("enviada_at", { ascending: false })
       .limit(8),
     db
@@ -31,6 +33,8 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
       .not("clave", "like", "leer_anuncio:%")
       .not("clave", "like", "busqueda_hecha:%")
       .not("clave", "like", "busqueda_auto:%")
+      // Marcas del match proactivo (casa ya propuesta o descartada para un cliente).
+      .not("clave", "like", "propuesta%")
       .gte("enviada_at", desde),
   ]);
 

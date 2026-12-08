@@ -5,7 +5,10 @@ import { descripcionConEnlace, enlaceWhatsApp } from "@/lib/anuncios/atribucion"
 import type { Foto } from "@/lib/datos/tipos";
 import { clavePasos } from "@/lib/panel/pasos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
+import { diaEn } from "@/lib/formato";
+import { Aviso } from "../../../aviso";
 import { EncabezadoPagina } from "../../../piezas";
+import { VigenciaAnuncio } from "../../vigencia";
 import { AsistentePasos, type PasoGuia } from "../../../pasos/asistente-pasos";
 import { IlusCopiarCampos, IlusFormularioE24, IlusLeerAnuncio } from "../../../pasos/ilustraciones";
 import { Comprobar, CopiarAnuncio, type Partes } from "./piezas";
@@ -20,17 +23,18 @@ type Texto = {
   orden_fotos?: { foto: number; muestra: string }[];
 };
 
-export default async function Publicar({ params }: { params: Promise<{ id: string }> }) {
+export default async function Publicar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> }) {
   const { id } = await params;
+  const { aviso } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
   const { data } = await supabase
     .from("anuncios_e24")
-    .select("id, referencia, estado, titulo, url, texto_preparado, propiedad_id")
+    .select("id, referencia, estado, titulo, url, texto_preparado, propiedad_id, vence_en")
     .eq("corredor_id", corredor.id)
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
-  const a = data as { id: string; referencia: string; estado: string; titulo: string | null; url: string | null; texto_preparado: Texto | null; propiedad_id: string | null };
+  const a = data as { id: string; referencia: string; estado: string; titulo: string | null; url: string | null; texto_preparado: Texto | null; propiedad_id: string | null; vence_en: string | null };
   const texto = a.texto_preparado ?? {};
   const [{ data: casa }, { data: conexiones }] = await Promise.all([
     a.propiedad_id
@@ -199,6 +203,7 @@ export default async function Publicar({ params }: { params: Promise<{ id: strin
   return (
     <div className="pasos-pagina">
       <EncabezadoPagina titulo="Publicar en Encuentra24" apoyo={nombre} atras={{ href: "/panel/anuncios", texto: "Anuncios" }} />
+      <Aviso texto={aviso} />
       <AsistentePasos
         id="anuncio"
         etiqueta="Pasos para publicar el anuncio"
@@ -214,6 +219,7 @@ export default async function Publicar({ params }: { params: Promise<{ id: strin
                   ? "Cada cliente que escriba por el enlace del anuncio queda contado en Anuncios, y en su ficha verás de cuál anuncio vino."
                   : "Míralo en Anuncios."}
               </p>
+              <VigenciaAnuncio id={a.id} estado={a.estado} venceEn={a.vence_en} hoy={diaEn(corredor.zona_horaria)} volver="publicar" />
               <div className="pap-acciones" style={{ justifyContent: "center" }}>
                 <Link href="/panel/anuncios" className="boton primario">
                   Ver mis anuncios

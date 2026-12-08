@@ -1,0 +1,85 @@
+/* Casas para tus clientes (Inicio y Revisar): pensado para el teléfono, una propuesta por tarjeta. */
+.propuestas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.propuestas > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.propuestas > p {
+  margin: 0;
+}
+.propuestas-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.propuesta {
+  background: var(--superficie, #fff);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio, 12px);
+  padding: 14px;
+}
+.propuesta-cabeza {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.propuesta-foto {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--borde) 40%, transparent);
+  display: grid;
+  place-items: center;
+  color: var(--suave);
+}
+.propuesta-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.propuesta-quien {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.propuesta-casa {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.propuesta-botones {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.propuesta-botones > * {
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+}
+.propuesta .propuesta-no {
+  align-self: center;
+  min-height: 40px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.propuesta textarea {
+  width: 100%;
+}
