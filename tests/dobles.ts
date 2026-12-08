@@ -54,6 +54,7 @@ export function repoEnMemoria(corredor: Corredor) {
   type AnuncioFila = Omit<AnuncioResumen, "contactos_periodo" | "contactos_total"> & {
     propiedad_id: string | null;
     aviso: boolean;
+    publicado_en?: string | null;
     texto?: Record<string, unknown>;
   };
   const anuncios: AnuncioFila[] = [];
@@ -337,6 +338,17 @@ export function repoEnMemoria(corredor: Corredor) {
           a.aviso = true;
           return a.id;
         }),
+    anunciosSinVencimiento: async () =>
+      anuncios.filter((a) => a.estado === "activo" && !a.vence_en && a.publicado_en).map((a) => ({ id: a.id, publicado_en: a.publicado_en! })),
+    fijarVencimiento: async (_c, id, venceEn) => {
+      const a = anuncios.find((x) => x.id === id);
+      if (a && !a.vence_en) a.vence_en = venceEn;
+    },
+    marcarVencidos: async (_c, hoy) => {
+      const vencidos = anuncios.filter((a) => a.estado === "activo" && a.vence_en && a.vence_en < hoy);
+      for (const a of vencidos) a.estado = "vencido";
+      return vencidos.length;
+    },
     guardarEnvioPendiente: async (_c, _tipo, contenido) => {
       envios.push({ id: `env${++n}`, contenido, entregado: false });
     },

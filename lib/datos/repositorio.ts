@@ -7,6 +7,7 @@ import type { Busca, Etapa } from "../crm/perfil";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PresupuestoIA,
   AnuncioPorVencer,
+  AnuncioSinVencimiento,
   BorradorPendiente,
   ConversacionConContacto,
   Correccion,
@@ -138,6 +139,12 @@ export interface Repositorio {
   anunciosPorVencer(corredorId: string, desde: string, hasta: string): Promise<AnuncioPorVencer[]>;
   /** Marca el aviso de vencimiento; devuelve los ids que esta llamada marcó. */
   marcarAvisoVencimiento(corredorId: string, ids: string[]): Promise<string[]>;
+  /** Anuncios activos con fecha de publicación pero sin fecha de vencimiento (para ponérsela). */
+  anunciosSinVencimiento(corredorId: string): Promise<AnuncioSinVencimiento[]>;
+  /** Pone la fecha de vencimiento solo si sigue vacía. */
+  fijarVencimiento(corredorId: string, anuncioId: string, venceEn: string): Promise<void>;
+  /** Pasa a vencido los anuncios activos cuya fecha ya quedó antes de `hoy`; devuelve cuántos. */
+  marcarVencidos(corredorId: string, hoy: string): Promise<number>;
 
   // Envíos que esperan a que el corredor abra la ventana de 24 horas
   guardarEnvioPendiente(corredorId: string, tipo: "lista_duenos", contenido: string): Promise<void>;
@@ -1081,6 +1088,40 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         .select("id");
       verificar(error, "marcarAvisoVencimiento");
       return (data ?? []).map((a) => a.id as string);
+    },
+
+    async anunciosSinVencimiento(corredorId) {
+      const { data, error } = await db
+        .from("anuncios_e24")
+        .select("id, publicado_en")
+        .eq("corredor_id", corredorId)
+        .eq("estado", "activo")
+        .is("vence_en", null)
+        .not("publicado_en", "is", null);
+      verificar(error, "anunciosSinVencimiento");
+      return (data ?? []) as AnuncioSinVencimiento[];
+    },
+
+    async fijarVencimiento(corredorId, anuncioId, venceEn) {
+      const { error } = await db
+        .from("anuncios_e24")
+        .update({ vence_en: venceEn })
+        .eq("corredor_id", corredorId)
+        .eq("id", anuncioId)
+        .is("vence_en", null);
+      verificar(error, "fijarVencimiento");
+    },
+
+    async marcarVencidos(corredorId, hoy) {
+      const { data, error } = await db
+        .from("anuncios_e24")
+        .update({ estado: "vencido" })
+        .eq("corredor_id", corredorId)
+        .eq("estado", "activo")
+        .lt("vence_en", hoy)
+        .select("id");
+      verificar(error, "marcarVencidos");
+      return (data ?? []).length;
     },
 
     async guardarEnvioPendiente(corredorId, tipo, contenido) {

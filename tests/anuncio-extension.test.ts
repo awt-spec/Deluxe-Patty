@@ -119,6 +119,34 @@ describe("Leer este anuncio: anuncio preparado por la asistente", () => {
     expect(fichaConversada).not.toHaveBeenCalled();
   });
 
+  it("al pasar a activo pone el vencimiento 30 días después de la publicación (y no pisa uno que ya había)", async () => {
+    const { db, d } = entorno({
+      anuncios_e24: [
+        { id: "a1", corredor_id: ID.deluxe, propiedad_id: null, referencia: "A1B2C3", estado: "borrador", titulo: "Casa", publicado_en: null, vence_en: null },
+      ],
+    });
+    await leerAnuncio(d, corredor, pagina({ enlaces: [enlaceWhatsApp("+50688887777", "A1B2C3")] }));
+    expect(db.tablas.anuncios_e24[0]).toMatchObject({ estado: "activo", publicado_en: "2026-11-13", vence_en: "2026-12-13" });
+
+    const otro = entorno({
+      anuncios_e24: [
+        { id: "a1", corredor_id: ID.deluxe, propiedad_id: null, referencia: "A1B2C3", estado: "activo", titulo: "Casa", publicado_en: "2026-11-01", vence_en: "2026-12-20" },
+      ],
+    });
+    await leerAnuncio(otro.d, corredor, pagina({ enlaces: [enlaceWhatsApp("+50688887777", "A1B2C3")] }));
+    expect(otro.db.tablas.anuncios_e24[0]).toMatchObject({ vence_en: "2026-12-20" });
+  });
+
+  it("un anuncio vencido que se vuelve a leer se toma por renovado: activo, 30 días desde hoy y aviso nuevo", async () => {
+    const { db, d } = entorno({
+      anuncios_e24: [
+        { id: "a1", corredor_id: ID.deluxe, propiedad_id: null, referencia: "A1B2C3", estado: "vencido", titulo: "Casa", publicado_en: "2026-09-01", vence_en: "2026-10-01", aviso_vencimiento_enviado_at: "2026-09-28T10:00:00Z" },
+      ],
+    });
+    await leerAnuncio(d, corredor, pagina({ enlaces: [enlaceWhatsApp("+50688887777", "A1B2C3")] }));
+    expect(db.tablas.anuncios_e24[0]).toMatchObject({ estado: "activo", vence_en: "2026-12-13", aviso_vencimiento_enviado_at: null, publicado_en: "2026-09-01" });
+  });
+
   it("con dos referencias propias en la página no marca ninguno (no adivina cuál es) y lo dice", async () => {
     const { db, d, fichaConversada } = entorno({
       anuncios_e24: [

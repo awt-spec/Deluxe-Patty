@@ -6,7 +6,7 @@ import { tareaProgramada } from "@/lib/monitoreo/cron";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// Vercel Cron (vercel.json): aviso de anuncios de Encuentra24 que vencen en 5 días.
+// Vercel Cron (vercel.json): aviso de anuncios de Encuentra24 que vencen en 3 días.
 export function GET(req: NextRequest) {
   return tareaProgramada(req, "anuncios", () => avisarVencimientos(dependencias()));
 }

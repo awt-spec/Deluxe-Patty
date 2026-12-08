@@ -50,6 +50,7 @@ export async function enviarAdjuntosComoCorredor(
   conversacionId: string,
   adjuntos: AdjuntoListo[],
   texto: string,
+  opciones: { tomarControl?: boolean } = {},
 ): Promise<Resultado> {
   if (adjuntos.length === 0) return { ok: false, motivo: "No llegó ningún archivo." };
   let leyenda: string | null = null;
@@ -89,7 +90,9 @@ export async function enviarAdjuntosComoCorredor(
   }
   if (enviados > 0) {
     await deps.repo.registrarUso(corredor.id, { mensajesSalientes: enviados });
-    if (conv.control !== "corredor") await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
+    if (opciones.tomarControl !== false && conv.control !== "corredor") {
+      await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
+    }
   }
   if (enviados === adjuntos.length) return { ok: true, aviso: enviados === 1 ? "Enviado." : `Enviados los ${enviados} archivos.` };
   if (enviados === 0) return { ok: false, motivo: "WhatsApp no aceptó el archivo. Inténtalo de nuevo." };
@@ -257,6 +260,8 @@ export async function escribirComoCorredor(
   corredor: Corredor,
   conversacionId: string,
   texto: string,
+  /** `tomarControl: false`: el mensaje sale sin quitarle el chat a la asistente (p. ej. una propuesta de casa). */
+  opciones: { tomarControl?: boolean } = {},
 ): Promise<Resultado> {
   const m = mensajeParaCliente(texto);
   if (!m.ok) return m;
@@ -283,6 +288,8 @@ export async function escribirComoCorredor(
   });
   await deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 });
   // Si el corredor escribe, la conversación es suya hasta que la devuelva.
-  if (conv.control !== "corredor") await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
+  if (opciones.tomarControl !== false && conv.control !== "corredor") {
+    await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
+  }
   return { ok: true };
 }

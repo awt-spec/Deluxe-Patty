@@ -2,8 +2,10 @@ import Link from "next/link";
 import { diaLargo, horaCorta } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal, limitesDia, sumarDias } from "@/lib/agenda/tiempo";
 import { minutosEntre } from "@/lib/agenda/zonas";
-import { encaja, telefonoBonito, type Busca } from "@/lib/crm/perfil";
+import { telefonoBonito } from "@/lib/crm/perfil";
 import { pendientesDe } from "@/lib/panel/pendientes";
+import { propuestasDe } from "@/lib/panel/propuestas";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { PASOS_PUESTA, datosPuesta, estadoPuesta } from "@/lib/panel/puesta";
 import { TarjetaPuesta } from "../empezar/tarjeta";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -14,6 +16,7 @@ import { ComoLlegar } from "../como-llegar";
 import { Avatar } from "../avatar";
 import { IconoAgenda, IconoCampana, IconoChats, IconoCheck, IconoDobleCheck, IconoFlecha, IconoIdea, IconoMas, IconoPersonas } from "../iconos";
 import { Cifra, Vacio } from "../piezas";
+import { CasasParaClientes } from "../propuestas";
 
 // Inicio: arriba lo urgente (un botón para revisar lo que espera), el resumen de lo que hizo la
 // asistente en las últimas 24 horas y lo que hay que hacer hoy (visitas con su hora de salida,
@@ -125,21 +128,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     propiedades: { titulo: string } | null;
   }[];
 
-  // Casas agregadas en la última semana que le sirven a algún cliente.
-  const [{ data: casasNuevasData }, { data: buscanData }] = await Promise.all([
-    supabase
-      .from("propiedades")
-      .select("id, titulo, operacion, tipo, precio, moneda, zona, canton, habitaciones")
-      .eq("corredor_id", corredor.id)
-      .eq("estado", "activa")
-      .gte("created_at", new Date(ahora.getTime() - 7 * DIA).toISOString())
-      .limit(10),
-    supabase.from("contactos").select("busca").eq("corredor_id", corredor.id).eq("es_corredor", false).not("etapa", "in", "(cerrado,perdido)").limit(500),
-  ]);
-  const casasNuevas = ((casasNuevasData ?? []) as (Parameters<typeof encaja>[1] & { id: string; titulo: string })[])
-    .map((casa) => ({ casa, cuantos: ((buscanData ?? []) as { busca: Busca }[]).filter((c) => encaja(c.busca ?? {}, casa)).length }))
-    .filter((x) => x.cuantos > 0)
-    .slice(0, 3);
+  // Casas nuevas que le encajan a clientes (match proactivo): las 3 de arriba; todas en Revisar.
+  const propuestas = await propuestasDe(supabase, createAdminClient(), corredor.id, ahora);
   const visitas = (visitasData ?? []) as unknown as Visita[];
   const seguimientos = (seguimientosData ?? []) as { id: string; nombre: string | null; telefono: string; seguimiento_nota: string | null }[];
 
@@ -294,7 +284,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </div>
           )}
           <div className="inicio-bloque bloque-hoy">
-            {visitas.length === 0 && seguimientos.length === 0 && sinRespuesta.length === 0 && pasadas.length === 0 && casasNuevas.length === 0 && (
+            <CasasParaClientes propuestas={propuestas} corredor={corredor} volver="/panel" maximo={3} />
+            {visitas.length === 0 && seguimientos.length === 0 && sinRespuesta.length === 0 && pasadas.length === 0 && (
               <section className="hoy hoy-vacio" aria-label="Hoy">
                 <h2>
                   <IconoCampana tamano={20} /> Qué hacer hoy
@@ -302,7 +293,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 <p className="suave">Hoy no tienes visitas ni recordatorios. Buen momento para ofrecer casas o llamar a quien no ha contestado.</p>
               </section>
             )}
-            {(visitas.length > 0 || seguimientos.length > 0 || sinRespuesta.length > 0 || pasadas.length > 0 || casasNuevas.length > 0) && (
+            {(visitas.length > 0 || seguimientos.length > 0 || sinRespuesta.length > 0 || pasadas.length > 0) && (
               <section className="hoy" aria-label="Hoy">
                 <h2>
                   <IconoCampana tamano={20} /> Qué hacer hoy
@@ -342,20 +333,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                         <span>
                           ¿Cómo salió la visita con <strong>{v.contactos ? nombre(v.contactos) : "el cliente"}</strong>?
                           {v.propiedades && <span className="suave"> · {v.propiedades.titulo}</span>}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                  {casasNuevas.map(({ casa, cuantos }) => (
-                    <li key={`c-${casa.id}`}>
-                      <Link href={`/panel/propiedades/${casa.id}`}>
-                        <span className="hoy-hora">Ofrecer</span>
-                        <span>
-                          <strong>{casa.titulo}</strong>
-                          <span className="suave">
-                            {" "}
-                            · le sirve a {cuantos} {cuantos === 1 ? "cliente" : "clientes"}
-                          </span>
                         </span>
                       </Link>
                     </li>

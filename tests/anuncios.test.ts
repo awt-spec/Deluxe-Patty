@@ -147,16 +147,42 @@ describe("anuncios por WhatsApp", () => {
     expect(whatsapp.texto.mock.calls[0][2]).toContain("• Casa en venta en Escazú · 3 hab · Piscina: 1 contacto");
   });
 
-  it("avisa una sola vez los anuncios que vencen en 5 días", async () => {
+  const anuncio = (extra: Record<string, unknown>) => ({
+    id: "a1", titulo: "Casa Escazú", referencia: "A1", url: "u", estado: "activo", vence_en: null, propiedad_titulo: null, propiedad_id: null, aviso: false, ...extra,
+  }) as (typeof db.anuncios)[number];
+
+  it("avisa una sola vez los anuncios que vencen en 3 días o menos, con la fecha y qué hacer", async () => {
     db.anuncios.push(
-      { id: "a1", titulo: "Casa Escazú", referencia: "A1", url: "u", estado: "activo", vence_en: "2026-10-24", propiedad_titulo: null, propiedad_id: null, aviso: false },
-      { id: "a2", titulo: "Lote Belén", referencia: "A2", url: "u", estado: "activo", vence_en: "2026-11-30", propiedad_titulo: null, propiedad_id: null, aviso: false },
+      anuncio({ vence_en: "2026-10-23" }),
+      anuncio({ id: "a2", titulo: "Lote Belén", referencia: "A2", vence_en: "2026-10-24" }),
+      anuncio({ id: "a3", titulo: "Casa Lejos", referencia: "A3", vence_en: "2026-11-30" }),
     );
     expect(await avisarVencimientos(deps)).toEqual({ avisados: 1, fallidos: 0 });
     // Ventana cerrada: sale por la plantilla de aviso.
     expect(whatsapp.plantilla).toHaveBeenCalledWith("PNID", PATRICIA, "aviso_corredor", [
-      "*Tu anuncio de Encuentra24 está por vencer*\n• Casa Escazú: vence el 24 de octubre\nQué hacer: renuévalo para no perder posición.",
+      "*Tu anuncio de Encuentra24 está por vencer*\n• Casa Escazú: vence el 23 de octubre\nQué hacer: renuévalo en Encuentra24 y luego toca «Ya lo renové» en tu panel: /panel/anuncios",
     ]);
     expect(await avisarVencimientos(deps)).toEqual({ avisados: 0, fallidos: 0 });
+  });
+
+  it("a un anuncio activo con fecha de publicación y sin vencimiento se la pone (30 días) y no toca a los demás", async () => {
+    db.anuncios.push(
+      anuncio({ publicado_en: "2026-10-01" }),
+      anuncio({ id: "a2", publicado_en: null }),
+      anuncio({ id: "a3", estado: "borrador", publicado_en: "2026-10-01" }),
+      anuncio({ id: "a4", publicado_en: "2026-10-01", vence_en: "2026-12-25" }),
+    );
+    await avisarVencimientos(deps);
+    expect(db.anuncios.map((a) => a.vence_en)).toEqual(["2026-10-31", null, null, "2026-12-25"]);
+    await avisarVencimientos(deps);
+    expect(db.anuncios.map((a) => a.vence_en)).toEqual(["2026-10-31", null, null, "2026-12-25"]);
+  });
+
+  it("pasa a vencido el que ya pasó su fecha, una vez, y no el que vence hoy", async () => {
+    db.anuncios.push(anuncio({ vence_en: "2026-10-19", aviso: true }), anuncio({ id: "a2", vence_en: "2026-10-20", aviso: true }));
+    await avisarVencimientos(deps);
+    expect(db.anuncios.map((a) => a.estado)).toEqual(["vencido", "activo"]);
+    expect(await avisarVencimientos(deps)).toEqual({ avisados: 0, fallidos: 0 });
+    expect(db.anuncios.map((a) => a.estado)).toEqual(["vencido", "activo"]);
   });
 });

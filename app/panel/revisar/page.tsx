@@ -2,6 +2,8 @@ import Link from "next/link";
 import { conPunto, etiquetaHorario } from "@/lib/agenda/formato";
 import type { AccionPendiente } from "@/lib/datos/tipos";
 import { pendientesDe } from "@/lib/panel/pendientes";
+import { propuestasDe } from "@/lib/panel/propuestas";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { aprobar, descartar, devolver, yoLeEscribo } from "../acciones";
 import { Aviso } from "../aviso";
@@ -10,6 +12,7 @@ import { BotonEnviar } from "../boton-enviar";
 import { IconoFlecha, IconoCheck } from "../iconos";
 import { Volver } from "../volver";
 import { EncabezadoPagina } from "../piezas";
+import { CasasParaClientes } from "../propuestas";
 
 // Revisar lo que espera a la corredora, uno a la vez: lo que dijo el cliente, lo que la asistente le
 // contestaría (se puede cambiar ahí mismo) y tres botones. Al resolver uno aparece el siguiente.
@@ -23,7 +26,7 @@ function queHace(a: AccionPendiente, zona: string): string {
 export default async function Revisar({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
   const { aviso } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
-  const pendientes = await pendientesDe(supabase, corredor.id);
+  const [pendientes, propuestas] = await Promise.all([pendientesDe(supabase, corredor.id), propuestasDe(supabase, createAdminClient(), corredor.id)]);
   const p = pendientes[0];
 
   if (!p) {
@@ -39,6 +42,7 @@ export default async function Revisar({ searchParams }: { searchParams: Promise<
             Volver al inicio
           </Link>
         </div>
+        <CasasParaClientes propuestas={propuestas} corredor={corredor} volver="/panel/revisar" />
       </>
     );
   }
@@ -116,6 +120,7 @@ export default async function Revisar({ searchParams }: { searchParams: Promise<
           </div>
         )}
       </article>
+      <CasasParaClientes propuestas={propuestas} corredor={corredor} volver="/panel/revisar" />
     </>
   );
 }
