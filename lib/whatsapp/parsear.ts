@@ -20,6 +20,11 @@ export interface MensajeEntrante {
   texto: string | null;
   timestamp: Date;
   media?: MedioEntrante;
+  /**
+   * Opción que tocó el cliente en un mensaje interactivo (botón de respuesta, fila de lista o respuesta rápida de plantilla).
+   * `texto` sigue trayendo el título, así que el flujo normal sirve si el id no se reconoce.
+   */
+  respuesta?: { id: string; titulo: string };
 }
 
 export interface EstadoEntrega {
@@ -50,6 +55,14 @@ const TIPOS: Record<string, TipoMensaje> = {
 const IGNORADOS = new Set(["reaction", "sticker", "edit", "edited", "revoke", "revoked", "deleted", "ephemeral", "system", "request_welcome"]);
 
 const MAX_DESCRIPCION = 500;
+const MAX_ID_RESPUESTA = 256;
+
+/** El id y el título de lo que tocó el cliente; nada si no trae un id usable. */
+function leerRespuesta(m: any): MensajeEntrante["respuesta"] | undefined {
+  const r = m.type === "interactive" ? (m.interactive?.button_reply ?? m.interactive?.list_reply) : m.type === "button" ? { id: m.button?.payload, title: m.button?.text } : null;
+  if (!r || typeof r.id !== "string" || !r.id || r.id.length > MAX_ID_RESPUESTA) return undefined;
+  return { id: r.id, titulo: typeof r.title === "string" ? r.title : "" };
+}
 
 /** Ubicación compartida como texto para la asistente (nombre, dirección y coordenadas). */
 function textoUbicacion(l: any): string | null {
@@ -116,6 +129,7 @@ export function parsearWebhook(payload: any): EventosWebhook {
           claseMedio && typeof bruto?.id === "string"
             ? { id: bruto.id, mime: String(bruto.mime_type ?? ""), clase: claseMedio, ...(typeof bruto.filename === "string" ? { nombre: bruto.filename.slice(0, 120) } : {}) }
             : undefined;
+        const respuesta = leerRespuesta(m);
         mensajes.push({
           phoneNumberId,
           waMessageId: m.id,
@@ -125,6 +139,7 @@ export function parsearWebhook(payload: any): EventosWebhook {
           texto,
           // Sin timestamp válido, la hora de llegada: un dato raro de Meta no debe tumbar el mensaje.
           ...(media ? { media } : {}),
+          ...(respuesta ? { respuesta } : {}),
           timestamp: Number.isFinite(Number(m.timestamp)) && m.timestamp ? new Date(Number(m.timestamp) * 1000) : new Date(),
         });
       }

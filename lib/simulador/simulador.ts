@@ -4,6 +4,7 @@ import { mensajeFallaIA, type CausaFallaIA } from "../asistente/falla-ia";
 import type { Repositorio } from "../datos/repositorio";
 import type { Corredor, EstadoCita } from "../datos/tipos";
 import type { EnviadorWhatsApp } from "../whatsapp/enviar";
+import { textoDeInteractivo } from "../whatsapp/interactivo";
 import { MAX_MENSAJES_SIMULACION, MAX_TEXTO_SIMULACION, type EstadoSimulacion, type TurnoSimulado } from "./estado";
 
 // "Probar la asistente": el corredor le escribe a su asistente como si fuera un cliente. Corre el flujo
@@ -185,6 +186,10 @@ export async function simularTurno(p: {
   const whatsapp: EnviadorWhatsApp = {
     texto: async (_p, para, cuerpo) => {
       if (para === CLIENTE) turno.respuestas.push(cuerpo);
+      return `sim.${++n}`;
+    },
+    interactivo: async (_p, para, mensaje) => {
+      if (para === CLIENTE) turno.respuestas.push(textoDeInteractivo(mensaje));
       return `sim.${++n}`;
     },
     imagen: async () => `sim.${++n}`,

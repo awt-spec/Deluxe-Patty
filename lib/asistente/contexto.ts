@@ -1,7 +1,8 @@
 import type { Repositorio } from "../datos/repositorio";
 import type { AccionPendiente, Conversacion, Corredor, Intencion, UsoDelta, UsoMensual } from "../datos/tipos";
 import type { EditorFotos } from "../fotos/editor";
-import { ErrorWhatsApp, codigoWhatsApp, esErrorDeConfiguracion, porQueNoLlego, type EnviadorWhatsApp } from "../whatsapp/enviar";
+import { ErrorWhatsApp, codigoWhatsApp, esErrorDeConfiguracion, esErrorTransitorio, porQueNoLlego, type EnviadorWhatsApp } from "../whatsapp/enviar";
+import { normalizarInteractivo, textoDeInteractivo, type MensajeInteractivo } from "../whatsapp/interactivo";
 import type { Medios } from "../whatsapp/media";
 import { armarAviso, ordenarParaWhatsApp } from "../whatsapp/formato";
 import { telefonoE164 } from "../whatsapp/telefono";
@@ -194,11 +195,57 @@ export class Contexto {
       accion: borrador ? accion : null,
     });
     if (borrador || id === null) return borrador;
+    await this.entregar(id, texto, () => whatsapp.texto(this.phoneNumberId, this.telefonoCliente, texto));
+    return false;
+  }
 
+  /**
+   * Responde con botones o una lista. Solo se llama al contestar un mensaje del cliente (la ventana de 24 horas está
+   * abierta). En piloto en sombra, o sin enviador interactivo, o si el mensaje no queda válido, va exactamente como
+   * `responderCliente` con el texto plano (`textoDeInteractivo`): el borrador que aprueba el corredor sale como texto.
+   * Lo que se guarda en `mensajes` es siempre el texto legible. Si Meta rechaza el interactivo por algo permanente
+   * (no pasajero), se manda el texto plano; lo pasajero ya lo reintentó el enviador y se trata como cualquier envío fallido.
+   * Devuelve true si quedó como borrador.
+   */
+  async responderInteractivo(mensaje: MensajeInteractivo, intencion: Intencion | null, accion: AccionPendiente | null = null): Promise<boolean> {
+    const { repo, whatsapp } = this.deps;
+    // Lo que escribió el modelo pasa por el mismo formato de WhatsApp que el texto plano (nada de markdown en el cuerpo).
+    const valido = normalizarInteractivo({ ...mensaje, cuerpo: ordenarParaWhatsApp(mensaje.cuerpo) });
+    const plano = textoDeInteractivo(valido ?? mensaje);
+    if (!valido || !whatsapp.interactivo || !this.corredor.respuesta_automatica) return this.responderCliente(plano, intencion, accion);
+    const texto = ordenarParaWhatsApp(plano);
+    this.respuestaEnviada = false;
+    const id = await repo.guardarMensaje({
+      corredor_id: this.corredor.id,
+      conversacion_id: this.conversacion.id,
+      direccion: "saliente",
+      autor: "asistente",
+      contenido: texto,
+      intencion,
+      estado_borrador: null,
+      accion: null,
+    });
+    if (id === null) return false;
+    const enviarInteractivo = whatsapp.interactivo.bind(whatsapp);
+    await this.entregar(id, texto, async () => {
+      try {
+        return await enviarInteractivo(this.phoneNumberId, this.telefonoCliente, valido);
+      } catch (error) {
+        if (esErrorTransitorio(error)) throw error;
+        this.log("interactivo_rechazado", { corredorId: this.corredor.id, codigo: codigoWhatsApp(error) });
+        return whatsapp.texto(this.phoneNumberId, this.telefonoCliente, texto);
+      }
+    });
+    return false;
+  }
+
+  /** Manda un mensaje ya guardado; si falla, lo marca y le avisa al corredor (una vez por conversación y hora). */
+  private async entregar(id: string, texto: string, enviar: () => Promise<string>): Promise<void> {
+    const { repo } = this.deps;
     // El enviador ya reintentó lo pasajero (límite de Meta, 5xx, red). Si igual falla, el cliente se quedó sin
     // respuesta: se le dice al corredor (una vez por conversación y hora) en vez de dejarlo en silencio.
     try {
-      const waId = await whatsapp.texto(this.phoneNumberId, this.telefonoCliente, texto);
+      const waId = await enviar();
       await repo.actualizarMensaje(this.corredor.id, id, { wa_message_id: waId, estado_entrega: "enviado" });
       await this.uso({ mensajesSalientes: 1 });
       this.respuestaEnviada = true;
@@ -221,7 +268,6 @@ export class Contexto {
         this.log("error_whatsapp_config", { corredorId: this.corredor.id, codigo });
       }
     }
-    return false;
   }
 
   /** Cómo se nombra al cliente en los avisos al corredor (nombre y teléfono; van por WhatsApp, nunca a registros). */

@@ -1,5 +1,8 @@
 import { precio, textoBanos } from "../formato";
 import { telefonoE164 } from "../whatsapp/telefono";
+import { ordenarFotos } from "../panel/formularios";
+import type { Foto } from "../datos/tipos";
+import type { BotonRespuesta } from "../whatsapp/interactivo";
 import { buscaVacia, encaja, type Busca } from "./perfil";
 
 // Match proactivo: casas nuevas que le sirven a un cliente, listas para que la corredora se las proponga.
@@ -162,3 +165,55 @@ export function enlaceWhatsApp(telefono: string, texto: string): string {
 
 /** Lo que queda en la Historia del cliente. */
 export const textoHistoria = (casa: Pick<CasaPropuesta, "titulo" | "codigo">) => `Le propuse ${casa.titulo.trim()} (${casa.codigo})`;
+
+// Botones de respuesta que acompañan la propuesta por WhatsApp. El id lo arma el código: `prop:<casa>:<acción>`, sin
+// datos personales. Al tocarlo, el servidor vuelve a comprobar que la casa es del corredor y está disponible.
+
+export const PREFIJO_PROPUESTA = "prop:";
+export const ACCIONES_PROPUESTA = ["ver", "fotos", "no"] as const;
+export type AccionPropuesta = (typeof ACCIONES_PROPUESTA)[number];
+
+const TITULO_BOTON: Record<AccionPropuesta, string> = { ver: "Quiero verla", fotos: "Más fotos", no: "No, gracias" };
+const ID_CASA = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function idBotonPropuesta(casaId: string, accion: AccionPropuesta): string {
+  return `${PREFIJO_PROPUESTA}${casaId}:${accion}`;
+}
+
+/** Los tres botones de una propuesta, en orden (vacío si el id de la casa no sirve para armar un id de botón). */
+export function botonesPropuesta(casaId: string): BotonRespuesta[] {
+  if (!ID_CASA.test(casaId)) return [];
+  return ACCIONES_PROPUESTA.map((a) => ({ id: idBotonPropuesta(casaId, a), titulo: TITULO_BOTON[a] }));
+}
+
+/** null si no es un id de botón de propuesta bien formado. */
+export function leerIdPropuesta(id: string | null | undefined): { casaId: string; accion: AccionPropuesta } | null {
+  if (typeof id !== "string" || id.length > 256 || !id.startsWith(PREFIJO_PROPUESTA)) return null;
+  const partes = id.slice(PREFIJO_PROPUESTA.length).split(":");
+  if (partes.length !== 2) return null;
+  const [casaId, accion] = partes;
+  if (!ID_CASA.test(casaId) || !(ACCIONES_PROPUESTA as readonly string[]).includes(accion)) return null;
+  return { casaId, accion: accion as AccionPropuesta };
+}
+
+const esHttps = (u: unknown): u is string => {
+  if (typeof u !== "string") return false;
+  try {
+    return new URL(u).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+/** Las fotos originales (https) en el orden de la ficha; la propuesta manda las primeras `MAX_FOTOS_PROPUESTA`. */
+export function fotosOriginalesEnOrden(fotos: unknown): string[] {
+  if (!Array.isArray(fotos)) return [];
+  return ordenarFotos(fotos as Foto[])
+    .map((f) => f.url)
+    .filter(esHttps);
+}
+
+/** Las originales que la propuesta no mandó (hasta `max`). */
+export function fotosQueFaltan(fotos: unknown, max: number): string[] {
+  return fotosOriginalesEnOrden(fotos).slice(MAX_FOTOS_PROPUESTA, MAX_FOTOS_PROPUESTA + max);
+}

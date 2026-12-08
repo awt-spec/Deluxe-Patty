@@ -1,4 +1,5 @@
 // Envío por WhatsApp Cloud API.
+import { cargaInteractivo, normalizarInteractivo, type MensajeInteractivo } from "./interactivo";
 
 export interface EnviadorWhatsApp {
   /** Texto libre: solo dentro de la ventana de 24 horas desde el último mensaje del destinatario. */
@@ -12,6 +13,12 @@ export interface EnviadorWhatsApp {
    * ve como nota de voz; en otro formato, como audio. Solo dentro de la ventana de 24 horas.
    */
   audio?(phoneNumberId: string, para: string, datos: Uint8Array, mime: string): Promise<string>;
+  /**
+   * Botones de respuesta (hasta 3) o lista (hasta 10 filas) con los límites de Meta ya aplicados (`normalizarInteractivo`).
+   * Solo dentro de la ventana de 24 horas. Si el mensaje no queda válido lanza un ErrorWhatsApp 400 (permanente): quien
+   * llama manda el texto plano (`textoDeInteractivo`). Opcional: sin él, se manda el texto. Ver `lib/whatsapp/interactivo.ts`.
+   */
+  interactivo?(phoneNumberId: string, para: string, mensaje: MensajeInteractivo): Promise<string>;
   /** Plantilla aprobada por Meta: sirve fuera de la ventana de 24 horas. */
   plantilla(phoneNumberId: string, para: string, nombre: string, parametros: string[], idioma?: string): Promise<string>;
 }
@@ -231,6 +238,16 @@ export function crearEnviadorWhatsApp(accessToken: string, opciones: OpcionesEnv
         type: "text",
         text: { body: cuerpo, preview_url: true },
       }),
+    interactivo: (phoneNumberId, para, mensaje) => {
+      const valido = normalizarInteractivo(mensaje);
+      if (!valido) return Promise.reject(new ErrorWhatsApp(400, undefined));
+      return enviar(phoneNumberId, {
+        recipient_type: "individual",
+        to: para.replace(/^\+/, ""),
+        type: "interactive",
+        interactive: cargaInteractivo(valido),
+      });
+    },
     imagen: (phoneNumberId, para, url, leyenda) =>
       enviar(phoneNumberId, {
         recipient_type: "individual",
@@ -266,11 +283,11 @@ export function enviadorSinConfigurar(): EnviadorWhatsApp {
   const fallar = async (): Promise<string> => {
     throw new ErrorWhatsApp(0, undefined);
   };
-  return { texto: fallar, imagen: fallar, documento: fallar, audio: fallar, plantilla: fallar };
+  return { texto: fallar, imagen: fallar, documento: fallar, audio: fallar, interactivo: fallar, plantilla: fallar };
 }
 
 /** Cuenta de demo (corredor inactivo): nada sale de verdad; cada envío devuelve un id inventado. */
 export function enviadorDemo(): EnviadorWhatsApp {
   const simular = async () => `demo-${crypto.randomUUID()}`;
-  return { texto: simular, imagen: simular, documento: simular, audio: simular, plantilla: simular };
+  return { texto: simular, imagen: simular, documento: simular, audio: simular, interactivo: simular, plantilla: simular };
 }
