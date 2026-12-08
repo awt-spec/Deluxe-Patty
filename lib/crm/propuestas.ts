@@ -1,4 +1,4 @@
-import { precio } from "../formato";
+import { precio, textoBanos } from "../formato";
 import { telefonoE164 } from "../whatsapp/telefono";
 import { buscaVacia, encaja, type Busca } from "./perfil";
 
@@ -147,7 +147,7 @@ export function mensajePropuesta(
   if (casa.zona?.trim()) lineas.push(`• Zona: ${casa.zona.trim()}`);
   if (casa.precio !== null && casa.precio > 0) lineas.push(`• ${casa.operacion === "alquiler" ? "Alquiler" : "Venta"}: ${precio(casa.precio, casa.moneda)}`);
   const cuartos = casa.habitaciones ? `${casa.habitaciones} ${casa.habitaciones === 1 ? "cuarto" : "cuartos"}` : null;
-  const banos = casa.banos ? `${casa.banos} ${casa.banos === 1 ? "baño" : "baños"}` : null;
+  const banos = casa.banos ? textoBanos(casa.banos) : null;
   const datos = [cuartos, banos].filter(Boolean).join(" · ");
   if (datos) lineas.push(`• ${datos}`);
   lineas.push(`• Código: ${casa.codigo}`, "", "¿Te mando fotos o coordinamos una visita?");
