@@ -181,7 +181,8 @@ function cifrasEnPalabras(texto: string): Cifra[] {
 /** Cada cifra del texto, por su valor. */
 function encontradas(texto: string): Cifra[] {
   const res: Cifra[] = [];
-  let resto = texto;
+  // "4½ baños" es 4.5 y "½ baño" es 0.5: el medio se lee como decimal para que "4½" no se quede en "4".
+  let resto = texto.replace(/(\d)½/gu, "$1.5").replace(/½/gu, "0.5");
   const tapar = (m: RegExpMatchArray) => {
     resto = resto.slice(0, m.index!) + " ".repeat(m[0].length) + resto.slice(m.index! + m[0].length);
   };

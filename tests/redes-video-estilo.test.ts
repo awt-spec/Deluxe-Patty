@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cifrasInventadas } from "../lib/redes/cifras";
+import { formatoCifra } from "../lib/redes/estilo-video";
 import {
   CURVAS,
   ESTILOS_LISTA,
@@ -177,6 +178,7 @@ describe("datos y textos del video: nada fuera de la ficha", () => {
       ["construccion", 380, "m²"],
       ["terreno", 900, "m²"],
     ]);
+    expect(datos.datos).toContain("3½ baños");
     expect(cifrasDeCasa({ habitaciones: null, banos: 0, m2_construccion: null, m2_terreno: 450 })).toEqual([
       { icono: "terreno", valor: 450, decimales: 0, unidad: "m²", etiqueta: "Terreno" },
     ]);
@@ -187,7 +189,10 @@ describe("datos y textos del video: nada fuera de la ficha", () => {
   it("las cifras cuentan hasta su valor exacto", () => {
     expect(cifraEn(4, 0, 0)).toBe("0");
     expect(cifraEn(4, 0, 1)).toBe("4");
-    expect(cifraEn(3.5, 1, 1)).toBe("3,5");
+    expect(cifraEn(3.5, 1, 1)).toBe("3½");
+    expect(cifraEn(3.5, 1, 0.5)).not.toMatch(/[.,]5/);
+    expect(formatoCifra(4.5, 1)).toBe("4½");
+    expect(formatoCifra(2, 0)).toBe("2");
     expect(Number(cifraEn(380, 0, 0.5))).toBeLessThanOrEqual(380);
   });
 

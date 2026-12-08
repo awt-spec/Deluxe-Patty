@@ -108,6 +108,7 @@ describe("galería de la ficha", () => {
 describe("datos de la ficha", () => {
   it("solo muestra las cifras que la casa tiene (sin N/D de relleno)", () => {
     expect(cifrasFicha(casa()).map((c) => c.etiqueta)).toEqual(["Habitaciones", "Baños", "Construcción"]);
+    expect(cifrasFicha(casa({ banos: 4.5 })).find((c) => c.etiqueta === "Baños")?.valor).toBe("4½");
     expect(cifrasFicha(casa({ habitaciones: null, banos: null, m2_construccion: null, m2_terreno: 1200 }))).toEqual([
       { valor: "1200 m²", etiqueta: "Terreno", icono: "terreno" },
     ]);

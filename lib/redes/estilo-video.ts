@@ -1,3 +1,4 @@
+import { numeroBanos } from "../formato";
 import { cifrasInventadas } from "./cifras";
 import type { DatosVideo, Escena, TipoEscena } from "./video";
 
@@ -296,8 +297,11 @@ export function textoSobre(fondo: string, oscuro: string): string {
 
 // --- Datos con cifra -------------------------------------------------------------------------------
 
-/** "3,5" o "1 250": como se escribe en Costa Rica, igual que en el resto de la app. */
+/**
+ * "1 250" o "3½": como se escribe en Costa Rica. Con `decimales` 1 es la cifra de los baños (medio baño = ½).
+ */
 export function formatoCifra(valor: number, decimales: number): string {
+  if (decimales === 1) return numeroBanos(valor);
   return valor.toLocaleString("es-CR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
 }
 

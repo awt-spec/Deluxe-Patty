@@ -1,5 +1,5 @@
 import type { Propiedad } from "../datos/tipos";
-import { precio } from "../formato";
+import { precio, textoBanos } from "../formato";
 
 // Texto para acompañar la imagen en redes. Lo arma el código con los datos de la casa (nunca el modelo):
 // así no se inventa ninguna cifra.
@@ -29,11 +29,11 @@ export function precioCasa(p: Pick<DatosCasa, "precio" | "moneda" | "operacion">
   return `${precio(p.precio, p.moneda)}${p.operacion === "alquiler" ? " al mes" : ""}`;
 }
 
-/** Datos cortos: "4 habitaciones · 3,5 baños · 380 m²". */
+/** Datos cortos: "4 habitaciones · 3½ baños · 380 m²". */
 export function datosCortos(p: Pick<DatosCasa, "habitaciones" | "banos" | "m2_construccion" | "m2_terreno">): string[] {
   return [
     p.habitaciones ? `${p.habitaciones} ${p.habitaciones === 1 ? "habitación" : "habitaciones"}` : null,
-    p.banos ? `${String(p.banos).replace(".", ",")} ${p.banos === 1 ? "baño" : "baños"}` : null,
+    p.banos ? textoBanos(p.banos) : null,
     p.m2_construccion ? `${Number(p.m2_construccion).toLocaleString("es-CR")} m²` : p.m2_terreno ? `${Number(p.m2_terreno).toLocaleString("es-CR")} m² de terreno` : null,
   ].filter((x): x is string => !!x);
 }

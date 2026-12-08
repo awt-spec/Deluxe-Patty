@@ -83,6 +83,8 @@ describe("cifras de redes: formatos del precio real (es-CR y en-US)", () => {
 describe("cifras de redes: casos de borde", () => {
   it("datos de la ficha en otro formato o en palabras", () => {
     expect(inventa("3 habitaciones y 2.5 baños")).toEqual([]);
+    expect(inventa("3 habitaciones y 2½ baños")).toEqual([]);
+    expect(inventa("4½ baños")).toEqual(["4.5"]);
     expect(inventa("tres habitaciones")).toEqual([]);
     expect(inventa("cinco habitaciones")).toEqual(["5"]);
     expect(inventa("250m² y 125 m2 de terreno")).toEqual([]);

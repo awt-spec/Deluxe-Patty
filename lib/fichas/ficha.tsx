@@ -1,6 +1,7 @@
 import path from "node:path";
 import { Document, Font, Image, Link, Page, Rect, Svg, Text, View } from "@react-pdf/renderer";
 import type { PropiedadConFotos } from "../datos/tipos";
+import { numeroBanos } from "../formato";
 import { MAX_FOTOS_GALERIA, reticulaGaleria, tamanoTitulo } from "./diseno";
 import type { Marca } from "./marca";
 import {
@@ -99,7 +100,7 @@ const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function cifrasFicha(p: PropiedadConFotos): { valor: string; etiqueta: string; icono: NombreIcono }[] {
   const datos: ({ valor: string; etiqueta: string; icono: NombreIcono } | null)[] = [
     p.habitaciones !== null ? { valor: numero(p.habitaciones), etiqueta: p.habitaciones === 1 ? "Habitación" : "Habitaciones", icono: "cama" } : null,
-    p.banos !== null ? { valor: numero(p.banos), etiqueta: p.banos === 1 ? "Baño" : "Baños", icono: "bano" } : null,
+    p.banos !== null ? { valor: numeroBanos(p.banos), etiqueta: p.banos === 1 ? "Baño" : "Baños", icono: "bano" } : null,
     p.m2_construccion !== null ? { valor: `${numero(p.m2_construccion)} m²`, etiqueta: "Construcción", icono: "construccion" } : null,
     p.m2_terreno !== null ? { valor: `${numero(p.m2_terreno)} m²`, etiqueta: "Terreno", icono: "terreno" } : null,
   ];

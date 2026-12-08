@@ -93,7 +93,8 @@ describe("imagen y texto para redes", () => {
     const t = textoPublicacion(casa as never, { nombre: "Patricia", whatsapp: "+50688000000" });
     expect(t).toContain("Casa en venta · Escazú");
     expect(t).toContain("$1.250.000");
-    expect(t).toContain("4 habitaciones · 3,5 baños · 380 m²");
+    expect(t).toContain("4 habitaciones · 3½ baños · 380 m²");
+    expect(t).not.toContain("3,5");
     expect(t).toContain("wa.me/50688000000 (código DLX-01)");
     expect(t).toContain("#Escazú");
   });

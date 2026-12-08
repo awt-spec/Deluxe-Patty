@@ -97,7 +97,7 @@ describe("guion del video", () => {
 
   it("los datos de la escena los escribe el código desde la ficha", () => {
     expect(datos.precio).toBe("$1.250.000");
-    expect(datos.datos).toEqual(["4 habitaciones", "3,5 baños", "380 m²", "900 m² de terreno"]);
+    expect(datos.datos).toEqual(["4 habitaciones", "3½ baños", "380 m²", "900 m² de terreno"]);
     expect(datos.operacion).toBe("EN VENTA");
   });
 
