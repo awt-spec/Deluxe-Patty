@@ -51,7 +51,7 @@ export function CasasParaClientes({
                 <div className="propuesta-cabeza">
                   <span className="propuesta-foto">
                     {p.casa.foto ? (
-                      // eslint-disable-next-line @next/next/no-img-element
+                      // eslint-disable-next-line @next/next/no-img-element -- foto de la casa desde el Storage propio (tamaño fijo, sin optimizar)
                       <img src={p.casa.foto} alt="" loading="lazy" />
                     ) : (
                       <IconoCasa tamano={32} />

@@ -554,7 +554,7 @@ Encuentra24 no tiene API: la asistente prepara y vigila, el corredor publica. Ca
 `atribuirContacto` enlaza el contacto al anuncio. Un anuncio nace como `borrador` (sin `e24_id` ni `url`)
 y pasa a `activo` cuando el corredor abre el anuncio ya publicado en su Chrome y toca **Leer este anuncio** en la
 extensión: la página trae la referencia (en el enlace wa.me) y el servidor le pone `url`, `e24_id` y `publicado_en`.
-`vence_en` no se calcula todavía. Desde la 1.6.0 la extensión además llena el formulario de publicar con el anuncio preparado ("Llenar con Patty"); publicar lo toca el corredor. Con un anuncio que no es suyo preparado, el mismo botón trae la casa a Mis casas, pausada.
+Desde la 1.6.0 la extensión además llena el formulario de publicar con el anuncio preparado ("Llenar con Patty"); publicar lo toca el corredor. Con un anuncio que no es suyo preparado, el mismo botón trae la casa a Mis casas, pausada.
 
 **Vencimiento** (`lib/anuncios/vigencia.ts`, puro): un anuncio dura 30 días (`DURACION_ANUNCIO_DIAS`) y se avisa 3 días antes. Al pasar a `activo` (Leer este anuncio) se pone `vence_en` = publicado + 30; si estaba `vencido` y se vuelve a leer, queda activo desde hoy + 30 con el aviso reiniciado. El cron cada hora (`avisarVencimientos`) rellena `vence_en` a los activos que no lo tienen, avisa una vez a 3 días (título y fecha armados por el código, «renuévalo y toca Ya lo renové») y pasa a `vencido` los que ya pasaron (solo activos). En Anuncios y en la guía de publicar se ve "Vence el… / Vence en N días / Venció el…" (ámbar con ≤ 3 días) con «Ya lo renové» y «Cambiar la fecha» (`app/panel/anuncios/acciones.ts`: sesión, anuncio activo o vencido del corredor, fecha de 1 año atrás a 120 días adelante).
 
