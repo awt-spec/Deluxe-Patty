@@ -2,7 +2,7 @@ import { extraerReferencia } from "../anuncios/atribucion";
 import { avanzarEtapa, buscaVacia, fusionarBusca, type Etapa } from "../crm/perfil";
 import type { Corredor, Intencion, Mensaje } from "../datos/tipos";
 import type { EstadoEntrega, MensajeEntrante } from "../whatsapp/parsear";
-import { flujoAgenda } from "./agenda";
+import { elegirHorarioDeLista, flujoAgenda, type ResultadoAgenda } from "./agenda";
 import { procesarMensajeCorredor, type ResultadoCorredor } from "./corredor";
 import { RechazoModelo } from "./cerebro";
 import { esFallaDeConfiguracion, registrarFallaIA } from "./falla-ia";
@@ -15,6 +15,9 @@ import { errorSeguro } from "../monitoreo/errores";
 import { MAX_MENSAJES_CLIENTE_HORA, frenoCliente, type Freno } from "./limites";
 import { NOMBRE_CLASE, leerMedio } from "./medios";
 import { mandarFotosDeCasa } from "./fotos-casa";
+import { PREFIJO_VISITA } from "../agenda/id-visita";
+import { PREFIJO_PROPUESTA } from "../crm/propuestas";
+import { atenderBotonPropuesta } from "./boton-propuesta";
 
 export type { Dependencias } from "./contexto";
 
@@ -263,7 +266,48 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
   let consumo: Consumo = SIN_CONSUMO;
   let llamadas = 0;
   let intencion: Intencion | null = null;
+  const resultadoDeAgenda = async (r: ResultadoAgenda): Promise<Resultado> => {
+    if (r.tipo === "escalar") {
+      await ctx.escalar(intencion, r.aviso);
+      return { tipo: "escalado", intencion };
+    }
+    // Visita agendada (sin borrador de por medio): el cliente pasa a "visita".
+    const visita = r.tipo === "agendado" && !r.borrador ? avanzarEtapa(contacto.etapa ?? "nuevo", "visita") : null;
+    if (visita) await repo.actualizarPerfilCliente(corredor.id, contacto.id, { etapa: visita });
+    return { tipo: "agenda", accion: r.tipo, borrador: r.borrador };
+  };
   try {
+    // El cliente tocó una fila de la lista de horarios: se agenda por código, sin llamar al modelo. Los cortes de arriba
+    // (chat tomado o escalado, topes, privacidad) ya pasaron. Si el id no sirve, sigue el flujo normal con el título.
+    const idVisita = entrante.respuesta?.id.startsWith(PREFIJO_VISITA) ? entrante.respuesta.id : null;
+    const elegido = idVisita ? await elegirHorarioDeLista(ctx, { contactoId: contacto.id, nombreCliente }, idVisita) : null;
+    if (elegido) {
+      intencion = "agendar_visita";
+      await repo.actualizarMensaje(corredor.id, mensajeId, { intencion });
+      return resultadoDeAgenda(elegido);
+    }
+
+    // El cliente tocó un botón de una propuesta de casa (Quiero verla / Más fotos / No, gracias): lo resuelve el código.
+    // Si la casa no es de este corredor o ya no está disponible, el id no sirve y sigue el flujo normal con el título.
+    if (entrante.respuesta?.id.startsWith(PREFIJO_PROPUESTA)) {
+      const boton = await atenderBotonPropuesta(ctx, { contactoId: contacto.id, nombreCliente }, entrante.respuesta.id);
+      if (boton) {
+        intencion = boton.intencion;
+        await repo.actualizarMensaje(corredor.id, mensajeId, { intencion });
+        // Ver la casa o pedir sus fotos es interés: la etapa avanza (nunca retrocede). Con "No, gracias" no cambia.
+        const interesado = boton.accion === "no" ? null : avanzarEtapa(contacto.etapa ?? "nuevo", "interesado");
+        if (interesado) {
+          try {
+            await repo.actualizarPerfilCliente(corredor.id, contacto.id, { etapa: interesado });
+            contacto.etapa = interesado;
+          } catch (e) {
+            log("error_crm", { corredorId: corredor.id, error: e instanceof Error ? e.name : "desconocido" });
+          }
+        }
+        return resultadoDeAgenda(boton.resultado);
+      }
+    }
+
     const clasificacion = await deps.cerebro.clasificar(corredor, historial, textoCliente);
     consumo = sumar(consumo, clasificacion.consumo);
     llamadas++;
@@ -311,14 +355,7 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
       );
       await ctx.usoClaude(llamadas, consumo);
       [llamadas, consumo] = [0, SIN_CONSUMO];
-      if (r.tipo === "escalar") {
-        await ctx.escalar(intencion, r.aviso);
-        return { tipo: "escalado", intencion };
-      }
-      // Visita agendada (sin borrador de por medio): el cliente pasa a "visita".
-      const visita = r.tipo === "agendado" && !r.borrador ? avanzarEtapa(contacto.etapa ?? "nuevo", "visita") : null;
-      if (visita) await repo.actualizarPerfilCliente(corredor.id, contacto.id, { etapa: visita });
-      return { tipo: "agenda", accion: r.tipo, borrador: r.borrador };
+      return resultadoDeAgenda(r);
     }
 
     const [propiedades, correcciones, conocimiento] = await Promise.all([

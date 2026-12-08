@@ -7,6 +7,7 @@ import {
   DIAS_CASA_NUEVA,
   MAX_FOTOS_PROPUESTA,
   armarPropuestas,
+  botonesPropuesta,
   clavePropuesta,
   paresResueltos,
   type CasaPropuesta,
@@ -134,8 +135,9 @@ export async function registrarPropuesta(
 }
 
 /**
- * Manda el texto y, después, hasta 4 fotos originales por el número de la asistente (la ventana de 24 horas y el tope de
- * WhatsApp los vuelve a comprobar `escribirComoCorredor`). Si el texto salió y las fotos no, sigue siendo "enviado".
+ * Manda primero hasta 4 fotos originales y después el texto, con tres botones de respuesta (Quiero verla, Más fotos,
+ * No, gracias) por el número de la asistente; sin botones posibles, como texto normal. La ventana de 24 horas y el tope
+ * de WhatsApp los vuelve a comprobar `escribirComoCorredor`. Si el texto salió y las fotos no, sigue siendo "enviado".
  */
 export async function enviarPropuestaPorWhatsApp(
   deps: Dependencias,
@@ -143,16 +145,30 @@ export async function enviarPropuestaPorWhatsApp(
   conversacionId: string,
   texto: string,
   fotos: string[],
+  casaId: string,
 ): Promise<Resultado> {
-  const r = await escribirComoCorredor(deps, corredor, conversacionId, texto, { tomarControl: false });
-  if (!r.ok || fotos.length === 0) return r;
-  const f = await enviarAdjuntosComoCorredor(
-    deps,
-    corredor,
-    conversacionId,
-    fotos.map((url, i) => ({ clase: "imagen" as const, url, nombre: `foto-${i + 1}` })),
-    "",
-    { tomarControl: false },
-  );
-  return f.ok ? { ok: true, aviso: "Enviado con las fotos." } : { ok: true, aviso: "Salió el mensaje, pero las fotos no. Mándalas desde el chat." };
+  let fotosOk = true;
+  // Las fotos salen antes del texto: si el texto falla y el corredor reintenta, las fotos no se mandan otra vez.
+  let fotosYaSalieron = false;
+  if (fotos.length > 0) {
+    try {
+      fotosYaSalieron = !(await deps.repo.reclamarAlerta(`propuesta_fotos:${corredor.id}:${conversacionId}:${casaId}`, 30));
+    } catch {
+      fotosYaSalieron = false; // sin poder reclamar, se prefiere mandarlas a no mandarlas
+    }
+  }
+  if (fotos.length > 0 && !fotosYaSalieron) {
+    const f = await enviarAdjuntosComoCorredor(
+      deps,
+      corredor,
+      conversacionId,
+      fotos.map((url, i) => ({ clase: "imagen" as const, url, nombre: `foto-${i + 1}` })),
+      "",
+      { tomarControl: false },
+    );
+    fotosOk = f.ok;
+  }
+  const r = await escribirComoCorredor(deps, corredor, conversacionId, texto, { tomarControl: false, botones: botonesPropuesta(casaId) });
+  if (!r.ok || fotos.length === 0 || fotosYaSalieron) return r;
+  return fotosOk ? { ok: true, aviso: "Enviado con las fotos." } : { ok: true, aviso: "Salió el mensaje, pero las fotos no. Mándalas desde el chat." };
 }

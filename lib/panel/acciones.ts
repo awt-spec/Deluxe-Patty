@@ -1,4 +1,6 @@
 import { ordenarParaWhatsApp } from "../whatsapp/formato";
+import { esErrorTransitorio } from "../whatsapp/enviar";
+import { LIMITES_INTERACTIVO, type BotonRespuesta } from "../whatsapp/interactivo";
 import type { Dependencias } from "../asistente/contexto";
 import type { Corredor } from "../datos/tipos";
 import { LIMITES, textoLibre } from "./texto-libre";
@@ -261,7 +263,7 @@ export async function escribirComoCorredor(
   conversacionId: string,
   texto: string,
   /** `tomarControl: false`: el mensaje sale sin quitarle el chat a la asistente (p. ej. una propuesta de casa). */
-  opciones: { tomarControl?: boolean } = {},
+  opciones: { tomarControl?: boolean; botones?: BotonRespuesta[] } = {},
 ): Promise<Resultado> {
   const m = mensajeParaCliente(texto);
   if (!m.ok) return m;
@@ -271,9 +273,25 @@ export async function escribirComoCorredor(
   if (!conv) return { ok: false, motivo: "No encontré la conversación." };
   if (!ventanaAbierta(conv.ultimo_mensaje_cliente_at, ahora)) return { ok: false, motivo: VENTANA_CERRADA };
 
+  const pnid = corredor.whatsapp_phone_number_id!;
+  // Con botones: el texto va de cuerpo (si cabe en 1.024 caracteres) o aparte, seguido de un mensaje corto con los botones.
+  // Sin enviador interactivo, o si Meta lo rechaza por algo permanente, sale como texto normal.
+  const botones = deps.whatsapp.interactivo ? (opciones.botones ?? []) : [];
+  const cabe = Array.from(limpio).length <= LIMITES_INTERACTIVO.cuerpoBotones;
   let waId: string;
+  let botonesAparte = false;
   try {
-    waId = await deps.whatsapp.texto(corredor.whatsapp_phone_number_id!, conv.telefono, limpio);
+    if (botones.length > 0 && cabe && deps.whatsapp.interactivo) {
+      try {
+        waId = await deps.whatsapp.interactivo(pnid, conv.telefono, { tipo: "botones", cuerpo: limpio, botones });
+      } catch (error) {
+        if (esErrorTransitorio(error)) throw error;
+        waId = await deps.whatsapp.texto(pnid, conv.telefono, limpio);
+      }
+    } else {
+      waId = await deps.whatsapp.texto(pnid, conv.telefono, limpio);
+      botonesAparte = botones.length > 0;
+    }
   } catch {
     return { ok: false, motivo: "WhatsApp no aceptó el mensaje. Inténtalo de nuevo." };
   }
@@ -287,6 +305,24 @@ export async function escribirComoCorredor(
     estado_entrega: "enviado",
   });
   await deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 });
+  if (botonesAparte && deps.whatsapp.interactivo) {
+    const pregunta = "¿Qué te parece?";
+    try {
+      const id = await deps.whatsapp.interactivo(pnid, conv.telefono, { tipo: "botones", cuerpo: pregunta, botones });
+      await deps.repo.guardarMensaje({
+        corredor_id: corredor.id,
+        conversacion_id: conversacionId,
+        direccion: "saliente",
+        autor: "corredor",
+        contenido: pregunta,
+        wa_message_id: id,
+        estado_entrega: "enviado",
+      });
+      await deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 });
+    } catch {
+      // El texto ya salió: los botones son un extra y el cliente puede responder escribiendo.
+    }
+  }
   // Si el corredor escribe, la conversación es suya hasta que la devuelva.
   if (opciones.tomarControl !== false && conv.control !== "corredor") {
     await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });

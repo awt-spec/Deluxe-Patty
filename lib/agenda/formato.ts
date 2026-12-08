@@ -34,6 +34,18 @@ export function etiquetaHorario(fecha: Date, zona: string): string {
   }).replace(/^(\p{L}+),/u, "$1");
 }
 
+const DIAS_CORTOS: Record<string, string> = { Mon: "Lun", Tue: "Mar", Wed: "Mié", Thu: "Jue", Fri: "Vie", Sat: "Sáb", Sun: "Dom" };
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** "Mar 9 dic · 10:00 a. m." (lo que cabe en el título de una fila de lista, 24 caracteres) en la zona del corredor. */
+export function etiquetaCorta(fecha: Date, zona: string): string {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: zona, weekday: "short", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(f.formatToParts(fecha).map((x) => [x.type, x.value]));
+  const hora24 = Number(p.hour) % 24;
+  const hora = hora24 % 12 || 12;
+  return `${DIAS_CORTOS[p.weekday] ?? p.weekday} ${p.day} ${MESES_CORTOS[Number(p.month) - 1] ?? p.month} · ${hora}:${p.minute} ${hora24 < 12 ? "a. m." : "p. m."}`;
+}
+
 /** Cierra una oración sin duplicar el punto de "a. m." / "p. m.". */
 export function conPunto(texto: string): string {
   return texto.endsWith(".") ? texto : `${texto}.`;

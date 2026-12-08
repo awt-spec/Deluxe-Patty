@@ -3,6 +3,7 @@ import { contenidoAdjunto } from "../panel/adjuntos-chat";
 import { errorSeguro } from "../monitoreo/errores";
 import { ErrorWhatsApp, codigoWhatsApp, esErrorDeConfiguracion } from "../whatsapp/enviar";
 import type { Contexto } from "./contexto";
+import { fotosQueFaltan } from "../crm/propuestas";
 
 // Fotos de una casa por WhatsApp, cuando el cliente las pide: la respuesta del modelo trae el código de UNA casa
 // (`enviar_fotos`) y el código decide qué se manda. Solo las fotos originales (nunca la mejorada con IA ni las
@@ -61,7 +62,44 @@ export async function mandarFotosDeCasa(ctx: Contexto, propiedades: Propiedad[],
   }
   if (!(await ctx.unaVez(`fotos_casa:${corredor.id}:${conversacion.id}:${casa.id}`, MINUTOS_SIN_REPETIR))) return 0;
 
-  const urls = fotosParaMandar(casa.fotos).slice(0, MAX_FOTOS_CLIENTE);
+  return enviarFotos(ctx, casa, fotosParaMandar(casa.fotos).slice(0, MAX_FOTOS_CLIENTE));
+}
+
+/**
+ * "Más fotos" de una propuesta: las originales que la propuesta no mandó (hasta 6), a petición explícita del cliente.
+ * Nada en piloto en sombra (lo decide quien llama). `estado`: "ninguna" = de verdad no hay más; "ya" = ya se mandaron
+ * (marca de éxito, 24 h); "repetido" = otro toque idéntico sigue en curso o acaba de fallar (no se dice nada nuevo);
+ * "fallo" = había fotos y WhatsApp no aceptó ninguna (la marca de éxito no se pone, así un toque posterior reintenta);
+ * "enviadas" = salieron. El turno corto (2 min) frena el doble toque sin bloquear un reintento tras una falla.
+ */
+export interface ResultadoMasFotos {
+  estado: "ninguna" | "ya" | "repetido" | "fallo" | "enviadas";
+  enviadas: number;
+  quedaban: number;
+}
+
+export async function mandarFotosQueFaltan(ctx: Contexto, casa: Propiedad): Promise<ResultadoMasFotos> {
+  const urls = fotosQueFaltan(casa.fotos, MAX_FOTOS_CLIENTE);
+  if (urls.length === 0) return { estado: "ninguna", enviadas: 0, quedaban: 0 };
+  const { corredor, conversacion } = ctx;
+  const claveOk = `fotos_mas_ok:${corredor.id}:${conversacion.id}:${casa.id}`;
+  try {
+    const previa = (await ctx.deps.repo.alertasReclamadas([claveOk])).get(claveOk);
+    if (previa && previa.getTime() >= (ctx.deps.ahora?.() ?? new Date()).getTime() - MINUTOS_SIN_REPETIR * 60_000) {
+      return { estado: "ya", enviadas: 0, quedaban: urls.length };
+    }
+  } catch (e) {
+    ctx.log("error_reclamar", { corredorId: corredor.id, error: errorSeguro(e) });
+  }
+  if (!(await ctx.unaVez(`fotos_mas:${corredor.id}:${conversacion.id}:${casa.id}`, 2))) return { estado: "repetido", enviadas: 0, quedaban: urls.length };
+  const enviadas = await enviarFotos(ctx, casa, urls);
+  if (enviadas === 0) return { estado: "fallo", enviadas: 0, quedaban: urls.length };
+  await ctx.unaVez(claveOk, MINUTOS_SIN_REPETIR);
+  return { estado: "enviadas", enviadas, quedaban: urls.length };
+}
+
+async function enviarFotos(ctx: Contexto, casa: Propiedad, urls: string[]): Promise<number> {
+  const { corredor, conversacion } = ctx;
   const leyenda = leyendaFotos(casa);
   let enviadas = 0;
   for (const [i, url] of urls.entries()) {

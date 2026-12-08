@@ -84,7 +84,7 @@ export async function enviarPropuesta(f: FormData) {
   const turno = await reclamarEnvio(admin, "propuesta", corredor.id, leerEnvio(f), `${contacto.id}\n${casa.id}\n${m.valor}`);
   if (!turno.primero) volver(ruta, "Enviado.");
 
-  const r = await enviarPropuestaPorWhatsApp(dependenciasPara(corredor), corredor, conv.id as string, m.valor, fotosParaPropuesta(casa.fotos));
+  const r = await enviarPropuestaPorWhatsApp(dependenciasPara(corredor), corredor, conv.id as string, m.valor, fotosParaPropuesta(casa.fotos), casa.id);
   if (!r.ok) {
     await turno.soltar();
     volver(ruta, r.motivo);

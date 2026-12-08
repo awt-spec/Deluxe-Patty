@@ -1,10 +1,12 @@
 import { dosOpcionesPorZona, horariosLibres, visitaCercana, type Intervalo, type ParametrosAgenda } from "../agenda/disponibilidad";
-import { conPunto, etiquetaHorario } from "../agenda/formato";
-import type { Cita, Mensaje, Propiedad } from "../datos/tipos";
+import { conPunto, etiquetaCorta, etiquetaHorario } from "../agenda/formato";
+import { crearIdVisita, leerIdVisita } from "../agenda/id-visita";
+import type { Cita, DatosAgenda, Mensaje, Propiedad } from "../datos/tipos";
 import type { ContextoAgenda } from "./cerebro";
 import type { Contexto } from "./contexto";
 import type { Consumo } from "./costo";
 import { armarAviso, type PartesAviso } from "../whatsapp/formato";
+import { LIMITES_INTERACTIVO, cortar, type MensajeLista } from "../whatsapp/interactivo";
 
 const DIA = 24 * 60 * 60_000;
 /** Cuántos horarios libres se le muestran al modelo para elegir. */
@@ -53,21 +55,8 @@ export async function flujoAgenda(
   ]);
   // La zona de la casa que quiere ver (si se nota en la conversación) define el traslado desde y hacia
   // las otras visitas del día; así no se agendan dos visitas seguidas en lados opuestos del Valle Central.
-  const zonaDe = (p: Propiedad | null) => (p ? (p.zona ?? p.canton ?? null) : null);
   const probable = propiedadMencionada(propiedades, [...entrada.historial.slice(-6).map((m) => m.contenido ?? ""), entrada.texto]);
-  const parametros = (zonaVisita: string | null): ParametrosAgenda => ({
-    ahora,
-    zona,
-    horarios: datos.horarios,
-    bloqueos: datos.bloqueos,
-    citas: datos.citas,
-    duracionMin: corredor.duracion_visita_min,
-    margenMin: corredor.margen_visitas_min,
-    anticipacionHoras: corredor.anticipacion_min_horas,
-    horizonteDias: corredor.horizonte_agenda_dias,
-    zonaVisita,
-    zonaBase: corredor.zona_base ?? null,
-  });
+  const parametros = (zonaVisita: string | null) => armarParametros(corredor, datos, ahora, zonaVisita);
   let zonaVisita = zonaDe(probable);
   let libres = horariosLibres(parametros(zonaVisita)).slice(0, MAX_LIBRES);
   const dosOpciones = (l: Intervalo[]) => dosOpcionesPorZona(l, datos.citas, zonaVisita, zona);
@@ -100,16 +89,9 @@ export async function flujoAgenda(
   }
   const cita = d.citaId ? (idsCitas.get(d.citaId) ?? null) : null;
 
-  const proponer = async (intro: string, opciones: Intervalo[]) => {
-    if (opciones.length === 0) {
-      return { tipo: "escalar" as const, aviso: sinHorarios() };
-    }
-    const lista = opciones.map((o, i) => `${i + 1}. ${capitalizar(etiqueta(o.inicio))}`).join("\n");
-    const pregunta = opciones.length > 1 ? "¿Cuál le queda mejor?" : "¿Le queda bien?";
-    const borrador = await ctx.responderCliente(`${intro}\n\n${lista}\n\n${pregunta}`, "agendar_visita");
-    return { tipo: "propuesto" as const, borrador };
-  };
-
+  // La casa de las opciones es la que se sabe (o se nota) en la conversación: con ella se calcularon los traslados.
+  const proponer = (intro: string, opciones: Intervalo[]) =>
+    proponerHorarios(ctx, { intro, opciones, casa: propiedad ?? probable, reemplaza: cita, sinHorarios });
   let resultado: ResultadoAgenda;
   switch (d.accion) {
     case "proponer": {
@@ -195,6 +177,165 @@ export async function flujoAgenda(
     await ctx.avisarCorredor(aviso({ titulo: `${cliente} preguntó algo que hay que confirmar`, detalles: [`Duda: ${d.avisarCorredor}`], mensaje: entrada.texto }));
   }
   return resultado;
+}
+
+function zonaDe(p: Propiedad | null): string | null {
+  return p ? (p.zona ?? p.canton ?? null) : null;
+}
+
+function armarParametros(corredor: Contexto["corredor"], datos: DatosAgenda, ahora: Date, zonaVisita: string | null): ParametrosAgenda {
+  return {
+    ahora,
+    zona: corredor.zona_horaria,
+    horarios: datos.horarios,
+    bloqueos: datos.bloqueos,
+    citas: datos.citas,
+    duracionMin: corredor.duracion_visita_min,
+    margenMin: corredor.margen_visitas_min,
+    anticipacionHoras: corredor.anticipacion_min_horas,
+    horizonteDias: corredor.horizonte_agenda_dias,
+    zonaVisita,
+    zonaBase: corredor.zona_base ?? null,
+  };
+}
+
+/** La lista de horarios que se le manda al cliente (hasta 10 filas), o null si no hay entre 1 y 10 opciones. */
+export function listaDeHorarios(p: {
+  intro: string;
+  opciones: Intervalo[];
+  casa: Pick<Propiedad, "id" | "titulo" | "zona" | "canton"> | null;
+  reemplazaCitaId?: string | null;
+  zona: string;
+  /** El texto plano de siempre (con "1. … 2. …"): es lo que se guarda y lo que se manda de respaldo. */
+  textoPlano: string;
+}): MensajeLista | null {
+  if (p.opciones.length === 0 || p.opciones.length > LIMITES_INTERACTIVO.filas) return null;
+  const donde = p.casa ? cortar([p.casa.titulo, p.casa.zona ?? p.casa.canton].filter(Boolean).join(" · "), LIMITES_INTERACTIVO.descripcionFila) : "";
+  return {
+    tipo: "lista",
+    cuerpo: `${p.intro}\n\n${p.opciones.length > 1 ? "Toque «Ver horarios» y elija el que le quede mejor." : "Toque «Ver horarios» para confirmarlo."}`,
+    boton: "Ver horarios",
+    secciones: [
+      {
+        filas: p.opciones.map((o) => ({
+          id: crearIdVisita({ propiedadId: p.casa?.id ?? null, inicio: o.inicio, reemplazaCitaId: p.reemplazaCitaId }),
+          titulo: etiquetaCorta(o.inicio, p.zona),
+          ...(donde ? { descripcion: donde } : {}),
+        })),
+      },
+    ],
+    textoAlterno: p.textoPlano,
+  };
+}
+
+/**
+ * Propone horarios al cliente. Con la respuesta automática prendida y de 1 a 10 opciones va como lista de WhatsApp; en
+ * piloto en sombra (o sin lista posible) es el texto numerado de siempre, que es lo que el corredor aprueba.
+ */
+async function proponerHorarios(
+  ctx: Contexto,
+  p: { intro: string; opciones: Intervalo[]; casa: Propiedad | null; reemplaza: Cita | null; sinHorarios: () => string },
+): Promise<ResultadoAgenda> {
+  if (p.opciones.length === 0) return { tipo: "escalar", aviso: p.sinHorarios() };
+  const zona = ctx.corredor.zona_horaria;
+  const lista = p.opciones.map((o, i) => `${i + 1}. ${capitalizar(etiquetaHorario(o.inicio, zona))}`).join("\n");
+  const pregunta = p.opciones.length > 1 ? "¿Cuál le queda mejor?" : "¿Le queda bien?";
+  const textoPlano = `${p.intro}\n\n${lista}\n\n${pregunta}`;
+  const mensaje = listaDeHorarios({ intro: p.intro, opciones: p.opciones, casa: p.casa, reemplazaCitaId: p.reemplaza?.id, zona, textoPlano });
+  const borrador = mensaje ? await ctx.responderInteractivo(mensaje, "agendar_visita") : await ctx.responderCliente(textoPlano, "agendar_visita");
+  return { tipo: "propuesto", borrador };
+}
+
+/**
+ * El cliente tocó una fila de la lista de horarios ("vis:…"). Se comprueba que la casa (si trae) sea de este corredor y
+ * esté activa o reservada, y que el horario siga libre en la agenda real; entonces se agenda por el mismo camino que
+ * usa el modelo (`agendar`: confirmación armada por el código, aviso al corredor y, en piloto en sombra, borrador con la
+ * acción de crear la cita). Si ya no está libre se piden otros horarios (otra lista). null: el id no sirve (mal formado,
+ * casa de otro corredor o ya no disponible, visita a reemplazar que no es del cliente) y sigue el flujo normal con el texto.
+ */
+export async function elegirHorarioDeLista(
+  ctx: Contexto,
+  entrada: { contactoId: string; nombreCliente: string },
+  idFila: string,
+): Promise<ResultadoAgenda | null> {
+  const visita = leerIdVisita(idFila);
+  if (!visita) return null;
+  const { deps, corredor } = ctx;
+  const zona = corredor.zona_horaria;
+  const ahora = deps.ahora?.() ?? new Date();
+  const hasta = new Date(ahora.getTime() + (corredor.horizonte_agenda_dias + 1) * DIA);
+  const [datos, citasCliente, propiedades] = await Promise.all([
+    deps.repo.datosAgenda(corredor.id, ahora, hasta),
+    deps.repo.citasProximasContacto(corredor.id, entrada.contactoId, ahora),
+    deps.repo.propiedadesActivas(corredor.id),
+  ]);
+  const casa = visita.propiedadId ? (propiedades.find((p) => p.id === visita.propiedadId) ?? null) : null;
+  if (visita.propiedadId && !casa) return null;
+  const reemplaza = visita.reemplazaCitaId ? (citasCliente.find((c) => c.id === visita.reemplazaCitaId) ?? null) : null;
+  if (visita.reemplazaCitaId && !reemplaza) return null;
+
+  const cliente = entrada.nombreCliente && entrada.nombreCliente !== ctx.telefonoCliente ? entrada.nombreCliente : "Un cliente";
+  const sinHorarios = () =>
+    armarAviso({
+      titulo: `${cliente} quiere agendar una visita y no hay horarios libres`,
+      porQue: "la agenda no tiene horas libres en los próximos días",
+      queHacer: "abre espacio en tu horario o escríbele para coordinar",
+      telefono: ctx.telefonoCliente,
+    });
+
+  // Un segundo toque (o una lista vieja) sobre una hora que el cliente ya tiene agendada: no es un choque.
+  const yaSuya = citasCliente.find((c) => c.inicio.getTime() === visita.inicio.getTime());
+  if (yaSuya) {
+    const borrador = await ctx.responderCliente(conPunto(`Su visita ya quedó agendada para el ${etiquetaHorario(yaSuya.inicio, zona)}`), "agendar_visita");
+    return { tipo: "respondido", borrador };
+  }
+
+  const zonaVisita = zonaDe(casa);
+  const libres = horariosLibres(armarParametros(corredor, datos, ahora, zonaVisita));
+  const horario = libres.find((l) => l.inicio.getTime() === visita.inicio.getTime());
+  const otros = libres.filter((l) => l.inicio.getTime() !== visita.inicio.getTime()).slice(0, MAX_LIBRES);
+  const reproponer = (intro: string) =>
+    proponerHorarios(ctx, { intro, opciones: dosOpcionesPorZona(otros, datos.citas, zonaVisita, zona), casa, reemplaza, sinHorarios });
+
+  if (!horario) return reproponer("Ese espacio ya no está libre. Le propongo estos:");
+  const r = await agendar(ctx, { horario, propiedad: casa, reemplaza, cliente, ahora, contactoId: entrada.contactoId });
+  // Se ocupó entre el cálculo y la inserción: se proponen otros.
+  return r.tipo === "escalar" ? reproponer("Ese espacio se acaba de ocupar. Le propongo estos:") : r;
+}
+
+/**
+ * El cliente tocó "Quiero verla" en una propuesta de casa: se le proponen horarios para ESA casa, igual que si la hubiera
+ * pedido escribiendo (traslado por zona, lista de WhatsApp o texto en piloto en sombra). null: la casa no es de este
+ * corredor o ya no está activa ni reservada (sigue el flujo normal).
+ */
+export async function proponerVisitaDeCasa(
+  ctx: Contexto,
+  entrada: { contactoId: string; nombreCliente: string },
+  casaId: string,
+): Promise<ResultadoAgenda | null> {
+  const { deps, corredor } = ctx;
+  const ahora = deps.ahora?.() ?? new Date();
+  const hasta = new Date(ahora.getTime() + (corredor.horizonte_agenda_dias + 1) * DIA);
+  const [datos, propiedades] = await Promise.all([deps.repo.datosAgenda(corredor.id, ahora, hasta), deps.repo.propiedadesActivas(corredor.id)]);
+  const casa = propiedades.find((p) => p.id === casaId) ?? null;
+  if (!casa) return null;
+  const cliente = entrada.nombreCliente && entrada.nombreCliente !== ctx.telefonoCliente ? entrada.nombreCliente : "Un cliente";
+  const sinHorarios = () =>
+    armarAviso({
+      titulo: `${cliente} quiere ver ${casa.titulo} y no hay horarios libres`,
+      porQue: "la agenda no tiene horas libres en los próximos días",
+      queHacer: "abre espacio en tu horario o escríbele para coordinar",
+      telefono: ctx.telefonoCliente,
+    });
+  const zonaVisita = zonaDe(casa);
+  const libres = horariosLibres(armarParametros(corredor, datos, ahora, zonaVisita)).slice(0, MAX_LIBRES);
+  return proponerHorarios(ctx, {
+    intro: `Con gusto, coordinemos para ver ${casa.titulo}. Tengo estos espacios:`,
+    opciones: dosOpcionesPorZona(libres, datos.citas, zonaVisita, corredor.zona_horaria),
+    casa,
+    reemplaza: null,
+    sinHorarios,
+  });
 }
 
 async function agendar(

@@ -8,10 +8,14 @@ const wa = vi.hoisted(() => ({
   texto: vi.fn(async () => "wa-1"),
   imagen: vi.fn(async () => "wa-2"),
   documento: vi.fn(async () => "wa-3"),
+  interactivo: vi.fn(async (_p: string, _t: string, _m: unknown) => "wa-4"),
   demo: vi.fn(async () => "demo-1"),
 }));
 const repo = vi.hoisted(() => ({
   actualizar: vi.fn(async () => {}),
+  conInteractivo: false,
+  guardados: [] as string[],
+  orden: [] as string[],
   conv: { telefono: "50688880001", ultimo_mensaje_cliente_at: null as string | null, control: "asistente" },
 }));
 
@@ -25,11 +29,21 @@ vi.mock("@/lib/asistente/dependencias", () => ({
   dependenciasPara: vi.fn((c: { activo?: boolean }) => ({
     repo: {
       conversacionConContacto: async () => ({ ...repo.conv }),
-      guardarMensaje: async () => {},
+      guardarMensaje: async (m: { contenido?: string; tipo?: string }) => {
+        repo.guardados.push(`${m.tipo ?? "texto"}:${m.contenido ?? ""}`);
+      },
       registrarUso: async () => {},
       actualizarConversacion: repo.actualizar,
     },
-    whatsapp: c.activo === false ? { texto: wa.demo, imagen: wa.demo, documento: wa.demo } : { texto: wa.texto, imagen: wa.imagen, documento: wa.documento },
+    whatsapp:
+      c.activo === false
+        ? { texto: wa.demo, imagen: wa.demo, documento: wa.demo, ...(repo.conInteractivo ? { interactivo: wa.demo } : {}) }
+        : {
+            texto: wa.texto,
+            imagen: wa.imagen,
+            documento: wa.documento,
+            ...(repo.conInteractivo ? { interactivo: wa.interactivo } : {}),
+          },
     ahora: () => new Date(),
   })),
 }));
@@ -47,6 +61,15 @@ const marcas = () => (estado.admin.tablas.alertas ?? []).map((a) => String(a.cla
 
 beforeEach(() => {
   vi.clearAllMocks();
+  repo.conInteractivo = false;
+  repo.guardados = [];
+  repo.orden = [];
+  for (const [k, f] of [["texto", wa.texto], ["imagen", wa.imagen], ["interactivo", wa.interactivo]] as const) {
+    f.mockImplementation(async () => {
+      repo.orden.push(k);
+      return `wa-${k}`;
+    });
+  }
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-16T15:00:00Z"));
   repo.conv.ultimo_mensaje_cliente_at = "2026-11-16T10:00:00Z"; // ventana abierta
@@ -147,6 +170,77 @@ describe("Enviar", () => {
     }
     expect(wa.texto).not.toHaveBeenCalled();
     expect(estado.admin.escrituras).toEqual([]);
+  });
+});
+
+describe("Enviar con botones de respuesta", () => {
+  const ids = (i = 0) => (wa.interactivo.mock.calls[i][2] as { botones: { id: string; titulo: string }[] }).botones;
+
+  it("manda las fotos primero y después el texto con tres botones (cuerpo = el texto editado)", async () => {
+    repo.conInteractivo = true;
+    const url = await redirigeA(acciones.enviarPropuesta(pedido()));
+    expect(repo.orden).toEqual(["imagen", "imagen", "imagen", "imagen", "interactivo"]);
+    expect(wa.texto).not.toHaveBeenCalled();
+    const m = wa.interactivo.mock.calls[0][2] as { tipo: string; cuerpo: string };
+    expect(wa.interactivo.mock.calls[0].slice(0, 2)).toEqual(["PNID", "50688880001"]);
+    expect(m).toMatchObject({ tipo: "botones", cuerpo: TEXTO });
+    expect(ids()).toEqual([
+      { id: `prop:${ID.casa}:ver`, titulo: "Quiero verla" },
+      { id: `prop:${ID.casa}:fotos`, titulo: "Más fotos" },
+      { id: `prop:${ID.casa}:no`, titulo: "No, gracias" },
+    ]);
+    expect(ids().every((b) => b.id.length <= 256 && !b.id.includes(ID.cliente))).toBe(true);
+    // Queda guardado el texto legible, sin botones numerados.
+    expect(repo.guardados.at(-1)).toBe(`texto:${TEXTO}`);
+    expect(aviso(url)).toBe("Enviado con las fotos.");
+    expect(repo.actualizar).not.toHaveBeenCalled();
+    expect(marcas()).toHaveLength(1);
+    expect(historia()).toEqual(["Le propuse Casa en Escazú (DP-01)"]);
+  });
+
+  it("con un texto de más de 1.024 caracteres va el texto normal y después un mensaje corto con los botones", async () => {
+    repo.conInteractivo = true;
+    const largo = `${"Una casa muy bonita. ".repeat(60)}`.trim();
+    expect(largo.length).toBeGreaterThan(1024);
+    await redirigeA(acciones.enviarPropuesta(pedido({ texto: largo })));
+    expect(repo.orden).toEqual(["imagen", "imagen", "imagen", "imagen", "texto", "interactivo"]);
+    expect((wa.texto.mock.calls[0] as unknown as string[])[2]).toBe(largo);
+    expect((wa.interactivo.mock.calls[0][2] as { cuerpo: string }).cuerpo).toBe("¿Qué te parece?");
+    expect(ids()).toHaveLength(3);
+  });
+
+  it("sin enviador interactivo manda texto normal", async () => {
+    await redirigeA(acciones.enviarPropuesta(pedido()));
+    expect(wa.texto).toHaveBeenCalledWith("PNID", "50688880001", TEXTO);
+    expect(wa.interactivo).not.toHaveBeenCalled();
+  });
+
+  it("si Meta rechaza los botones por algo permanente, manda el texto", async () => {
+    repo.conInteractivo = true;
+    const { ErrorWhatsApp } = await import("@/lib/whatsapp/enviar");
+    wa.interactivo.mockRejectedValueOnce(new ErrorWhatsApp(400, 131009));
+    const url = await redirigeA(acciones.enviarPropuesta(pedido()));
+    expect(wa.texto).toHaveBeenCalledTimes(1);
+    expect(wa.texto).toHaveBeenCalledWith("PNID", "50688880001", TEXTO);
+    expect(aviso(url)).toBe("Enviado con las fotos.");
+  });
+
+  it("si el fallo es pasajero no se manda el texto de más: no queda marca y se puede reintentar", async () => {
+    repo.conInteractivo = true;
+    const { ErrorWhatsApp } = await import("@/lib/whatsapp/enviar");
+    wa.interactivo.mockRejectedValueOnce(new ErrorWhatsApp(503, undefined));
+    const url = await redirigeA(acciones.enviarPropuesta(pedido()));
+    expect(wa.texto).not.toHaveBeenCalled();
+    expect(aviso(url)).toMatch(/no aceptó/);
+    expect(marcas()).toEqual([]);
+  });
+
+  it("en la demo nada sale de verdad", async () => {
+    repo.conInteractivo = true;
+    estado.sesion!.corredor = { ...corredor, activo: false };
+    await redirigeA(acciones.enviarPropuesta(pedido()));
+    for (const f of [wa.texto, wa.imagen, wa.interactivo]) expect(f).not.toHaveBeenCalled();
+    expect(wa.demo).toHaveBeenCalledTimes(5);
   });
 });
 
