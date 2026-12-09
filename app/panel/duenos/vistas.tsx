@@ -11,6 +11,7 @@ import { avanceBusqueda, type AccionHero, type PasoHero, type PasoVivo, type Ton
 import { textoBusqueda, textoRestante, type EstadoBusquedaExt, type OrdenBusqueda } from "@/lib/panel/extension-instalar";
 import { IconoBateria, IconoCheck, IconoReloj } from "../iconos";
 import { FotosDueno } from "./fotos-dueno";
+import { PlegableEnTelefono } from "./plegable-telefono";
 
 // --- Íconos propios de esta pantalla ---------------------------------------------------------------------
 
@@ -189,9 +190,45 @@ function Energia({ e, asistente }: { e: EstadoEnergia; asistente: string }) {
 
 const MARCA_TEXTO = { ok: "listo", falta: "falta", no_se: "no se sabe aquí" } as const;
 
+/** En el teléfono: una sola línea (la extensión solo corre en Chrome de computadora) que se abre con "Ver". */
+function LineaTelefono(p: PropsHero) {
+  const quien = p.asistente;
+  const ultima = p.ultima
+    ? `última búsqueda ${p.ultima.cuando.charAt(0).toLowerCase()}${p.ultima.cuando.slice(1)} (${p.ultima.duenos === 0 ? "sin dueños nuevos" : p.ultima.duenos === 1 ? "1 dueño" : `${p.ultima.duenos} dueños`})`
+    : "todavía sin búsquedas";
+  return (
+    <details className="dd-hero-linea">
+      <summary>
+        <span>
+          {quien} busca dueños desde tu computadora · {ultima}
+        </span>
+        <b>Ver</b>
+      </summary>
+      <div className="dd-hero-linea-mas">
+        {p.proxima && (
+          <p>
+            <strong>Próxima búsqueda:</strong> {p.proxima}
+          </p>
+        )}
+        {p.energia && p.energia.nivel !== "sin_tope" && <Energia e={p.energia} asistente={p.asistente} />}
+        <p>Para instalar o conectar la extensión, entra a este panel desde Chrome en tu computadora.</p>
+      </div>
+    </details>
+  );
+}
+
 export function VistaHero(p: PropsHero) {
   return (
-    <section className="dd-hero" data-tono={p.tono} aria-labelledby="dd-hero-titulo" data-patty="extension-estado">
+    <>
+      <LineaTelefono {...p} />
+      <HeroCompleto {...p} />
+    </>
+  );
+}
+
+function HeroCompleto(p: PropsHero) {
+  return (
+    <section className="dd-hero" data-vivo={p.enVivo ? "si" : "no"} data-tono={p.tono} aria-labelledby="dd-hero-titulo" data-patty="extension-estado">
       <div className="dd-hero-cabeza">
         <span className="dd-aro" aria-hidden>
           <IconoPieza tamano={26} />
@@ -367,6 +404,7 @@ export function PorQueDueno({ d, id }: { d: DuenoVista; id: string }) {
   const { aFavor, enContra } = d.razones;
   return (
     <section className="dd-porque" data-tono={m.tono} aria-labelledby={id}>
+      <PlegableEnTelefono resumen="Por qué creemos que es el dueño" etiqueta={`${m.etiqueta}${m.pct !== null ? ` ${m.pct} %` : ""}`}>
       <div className="dd-porque-cabeza">
         <h4 id={id}>Por qué creemos que es el dueño</h4>
         <span className="dd-porque-etiqueta">
@@ -413,6 +451,7 @@ export function PorQueDueno({ d, id }: { d: DuenoVista; id: string }) {
           )}
         </div>
       )}
+      </PlegableEnTelefono>
     </section>
   );
 }

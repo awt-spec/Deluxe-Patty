@@ -17,6 +17,7 @@ import { Avatar } from "../avatar";
 import { IconoAgenda, IconoCampana, IconoChats, IconoCheck, IconoDobleCheck, IconoFlecha, IconoIdea, IconoMas, IconoPersonas } from "../iconos";
 import { Cifra, Vacio } from "../piezas";
 import { CasasParaClientes } from "../propuestas";
+import "./inicio.css";
 
 // Inicio: arriba lo urgente (un botón para revisar lo que espera), el resumen de lo que hizo la
 // asistente en las últimas 24 horas y lo que hay que hacer hoy (visitas con su hora de salida,
@@ -41,6 +42,7 @@ type Visita = {
 
 const uno = <T,>(v: T | T[]): T => (Array.isArray(v) ? v[0] : v);
 const DIA = 24 * 60 * 60_000;
+const CHATS_A_LA_VISTA = 3;
 const nombre = (c: { nombre: string | null; telefono: string }) => c.nombre ?? telefonoBonito(c.telefono);
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
@@ -149,8 +151,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   for (const m of (recientes ?? []) as Msj[]) if (!ultimo.has(m.conversacion_id)) ultimo.set(m.conversacion_id, m);
 
   const espera = new Set(pendientes.map((p) => p.conversacionId));
-  const respuestas = pendientes.filter((p) => p.tipo === "respuesta").length;
-  const hablar = pendientes.length - respuestas;
   // Clientes que no contestan: el último mensaje fue nuestro hace más de 3 días.
   const sinRespuesta = conversaciones
     .filter((c) => {
@@ -187,15 +187,52 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const hora = Number(new Intl.DateTimeFormat("es-CR", { hour: "numeric", hourCycle: "h23", timeZone: zona }).format(ahora));
   const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
 
-  // Lo del día en una línea, arriba: lo primero que se lee al abrir.
-  const resumenDia = [
-    visitas.length ? `${visitas.length} ${visitas.length === 1 ? "visita" : "visitas"} hoy` : "Sin visitas hoy",
-    pendientes.length ? `${pendientes.length} ${pendientes.length === 1 ? "cliente espera" : "clientes esperan"}` : null,
-    seguimientos.length ? `${seguimientos.length} ${seguimientos.length === 1 ? "por llamar" : "por llamar"}` : null,
+  // Lo que hizo la asistente, en una sola línea corta ("contestó 3 mensajes y agendó 2 visitas").
+  const hizo = [
+    contestados ? `contestó ${contestados} ${contestados === 1 ? "mensaje" : "mensajes"}` : null,
+    agendadas ? `agendó ${agendadas} ${agendadas === 1 ? "visita" : "visitas"}` : null,
+    nuevos ? `recibió ${nuevos} ${nuevos === 1 ? "cliente nuevo" : "clientes nuevos"}` : null,
+    dudas ? `tiene ${dudas} ${dudas === 1 ? "pregunta" : "preguntas"} para ti` : null,
   ].filter((x): x is string => !!x);
+  const frase = hizo.length > 1 ? `${hizo.slice(0, -1).join(", ")} y ${hizo[hizo.length - 1]}` : (hizo[0] ?? null);
   const nombreAsistente = corredor.nombre_asistente ?? "Patty";
   // Puesta en marcha: mientras falte lo obligatorio, la tarjeta va debajo de lo urgente.
   const puesta = estadoPuesta(await datosPuesta(supabase, corredor));
+
+  const chat = (c: Conv) => {
+    const contacto = uno(c.contactos);
+    const m = ultimo.get(c.id);
+    const marca = espera.has(c.id);
+    return (
+      <li key={c.id}>
+        <Link href={`/panel/conversaciones/${c.id}`}>
+          <Avatar nombre={contacto.nombre} telefono={contacto.telefono} />
+          <span className="texto">
+            <span className="renglon">
+              <strong>{nombre(contacto)}</strong>
+              {m && <span className={`hora${marca ? " nueva" : ""}`}>{cuando(m.created_at)}</span>}
+            </span>
+            <span className="renglon">
+              <span className="vista">
+                {c.control === "corredor" ? "Le contestas tú · " : ""}
+                {m?.direccion === "saliente" && (
+                  <span className="visto" aria-label="enviado">
+                    <IconoDobleCheck tamano={18} />
+                  </span>
+                )}
+                {m ? (m.contenido ?? "(archivo)") : ""}
+              </span>
+              {marca && (
+                <span className="punto" aria-label="te espera">
+                  1
+                </span>
+              )}
+            </span>
+          </span>
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <div className="inicio">
@@ -205,13 +242,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             {saludo}, {corredor.nombre_contacto}
           </h1>
           <p className="saludo-fecha">{diaLargo(ahora, zona)}</p>
-          <p className="saludo-resumen">
-            {resumenDia.map((r, i) => (
-              <span key={r} className={i === 0 && visitas.length ? "destacado" : undefined}>
-                {r}
-              </span>
-            ))}
-          </p>
         </div>
         <Link href="/panel/mas" className="boton boton-mas" aria-label="Más opciones">
           <IconoMas tamano={22} />
@@ -230,44 +260,41 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                   <span className="revisar-numero">{pendientes.length}</span>
                   <span className="revisar-texto">
                     <strong>{pendientes.length === 1 ? "Un cliente te espera" : `${pendientes.length} clientes te esperan`}</strong>
-                    <span>
-                      {[respuestas ? `${respuestas} ${respuestas === 1 ? "respuesta lista" : "respuestas listas"} para que la revises` : null, hablar ? `${hablar} ${hablar === 1 ? "quiere" : "quieren"} hablar contigo` : null]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
                   </span>
                   <span className="revisar-ir">
-                    Revisar {pendientes.length > 1 ? "uno por uno" : ""} <IconoFlecha tamano={20} />
+                    {pendientes.length > 1 ? "Revisar uno por uno" : "Revisar"} <IconoFlecha tamano={20} />
                   </span>
                 </Link>
                 <ul className="esperan-lista">
-                  {pendientes.slice(0, 4).map((p) => (
+                  {pendientes.slice(0, 3).map((p) => (
                     <li key={p.tipo === "respuesta" ? p.mensajeId : p.conversacionId}>
                       <Link href={p.tipo === "respuesta" ? "/panel/revisar" : `/panel/conversaciones/${p.conversacionId}`}>
                         <Avatar nombre={p.contacto.nombre} telefono={p.contacto.telefono} />
                         <span className="esperan-texto">
-                          <strong>{nombre(p.contacto)}</strong>
-                          <span className="suave">{p.dijo ? `“${p.dijo.length > 110 ? `${p.dijo.slice(0, 110)}…` : p.dijo}”` : "Te escribió"}</span>
+                          <span className="esperan-nombre">
+                            <strong>{nombre(p.contacto)}</strong>
+                            <span className={`esperan-etiqueta ${p.tipo}`}>{p.tipo === "respuesta" ? "Respuesta lista" : "Quiere hablar contigo"}</span>
+                          </span>
+                          <span className="suave">{p.dijo ? `“${p.dijo.length > 90 ? `${p.dijo.slice(0, 90)}…` : p.dijo}”` : "Te escribió"}</span>
                         </span>
-                        <span className={`esperan-etiqueta ${p.tipo}`}>{p.tipo === "respuesta" ? "Respuesta lista" : "Quiere hablar contigo"}</span>
                       </Link>
                     </li>
                   ))}
                 </ul>
-                {pendientes.length > 4 && (
+                {pendientes.length > 3 && (
                   <Link href="/panel/revisar" className="esperan-mas">
-                    y {pendientes.length - 4} más
+                    y {pendientes.length - 3} más
                   </Link>
                 )}
               </section>
             ) : (
               <section className="al-dia-tarjeta" aria-label="Todo al día">
                 <span className="al-dia-icono">
-                  <IconoCheck tamano={26} />
+                  <IconoCheck tamano={22} />
                 </span>
                 <span>
-                  <strong>Todo al día</strong>
-                  <span className="suave">Ningún cliente espera respuesta. {nombreAsistente} te avisa aquí si alguien te necesita.</span>
+                  <strong>Nadie te espera ahora</strong>
+                  <span className="suave">{nombreAsistente} te avisa aquí si alguien te necesita.</span>
                 </span>
               </section>
             )}
@@ -284,19 +311,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </div>
           )}
           <div className="inicio-bloque bloque-hoy">
-            <CasasParaClientes propuestas={propuestas} corredor={corredor} volver="/panel" maximo={3} />
             {visitas.length === 0 && seguimientos.length === 0 && sinRespuesta.length === 0 && pasadas.length === 0 && (
               <section className="hoy hoy-vacio" aria-label="Hoy">
                 <h2>
-                  <IconoCampana tamano={20} /> Qué hacer hoy
+                  <IconoCampana tamano={20} /> Hoy
                 </h2>
-                <p className="suave">Hoy no tienes visitas ni recordatorios. Buen momento para ofrecer casas o llamar a quien no ha contestado.</p>
+                <p className="suave">Hoy no tienes visitas ni llamadas pendientes. Buen momento para ofrecer casas.</p>
               </section>
             )}
             {(visitas.length > 0 || seguimientos.length > 0 || sinRespuesta.length > 0 || pasadas.length > 0) && (
               <section className="hoy" aria-label="Hoy">
                 <h2>
-                  <IconoCampana tamano={20} /> Qué hacer hoy
+                  <IconoCampana tamano={20} /> Hoy
                 </h2>
                 <ul className="hoy-lista">
                   {visitas.map((v, i) => {
@@ -352,6 +378,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </section>
             )}
           </div>
+          <div className="inicio-bloque bloque-casas">
+            <CasasParaClientes propuestas={propuestas} corredor={corredor} volver="/panel" maximo={1} total={propuestas.length} />
+          </div>
           <div className="inicio-bloque bloque-correos">
               {correos.length > 0 && (
                 <section className="hoy" aria-label="Correos de clientes">
@@ -382,42 +411,17 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 Todavía no te ha escrito ningún cliente.
               </Vacio>
             )}
-            <ul className="chat-lista" aria-label="Todos los chats">
-              {conversaciones.map((c) => {
-                const contacto = uno(c.contactos);
-                const m = ultimo.get(c.id);
-                const marca = espera.has(c.id);
-                return (
-                  <li key={c.id}>
-                    <Link href={`/panel/conversaciones/${c.id}`}>
-                      <Avatar nombre={contacto.nombre} telefono={contacto.telefono} />
-                      <span className="texto">
-                        <span className="renglon">
-                          <strong>{nombre(contacto)}</strong>
-                          {m && <span className={`hora${marca ? " nueva" : ""}`}>{cuando(m.created_at)}</span>}
-                        </span>
-                        <span className="renglon">
-                          <span className="vista">
-                            {c.control === "corredor" ? "Le contestas tú · " : ""}
-                            {m?.direccion === "saliente" && (
-                              <span className="visto" aria-label="enviado">
-                                <IconoDobleCheck tamano={18} />
-                              </span>
-                            )}
-                            {m ? (m.contenido ?? "(archivo)") : ""}
-                          </span>
-                          {marca && (
-                            <span className="punto" aria-label="te espera">
-                              1
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
+            <ul className="chat-lista" aria-label="Chats recientes">
+              {conversaciones.slice(0, CHATS_A_LA_VISTA).map(chat)}
             </ul>
+            {conversaciones.length > CHATS_A_LA_VISTA && (
+              <details className="chats-todos">
+                <summary>Ver todos los chats ({conversaciones.length})</summary>
+                <ul className="chat-lista" aria-label="Todos los chats">
+                  {conversaciones.slice(CHATS_A_LA_VISTA).map(chat)}
+                </ul>
+              </details>
+            )}
           </div>
         </div>
         <aside className="inicio-lateral">
@@ -433,6 +437,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                   dia={`mañana ${DIAS[manana.diaSemana]} ${manana.dia}`}
                   hoy={fechaIso(hoyLocal)}
                   volverA="/panel"
+                  compacta
                 />
               );
             })()}
@@ -448,21 +453,28 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </section>
           <div className="inicio-bloque bloque-resumen">
             <section className="resumen-asistente" aria-label="Lo que hizo la asistente">
-              <h2>Lo que hizo {nombreAsistente} en 24 horas</h2>
-              <div className="cifras inicio-cifras">
-                <Cifra href="/panel#chats" Icono={IconoChats} tono="verde" numero={contestados}>
-                  {contestados === 1 ? "mensaje contestado" : "mensajes contestados"}
-                </Cifra>
-                <Cifra href="/panel/agenda" Icono={IconoAgenda} tono="azul" numero={agendadas}>
-                  {agendadas === 1 ? "visita agendada" : "visitas agendadas"}
-                </Cifra>
-                <Cifra href="/panel/clientes" Icono={IconoPersonas} tono="morado" numero={nuevos}>
-                  {nuevos === 1 ? "cliente nuevo" : "clientes nuevos"}
-                </Cifra>
-                <Cifra href="/panel/cerebro?ver=dudas" Icono={IconoIdea} tono="ambar" numero={dudas}>
-                  {dudas === 1 ? "pregunta que no supo" : "preguntas que no supo"}
-                </Cifra>
-              </div>
+              <details>
+                <summary>
+                  <span className="resumen-frase">
+                    {frase ? `${nombreAsistente} ${frase}` : `${nombreAsistente} no tuvo movimiento`} <span className="suave">en 24 horas</span>
+                  </span>
+                  <span className="resumen-ver">Ver detalle</span>
+                </summary>
+                <div className="cifras inicio-cifras">
+                  <Cifra href="/panel#chats" Icono={IconoChats} tono="verde" numero={contestados}>
+                    {contestados === 1 ? "mensaje contestado" : "mensajes contestados"}
+                  </Cifra>
+                  <Cifra href="/panel/agenda" Icono={IconoAgenda} tono="azul" numero={agendadas}>
+                    {agendadas === 1 ? "visita agendada" : "visitas agendadas"}
+                  </Cifra>
+                  <Cifra href="/panel/clientes" Icono={IconoPersonas} tono="morado" numero={nuevos}>
+                    {nuevos === 1 ? "cliente nuevo" : "clientes nuevos"}
+                  </Cifra>
+                  <Cifra href="/panel/cerebro?ver=dudas" Icono={IconoIdea} tono="ambar" numero={dudas}>
+                    {dudas === 1 ? "pregunta que no supo" : "preguntas que no supo"}
+                  </Cifra>
+                </div>
+              </details>
             </section>
           </div>
         </aside>

@@ -1,0 +1,66 @@
+/* Agendar visita: duración en chips y el botón siempre a la vista, apoyado sobre la barra de abajo. */
+.marco.tema .duracion {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.marco.tema .duracion legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.marco.tema .duracion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.marco.tema .duracion-chip {
+  position: relative;
+  display: block;
+  margin: 0;
+}
+.marco.tema .duracion-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.marco.tema .duracion-chip span {
+  display: grid;
+  place-items: center;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie, #fff);
+  font-weight: 600;
+}
+.marco.tema .duracion-chip input:checked + span {
+  background: var(--verde-fondo, #008069);
+  border-color: var(--verde-fondo, #008069);
+  color: #fff;
+}
+.marco.tema .duracion-chip input:focus-visible + span {
+  outline: 3px solid var(--verde-texto, #00664f);
+  outline-offset: 2px;
+}
+
+@media (max-width: 899px) {
+  /* El botón sigue al lector y queda sobre la barra de abajo y el círculo de la asistente. */
+  .marco.tema .agendar-barra {
+    position: sticky;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
+    z-index: 5;
+    margin: 4px -16px 0;
+    padding: 10px 16px;
+    background: linear-gradient(to top, var(--superficie, #fff) 70%, transparent);
+  }
+  .marco.tema .agendar-barra button {
+    width: 100%;
+  }
+}

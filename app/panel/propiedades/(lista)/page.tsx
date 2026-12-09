@@ -111,7 +111,7 @@ export default async function Propiedades({
   const porMejorar = enOferta.filter((p) => p.fotos.length < 5 || !p.precio).length;
   const enlace = (v: string) => `/panel/propiedades${v ? `?ver=${v}` : ""}`;
 
-  const tarjeta = (p: Fila, atenuada = false) => {
+  const tarjeta = (p: Fila, atenuada = false, posicion = 99) => {
     const fotos = ordenarFotos(p.fotos);
     const principal = fotos[0];
     const datos = [
@@ -130,7 +130,16 @@ export default async function Propiedades({
         <span className="casa-item-foto">
           {principal ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={principal.mejorada_url ?? principal.url} alt="" loading="lazy" />
+            <img
+              src={principal.mejorada_url ?? principal.url}
+              alt=""
+              width={320}
+              height={320}
+              sizes="(max-width: 640px) 40vw, 320px"
+              loading={posicion < 2 ? "eager" : "lazy"}
+              fetchPriority={posicion === 0 ? "high" : "auto"}
+              decoding="async"
+            />
           ) : (
             <span className="sin-foto">
               <IconoCamara tamano={28} />
@@ -262,7 +271,7 @@ export default async function Propiedades({
         </Vacio>
       )}
 
-      {visibles.length > 0 && <div className="casas-grid casas-lista">{visibles.map((p) => tarjeta(p))}</div>}
+      {visibles.length > 0 && <div className="casas-grid casas-lista">{visibles.map((p, i) => tarjeta(p, false, i))}</div>}
 
       {pausadas.length > 0 && (
         <section aria-labelledby="casas-pausadas">

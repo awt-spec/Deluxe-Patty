@@ -11983,3 +11983,50 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
     display: none;
   }
 }
+
+/* ================================================================================================
+   Teclado abierto y avisos compactos en el teléfono (<900 px). Lo pone app/panel/teclado-movil.tsx:
+   `html[data-teclado="abierto"]` mientras hay un campo de texto con el foco. La barra de abajo se va y con ella
+   --nav-alto y --nav-saliente valen 0, así que todo lo que se apoya en la barra (chat de la asistente, guardar,
+   agendar, "Pídeselo a …") baja pegado al teclado. En el chat con un cliente además se recogen las respuestas rápidas,
+   la franja de quién contesta, el aviso de la demo y el subtítulo de la cabecera.
+   ================================================================================================ */
+.banda-demo .demo-corto {
+  display: none;
+}
+@media (max-width: 899px) {
+  html body .marco.tema > .banda-demo {
+    position: static;
+    padding: 5px 12px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  html body .marco.tema > .banda-demo .demo-largo {
+    display: none;
+  }
+  html body .marco.tema > .banda-demo .demo-corto {
+    display: inline;
+  }
+
+  html[data-teclado="abierto"] .marco.tema {
+    --nav-alto: 0px;
+    --nav-saliente: 0px;
+  }
+  html[data-teclado="abierto"] body .marco.tema > .navegacion {
+    display: none;
+  }
+  html[data-teclado="abierto"] body .marco.tema > .banda-demo,
+  html[data-teclado="abierto"] body .marco.tema .panel:has(.barra-chat) .quien-contesta,
+  html[data-teclado="abierto"] body .marco.tema .escribir-wa .rapidas,
+  html[data-teclado="abierto"] body .marco.tema .barra-chat-nombre > span {
+    display: none;
+  }
+  /* La cabecera del chat, más baja: solo el nombre. */
+  html[data-teclado="abierto"] body .marco.tema .barra-chat {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  html[data-teclado="abierto"] body .marco.tema .panel:has(.barra-chat) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

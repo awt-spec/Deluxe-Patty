@@ -17,7 +17,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--principal) 35%, var(--borde));
@@ -35,7 +35,7 @@
 
 .ph-bienvenida-titulo {
   margin: 4px 0 6px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--suave);
 }
@@ -75,9 +75,9 @@
 
 .tema .ph-tarjeta .ph-cerrar {
   margin-left: auto;
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border-radius: 50%;
   border: none;
@@ -153,7 +153,7 @@
 
 .ph-casas small {
   color: var(--suave);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .ph-resultado {
@@ -212,7 +212,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--borde);
@@ -317,7 +317,7 @@
 
 .tema .patty-fotos-que button.patty-fotos-que-no {
   border: none;
-  min-height: 32px;
+  min-height: 44px;
   color: var(--suave);
   font-weight: 500;
 }
@@ -340,7 +340,7 @@
 
 .ph-grupo h3 {
   margin: 0 0 6px 2px;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -401,7 +401,7 @@
 
 .ph-tesela-texto small {
   margin-top: 2px;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   line-height: 1.25;
   color: var(--suave);
 }
@@ -479,7 +479,7 @@
 .ph-chip {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   background: #fff4e5;
   color: #8a4b00;
 }
@@ -516,7 +516,7 @@
 
 .ph-duenos small {
   color: var(--suave);
-  font-size: 0.78rem;
+  font-size: 0.875rem;
 }
 
 .ph-duenos a {
@@ -567,7 +567,63 @@
 }
 
 .ph-lista {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--principal-oscuro, var(--principal));
+}
+
+/* Móvil: botones de la cabecera de Patty con área táctil de 44 px. */
+.tema .patty-chat .patty-cabecera .patty-limpiar {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 16px;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+
+.tema .patty-atajos .ph-abrir,
+.tema .patty-atajos button {
+  min-height: 44px;
+}
+
+/* Bienvenida: atajos grandes de un solo toque y un botón para el resto de herramientas. */
+.ph-atajos-grandes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.tema .ph-atajo-grande {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 96px;
+  padding: 12px;
+}
+
+.tema .ph-atajo-grande .ph-tesela-texto strong {
+  font-size: 1rem;
+}
+
+.tema .ph-mas-herramientas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin: 4px 0 8px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--principal) 40%, #c8d1d6);
+  background: color-mix(in srgb, var(--principal) 8%, #fff);
+  color: var(--principal-oscuro, var(--principal));
+}
+
+.tema .ph-mas-herramientas[aria-expanded="true"] {
+  background: var(--principal);
+  border-color: var(--principal);
+  color: #fff;
 }

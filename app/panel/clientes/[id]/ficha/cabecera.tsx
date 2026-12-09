@@ -99,7 +99,7 @@ function Chips({
   );
 }
 
-/** WhatsApp, llamar, agendar y anotar. En el teléfono va abajo y se esconde al bajar (OcultarAlBajar). */
+/** WhatsApp, llamar, agendar y anotar. En el teléfono es una fila compacta dentro de la cabecera (no una barra fija). */
 export function BarraAcciones({ id, telefono }: { id: string; telefono: string }) {
   return (
     <nav className="fc-acciones" aria-label="Acciones con el cliente">

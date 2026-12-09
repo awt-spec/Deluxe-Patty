@@ -25,7 +25,6 @@ import {
 import { SeccionQueSigue } from "./ficha/sigue";
 import type { DatosFicha } from "./ficha/tipos";
 import { Historia } from "./historia";
-import { OcultarAlBajar } from "./movil";
 import { queSigue } from "./que-sigue";
 
 // Ficha de un cliente, solo forma: la página lee los datos (con la sesión del corredor) y los pasa aquí.
@@ -65,7 +64,6 @@ export function FichaCliente(d: DatosFicha) {
 
       <AvisoParecido id={id} parecidos={d.parecidos} />
 
-      <OcultarAlBajar selector=".fc-acciones" />
       <div className="fc-grid">
         <div className="fc-principal">
           <SeccionQueSigue sigue={queSigue(entradaQueSigue(d, conoceBusca))} />

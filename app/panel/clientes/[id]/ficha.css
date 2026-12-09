@@ -1090,21 +1090,21 @@
     display: none;
   }
 
-  /* Barra de acciones: íconos con rótulo chico, 56 px, sobre la navegación; se esconde al bajar (movil.tsx). */
-  .marco.tema main .fc-acciones {
-    bottom: var(--nav-alto, 64px);
-    z-index: 20;
-    gap: 4px;
-    padding: 5px 8px calc(5px + var(--nav-saliente, 14px));
-    background: #fff;
-    border-top: 1px solid var(--borde);
-    box-shadow: 0 -6px 16px rgb(17 27 33 / 10%);
-    transition: transform 0.2s ease, opacity 0.2s ease;
-  }
+  /* Acciones: una sola fila compacta dentro de la cabecera (ya no hay una segunda barra fija sobre la de abajo). */
+  .marco.tema main .fc-acciones,
   .marco.tema main .fc-acciones.oculta {
-    transform: translateY(calc(100% + 8px));
-    opacity: 0;
-    pointer-events: none;
+    position: static;
+    bottom: auto;
+    z-index: auto;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
   }
   .marco.tema main .fc-accion {
     min-height: 46px;
@@ -1118,7 +1118,7 @@
     height: 20px;
   }
   .marco.tema main .fc-ficha {
-    padding-bottom: 72px;
+    padding-bottom: 8px;
   }
   /* Los nombres del camino a 13 px (el punto es dibujo: se toca todo el paso, de 72 px de alto). */
   .marco.tema main .fc-paso-nombre {

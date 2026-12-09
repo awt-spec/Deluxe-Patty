@@ -149,7 +149,7 @@ export default async function Duenos({ searchParams }: { searchParams: Promise<{
           Icono={IconoLlave}
           titulo="Todavía no hay dueños directos"
           accion={
-            <a href="/panel/duenos/extension" className="boton">
+            <a href="/panel/duenos/extension" className="boton dd-solo-compu">
               Ver cómo funciona
             </a>
           }
