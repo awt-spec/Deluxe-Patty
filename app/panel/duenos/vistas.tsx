@@ -403,7 +403,7 @@ export function PorQueDueno({ d, id }: { d: DuenoVista; id: string }) {
   const m = medidorConfianza(d.puntaje, d.esDueno);
   const { aFavor, enContra } = d.razones;
   return (
-    <section className="dd-porque" data-tono={m.tono} aria-labelledby={id}>
+    <section className="dd-porque" data-tono={m.tono} aria-label="Por qué creemos que es el dueño">
       <PlegableEnTelefono resumen="Por qué creemos que es el dueño" etiqueta={`${m.etiqueta}${m.pct !== null ? ` ${m.pct} %` : ""}`}>
       <div className="dd-porque-cabeza">
         <h4 id={id}>Por qué creemos que es el dueño</h4>
@@ -413,7 +413,7 @@ export function PorQueDueno({ d, id }: { d: DuenoVista; id: string }) {
         </span>
       </div>
       {m.pct !== null && (
-        <div className="dd-medidor" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={m.pct} aria-valuetext={`${m.etiqueta}, ${m.pct} %`} aria-labelledby={id}>
+        <div className="dd-medidor" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={m.pct} aria-valuetext={`${m.etiqueta}, ${m.pct} %`} aria-label="Qué tan seguro es que sea el dueño">
           <i style={{ width: `${Math.max(3, m.pct)}%` }} />
         </div>
       )}

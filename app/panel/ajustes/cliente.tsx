@@ -51,9 +51,11 @@ export function BarraGuardar({ children }: { children: React.ReactNode }) {
     const t = setTimeout(revisar, 0);
     form.addEventListener("input", revisar);
     form.addEventListener("change", revisar);
-    form.addEventListener("reset", () => setTimeout(revisar, 0));
+    const alReiniciar = () => setTimeout(revisar, 0);
+    form.addEventListener("reset", alReiniciar);
     return () => {
       clearTimeout(t);
+      form.removeEventListener("reset", alReiniciar);
       form.removeEventListener("input", revisar);
       form.removeEventListener("change", revisar);
     };

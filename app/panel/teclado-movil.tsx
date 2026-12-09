@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 // Teléfono: mientras se escribe en un campo (teclado abierto), el panel le deja el sitio a lo que se está escribiendo.
 // Pone `data-teclado="abierto"` en <html> y el CSS (globals.css, bloque "Teclado abierto") apaga la barra de abajo
@@ -18,6 +19,13 @@ function escribeEnCampo(e: EventTarget | null): boolean {
 }
 
 export function TecladoMovil() {
+  const ruta = usePathname();
+  const revisar = useRef<() => void>(() => {});
+  // Al cambiar de pantalla el campo enfocado puede haber desaparecido sin avisar (el navegador no siempre manda "blur").
+  useEffect(() => {
+    revisar.current();
+  }, [ruta]);
+
   useEffect(() => {
     const raiz = document.documentElement;
     const telefono = window.matchMedia(TELEFONO);
@@ -42,14 +50,37 @@ export function TecladoMovil() {
     const alCambiarTamano = () => {
       if (!telefono.matches) delete raiz.dataset.teclado;
     };
+    const volverARevisar = () => {
+      clearTimeout(reloj);
+      reloj = setTimeout(() => poner(escribeEnCampo(document.activeElement)), 450);
+    };
+    revisar.current = volverARevisar;
+    const alVolver = () => {
+      if (document.visibilityState === "hidden") {
+        clearTimeout(reloj);
+        delete raiz.dataset.teclado;
+      } else volverARevisar();
+    };
+    const alIrse = () => {
+      clearTimeout(reloj);
+      delete raiz.dataset.teclado;
+    };
     document.addEventListener("focusin", alEntrar);
+    // Un campo que se deshabilita o se quita con el foco puesto tampoco avisa: se vuelve a mirar tras cada toque.
+    document.addEventListener("pointerdown", volverARevisar, true);
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("pagehide", alIrse);
     document.addEventListener("focusout", alSalir);
     telefono.addEventListener("change", alCambiarTamano);
     // Una pantalla que ya abre con el campo enfocado (autoFocus).
     if (escribeEnCampo(document.activeElement)) poner(true);
     return () => {
       clearTimeout(reloj);
+      revisar.current = () => {};
       document.removeEventListener("focusin", alEntrar);
+      document.removeEventListener("pointerdown", volverARevisar, true);
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("pagehide", alIrse);
       document.removeEventListener("focusout", alSalir);
       telefono.removeEventListener("change", alCambiarTamano);
       delete raiz.dataset.teclado;

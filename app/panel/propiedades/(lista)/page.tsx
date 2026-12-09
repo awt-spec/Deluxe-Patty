@@ -12,6 +12,7 @@ import { ordenarCasas, type FiltroCasas } from "@/lib/panel/orden-casas";
 import { cambiarEstado } from "../acciones";
 import { PreguntaUbicacion, casasPorUbicar } from "../ubicacion";
 import { BotonEnviar } from "../../boton-enviar";
+import { Miniatura } from "../../miniatura";
 
 // Mis casas: arriba cuántas hay y cuánto valen (dólares y colones aparte); filtros por venta, alquiler
 // y vendidas o pausadas, y un buscador. Cada casa con su foto, lo que es, sus datos, el movimiento
@@ -129,10 +130,9 @@ export default async function Propiedades({
       <Link key={p.id} href={`/panel/propiedades/${p.id}`} className={`tarjeta casa-item estado-${p.estado}${atenuada ? " pausada" : ""}`}>
         <span className="casa-item-foto">
           {principal ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Miniatura
               src={principal.mejorada_url ?? principal.url}
-              alt=""
+              ancho={480}
               width={320}
               height={320}
               sizes="(max-width: 640px) 40vw, 320px"

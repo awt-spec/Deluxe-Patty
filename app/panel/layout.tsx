@@ -8,7 +8,7 @@ import { salir } from "./acciones";
 import { limitesDia } from "@/lib/agenda/tiempo";
 import { MenuLateral } from "./menu-lateral";
 import { Navegacion } from "./navegacion";
-import { Patty } from "./patty";
+import { PattyCarga } from "./patty-carga";
 import { TecladoMovil } from "./teclado-movil";
 import { TirasDesliza } from "./tiras";
 
@@ -98,7 +98,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         superadmin={superadmin}
         energia={energia}
       />
-      <Patty nombre={corredor.nombre_asistente ?? "Patty"} corredor={corredor.id} />
+      <PattyCarga nombre={corredor.nombre_asistente ?? "Patty"} corredor={corredor.id} />
       <TirasDesliza />
       <TecladoMovil />
     </div>

@@ -411,17 +411,23 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 Todavía no te ha escrito ningún cliente.
               </Vacio>
             )}
-            <ul className="chat-lista" aria-label="Chats recientes">
-              {conversaciones.slice(0, CHATS_A_LA_VISTA).map(chat)}
+            {/* Computadora: todos los chats, como antes. Teléfono: los 3 más recientes y el resto plegado. */}
+            <ul className="chat-lista solo-computadora" aria-label="Todos los chats">
+              {conversaciones.map(chat)}
             </ul>
-            {conversaciones.length > CHATS_A_LA_VISTA && (
-              <details className="chats-todos">
-                <summary>Ver todos los chats ({conversaciones.length})</summary>
-                <ul className="chat-lista" aria-label="Todos los chats">
-                  {conversaciones.slice(CHATS_A_LA_VISTA).map(chat)}
-                </ul>
-              </details>
-            )}
+            <div className="solo-telefono">
+              <ul className="chat-lista" aria-label="Chats recientes">
+                {conversaciones.slice(0, CHATS_A_LA_VISTA).map(chat)}
+              </ul>
+              {conversaciones.length > CHATS_A_LA_VISTA && (
+                <details className="chats-todos">
+                  <summary>Ver todos los chats ({conversaciones.length})</summary>
+                  <ul className="chat-lista" aria-label="Resto de los chats">
+                    {conversaciones.slice(CHATS_A_LA_VISTA).map(chat)}
+                  </ul>
+                </details>
+              )}
+            </div>
           </div>
         </div>
         <aside className="inicio-lateral">

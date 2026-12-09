@@ -101,7 +101,7 @@
   margin-top: 4px;
 }
 .marco.tema .fc-chips .etapa {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   padding: 4px 12px;
 }
 .marco.tema .fc-chip {
@@ -112,7 +112,7 @@
   background: var(--fc-gris);
   border: 1px solid var(--borde);
   color: #3b4a54;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   max-width: 100%;
   overflow: hidden;
@@ -221,7 +221,7 @@
 }
 .marco.tema .fc-sigue-etiqueta {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -358,7 +358,7 @@
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--tono) 20%, #fff);
 }
 .marco.tema .fc-paso-nombre {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.15;
   text-align: center;
   white-space: nowrap;
@@ -433,7 +433,7 @@
 }
 .marco.tema .fc-ficha .fc-dia-titulo {
   margin: 4px 0 6px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -502,7 +502,7 @@
 }
 .marco.tema .fc-evento-cabeza time {
   margin-left: auto;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: #54656f;
   white-space: nowrap;
 }
@@ -513,7 +513,7 @@
 .marco.tema .fc-autor {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   background: #e7f6f1;
   color: var(--fc-verde-texto);
@@ -636,7 +636,7 @@
   border-radius: 999px;
   background: var(--fc-gris);
   color: #3b4a54;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 650;
 }
 .marco.tema .fc-pastilla.vence {
@@ -672,7 +672,7 @@
   min-width: 0;
 }
 .marco.tema .fc-interes small {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -702,7 +702,7 @@
   border-radius: 999px;
   background: var(--fc-gris);
   color: #3b4a54;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 650;
 }
 .marco.tema .fc-cierre-casa .suave {
@@ -716,7 +716,7 @@
 }
 .marco.tema .fc-cierre-nota {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--gris-texto, #54656f);
 }
 .marco.tema .fc-cierre-datos {
@@ -732,7 +732,7 @@
   background: var(--fc-gris);
 }
 .marco.tema .fc-cierre-datos dt {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--gris-texto, #54656f);
 }
 .marco.tema .fc-cierre-datos dd {
@@ -768,7 +768,7 @@
   min-width: 0;
 }
 .marco.tema .fc-busca dt {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -914,7 +914,7 @@
     gap: 2px;
     min-height: 54px;
     padding: 4px 2px;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     border-radius: 10px;
   }
   .marco.tema .fc-solo-ancho {
@@ -1110,7 +1110,7 @@
     min-height: 46px;
     gap: 1px;
     padding: 3px 2px;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     line-height: 1.15;
   }
   .marco.tema main .fc-accion svg {
@@ -1122,7 +1122,7 @@
   }
   /* Los nombres del camino a 13 px (el punto es dibujo: se toca todo el paso, de 72 px de alto). */
   .marco.tema main .fc-paso-nombre {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     letter-spacing: -0.01em;
   }
 }
@@ -1135,6 +1135,6 @@
 
 /* "Cambiar el cierre": la comisión de ahora, como pista (el campo va vacío). */
 .marco.tema .fc-comision-ahora {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }

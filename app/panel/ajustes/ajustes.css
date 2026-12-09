@@ -22,7 +22,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .marco.tema .ajustes details.aj-plegable > summary::after {
   content: "";

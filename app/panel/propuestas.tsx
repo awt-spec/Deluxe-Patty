@@ -8,6 +8,7 @@ import { abrirWhatsAppPropuesta, descartarPropuesta, enviarPropuesta } from "./p
 import { BotonEnviar } from "./boton-enviar";
 import { IconoCasa } from "./iconos";
 import "./propuestas.css";
+import { Miniatura } from "./miniatura";
 
 // "Casas para tus clientes": una casa nueva que le encaja a un cliente, con el mensaje ya escrito (se puede cambiar).
 // Enviar solo aparece con la ventana de 24 horas abierta; si no, se abre el WhatsApp de la corredora con el texto puesto.
@@ -51,8 +52,7 @@ export function CasasParaClientes({
                 <div className="propuesta-cabeza">
                   <span className="propuesta-foto">
                     {p.casa.foto ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- foto de la casa desde el Storage propio (tamaño fijo, sin optimizar)
-                      <img src={p.casa.foto} alt="" loading="lazy" />
+                      <Miniatura src={p.casa.foto} ancho={240} loading="lazy" />
                     ) : (
                       <IconoCasa tamano={32} />
                     )}
@@ -90,7 +90,7 @@ export function CasasParaClientes({
       </ul>
       {hay > vistas.length && (
         <Link href="/panel/revisar#casas-para-clientes" className="boton">
-          Ver las {hay} propuestas
+          Ver todas ({hay})
         </Link>
       )}
     </section>

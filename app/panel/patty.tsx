@@ -141,10 +141,7 @@ const SUGERENCIAS: [RegExp, string, string[]][] = [
   [/.*/, "", ["¿Qué tengo hoy?", "¿A quién debería llamar?", "Analiza esta casa (adjunta fotos o un PDF)", "¿Cómo va el mes?"]],
 ];
 
-/** Abre el chat de Patty desde cualquier botón de la página, con una pregunta lista. */
-export function abrirPatty(pregunta?: string) {
-  window.dispatchEvent(new CustomEvent("abrir-patty", { detail: pregunta ?? null }));
-}
+export { abrirPatty } from "./abrir-patty";
 
 const horaDe = (iso?: string) =>
   iso ? new Date(iso).toLocaleTimeString("es-CR", { hour: "numeric", minute: "2-digit" }).replace(/[  ]/g, " ") : "";

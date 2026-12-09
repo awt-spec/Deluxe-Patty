@@ -15,15 +15,16 @@
   /* ---------- Semana: tres días a la vista, se desliza día por día ---------- */
   .marco.tema main .cal-semana-nav {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
     align-items: center;
     gap: 8px;
     margin: 0 0 8px;
   }
   .marco.tema main .cal-semana-paso {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
     padding: 0;
     margin: 0;
     border-radius: 12px;
@@ -86,27 +87,25 @@
     padding: 6px 2px;
   }
   .marco.tema main .cal-semana .cal-cabecera > a small {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .cal-semana .cal-cabecera .cal-cuantas {
     font-size: 0.82rem;
   }
   .marco.tema main .cal-semana .cal-horas span {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .cal-semana .cal-cita {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
-  /* Leyenda en una sola línea, sin la casilla blanca que parecía para marcar. */
+  /* Leyenda que se parte en renglones (sin recortarse), sin la casilla blanca que parecía para marcar. */
   .marco.tema main .cal .cal-leyenda {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    overflow: visible;
+    white-space: normal;
     gap: 6px 12px;
-    font-size: 0.82rem;
-    scrollbar-width: none;
-    position: sticky;
-    left: 0;
+    font-size: 0.875rem;
+    position: static;
   }
   .marco.tema main .cal .cal-leyenda::-webkit-scrollbar {
     display: none;
@@ -128,7 +127,7 @@
     padding: 6px 2px 4px;
     align-items: center;
     gap: 4px;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     -webkit-tap-highlight-color: transparent;
   }
   .marco.tema main .cal-mes-celda strong {
@@ -157,7 +156,7 @@
     color: var(--verde-texto, #00664f);
   }
   .marco.tema main .cal-mes-dia-semana {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .cal-mes-puntos {
     display: flex;
@@ -279,7 +278,7 @@
     min-height: 64px;
   }
   .marco.tema main .dia-cabecera .semana-dia small {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .dia-cabecera .semana-flecha {
     grid-row: 2;
@@ -420,7 +419,7 @@
     padding: 6px 2px;
   }
   .marco.tema main .elegir-dia-chips button small {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .elegir-dia-otro {
     min-height: 48px;
@@ -444,7 +443,7 @@
     appearance: none;
   }
   .marco.tema main .bloquear-rato small {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .bloquear-enviar {
     position: fixed;
@@ -464,7 +463,7 @@
   .marco.tema main .bloquear-paso span {
     width: 26px;
     height: 26px;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
   .marco.tema main .bloquear-varios summary {
     min-height: 44px;
@@ -506,7 +505,7 @@
   }
   .marco.tema main .dia-turnos label.chip .turno-horas {
     grid-column: 2;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     font-weight: 500;
     color: inherit;
   }

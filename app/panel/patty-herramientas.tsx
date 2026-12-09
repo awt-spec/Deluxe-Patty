@@ -15,6 +15,7 @@ import { casasParaPatty, fichaDeCasaPatty, fotosDeCasaPatty } from "./patty-herr
 import { mejorarFotoRedes } from "./propiedades/[id]/redes/acciones";
 import { IconoCasa, IconoDocumento } from "./iconos";
 import "./patty-herramientas.css";
+import { Miniatura } from "./miniatura";
 
 // Tarjeta del chat de Patty para las herramientas que arma el código: elegir la casa (o la que nombró el mensaje) y
 // ver el resultado ahí mismo: fotos para descargar o reenviar, post e historia con la marca, ficha PDF o el video.
@@ -174,8 +175,7 @@ export function TarjetaHerramienta({
               <li key={c.id}>
                 <button type="button" onClick={() => elegir(c, que)}>
                   {c.portada ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- miniatura del Storage propio
-                    <img src={c.portada} alt="" loading="lazy" />
+                    <Miniatura src={c.portada} ancho={160} loading="lazy" />
                   ) : (
                     <span className="ph-sin-foto">
                       <IconoCasa tamano={20} />
@@ -207,8 +207,7 @@ export function TarjetaHerramienta({
                 <div className="ph-galeria">
                   {resultado.fotos.map((u, i) => (
                     <a key={u} href={u} target="_blank" rel="noreferrer" aria-label={`Abrir la foto ${i + 1}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- foto del Storage propio */}
-                      <img src={u} alt="" loading="lazy" />
+                      <Miniatura src={u} ancho={320} loading="lazy" />
                     </a>
                   ))}
                 </div>
@@ -233,8 +232,7 @@ export function TarjetaHerramienta({
                     return (
                       <figure key={u} className={lista ? "lista" : ""}>
                         <a href={lista ?? u} target="_blank" rel="noreferrer" aria-label={`Abrir la foto ${i + 1}`}>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- foto del Storage propio */}
-                          <img src={lista ?? u} alt="" loading="lazy" />
+                          <Miniatura src={lista ?? u} ancho={480} loading="lazy" />
                         </a>
                         <figcaption>
                           {lista ? (
@@ -287,8 +285,7 @@ export function TarjetaHerramienta({
           {resultado?.tipo === "diseno" && que === "video" && (
             <div className="ph-video">
               {casa.portada && (
-                // eslint-disable-next-line @next/next/no-img-element -- portada del Storage propio
-                <img src={casa.portada} alt="" />
+                <Miniatura src={casa.portada} ancho={320} />
               )}
               <p>
                 {casa.fotos >= 2
