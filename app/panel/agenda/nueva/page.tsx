@@ -6,6 +6,7 @@ import { Aviso } from "../../aviso";
 import { BotonEnviar } from "../../boton-enviar";
 import { Volver } from "../../volver";
 import "../agenda-movil.css";
+import "./nueva.css";
 import { agendarVisita } from "../acciones";
 
 // Agendar una visita a mano: se llega tocando una hora libre del calendario (trae día y hora) o desde la
@@ -31,6 +32,9 @@ export default async function NuevaVisita({
       .limit(300),
     supabase.from("propiedades").select("id, titulo, zona").eq("corredor_id", corredor.id).eq("estado", "activa").order("titulo"),
   ]);
+  // Duración: chips de 30/45/60/90 min con la de siempre ya marcada (si es otra, se suma a la lista).
+  const duracion = Math.min(240, Math.max(15, Number(minutos) || Number(corredor.duracion_visita_min) || 60));
+  const opciones = [...new Set([30, 45, 60, 90, duracion])].sort((a, b) => a - b);
   const hoy = fechaIso(fechaLocal(new Date(), corredor.zona_horaria));
   return (
     <>
@@ -72,13 +76,24 @@ export default async function NuevaVisita({
             <input id="hora" name="hora" type="time" required step={900} defaultValue={hora ?? "09:00"} />
           </div>
         </div>
-        <label htmlFor="minutos">Cuánto dura (minutos)</label>
-        <input id="minutos" name="minutos" type="number" min={15} max={240} step={15} defaultValue={Number(minutos) || corredor.duracion_visita_min} />
+        <fieldset className="duracion" data-patty="agenda-duracion">
+          <legend>Cuánto dura</legend>
+          <div className="duracion-chips">
+            {opciones.map((m) => (
+              <label key={m} className="duracion-chip">
+                <input type="radio" name="minutos" value={m} defaultChecked={m === duracion} required />
+                <span>{m} min</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label className="casilla">
           <input type="checkbox" name="avisar" defaultChecked={avisar !== "0"} /> Avisarle al cliente por WhatsApp
         </label>
         {porConfirmar && <input type="hidden" name="confirmar" value={porConfirmar} />}
-        <BotonEnviar texto={porConfirmar ? "Sí, agendar igual" : "Agendar"} pendiente="Agendando…" className="primario" />
+        <div className="agendar-barra">
+          <BotonEnviar texto={porConfirmar ? "Sí, agendar igual" : "Agendar"} pendiente="Agendando…" className="primario" />
+        </div>
       </form>
     </>
   );

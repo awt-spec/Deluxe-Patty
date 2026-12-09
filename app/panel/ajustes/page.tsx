@@ -6,6 +6,8 @@ import { desconectarGoogle, guardarAjustes, probarWhatsApp, salir } from "../acc
 import { Aviso } from "../aviso";
 import { BotonEnviar } from "../boton-enviar";
 import { ConservarBorrador } from "../conservar-borrador";
+import { BarraGuardar, PlegarEnTelefono } from "./cliente";
+import "./ajustes.css";
 import { EnergiaTarjeta } from "../energia";
 import { energiaDelCorredor } from "@/lib/panel/energia";
 
@@ -46,6 +48,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         <h1>Ajustes</h1>
       </header>
       <div className="ajustes">
+        <PlegarEnTelefono />
         <Aviso texto={aviso} />
 
         <section className="tarjeta pila ajustes-grupo">
@@ -88,8 +91,12 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         </section>
 
         <form action={guardarAjustes} className="pila ajustes-form">
-          <section className="tarjeta pila ajustes-grupo">
-            <h2>Tu asistente</h2>
+          <details className="tarjeta ajustes-grupo aj-plegable" open>
+            <summary>
+              <h2>Tu asistente</h2>
+              <span className="aj-resumen suave">{`${corredor.nombre_asistente ?? "Patty"} · comisión ${corredor.comision_pct ?? 5} %`}</span>
+            </summary>
+            <div className="pila aj-cuerpo">
             <label htmlFor="nombre_asistente">¿Cómo se llama?</label>
             <input
               data-patty="ajustes-nombre"
@@ -116,10 +123,15 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
               Con esto se calcula cuánto ganarías en cada venta. En los alquileres se calcula un mes de renta. Siempre puedes escribir la comisión real al
               cerrar.
             </p>
-          </section>
+            </div>
+          </details>
 
-          <section className="tarjeta pila ajustes-grupo">
-            <h2>Respuestas</h2>
+          <details className="tarjeta ajustes-grupo aj-plegable" open data-cerrado>
+            <summary>
+              <h2>Respuestas</h2>
+              <span className="aj-resumen suave">{corredor.respuesta_automatica ? "Contesta sola" : "Revisas cada respuesta"}</span>
+            </summary>
+            <div className="pila aj-cuerpo">
             <label className="interruptor">
               <span>
                 <strong>La asistente contesta sola</strong>
@@ -151,10 +163,15 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
 
             <label htmlFor="reglas">Temas que siempre te pasa a ti (uno por línea)</label>
             <textarea data-patty="ajustes-temas" id="reglas" name="reglas" rows={5} defaultValue={corredor.reglas_escalamiento.join("\n")} />
-          </section>
+            </div>
+          </details>
 
-          <section className="tarjeta pila ajustes-grupo">
-            <h2>Plan del día</h2>
+          <details className="tarjeta ajustes-grupo aj-plegable" open data-cerrado>
+            <summary>
+              <h2>Plan del día</h2>
+              <span className="aj-resumen suave">{`Te llega a las ${corredor.hora_plan_dia.slice(0, 5)}`}</span>
+            </summary>
+            <div className="pila aj-cuerpo">
             <label htmlFor="hora_plan">Hora en que te llega</label>
             <input
               data-patty="ajustes-hora-plan"
@@ -164,10 +181,15 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
               type="time"
               defaultValue={corredor.hora_plan_dia.slice(0, 5)}
             />
-          </section>
+            </div>
+          </details>
 
-          <section className="tarjeta pila ajustes-grupo">
-            <h2>Búsqueda de dueños</h2>
+          <details className="tarjeta ajustes-grupo aj-plegable" open data-cerrado>
+            <summary>
+              <h2>Búsqueda de dueños</h2>
+              <span className="aj-resumen suave">{`${busqueda.zonas_e24.length} ${busqueda.zonas_e24.length === 1 ? "zona" : "zonas"}`}</span>
+            </summary>
+            <div className="pila aj-cuerpo">
             <label htmlFor="zonas_e24">Zonas de Encuentra24 (una por línea, como en la dirección del sitio)</label>
             <textarea id="zonas_e24" name="zonas_e24" defaultValue={busqueda.zonas_e24.join("\n")} placeholder="san-jose-provincia-escazu" />
             <div className="fila">
@@ -180,18 +202,25 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
                 <input id="precio_max" name="precio_max" type="number" inputMode="numeric" defaultValue={busqueda.precio_busqueda_max ?? ""} />
               </div>
             </div>
-          </section>
+            </div>
+          </details>
 
-          <div className="ajustes-guardar">
+          <BarraGuardar>
             <ConservarBorrador nombre="ajustes" />
             <BotonEnviar texto="Guardar cambios" pendiente="Guardando…" className="primario grande" />
-          </div>
+          </BarraGuardar>
         </form>
 
         <EnergiaTarjeta estado={energia} id="energia" asistente={corredor.nombre_asistente} />
 
-        <section className="tarjeta pila ajustes-grupo">
-          <h2>Uso del mes</h2>
+        <details className="tarjeta ajustes-grupo aj-plegable" open data-cerrado>
+          <summary>
+            <h2>Uso del mes</h2>
+            <span className="aj-resumen suave">
+              {usados} de {corredor.tope_mensajes_mes} mensajes
+            </span>
+          </summary>
+          <div className="pila aj-cuerpo">
           <div className="fila">
             <span>Mensajes de WhatsApp</span>
             <strong>
@@ -223,11 +252,16 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
               </tbody>
             </table>
           )}
-        </section>
+          </div>
+        </details>
 
         {corredor.whatsapp_phone_number_id && corredor.activo !== false && (
-          <section className="tarjeta pila ajustes-grupo" id="probar-whatsapp">
-            <h2>Probar WhatsApp</h2>
+          <details className="tarjeta ajustes-grupo aj-plegable" id="probar-whatsapp" open data-cerrado>
+            <summary>
+              <h2>Probar WhatsApp</h2>
+              <span className="aj-resumen suave">Un mensaje de prueba</span>
+            </summary>
+            <div className="pila aj-cuerpo">
             <p className="suave">
               Manda un mensaje de prueba de Meta a este celular, para comprobar que la conexión funciona. Con el número de prueba, el celular tiene que estar
               registrado en Meta.
@@ -242,7 +276,8 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
               <input id="telefono-prueba" name="telefono" type="tel" inputMode="tel" autoComplete="tel" placeholder="+506 8888 8888" required />
               <BotonEnviar texto="Mandar mensaje de prueba" pendiente="Enviando…" className="primario grande" />
             </form>
-          </section>
+            </div>
+          </details>
         )}
 
         <section className="tarjeta pila ajustes-grupo">

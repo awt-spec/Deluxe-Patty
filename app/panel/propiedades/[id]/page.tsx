@@ -28,6 +28,7 @@ import {
 } from "../acciones";
 import { FormularioPropiedad, type PropiedadFormulario } from "../formulario";
 import { SubirFotos } from "../subir-fotos";
+import { Miniatura } from "../../miniatura";
 import { MarcaUbicacion, PreguntaUbicacion, casasPorUbicar } from "../ubicacion";
 
 // La mejora de fotos con IA puede tardar varios minutos.
@@ -146,8 +147,7 @@ export default async function Propiedad({
             <div className="casa-portada-miniaturas">
               {fotos.slice(1, 5).map((f, i) => (
                 <a key={f.url} href={f.url} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={f.url} alt={`Foto ${i + 2}`} loading="lazy" />
+                  <Miniatura src={f.url} ancho={240} alt={`Foto ${i + 2}`} loading="lazy" />
                   {i === 3 && fotos.length > 5 && <span>+{fotos.length - 5}</span>}
                 </a>
               ))}
@@ -258,8 +258,7 @@ export default async function Propiedad({
               {fotos.map((f, i) => (
                 <figure key={f.url} className="casa-foto">
                   <a href={f.url} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={f.url} alt={`Foto ${i + 1}`} loading="lazy" />
+                    <Miniatura src={f.url} ancho={480} alt={`Foto ${i + 1}`} loading="lazy" />
                     {i === 0 && (
                       <span className="casa-foto-principal">
                         <IconoEstrella tamano={14} /> Principal
@@ -282,8 +281,7 @@ export default async function Propiedad({
                       {(f.variantes ?? []).map((v) => (
                         <li key={v.url}>
                           <a href={v.url} target="_blank" rel="noreferrer">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={v.url} alt={v.tipo === "amueblada" ? "Amueblada (ilustrativa)" : "Sin objetos (ilustrativa)"} loading="lazy" />
+                            <Miniatura ancho={480} src={v.url} alt={v.tipo === "amueblada" ? "Amueblada (ilustrativa)" : "Sin objetos (ilustrativa)"} loading="lazy" />
                             <span className="casa-variante-etiqueta">{v.tipo === "amueblada" ? "Amueblada" : "Limpia"} · ilustrativa</span>
                           </a>
                           <form action={quitarVariante}>

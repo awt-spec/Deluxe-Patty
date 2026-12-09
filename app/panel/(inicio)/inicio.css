@@ -1,0 +1,133 @@
+/* Inicio: una sola vista "Hoy". Teléfono en una columna con este orden: quién te espera, hoy, casas para
+   clientes, correos, puesta en marcha, pregunta del día, lo que hizo la asistente y los chats recientes.
+   Computadora: dos columnas como antes (el orden de las columnas lo da el HTML). */
+.marco.tema .inicio .saludo {
+  margin-bottom: 12px;
+}
+.marco.tema .inicio .saludo-fecha {
+  margin: 2px 0 0;
+}
+
+/* Clientes que esperan: una sola tarjeta */
+.marco.tema .inicio .esperan {
+  margin-bottom: 0;
+}
+.marco.tema .inicio .esperan-cabecera {
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 12px 14px;
+}
+.marco.tema .inicio .esperan-cabecera .revisar-numero {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  font-size: 1.15rem;
+}
+.marco.tema .inicio .esperan-cabecera .revisar-texto {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.marco.tema .inicio .esperan-cabecera .revisar-texto strong {
+  font-size: 1.08rem;
+}
+.marco.tema .inicio .esperan-cabecera .revisar-ir {
+  min-height: 44px;
+  justify-content: center;
+}
+@media (max-width: 599px) {
+  .marco.tema .inicio .esperan-cabecera .revisar-ir {
+    flex: 1 1 100%;
+  }
+}
+.marco.tema .inicio .esperan-lista a {
+  padding: 10px 14px;
+  gap: 12px;
+}
+.marco.tema .inicio .esperan-nombre {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+/* La etiqueta también se ve en el teléfono (antes se escondía) */
+.marco.tema .inicio .esperan-etiqueta {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 0.875rem;
+}
+
+/* Hoy: visitas y llamadas más apretadas */
+.marco.tema .inicio .hoy h2 {
+  margin-bottom: 6px;
+}
+
+/* Casas para tus clientes: solo una, sin la explicación larga y con el mensaje corto */
+.marco.tema .inicio .propuestas > p.suave {
+  display: none;
+}
+.marco.tema .inicio .propuestas textarea {
+  min-height: 0;
+  height: 6.5em;
+}
+
+/* Lo que hizo la asistente: una línea; el detalle se abre con un toque */
+.marco.tema .inicio .resumen-asistente > details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-radius: var(--radio, 12px);
+  background: var(--superficie, #fff);
+  border: 1px solid var(--borde);
+}
+.marco.tema .inicio .resumen-asistente > details > summary::-webkit-details-marker {
+  display: none;
+}
+.marco.tema .inicio .resumen-frase {
+  font-weight: 600;
+  min-width: 0;
+}
+.marco.tema .inicio .resumen-ver {
+  flex: none;
+  color: var(--verde-texto);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.marco.tema .inicio .resumen-asistente > details[open] .inicio-cifras {
+  margin-top: 8px;
+}
+
+/* Chats: los 3 más recientes y el resto detrás de "Ver todos los chats" */
+.marco.tema .inicio .chats-todos > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--verde-texto);
+  font-weight: 600;
+  list-style: none;
+}
+.marco.tema .inicio .chats-todos > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Teléfono: una sola columna en este orden (más específico que las reglas viejas) */
+@media (max-width: 1099px) {
+  .marco.tema .inicio .bloque-esperan { order: 1; }
+  .marco.tema .inicio .bloque-hoy { order: 2; }
+  .marco.tema .inicio .bloque-casas { order: 3; }
+  .marco.tema .inicio .bloque-correos { order: 4; }
+  .marco.tema .inicio .bloque-puesta { order: 5; }
+  .marco.tema .inicio .bloque-pregunta { order: 6; }
+  .marco.tema .inicio .bloque-resumen { order: 7; }
+  .marco.tema .inicio .bloque-chats { order: 8; }
+  /* El último elemento queda por encima del círculo verde del centro */
+  .marco.tema .inicio {
+    padding-bottom: calc(var(--nav-saliente) + 8px);
+  }
+}

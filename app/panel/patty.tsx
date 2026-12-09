@@ -141,10 +141,7 @@ const SUGERENCIAS: [RegExp, string, string[]][] = [
   [/.*/, "", ["¿Qué tengo hoy?", "¿A quién debería llamar?", "Analiza esta casa (adjunta fotos o un PDF)", "¿Cómo va el mes?"]],
 ];
 
-/** Abre el chat de Patty desde cualquier botón de la página, con una pregunta lista. */
-export function abrirPatty(pregunta?: string) {
-  window.dispatchEvent(new CustomEvent("abrir-patty", { detail: pregunta ?? null }));
-}
+export { abrirPatty } from "./abrir-patty";
 
 const horaDe = (iso?: string) =>
   iso ? new Date(iso).toLocaleTimeString("es-CR", { hour: "numeric", minute: "2-digit" }).replace(/[  ]/g, " ") : "";
@@ -332,7 +329,8 @@ export function ChatPatty({
     vivos.current = turnos;
     // Antes de leer lo guardado no se escribe: si no, el primer pintado (vacío) borraría la conversación.
     if (cargado.current) guardarTurnos(clave, turnos);
-    fin.current?.scrollIntoView({ block: "end" });
+    // Sin conversación, Patty abre arriba con su saludo; con una, baja al último mensaje.
+    if (turnos.length > 0) fin.current?.scrollIntoView({ block: "end" });
   }, [turnos, clave]);
 
   /**
@@ -941,6 +939,8 @@ export function ChatPatty({
       ],
     },
   ];
+  const ATAJOS_BIENVENIDA = ["¿Qué tengo hoy?", HERR.revisar.nombre, HERR.post.nombre, HERR.duenos.nombre];
+  const atajosGrandes = ATAJOS_BIENVENIDA.flatMap((n) => GRUPOS.flatMap((g) => g.items).filter((it) => it.nombre === n));
   const menu = (
     <div className="ph-menu" role="group" aria-label="Lo que hago por ti">
       {GRUPOS.map((g) => (
@@ -1031,14 +1031,32 @@ export function ChatPatty({
                 corto, un PDF, un Word o un Excel de una casa para analizarla. Si no sabes dónde está algo en el panel, te llevo.
               </span>
             </p>
-            {menu}
-            <div className="patty-sugerencias">
-              {sugerencias.map((s) => (
-                <button key={s} type="button" onClick={() => (s.includes("adjunta") ? entradaArchivo.current?.click() : enviar(s))}>
-                  {s}
+            <div className="ph-atajos-grandes" role="group" aria-label="Lo más usado">
+              {atajosGrandes.map((it) => (
+                <button key={it.nombre} type="button" className="ph-tesela ph-atajo-grande" onClick={it.hacer} disabled={pensando || preparando}>
+                  <span className="ph-icono" aria-hidden>
+                    {it.icono}
+                  </span>
+                  <span className="ph-tesela-texto">
+                    <strong>{it.nombre}</strong>
+                    <small>{it.ayuda}</small>
+                  </span>
                 </button>
               ))}
             </div>
+            <button type="button" className="ph-mas-herramientas" onClick={() => setMenuAbierto((v) => !v)} aria-expanded={menuAbierto}>
+              <IconoTablero tamano={18} /> {menuAbierto ? "Ocultar herramientas" : "Más herramientas"}
+            </button>
+            {menuAbierto && menu}
+            {aviso && (
+              <div className="patty-sugerencias">
+                {sugerencias.map((s) => (
+                  <button key={s} type="button" onClick={() => (s.includes("adjunta") ? entradaArchivo.current?.click() : enviar(s))}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {turnos.map((t, i) => (

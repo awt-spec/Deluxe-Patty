@@ -587,7 +587,12 @@ button.chico {
   position: absolute;
   width: 1px;
   height: 1px;
-  opacity: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
   pointer-events: none;
 }
 
@@ -1449,7 +1454,7 @@ button[aria-busy="true"] {
 
 .propuesta-titulo {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--principal);
@@ -1507,7 +1512,7 @@ button[aria-busy="true"] {
 
 .chat-lista .hora {
   flex: none;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--suave);
 }
 
@@ -1598,7 +1603,7 @@ button[aria-busy="true"] {
 }
 
 .barra-chat-nombre span {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--suave);
 }
 
@@ -1681,7 +1686,7 @@ button[aria-busy="true"] {
   border-radius: 999px;
   background: var(--superficie-alta);
   color: var(--suave);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .dia-separador::first-letter {
@@ -2155,7 +2160,7 @@ button,
   gap: 4px;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   --tono: var(--principal);
@@ -2344,7 +2349,7 @@ button,
 }
 
 .barra-chat-nombre .etapa {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   padding: 1px 8px;
 }
 
@@ -2445,7 +2450,7 @@ button,
 
   .tablero .cliente-texto .suave {
     white-space: normal;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
 
   .panel:has(.tablero) .filtro-etapas {
@@ -3047,7 +3052,7 @@ body:has(.marco.tema) {
 }
 
 .revisar-etiqueta {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--suave);
   text-transform: uppercase;
@@ -3403,7 +3408,7 @@ body:has(.marco.tema) {
   padding: 10px 14px;
 }
 .tema .etapas-selector .etapa small {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   font-weight: 400;
   opacity: 0.85;
 }
@@ -3420,7 +3425,7 @@ body:has(.marco.tema) {
 }
 .tablero-columna > .suave {
   margin: -4px 0 8px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .motivo-perdida {
   margin-top: 12px;
@@ -3614,7 +3619,7 @@ fieldset.opciones label {
 }
 .cal-horas span {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--suave);
   text-align: right;
   padding-right: 6px;
@@ -3658,7 +3663,7 @@ fieldset.opciones label {
   color: inherit;
   text-decoration: none;
   overflow: hidden;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.25;
   display: flex;
   flex-direction: column;
@@ -3683,7 +3688,7 @@ fieldset.opciones label {
   flex-wrap: wrap;
   padding: 8px 12px;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .muestra {
   display: inline-block;
@@ -3709,7 +3714,7 @@ fieldset.opciones label {
 }
 .cal-mes-dia-semana {
   text-align: center;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--suave);
   padding: 6px 0;
   border-bottom: 1px solid var(--borde);
@@ -3724,7 +3729,7 @@ fieldset.opciones label {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   overflow: hidden;
 }
 .cal-mes-celda.otro-mes {
@@ -3749,7 +3754,7 @@ fieldset.opciones label {
 @media (min-width: 900px) {
   .cal-mes-celda {
     min-height: 110px;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -3775,7 +3780,7 @@ fieldset.opciones label {
   margin: 4px 0 12px;
 }
 .dias-etapa {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--suave);
 }
 .dias-etapa.estancado {
@@ -3838,7 +3843,7 @@ fieldset.opciones label {
   justify-content: center;
   text-decoration: none;
   color: var(--principal);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .cal-agendar span {
@@ -3868,7 +3873,7 @@ fieldset.opciones label {
   position: absolute;
   left: 6px;
   z-index: 2;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   line-height: 1;
   padding: 2px 6px;
   border-radius: 999px;
@@ -4298,7 +4303,7 @@ body:has(.marco.tema) {
 }
 .tema .etapa {
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   border-radius: 999px;
   padding: 4px 10px;
   border: 0;
@@ -4320,7 +4325,7 @@ body:has(.marco.tema) {
     border-radius: 999px;
     background: #fff;
     border: 1px solid var(--borde);
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     text-align: center;
     color: #46525c;
   }
@@ -4378,7 +4383,7 @@ body:has(.marco.tema) {
 }
 .tema .cal-cabecera a small {
   text-transform: uppercase;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   letter-spacing: 0.06em;
 }
 .tema .cal-columna {
@@ -5150,7 +5155,7 @@ body:has(.marco.tema) {
 }
 .tema .esperan-etiqueta {
   flex: 0 0 auto;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 650;
   padding: 4px 10px;
   border-radius: 999px;
@@ -5328,7 +5333,7 @@ body:has(.marco.tema) {
   border-color: #3d7ea6;
 }
 .tema .historia-lista time {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .tema .encajan-lista {
   list-style: none;
@@ -5433,7 +5438,7 @@ body:has(.marco.tema) {
 }
 .tema .cont-tabla .cont-detalle {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--gris-texto, #54656f);
 }
 .tema .cont-tabla .cont-suma .cont-monto {
@@ -5469,7 +5474,7 @@ body:has(.marco.tema) {
 
 .tema .cont-tabla thead th {
   padding-bottom: 6px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 650;
   color: var(--gris-texto, #54656f);
   border-bottom: 1px solid var(--borde, #e2e6e9);
@@ -5522,7 +5527,7 @@ body:has(.marco.tema) {
   .tema .negocio-cifras .cont-dos-monedas .cont-moneda {
     display: inline;
     margin-right: 6px;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 400;
     color: var(--gris-texto, #54656f);
   }
@@ -5565,7 +5570,7 @@ body:has(.marco.tema) {
   min-height: 3px;
 }
 .tema .barra-valor {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 650;
   color: #00876a;
 }
@@ -5574,7 +5579,7 @@ body:has(.marco.tema) {
   text-transform: capitalize;
 }
 .tema .barra-cierres {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
 }
 .tema .fila-barra {
   display: grid;
@@ -5656,7 +5661,7 @@ body:has(.marco.tema) {
   padding: 6px 14px;
 }
 .tema .ficha-etapa .suave {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 .tema .ficha-datos {
   display: grid;
@@ -5682,7 +5687,7 @@ body:has(.marco.tema) {
   box-shadow: inset 3px 0 0 #e2702f;
 }
 .tema .ficha-dato-titulo {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -5924,7 +5929,7 @@ body:has(.marco.tema) {
   padding: 4px 12px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   background: #e6f6f1;
   color: #00876a;
 }
@@ -6523,7 +6528,7 @@ body:has(.marco.tema) {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #46525c;
 }
@@ -6535,11 +6540,11 @@ body:has(.marco.tema) {
   text-overflow: ellipsis;
 }
 .tema .cal-cita-nombre {
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   color: #111b21;
 }
 .tema .cal-cita-casa {
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   color: #5f6b76;
 }
 .tema .cal-cita-estado {
@@ -6740,7 +6745,7 @@ body:has(.marco.tema) {
 /* Bloqueos en la vista de mes */
 .cal-mes-bloqueo {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   padding: 1px 5px;
   border-radius: 4px;
   color: #6b665e;
@@ -6776,7 +6781,7 @@ body:has(.marco.tema) {
 .ventana-cierre .vc-comision-previa,
 .marco.tema .fc-comision-previa {
   min-height: 1.2em;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--verde-texto, #00664f);
 }
 .ventana-cierre .vc-comision-previa.error,
@@ -6953,26 +6958,6 @@ body:has(.marco.tema) {
 .tema .inicio .saludo {
   align-items: flex-start;
   margin-bottom: 18px;
-}
-.tema .saludo-resumen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0 0;
-}
-.tema .saludo-resumen span {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--superficie, #fff);
-  border: 1px solid var(--borde);
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--profundo);
-}
-.tema .saludo-resumen span.destacado {
-  background: color-mix(in srgb, var(--ok) 12%, var(--superficie, #fff));
-  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
-  color: var(--principal-oscuro, #008069);
 }
 .tema .inicio-grid,
 .tema .inicio-principal,
@@ -7224,7 +7209,7 @@ body:has(.marco.tema) {
 .tema .casa-item-estado,
 .tema .casa-item-fotos {
   position: absolute;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
@@ -7269,7 +7254,7 @@ body:has(.marco.tema) {
   color: var(--profundo);
 }
 .tema .casa-item-precio small {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--suave);
 }
@@ -7295,7 +7280,7 @@ body:has(.marco.tema) {
   margin-top: 6px;
 }
 .tema .casa-item-pie > span {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
@@ -7333,7 +7318,7 @@ body:has(.marco.tema) {
   }
   .tema .casa-item-operacion,
   .tema .casa-item-estado {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     padding: 4px 10px;
   }
   .tema .casa-item-operacion {
@@ -7426,7 +7411,7 @@ body:has(.marco.tema) {
   margin: 0;
   padding: 8px 12px;
   border-bottom: 1px solid var(--borde);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 /* Día: "Tu día" al lado de la cuadrícula en computadora; solo "Tu día" en el teléfono */
 .tema .agenda-dia {
@@ -7615,7 +7600,7 @@ body:has(.marco.tema) {
     font-size: 0.8125rem !important;
   }
   .tema .dias-etapa {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
 }
 @media (max-width: 899px) {
@@ -8406,7 +8391,7 @@ body:has(.marco.tema) {
   min-height: 56px;
 }
 .tema .semana-dia small {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #6e6e73;
   text-transform: uppercase;
@@ -8599,7 +8584,7 @@ body:has(.marco.tema) {
 }
 .tema .embudo-cifras .cifra .suave,
 .tema .embudo-cifras .cifra span {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.25;
 }
 
@@ -8669,7 +8654,7 @@ body:has(.marco.tema) {
     font-size: 0.95rem;
   }
   .tema .tablero .cliente-texto .suave {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 }
 @media (min-width: 900px) and (max-width: 1180px) {
@@ -8702,7 +8687,7 @@ body:has(.marco.tema) {
   background: #f3f5f7;
   color: var(--principal);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   text-decoration: none;
   text-align: center;
   white-space: nowrap;
@@ -8768,7 +8753,7 @@ body:has(.marco.tema) {
   border-radius: 10px;
 }
 .marco.tema .etapas-selector .etapa small {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
 }
 @media (max-width: 899px) {
   .marco.tema .etapas-selector {
@@ -8814,7 +8799,7 @@ body:has(.marco.tema) {
     padding: 8px 12px;
   }
   .marco.tema .ficha-accion {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     padding: 8px 2px;
   }
 }
@@ -8863,7 +8848,7 @@ body:has(.marco.tema) {
   line-height: 1.15;
 }
 .marco.tema .casas-cifras .cifra .suave {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.25;
 }
 .tema .casa-item-pie:empty {
@@ -8881,7 +8866,7 @@ body:has(.marco.tema) {
   flex-direction: column;
   gap: 1px;
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.2;
 }
 .marco.tema .casa-datos strong {
@@ -8971,23 +8956,10 @@ body:has(.marco.tema) {
    hizo la asistente compactas y en los chats la fecha corta como en WhatsApp ("Ayer", "Lunes", "11 nov.").
    ================================================================================================ */
 @media (max-width: 899px) {
-  .marco.tema .saludo-resumen {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    max-width: 100%;
-  }
   /* El resumen se desliza dentro de su caja: la caja no crece con él ni empuja el botón "…". */
   .marco.tema .inicio .saludo > div {
     flex: 1 1 auto;
     min-width: 0;
-  }
-  .marco.tema .saludo-resumen::-webkit-scrollbar {
-    display: none;
-  }
-  .marco.tema .saludo-resumen span {
-    flex: none;
-    white-space: nowrap;
   }
 }
 .marco.tema .inicio-cifras {
@@ -9003,7 +8975,7 @@ body:has(.marco.tema) {
   line-height: 1.15;
 }
 .marco.tema .inicio-cifras .cifra .suave {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   line-height: 1.25;
 }
 .marco.tema .chat-lista .renglon .hora {
@@ -9148,7 +9120,7 @@ body:has(.marco.tema) {
   align-self: flex-start;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   background: #e6f6f1;
   color: #00684f;
@@ -9207,7 +9179,7 @@ body:has(.marco.tema) {
 }
 .marco.tema .revisar-ayuda {
   margin: -6px 0 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 .marco.tema .revisar-quien > .revisar-ver {
@@ -9250,7 +9222,7 @@ body:has(.marco.tema) {
   margin: 0;
 }
 .marco.tema .ajustes-grupo .suave {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .marco.tema .ajustes input.corto {
   max-width: 180px;
@@ -9683,7 +9655,7 @@ body:has(.marco.tema) {
   border-radius: 50%;
   background: var(--principal);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .marco.tema .elegir-dia {
   display: flex;
@@ -9776,7 +9748,7 @@ body:has(.marco.tema) {
 }
 .marco.tema .bloquear-rato small {
   color: var(--suave);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 .marco.tema .bloquear-rato:has(input:checked) {
   border-color: var(--principal);
@@ -10404,7 +10376,7 @@ body:has(.marco.tema) {
     font-size: 1.45rem;
   }
   .marco.tema main .cifras .cifra .suave {
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
 }
 @media (hover: hover) {
@@ -10486,7 +10458,7 @@ body:has(.marco.tema) {
   border: 1px dashed var(--borde-fuerte);
   border-radius: 10px;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--suave);
 }
 
@@ -11398,7 +11370,6 @@ html body .marco.tema :is(
     .ficha-lateral details summary,
     .cal-cuantas,
     .cal-cita-estado.ok,
-    .saludo-resumen span.destacado,
     .casa-item-operacion,
     .casa-item-pie .movimiento.activo,
     .dia-libre strong,
@@ -11517,7 +11488,7 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 16px;
     font-weight: 500;
     letter-spacing: 0;
@@ -11607,7 +11578,7 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
     bottom: calc(var(--nav-alto) + var(--nav-saliente) + 10px);
   }
 
-  /* ---- Letra mínima: 13 px en todo lo que se lee ---- */
+  /* ---- Letra mínima: 14 px en lo que se lee (13 px solo en insignias y etiquetas sobre fotos) ---- */
   html body .marco.tema :is(
       .etiqueta,
       .insignia,
@@ -11668,6 +11639,22 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
       .fc-casa-marca,
       .fc-ficha dt,
       .fc-ficha small
+    ) {
+    font-size: 14px;
+  }
+  html body .marco.tema :is(
+      .etiqueta,
+      .insignia,
+      .punto,
+      .guia-nombre,
+      .casa-foto-principal,
+      .patty-insignia,
+      .patty-pdf-icono,
+      .cal-cita-estado,
+      .casa-item-fotos,
+      .casa-item-foto .sin-foto-texto,
+      .casa-variante-etiqueta,
+      .redes-fotos span
     ) {
     font-size: 13px;
   }
@@ -11761,7 +11748,7 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
   }
   html body .marco.tema .cer-sobre,
   html body .marco.tema main .cer-sobre {
-    font-size: 13px;
+    font-size: 14px;
   }
   /* "Quitar" de cada foto: rojo. La regla de los botones chicos (!important) lo dejaba verde. */
   html body .marco.tema main button.chico.peligro,
@@ -11981,5 +11968,113 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
   }
   .marco.tema .lateral.plegado .tk-menu .tk-cuerpo {
     display: none;
+  }
+}
+
+/* ================================================================================================
+   Teclado abierto y avisos compactos en el teléfono (<900 px). Lo pone app/panel/teclado-movil.tsx:
+   `html[data-teclado="abierto"]` mientras hay un campo de texto con el foco. La barra de abajo se va y con ella
+   --nav-alto y --nav-saliente valen 0, así que todo lo que se apoya en la barra (chat de la asistente, guardar,
+   agendar, "Pídeselo a …") baja pegado al teclado. En el chat con un cliente además se recogen las respuestas rápidas,
+   la franja de quién contesta, el aviso de la demo y el subtítulo de la cabecera.
+   ================================================================================================ */
+.banda-demo .demo-corto {
+  display: none;
+}
+@media (max-width: 899px) {
+  html body .marco.tema > .banda-demo {
+    position: static;
+    padding: 5px 12px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  html body .marco.tema > .banda-demo .demo-largo {
+    display: none;
+  }
+  html body .marco.tema > .banda-demo .demo-corto {
+    display: inline;
+  }
+
+  html[data-teclado="abierto"] .marco.tema {
+    --nav-alto: 0px;
+    --nav-saliente: 0px;
+  }
+  html[data-teclado="abierto"] body .marco.tema > .navegacion {
+    display: none;
+  }
+  html[data-teclado="abierto"] body .marco.tema > .banda-demo,
+  html[data-teclado="abierto"] body .marco.tema .panel:has(.barra-chat) .quien-contesta,
+  html[data-teclado="abierto"] body .marco.tema .escribir-wa .rapidas,
+  html[data-teclado="abierto"] body .marco.tema .barra-chat-nombre > span {
+    display: none;
+  }
+  /* La cabecera del chat, más baja: solo el nombre. */
+  html[data-teclado="abierto"] body .marco.tema .barra-chat {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  html[data-teclado="abierto"] body .marco.tema .panel:has(.barra-chat) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ================================================================================================
+   Pulido final del teléfono: contraste AA en la agenda y los estados vacíos, objetivos táctiles de 44 px y el mapa
+   del cerebro sin salirse de la pantalla.
+   ================================================================================================ */
+html body .marco.tema .cal-cita-hora {
+  color: #3b4650;
+}
+html body .marco.tema .cal-cita-nombre {
+  color: #111b21;
+}
+html body .marco.tema .cal-cita-casa {
+  color: #46525c;
+}
+html body .marco.tema .cal-cita-estado:not(.ok) {
+  background: #fff1e6;
+  color: #8f3f04;
+}
+html body .marco.tema .cal-bloqueo > span,
+html body .marco.tema .cal-mes-bloqueo {
+  color: #4a453e;
+}
+html body .marco.tema .cal-horas span {
+  color: #54656f;
+}
+html body .marco.tema .vacio-bloque .vacio-texto,
+html body .marco.tema .vacio-bloque p:not(.vacio-titulo) {
+  color: #3b4650;
+}
+html body .marco.tema .vacio-bloque .vacio-titulo {
+  color: #111b21;
+}
+html body .marco.tema .vacio,
+html body .marco.tema .tablero-vacia {
+  color: #46525c;
+}
+html body .marco.tema .mapa-cerebro,
+html body .marco.tema .cer-mapa {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+html body .marco.tema .mapa-cerebro svg {
+  max-width: 100%;
+}
+@media (max-width: 899px) {
+  /* La casilla de "Avisarle al cliente": toda la fila (44 px) se toca. */
+  html body .marco.tema main label.casilla {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 4px;
+  }
+  html body .marco.tema main label.casilla input[type="checkbox"] {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    margin: 0;
   }
 }

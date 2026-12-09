@@ -1,0 +1,81 @@
+/* Ajustes: secciones plegables (<details>) y "Guardar cambios" solo cuando hay algo cambiado (teléfono). */
+.marco.tema .ajustes details.aj-plegable > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  position: relative;
+  padding-right: 28px;
+}
+.marco.tema .ajustes details.aj-plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.marco.tema .ajustes details.aj-plegable > summary h2 {
+  margin: 0;
+}
+.marco.tema .ajustes details.aj-plegable > summary .aj-resumen {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.marco.tema .ajustes details.aj-plegable > summary::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border-right: 2.2px solid var(--verde-texto, #00664f);
+  border-bottom: 2.2px solid var(--verde-texto, #00664f);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.marco.tema .ajustes details.aj-plegable[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-top: -3px;
+}
+.marco.tema .ajustes details.aj-plegable > summary:focus-visible {
+  outline: 3px solid var(--verde-texto, #00664f);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.marco.tema .ajustes details.aj-plegable[open] > summary .aj-resumen {
+  display: none;
+}
+.marco.tema .ajustes details.aj-plegable > .aj-cuerpo {
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* Computadora: todo abierto, el rótulo no pide un toque. */
+@media (min-width: 900px) {
+  .marco.tema .ajustes details.aj-plegable > summary {
+    cursor: default;
+    pointer-events: none;
+    min-height: 0;
+    padding-right: 0;
+  }
+  .marco.tema .ajustes details.aj-plegable > summary::after,
+  .marco.tema .ajustes details.aj-plegable > summary .aj-resumen {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  /* Sin cambios no hay nada que guardar: la barra no tapa la pantalla. */
+  html body .marco.tema .ajustes-guardar[data-cambios="no"] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marco.tema .ajustes details.aj-plegable > summary::after {
+    transition: none;
+  }
+}

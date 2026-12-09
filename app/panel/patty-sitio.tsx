@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient } from "@supabase/supabase-js";
+import { Miniatura } from "./miniatura";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   filtrarCasas,
@@ -100,6 +100,7 @@ export function SubirAlSitio({
         setE((x) => ({ ...x, paso: "mejorar" }));
         return;
       }
+      const { createClient } = await import("@supabase/supabase-js");
       const almacen = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } }).storage.from("fotos");
       const listas: FotoEnvio[] = [];
       for (const [i, foto] of e.fotos.entries()) {
@@ -352,8 +353,7 @@ export function SubirAlSitio({
 function TarjetaCasa({ casa }: { casa: CasaDelSitio }) {
   return (
     <span className="patty-sitio-casa">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {casa.foto ? <img src={casa.foto} alt="" /> : <span className="patty-sitio-sinfoto" aria-hidden />}
+      {casa.foto ? <Miniatura src={casa.foto} ancho={160} /> : <span className="patty-sitio-sinfoto" aria-hidden />}
       <span>
         <b>{casa.titulo}</b>
         <small>
@@ -373,8 +373,7 @@ export function ResultadoSitio({ fotos, url }: { fotos: string[]; url: string | 
         <div className="patty-sitio-tira">
           {fotos.map((f, i) => (
             <a key={f} href={f} target="_blank" rel="noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={f} alt={`Foto ${i + 1} en el sitio`} loading="lazy" />
+              <Miniatura src={f} ancho={320} alt={`Foto ${i + 1} en el sitio`} loading="lazy" />
             </a>
           ))}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { abrirPatty } from "./patty";
+import { abrirPatty } from "./abrir-patty";
 import { inicialDe } from "@/lib/panel/inicial";
 
 /** Botón dentro de una pantalla que abre a Patty con una pregunta sobre lo que se está viendo. */

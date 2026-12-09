@@ -1344,3 +1344,135 @@
     max-width: none;
   }
 }
+
+/* --- Teléfono (≤ 600 px): primero los dueños; la extensión es de la computadora, aquí solo una línea ---------- */
+
+.marco.tema main .dd-hero-linea {
+  display: none;
+}
+.marco.tema main .dd-plegable > summary {
+  list-style: none;
+  cursor: default;
+  pointer-events: none;
+  display: contents;
+}
+.marco.tema main .dd-plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.marco.tema main .dd-plegable > summary > * {
+  display: none;
+}
+@media (max-width: 600px) {
+  .marco.tema main .dd-hero[data-vivo="no"],
+  .marco.tema main .dd-solo-compu,
+  .marco.tema main .dd-titulo,
+  .marco.tema main .dd-ayuda-etapa {
+    display: none;
+  }
+  .marco.tema main .dd-hero-linea {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid var(--dd-borde);
+    border-radius: 12px;
+    background: var(--dd-tarjeta-2);
+    font-size: 0.84rem;
+    color: var(--dd-suave);
+  }
+  .marco.tema main .dd-hero-linea > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .marco.tema main .dd-hero-linea > summary::-webkit-details-marker {
+    display: none;
+  }
+  .marco.tema main .dd-hero-linea > summary b {
+    margin-left: auto;
+    color: var(--dd-verde-texto);
+    font-weight: 700;
+  }
+  .marco.tema main .dd-hero-linea-mas {
+    padding: 0 12px 12px;
+  }
+  .marco.tema main .dd-hero-linea-mas p {
+    margin: 0 0 8px;
+  }
+  /* Con una búsqueda viva, la línea sobra: la tarjeta en vivo ocupa su lugar. */
+  .marco.tema main .dd-hero[data-vivo="si"] ~ .dd-hero-linea,
+  .marco.tema main .dd-hero-linea:has(+ .dd-hero[data-vivo="si"]) {
+    display: none;
+  }
+  /* El embudo, en una tira de fichas con deslizamiento. */
+  .marco.tema main .dd-embudo ol {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .marco.tema main .dd-embudo li {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+  .marco.tema main .dd-embudo a {
+    min-height: 48px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .marco.tema main .dd-embudo-conv,
+  .marco.tema main .dd-embudo-barra {
+    display: none;
+  }
+  .marco.tema main .dd-embudo-num {
+    font-size: 1.1rem;
+  }
+  .marco.tema main .dd-embudo-nombre {
+    font-size: 0.9rem;
+  }
+  .marco.tema main .dd-lista {
+    margin-top: 12px;
+  }
+  /* Tarjeta de dueño más corta: foto baja y razones plegadas. */
+  .marco.tema main .dd-foto-principal {
+    aspect-ratio: 21 / 9;
+  }
+  .marco.tema main .dd-foto-vacia {
+    min-height: 56px;
+  }
+  .marco.tema main .dd-plegable > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    pointer-events: auto;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .marco.tema main .dd-plegable > summary > * {
+    display: inline;
+  }
+  .marco.tema main .dd-plegable > summary b {
+    color: var(--dd-verde-texto);
+    font-size: 0.82rem;
+    text-align: right;
+  }
+  .marco.tema main .dd-porque {
+    padding: 4px 12px;
+  }
+  .marco.tema main .dd-porque-cabeza {
+    display: none;
+  }
+  .marco.tema main .dd-plegable[open] .dd-porque-cabeza {
+    display: flex;
+  }
+}

@@ -8,7 +8,8 @@ import { salir } from "./acciones";
 import { limitesDia } from "@/lib/agenda/tiempo";
 import { MenuLateral } from "./menu-lateral";
 import { Navegacion } from "./navegacion";
-import { Patty } from "./patty";
+import { PattyCarga } from "./patty-carga";
+import { TecladoMovil } from "./teclado-movil";
 import { TirasDesliza } from "./tiras";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +79,8 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
       </noscript>
       {corredor.activo === false && (
         <p className="banda-demo" role="note">
-          Estás en la demo: casas y clientes de prueba. Nada se manda por WhatsApp.
+          <span className="demo-largo">Estás en la demo: casas y clientes de prueba. Nada se manda por WhatsApp.</span>
+          <span className="demo-corto">Demo: datos de prueba, nada sale por WhatsApp.</span>
         </p>
       )}
       <main className="panel">{children}</main>
@@ -96,8 +98,9 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         superadmin={superadmin}
         energia={energia}
       />
-      <Patty nombre={corredor.nombre_asistente ?? "Patty"} corredor={corredor.id} />
+      <PattyCarga nombre={corredor.nombre_asistente ?? "Patty"} corredor={corredor.id} />
       <TirasDesliza />
+      <TecladoMovil />
     </div>
   );
 }

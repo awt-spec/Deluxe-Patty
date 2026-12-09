@@ -4,7 +4,7 @@ import { inicialDe } from "@/lib/panel/inicial";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconoAgenda, IconoCasa, IconoInicio, IconoPersonas } from "./iconos";
-import { abrirPatty } from "./patty";
+import { abrirPatty } from "./abrir-patty";
 import { accionAsistente } from "@/lib/panel/barra";
 
 // Teléfono: barra de abajo con cinco lugares, la asistente al centro (Inicio · Clientes · Patty · Agenda · Mis casas);

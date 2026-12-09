@@ -26,7 +26,7 @@ import {
 } from "./iconos";
 import { NOMBRE_CEREBRO } from "./cerebro/nombre";
 import { esActiva } from "./navegacion";
-import { abrirPatty } from "./patty";
+import { abrirPatty } from "./abrir-patty";
 import { EnergiaMenu } from "./energia";
 import type { EstadoEnergia } from "@/lib/ia/energia";
 
