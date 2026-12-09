@@ -116,8 +116,18 @@
   .marco.tema main .cal .cal-leyenda .muestra.bloqueo {
     margin-left: 4px;
   }
+  /* La semana se desliza de lado: la leyenda se queda pegada al borde izquierdo con el ancho visible. */
   .marco.tema main .cal-semana .cal-leyenda {
+    position: sticky;
+    left: 0;
+    z-index: 3;
     width: 100cqw;
+    box-sizing: border-box;
+  }
+  .marco.tema main .cal-semana .vacio {
+    position: sticky;
+    left: 0;
+    width: calc(100cqw - 24px);
     box-sizing: border-box;
   }
 
