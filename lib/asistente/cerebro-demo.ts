@@ -76,14 +76,14 @@ export function cerebroDemo(real: Cerebro, alFallar: (causa: CausaFallaIA, error
         () => real.conversarConCorredor(corredor, contexto, historial, mensaje, adjuntos),
         () => ({ texto: respuestaPattyDemo(contexto, mensaje), avisarCorredor: null, consumo: SIN_CONSUMO }),
       ),
-    clasificar: (corredor, historial, mensaje) =>
+    clasificar: (corredor, historial, mensaje, op) =>
       respaldo<Clasificacion>(
-        () => real.clasificar(corredor, historial, mensaje),
+        () => real.clasificar(corredor, historial, mensaje, op),
         () => ({ intencion: intencionDemo(mensaje), tema: "demostración", busca: {}, consumo: SIN_CONSUMO }),
       ),
-    responder: (corredor, propiedades, historial, mensaje, correcciones, conocimiento) =>
+    responder: (corredor, propiedades, historial, mensaje, correcciones, conocimiento, op) =>
       respaldo<Respuesta>(
-        () => real.responder(corredor, propiedades, historial, mensaje, correcciones, conocimiento),
+        () => real.responder(corredor, propiedades, historial, mensaje, correcciones, conocimiento, op),
         () => {
           // Solo títulos y códigos de las casas cargadas: nada que no esté en la ficha.
           const casas = propiedades.slice(0, 3).map((p) => `• ${p.titulo} (${p.codigo})`);
@@ -98,9 +98,9 @@ export function cerebroDemo(real: Cerebro, alFallar: (causa: CausaFallaIA, error
           };
         },
       ),
-    agendar: (corredor, propiedades, agenda, historial, mensaje) =>
+    agendar: (corredor, propiedades, agenda, historial, mensaje, op) =>
       respaldo<DecisionAgenda>(
-        () => real.agendar(corredor, propiedades, agenda, historial, mensaje),
+        () => real.agendar(corredor, propiedades, agenda, historial, mensaje, op),
         // Los horarios los elige y escribe el código (dos opciones libres de la agenda real).
         () => ({ accion: "proponer", horarios: [], citaId: null, propiedadCodigo: null, mensaje: `${MARCA_MUESTRA}\n\nCon gusto, tengo estos espacios:`, avisarCorredor: null, consumo: SIN_CONSUMO }),
       ),

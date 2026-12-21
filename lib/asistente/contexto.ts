@@ -9,6 +9,7 @@ import { telefonoE164 } from "../whatsapp/telefono";
 import type { Cerebro } from "./cerebro";
 import type { Consumo } from "./costo";
 import { errorSeguro } from "../monitoreo/errores";
+import { datosSinRespaldo } from "./texto-seguro";
 
 export interface Dependencias {
   repo: Repositorio;
@@ -32,6 +33,11 @@ export interface Dependencias {
   esperaAgruparMs?: number;
   /** Espera inyectable para pruebas (agrupar mensajes, reintentos). */
   dormir?: (ms: number) => Promise<void>;
+  /**
+   * Hasta cuándo (milisegundos de época) hay tiempo para contestar este aviso de WhatsApp (lib/asistente/plazo.ts).
+   * Lo pone el webhook; sin valor (panel, simulador, pruebas), cada llamada usa su tope con un reintento.
+   */
+  plazo?: number;
 }
 
 const MINUTOS_DIA = 24 * 60;
@@ -177,12 +183,17 @@ export class Contexto {
    * Responde al cliente. En piloto en sombra (respuesta_automatica = false) solo guarda el borrador
    * para que el corredor lo apruebe. Devuelve true si quedó como borrador.
    */
-  async responderCliente(textoModelo: string, intencion: Intencion | null, accion: AccionPendiente | null = null): Promise<boolean> {
+  async responderCliente(
+    textoModelo: string,
+    intencion: Intencion | null,
+    accion: AccionPendiente | null = null,
+    paraRevisar = false,
+  ): Promise<boolean> {
     const { repo, whatsapp } = this.deps;
     // WhatsApp no lee markdown: lo que escribió el modelo se pasa a su formato antes de guardarlo y enviarlo (el
     // borrador que ve el corredor es lo mismo que le llegaría al cliente).
     const texto = ordenarParaWhatsApp(textoModelo);
-    const borrador = !this.corredor.respuesta_automatica;
+    const borrador = !this.corredor.respuesta_automatica || paraRevisar;
     this.respuestaEnviada = false;
     const id = await repo.guardarMensaje({
       corredor_id: this.corredor.id,
@@ -197,6 +208,30 @@ export class Contexto {
     if (borrador || id === null) return borrador;
     await this.entregar(id, texto, () => whatsapp.texto(this.phoneNumberId, this.telefonoCliente, texto));
     return false;
+  }
+
+  /**
+   * Como `responderCliente`, para un texto que escribió el modelo: si trae una fecha, una hora o un monto que no está en
+   * `fuentes` (fichas, lo que enseñó el corredor, la conversación), no sale solo aunque la respuesta automática esté
+   * prendida. Queda como borrador en Revisar y el corredor recibe un aviso para aprobarlo o corregirlo. Al cliente no se
+   * le cambia ninguna cifra por otra. Devuelve true si quedó como borrador.
+   */
+  async responderRevisado(textoModelo: string, intencion: Intencion | null, fuentes: (string | null | undefined)[]): Promise<boolean> {
+    const dudas = this.corredor.respuesta_automatica ? datosSinRespaldo(textoModelo, fuentes) : [];
+    if (dudas.length === 0) return this.responderCliente(textoModelo, intencion);
+    // Solo la cuenta: ni el texto ni las cifras van a los registros.
+    this.log("respuesta_para_revisar", { corredorId: this.corredor.id, conversacionId: this.conversacion.id, cantidad: dudas.length });
+    await this.responderCliente(textoModelo, intencion, null, true);
+    await this.avisarCorredor(
+      armarAviso({
+        titulo: `Revisa la respuesta para ${this.nombre ?? "un cliente"} antes de que salga`,
+        porQue: `dice ${dudas.slice(0, 3).join(", ")} y no lo encontré en tus datos`,
+        mensaje: ordenarParaWhatsApp(textoModelo),
+        queHacer: "apruébala o corrígela en Revisar del panel",
+        telefono: this.telefonoCliente,
+      }),
+    );
+    return true;
   }
 
   /**
@@ -244,11 +279,9 @@ export class Contexto {
     const { repo } = this.deps;
     // El enviador ya reintentó lo pasajero (límite de Meta, 5xx, red). Si igual falla, el cliente se quedó sin
     // respuesta: se le dice al corredor (una vez por conversación y hora) en vez de dejarlo en silencio.
+    let waId: string;
     try {
-      const waId = await enviar();
-      await repo.actualizarMensaje(this.corredor.id, id, { wa_message_id: waId, estado_entrega: "enviado" });
-      await this.uso({ mensajesSalientes: 1 });
-      this.respuestaEnviada = true;
+      waId = await enviar();
     } catch (error) {
       await repo.actualizarMensaje(this.corredor.id, id, { estado_entrega: "fallido" });
       const codigo = codigoWhatsApp(error);
@@ -267,6 +300,20 @@ export class Contexto {
       if (esErrorDeConfiguracion(codigo, error instanceof ErrorWhatsApp ? error.status : undefined)) {
         this.log("error_whatsapp_config", { corredorId: this.corredor.id, codigo });
       }
+      return;
+    }
+    // Ya le llegó al cliente: si anotarlo falla, se registra, pero nunca se marca como fallido ni se le dice al
+    // corredor que no salió.
+    this.respuestaEnviada = true;
+    try {
+      await repo.actualizarMensaje(this.corredor.id, id, { wa_message_id: waId, estado_entrega: "enviado" });
+    } catch (error) {
+      this.log("error_guardar_envio", { corredorId: this.corredor.id, mensajeId: id, error: errorSeguro(error) });
+    }
+    try {
+      await this.uso({ mensajesSalientes: 1 });
+    } catch (error) {
+      this.log("error_guardar_envio", { corredorId: this.corredor.id, mensajeId: id, error: errorSeguro(error) });
     }
   }
 

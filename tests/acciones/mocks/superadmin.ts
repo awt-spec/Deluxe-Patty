@@ -5,6 +5,6 @@ export async function sesionSuperadmin() {
   if (!estado.superadmin) throw new NoEncontrado();
   return { usuario: { id: "su", email: estado.superadmin }, correo: estado.superadmin };
 }
-export async function esSuperadmin(correo: string | null | undefined) {
-  return !!correo && correo === estado.superadmin;
+export async function esSuperadmin(usuario: { email?: string | null } | null | undefined) {
+  return !!usuario?.email && usuario.email === estado.superadmin;
 }

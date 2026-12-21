@@ -14,9 +14,26 @@ export const maxDuration = 60;
 export function GET(req: NextRequest) {
   return tareaProgramada(req, "recordatorios", async () => {
     const deps = dependencias();
-    const recordatorios = await enviarRecordatorios(deps);
-    const seguimiento = await preguntarPorVisitas(deps);
-    const sinRespuesta = await avisarSinRespuesta(deps);
-    return { ...recordatorios, fallidos: recordatorios.fallidos + seguimiento.fallidos, seguimiento, sinRespuesta };
+    // Cada tarea por su lado: si una se cae, las otras corren igual (sobre todo la red de seguridad de chats sin
+    // respuesta). Al final, si alguna se cayó, el cron termina en error para que avise a soporte.
+    const caidas: unknown[] = [];
+    const aparte = async <T,>(tarea: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await tarea();
+      } catch (error) {
+        caidas.push(error);
+        return null;
+      }
+    };
+    const recordatorios = await aparte(() => enviarRecordatorios(deps));
+    const seguimiento = await aparte(() => preguntarPorVisitas(deps));
+    const sinRespuesta = await aparte(() => avisarSinRespuesta(deps));
+    if (caidas.length > 0) throw caidas[0];
+    return {
+      enviados: recordatorios?.enviados ?? 0,
+      fallidos: (recordatorios?.fallidos ?? 0) + (seguimiento?.fallidos ?? 0),
+      seguimiento,
+      sinRespuesta,
+    };
   });
 }

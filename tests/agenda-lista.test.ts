@@ -77,6 +77,19 @@ describe("horarios como lista de WhatsApp", () => {
       expect(saliente).toMatchObject({ estado_borrador: null, wa_message_id: "wamid.i", estado_entrega: "enviado" });
     });
 
+    it("si el modelo pone una hora en la frase de entrada, se usa la frase fija: solo quedan las horas de la agenda", async () => {
+      cerebro.agendar.mockResolvedValueOnce(decision({ propiedadCodigo: "DP-01", mensaje: "¡Claro! Le espero el lunes a las 9 am. Opciones:" }));
+      await procesarMensaje(deps, entrante("Quiero ver la casa"));
+      expect(lista().cuerpo).toContain("Con gusto, tengo estos espacios:");
+      expect(lista().cuerpo).not.toContain("9 am");
+    });
+
+    it("una frase de entrada sin fechas ni montos se respeta", async () => {
+      cerebro.agendar.mockResolvedValueOnce(decision({ propiedadCodigo: "DP-01", mensaje: "¡Qué bueno que le gustó! Estos son los espacios:" }));
+      await procesarMensaje(deps, entrante("Quiero ver la casa"));
+      expect(lista().cuerpo).toContain("¡Qué bueno que le gustó! Estos son los espacios:");
+    });
+
     it("en piloto en sombra deja el borrador de texto de siempre (al aprobarlo sale como texto, no como lista)", async () => {
       corredor.respuesta_automatica = false;
       const r = await procesarMensaje(deps, entrante("Quiero ver la casa"));

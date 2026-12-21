@@ -358,6 +358,18 @@ describe("H6: reintentos de envío", () => {
     expect(avisos[0]).toContain("muchos mensajes de empresas");
     expect(t.eventos.find(([e]) => e === "error_envio_cliente")?.[1].codigo).toBe(131049);
   });
+
+  it("si la respuesta salió y la base falla al anotarlo, no queda como fallida ni se avisa al corredor", async () => {
+    const t = armar();
+    t.db.repo.actualizarMensaje = vi.fn(async () => {
+      throw new Error("base caída");
+    });
+    await procesarMensaje(t.deps, entrante("¿Sigue disponible?"));
+    expect(t.whatsapp.texto).toHaveBeenCalledTimes(1);
+    expect(t.avisos().some((a) => a.includes("No le pude mandar la respuesta"))).toBe(false);
+    expect(t.nombres()).toContain("error_guardar_envio");
+    expect(t.nombres()).not.toContain("error_envio_cliente");
+  });
 });
 
 describe("H7: explicarErrorWhatsApp con los códigos de producción", () => {
@@ -447,6 +459,21 @@ describe("H9: recordatorios", () => {
     expect(t.avisos()[1]).toContain("recordatorio");
     expect(t.nombres()).toContain("error_whatsapp_config");
     expect(await enviarRecordatorios(t.deps)).toEqual({ enviados: 0, fallidos: 0 });
+  });
+
+  it("si el recordatorio salió y la base falla al anotarlo, no se repite ni se avisa que no llegó", async () => {
+    const t = armar();
+    await preparar(t);
+    const guardar = t.db.repo.guardarMensaje.bind(t.db.repo);
+    t.db.repo.guardarMensaje = vi.fn(async () => {
+      throw new Error("base caída");
+    });
+    expect(await enviarRecordatorios(t.deps)).toEqual({ enviados: 1, fallidos: 0 });
+    t.db.repo.guardarMensaje = guardar;
+    expect(await enviarRecordatorios(t.deps)).toEqual({ enviados: 0, fallidos: 0 });
+    expect(t.whatsapp.plantilla).toHaveBeenCalledTimes(1);
+    expect(t.avisos().some((a) => a.includes("No le llegó"))).toBe(false);
+    expect(t.nombres()).toContain("error_recordatorio_guardar");
   });
 });
 
