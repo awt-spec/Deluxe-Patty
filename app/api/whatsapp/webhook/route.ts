@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { after, type NextRequest } from "next/server";
 import { alertar, dependencias, esperarAlertas } from "@/lib/asistente/dependencias";
 import { procesarEstado, procesarMensaje } from "@/lib/asistente/procesar";
+import { PLAZO_WEBHOOK_MS } from "@/lib/asistente/plazo";
 import { firmaValida } from "@/lib/whatsapp/firma";
 import { parsearWebhook, type MensajeEntrante } from "@/lib/whatsapp/parsear";
 import { errorSeguro } from "@/lib/monitoreo/errores";
@@ -60,8 +61,10 @@ export async function POST(req: NextRequest) {
 
   // Meta espera un 200 rápido; si no llega, reintenta. El trabajo sigue después de responder.
   // Los reintentos no duplican nada: mensajes.wa_message_id es único.
+  // Plazo para contestar todo este aviso (lib/asistente/plazo.ts): la función se corta a los 300 s.
+  const plazo = Date.now() + PLAZO_WEBHOOK_MS;
   after(async () => {
-    const deps = dependencias();
+    const deps = { ...dependencias(), plazo };
     // Los avisos de entrega van en paralelo (cada uno puede esperar 2 s a que su mensaje se guarde). Un "failed"
     // avisa al corredor y, si es de la cuenta, a soporte (procesarEstado).
     await Promise.allSettled(

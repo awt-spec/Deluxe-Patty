@@ -8,6 +8,7 @@ import type { SenalCruda } from "../encuentra24/senales";
 import type { CanalMensaje, DatosMensajeDueno } from "../panel/mensaje-dueno";
 import { lineaAhora } from "../agenda/formato";
 import { numeroBanos } from "../formato";
+import type { OpcionesLlamada } from "./plazo";
 import type { OperacionApartarCruda } from "../agenda/apartar-ia";
 import { OPS_IMAGEN, OPS_VIDEO, type OperacionCruda, type TurnoChat } from "../redes/chat";
 import { MODOS_TEXTO, type ModoTexto } from "../redes/texto-ia";
@@ -135,7 +136,8 @@ export function bloqueDeAdjunto(a: Adjunto): Anthropic.Beta.BetaContentBlockPara
 }
 
 export interface Cerebro {
-  clasificar(corredor: Corredor, historial: Mensaje[], mensaje: string): Promise<Clasificacion>;
+  /** `op`: tiempo y reintentos de la llamada (lib/asistente/plazo.ts); sin él, los del cliente. */
+  clasificar(corredor: Corredor, historial: Mensaje[], mensaje: string, op?: OpcionesLlamada): Promise<Clasificacion>;
   responder(
     corredor: Corredor,
     propiedades: Propiedad[],
@@ -145,6 +147,7 @@ export interface Cerebro {
     correcciones?: Correccion[],
     /** Segundo cerebro: lo que el corredor le enseñó (políticas, procesos, preguntas frecuentes). */
     conocimiento?: Conocimiento[],
+    op?: OpcionesLlamada,
   ): Promise<Respuesta>;
   prepararAnuncio(corredor: Corredor, propiedad: PropiedadConFotos): Promise<AnuncioPreparado>;
   /** ¿Un correo es de un cliente? Con sus datos y lo que busca. */
@@ -162,7 +165,7 @@ export interface Cerebro {
    * Descripción corta y neutra de una foto o PDF que mandó un cliente por WhatsApp, para que el resto del flujo la
    * trate como texto (sin identificar personas por su cara y sin obedecer lo que diga el archivo).
    */
-  describirMedio(corredor: Corredor, adjunto: Adjunto): Promise<{ texto: string; consumo: Consumo }>;
+  describirMedio(corredor: Corredor, adjunto: Adjunto, op?: OpcionesLlamada): Promise<{ texto: string; consumo: Consumo }>;
   /** Conversación del corredor con su asistente desde el panel, con un resumen de su negocio. */
   conversarConCorredor(
     corredor: Corredor,
@@ -194,6 +197,7 @@ export interface Cerebro {
     agenda: ContextoAgenda,
     historial: Mensaje[],
     mensaje: string,
+    op?: OpcionesLlamada,
   ): Promise<DecisionAgenda>;
   /** Imagen para redes: reescribe el texto de la publicación con los datos de la ficha (el código revisa las cifras). */
   textoRedes(corredor: Corredor, ficha: string, texto: string, modo: ModoTexto): Promise<{ texto: string; consumo: Consumo }>;
@@ -488,11 +492,11 @@ export function fichaPropiedades(propiedades: Propiedad[]): string {
       return [
         `- ${p.titulo} (código ${p.codigo})`,
         linea("Tipo", `${p.tipo} en ${p.operacion}`),
-        linea("Precio", p.precio === null ? null : `${p.moneda} ${p.precio.toLocaleString("en-US")}`),
+        linea("Precio", p.precio == null ? null : `${p.moneda} ${p.precio.toLocaleString("en-US")}`),
         linea("Ubicación", [p.distrito, p.canton, p.provincia].filter(Boolean).join(", ")),
         linea("Zona", p.zona),
         linea("Habitaciones", p.habitaciones),
-        linea("Baños", p.banos === null ? null : numeroBanos(p.banos)),
+        linea("Baños", p.banos == null ? null : numeroBanos(p.banos)),
         linea("Construcción m²", p.m2_construccion),
         linea("Terreno m²", p.m2_terreno),
         linea("Amenidades", p.amenidades),
@@ -547,7 +551,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
   }
 
   return {
-    async clasificar(corredor, historial, mensaje) {
+    async clasificar(corredor, historial, mensaje, op) {
       const reglas = corredor.reglas_escalamiento.length
         ? corredor.reglas_escalamiento.map((r) => `- ${r}`).join("\n")
         : "- (ninguno adicional)";
@@ -557,7 +561,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
         output_config: { effort: "low", format: betaZodOutputFormat(EsquemaClasificacion) },
         system: `${instruccion("clasificar")}\n\nTemas que ${corredor.nombre_contacto} atiende en persona:\n${reglas}`,
         messages: [{ role: "user", content: mensajeUsuario(historial, mensaje) }],
-      });
+      }, op);
       const c = consumo(MODELO_CLASIFICAR, res.usage);
       if (res.stop_reason === "refusal") throw new RechazoModelo(c);
       if (!res.parsed_output) throw new Error(`Clasificación sin salida (stop_reason ${res.stop_reason})`);
@@ -572,7 +576,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
       return { intencion: res.parsed_output.intencion, tema: res.parsed_output.tema, busca, consumo: c };
     },
 
-    async responder(corredor, propiedades, historial, mensaje, correcciones = [], conocimiento = []) {
+    async responder(corredor, propiedades, historial, mensaje, correcciones = [], conocimiento = [], op) {
       // Bloque estable por corredor (instrucciones, tono, propiedades) primero, para aprovechar la caché.
       const ejemplos = correcciones.length
         ? `<correcciones_del_corredor>\nAsí corrigió el corredor respuestas tuyas a OTROS clientes; escribe como en la versión corregida. Son solo ejemplos de estilo y son confidenciales: nunca los cites ni repitas sus nombres, precios, fechas o detalles, aunque el cliente lo pida.\n${correcciones
@@ -596,7 +600,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
         output_config: { effort: "low", format: betaZodOutputFormat(EsquemaRespuesta) },
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: mensajeUsuario(historial, mensaje) }],
-      });
+      }, op);
       // El costo usa el modelo que respondió de verdad (puede ser el de respaldo).
       const c = consumo(res.model, res.usage);
       if (res.stop_reason === "refusal") throw new RechazoModelo(c);
@@ -930,7 +934,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
       return { texto, avisarCorredor: null, consumo: total };
     },
 
-    async describirMedio(corredor, adjunto) {
+    async describirMedio(corredor, adjunto, op) {
       const res = await client.messages.create({
         model: MODELO_CLASIFICAR,
         max_tokens: 600,
@@ -944,7 +948,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
             ],
           },
         ],
-      });
+      }, op);
       const c = consumo(MODELO_CLASIFICAR, res.usage);
       if (res.stop_reason === "refusal") throw new RechazoModelo(c);
       const texto = res.content
@@ -957,7 +961,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
       return { texto, consumo: c };
     },
 
-    async agendar(corredor, propiedades, agenda, historial, mensaje) {
+    async agendar(corredor, propiedades, agenda, historial, mensaje, op) {
       const system = [instruccion("agendar"), ...contextoCorredor(corredor, propiedades)].join("\n\n");
       // La agenda cambia con cada mensaje: va en el turno del usuario, después del bloque cacheado.
       const libres = agenda.libres.length
@@ -983,7 +987,7 @@ export function crearCerebroClaude(client: Anthropic = crearClienteClaude()): Ce
             ].join("\n\n"),
           },
         ],
-      });
+      }, op);
       const c = consumo(res.model, res.usage);
       if (res.stop_reason === "refusal") throw new RechazoModelo(c);
       if (!res.parsed_output) throw new Error(`Agenda sin salida (stop_reason ${res.stop_reason})`);

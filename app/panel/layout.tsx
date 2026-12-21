@@ -21,7 +21,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   const { supabase, corredor, usuario } = await sesionCorredor();
   if (!corredor) {
     // El superadministrador sin corredor propio va directo a su pantalla.
-    if (await esSuperadmin(usuario.email)) redirect("/admin");
+    if (await esSuperadmin(usuario)) redirect("/admin");
     return (
       <PantallaEntrada marca={await marcaDeEntrada()}>
         <h1>Todavía no tienes acceso</h1>
@@ -49,7 +49,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
       .in("estado", ["agendada", "confirmada"])
       .gte("inicio", hoy.desde.toISOString())
       .lt("inicio", hoy.hasta.toISOString()),
-    esSuperadmin(usuario.email),
+    esSuperadmin(usuario),
     energiaDelCorredor(corredor.id),
   ]);
   // Logo del corredor para el menú: una URL tal cual, o el archivo de marcas/ servido por /marca/<slug>/logo.

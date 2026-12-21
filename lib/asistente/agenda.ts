@@ -2,7 +2,9 @@ import { dosOpcionesPorZona, horariosLibres, visitaCercana, type Intervalo, type
 import { conPunto, etiquetaCorta, etiquetaHorario } from "../agenda/formato";
 import { crearIdVisita, leerIdVisita } from "../agenda/id-visita";
 import type { Cita, DatosAgenda, Mensaje, Propiedad } from "../datos/tipos";
-import type { ContextoAgenda } from "./cerebro";
+import { fichaPropiedades, type ContextoAgenda } from "./cerebro";
+import { datosSinRespaldo } from "./texto-seguro";
+import { TOPE_REDACTAR_MS, tiempoParaLlamada } from "./plazo";
 import type { Contexto } from "./contexto";
 import type { Consumo } from "./costo";
 import { armarAviso, type PartesAviso } from "../whatsapp/formato";
@@ -27,6 +29,8 @@ export interface EntradaAgenda {
  * Coordina una visita: Sonnet decide la acción, el código valida contra la agenda real y arma las
  * fechas. El modelo nunca escribe una fecha que llegue al cliente.
  */
+const INTRO_HORARIOS = "Con gusto, tengo estos espacios:";
+
 export async function flujoAgenda(
   ctx: Contexto,
   entrada: EntradaAgenda,
@@ -75,7 +79,16 @@ export async function flujoAgenda(
     citasCliente: [...idsCitas].map(([id, c]) => ({ id, etiqueta: etiqueta(c.inicio), propiedad: c.propiedad_titulo })),
   };
 
-  const d = await deps.cerebro.agendar(corredor, propiedades, contexto, entrada.historial, entrada.texto);
+  const op = tiempoParaLlamada(deps.plazo, (deps.ahora?.() ?? new Date()).getTime(), TOPE_REDACTAR_MS);
+  const d = await deps.cerebro.agendar(corredor, propiedades, contexto, entrada.historial, entrada.texto, op);
+  // Lo que respalda una fecha o un monto del texto del modelo: las fichas, la conversación y las visitas que el cliente
+  // ya tiene (armadas por el código). Los horarios libres no: esos solo se ofrecen en la lista que arma el código.
+  const fuentes = [
+    fichaPropiedades(propiedades),
+    entrada.texto,
+    ...entrada.historial.map((m) => m.contenido),
+    ...contexto.citasCliente.map((c) => c.etiqueta),
+  ];
   alConsumir(d.consumo);
 
   const propiedad = d.propiedadCodigo ? (propiedades.find((p) => p.codigo === d.propiedadCodigo) ?? null) : null;
@@ -97,7 +110,10 @@ export async function flujoAgenda(
     case "proponer": {
       const elegidas = d.horarios.map((id) => idsLibres.get(id)).filter((x): x is Intervalo => !!x);
       const opciones = elegidas.length >= 2 ? elegidas.slice(0, 2) : dosOpciones(libres);
-      resultado = await proponer(d.mensaje || "Con gusto, tengo estos espacios:", opciones);
+      // Los horarios los pone el código debajo de la frase de entrada. Si el modelo metió una fecha, hora o monto en esa
+      // frase, se usa la fija: así nunca queda una hora suya junto a las de la agenda.
+      const intro = d.mensaje && datosSinRespaldo(d.mensaje, fuentes).length === 0 ? d.mensaje : INTRO_HORARIOS;
+      resultado = await proponer(intro, opciones);
       break;
     }
 
@@ -168,7 +184,7 @@ export async function flujoAgenda(
         };
         break;
       }
-      resultado = { tipo: "respondido", borrador: await ctx.responderCliente(d.mensaje, "agendar_visita") };
+      resultado = { tipo: "respondido", borrador: await ctx.responderRevisado(d.mensaje, "agendar_visita", fuentes) };
       break;
     }
   }

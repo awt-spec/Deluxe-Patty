@@ -38,12 +38,21 @@ export async function enviarRecordatorios(
 
     const cuando = etiquetaHorario(cita.inicio, cita.zona_horaria);
     const propiedad = cita.propiedad_titulo ?? "la propiedad";
+    let waId: string;
     try {
-      const waId = await deps.whatsapp.plantilla(cita.phone_number_id, cita.telefono, deps.plantillaRecordatorio, [
+      waId = await deps.whatsapp.plantilla(cita.phone_number_id, cita.telefono, deps.plantillaRecordatorio, [
         cita.nombre_contacto,
         cuando,
         propiedad,
       ]);
+    } catch (error) {
+      await noSalio(deps, log, resumen, cita, cuando, error);
+      continue;
+    }
+    // Ya salió: lo que falle de aquí en adelante (guardar el mensaje, sumar el uso) se registra, pero el recordatorio
+    // queda marcado. Si se desmarcara, el cliente lo recibiría otra vez la hora siguiente.
+    resumen.enviados++;
+    try {
       const conversacionId =
         cita.conversacion_id ?? (await deps.repo.conversacionActiva(cita.corredor_id, cita.contacto_id)).id;
       await deps.repo.guardarMensaje({
@@ -57,34 +66,44 @@ export async function enviarRecordatorios(
         estado_entrega: "enviado",
       });
       await deps.repo.registrarUso(cita.corredor_id, { mensajesSalientes: 1 });
-      resumen.enviados++;
     } catch (error) {
-      resumen.fallidos++;
-      const codigo = codigoWhatsApp(error);
-      log("error_recordatorio", { corredorId: cita.corredor_id, citaId: cita.id, codigo, error: errorSeguro(error) });
-      if (esErrorDeConfiguracion(codigo, error instanceof ErrorWhatsApp ? error.status : undefined)) {
-        log("error_whatsapp_config", { corredorId: cita.corredor_id, codigo });
-      }
-      if (esErrorTransitorio(error) && deps.repo.desmarcarRecordatorio) {
-        await deps.repo.desmarcarRecordatorio(cita.corredor_id, cita.id).catch((e: unknown) =>
-          log("error_recordatorio", { corredorId: cita.corredor_id, citaId: cita.id, error: errorSeguro(e) }),
-        );
-      } else if (deps.plantillaAviso && cita.whatsapp_corredor) {
-        await avisarAlCorredor(
-          { repo: deps.repo, whatsapp: deps.whatsapp, plantillaAviso: deps.plantillaAviso },
-          { id: cita.corredor_id, whatsapp_corredor: cita.whatsapp_corredor, whatsapp_phone_number_id: cita.phone_number_id, activo: true },
-          armarAviso({
-            titulo: `No le llegó el recordatorio de visita a ${cita.nombre_cliente?.trim() || "un cliente"}`,
-            porQue: porQueNoLlego(codigo),
-            detalles: [`Visita: ${cuando}`],
-            queHacer: "escríbele tú para confirmarla",
-            telefono: cita.telefono,
-          }),
-          log,
-        );
-      }
+      log("error_recordatorio_guardar", { corredorId: cita.corredor_id, citaId: cita.id, error: errorSeguro(error) });
     }
   }
   return resumen;
 }
 
+/** El recordatorio no salió: lo pasajero se desmarca para la próxima corrida; lo permanente se le avisa al corredor. */
+async function noSalio(
+  deps: Parameters<typeof enviarRecordatorios>[0],
+  log: NonNullable<Dependencias["registrar"]>,
+  resumen: ResumenRecordatorios,
+  cita: Awaited<ReturnType<Dependencias["repo"]["citasParaRecordar"]>>[number],
+  cuando: string,
+  error: unknown,
+): Promise<void> {
+  resumen.fallidos++;
+  const codigo = codigoWhatsApp(error);
+  log("error_recordatorio", { corredorId: cita.corredor_id, citaId: cita.id, codigo, error: errorSeguro(error) });
+  if (esErrorDeConfiguracion(codigo, error instanceof ErrorWhatsApp ? error.status : undefined)) {
+    log("error_whatsapp_config", { corredorId: cita.corredor_id, codigo });
+  }
+  if (esErrorTransitorio(error) && deps.repo.desmarcarRecordatorio) {
+    await deps.repo.desmarcarRecordatorio(cita.corredor_id, cita.id).catch((e: unknown) =>
+      log("error_recordatorio", { corredorId: cita.corredor_id, citaId: cita.id, error: errorSeguro(e) }),
+    );
+  } else if (deps.plantillaAviso && cita.whatsapp_corredor) {
+    await avisarAlCorredor(
+      { repo: deps.repo, whatsapp: deps.whatsapp, plantillaAviso: deps.plantillaAviso },
+      { id: cita.corredor_id, whatsapp_corredor: cita.whatsapp_corredor, whatsapp_phone_number_id: cita.phone_number_id, activo: true },
+      armarAviso({
+        titulo: `No le llegó el recordatorio de visita a ${cita.nombre_cliente?.trim() || "un cliente"}`,
+        porQue: porQueNoLlego(codigo),
+        detalles: [`Visita: ${cuando}`],
+        queHacer: "escríbele tú para confirmarla",
+        telefono: cita.telefono,
+      }),
+      log,
+    );
+  }
+}

@@ -193,7 +193,7 @@ es el primer corredor, en el plan USD $299. Sumar otro corredor debe ser cargar 
   mensajes del mes, al **tope de gasto de IA del día o del mes** (Claude + imágenes, `presupuesto_ia()`) o a más de
   20 mensajes de un cliente en una hora, la IA no se llama y el chat queda para el corredor. Las funciones con IA del
   panel respetan los mismos topes. Los topes de gasto los define el **superadministrador** (`/admin`, `app/admin`,
-  `lib/admin/superadmin.ts`; quién lo es: tabla `superadmins`, por correo): los de la plataforma (`plataforma`) y,
+  `lib/admin/superadmin.ts`; quién lo es: tabla `superadmins`, por correo **confirmado** y nunca `DEMO_CORREO`, `esSuperadmin(usuario)`): los de la plataforma (`plataforma`) y,
   si hace falta, uno propio por corredor (`corredores.tope_ia_dia_usd` / `tope_ia_mes_usd`, vacío = plataforma, 0 =
   apagado) y si puede usar imágenes (`imagenes_activas`). El corredor no los puede leer ni cambiar fuera de su fila.
   El corredor no ve dinero sino la **Energía** de su asistente, como la batería de un teléfono (`lib/ia/energia.ts`,
@@ -233,7 +233,13 @@ conversación no está escalada ni tomada por el corredor, Haiku clasifica y Son
 propiedades activas; si la intención es agendar, `lib/asistente/agenda.ts` calcula horarios libres
 (`lib/agenda/disponibilidad.ts`; por zona: traslado estimado entre visitas con `lib/agenda/zonas.ts`, salida desde
 `corredores.zona_base` —Patricia, Lindora— y primero los días con otra visita cerca), Sonnet elige la acción con ids cortos y el código arma las fechas y
-crea la cita. El modelo nunca escribe una fecha que llegue al cliente.
+crea la cita. El modelo nunca escribe una fecha que llegue al cliente: lo que escribe pasa por `datosSinRespaldo`
+(`lib/asistente/texto-seguro.ts`; fechas, horas y montos con moneda que no están en las fichas, lo enseñado, la conversación
+o las visitas del cliente). En la frase de entrada de los horarios se cambia por la fija; en una respuesta, con respuesta
+automática, queda en Revisar (`responderRevisado`) y el corredor recibe "Revisa la respuesta… antes de que salga" (al
+registro, solo la cuenta). **Plazo** (`lib/asistente/plazo.ts`): cada aviso del webhook tiene 240 s; clasificar y describir
+20 s, redactar y agendar 60 s, con reintento solo si alcanza (`tiempoParaLlamada`, `Dependencias.plazo`); sin tiempo no se
+llama y el corredor recibe "Se acabó el tiempo para contestar".
 **Fotos de una casa** (`lib/asistente/fotos-casa.ts`): la ficha que ve Sonnet dice "Fotos: N" o "Fotos: ninguna"; si el cliente
 las pide, el modelo pone el código de UNA casa en `enviar_fotos` y el código la valida (entre las activas o reservadas del
 corredor, con fotos) y, solo si el texto salió (nunca en sombra), manda hasta 6 fotos **originales** por enlace (leyenda armada
@@ -258,7 +264,9 @@ POST con `siguenMas`). Envíos: lo pasajero (130429, 131056, 5xx, red, 20 s) se 
 Si una respuesta no sale o Meta manda `failed` (el código se guarda en el registro, no hay columna), el corredor recibe "no le
 llegó a X: <porQueNoLlego>" (una vez por chat y hora) y lo de cuenta o plantilla va a soporte (`error_whatsapp_config`); un aviso
 al corredor que no llega, `error_aviso_no_entregado`. Los avisos al corredor se guardan en su conversación (estado visible). Los
-recordatorios salen también en sombra (la cita ya la aprobó el corredor): falla pasajera → se reintenta la hora siguiente;
+recordatorios salen también en sombra (la cita ya la aprobó el corredor): falla pasajera → se reintenta la hora siguiente
+(si salió y lo que falla es anotarlo en la base, no se repite ni se avisa que no llegó; igual en `entregar`; el cron corre
+sus tres tareas cada una por su lado);
 permanente → aviso al corredor. Una alerta a soporte que falla suelta su clave. El cron de recordatorios barre chats con el último
 mensaje del cliente sin respuesta (10 min–24 h, `avisarSinRespuesta`) por si la función se cortó. El celular del corredor se
 compara y se usa en E.164 aunque se haya guardado sin "+506" (`lib/whatsapp/telefono.ts`).
