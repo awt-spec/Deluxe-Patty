@@ -33,7 +33,7 @@ const T0 = new Date("2026-11-16T15:00:00Z");
 const ENVIO = "11111111-1111-4111-8111-111111111111";
 const OTRO_ENVIO = "22222222-2222-4222-8222-222222222222";
 const envioN = (i: number) => `33333333-3333-4333-8333-${String(i).padStart(12, "0")}`;
-const SECRETO = "secreto-de-prueba-muy-largo-123";
+const SECRETO = "s".repeat(32);
 const SITIO_FN = "https://gaogmucqywqhybaezzpo.supabase.co/functions/v1/recibir-fotos";
 const HOST_SITIO = "https://gaogmucqywqhybaezzpo.supabase.co/storage/v1/object/public/property-media/images";
 
