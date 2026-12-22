@@ -42,7 +42,7 @@ const GRUPOS = [
 export default async function Mas() {
   const { supabase, corredor, corredores, usuario } = await sesionConCorredor();
   const [superadmin, puesta, energia] = await Promise.all([
-    esSuperadmin(usuario.email),
+    esSuperadmin(usuario),
     datosPuesta(supabase, corredor).then(estadoPuesta),
     energiaDelCorredor(corredor.id),
   ]);

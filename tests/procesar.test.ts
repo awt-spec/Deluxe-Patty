@@ -3,9 +3,31 @@ import type { Cerebro } from "../lib/asistente/cerebro";
 import { RechazoModelo } from "../lib/asistente/cerebro";
 import { SIN_CONSUMO } from "../lib/asistente/costo";
 import { procesarMensaje, type Dependencias } from "../lib/asistente/procesar";
-import type { Corredor } from "../lib/datos/tipos";
+import type { Corredor, Propiedad } from "../lib/datos/tipos";
 import type { EnviadorWhatsApp } from "../lib/whatsapp/enviar";
 import { PATRICIA, corredorBase, entrante, repoEnMemoria } from "./dobles";
+
+const ESCAZU = {
+  id: "casa-1",
+  codigo: "DP-01",
+  titulo: "Casa en Escazú",
+  tipo: "casa",
+  operacion: "venta",
+  precio: 485000,
+  moneda: "USD",
+  provincia: null,
+  canton: "Escazú",
+  distrito: null,
+  zona: "Escazú",
+  habitaciones: 3,
+  banos: 2,
+  m2_construccion: null,
+  m2_terreno: null,
+  descripcion: null,
+  amenidades: [],
+  url_e24: null,
+  estado: "activa",
+} satisfies Propiedad;
 
 describe("procesarMensaje", () => {
   let corredor: Corredor;
@@ -49,10 +71,62 @@ describe("procesarMensaje", () => {
       avisarCorredor: null,
       consumo: SIN_CONSUMO,
     });
+    db.repo.propiedadesActivas = async () => [ESCAZU];
     await procesarMensaje(deps, entrante("¿Sigue disponible la casa de Escazú?"));
     const esperado = "*Casa en Escazú*\n\n• *Precio:* $485.000\n• *Cuartos:* 3\n\n¿Le gustaría verla?";
     expect(whatsapp.texto).toHaveBeenCalledWith("PNID", "+50688880001", esperado);
     expect(db.mensajes.find((m) => m.direccion === "saliente")?.contenido).toBe(esperado);
+  });
+
+  describe("fechas y montos que escribe el modelo", () => {
+    const responde = (texto: string) => cerebro.responder.mockResolvedValueOnce({ texto, avisarCorredor: null, consumo: SIN_CONSUMO });
+    const saliente = () => db.mensajes.find((m) => m.direccion === "saliente");
+
+    it("con el precio de la ficha, sale sola", async () => {
+      db.repo.propiedadesActivas = async () => [ESCAZU];
+      responde("Sí, sigue disponible en $485,000 y tiene 3 habitaciones.");
+      const r = await procesarMensaje(deps, entrante("¿Cuánto cuesta la de Escazú?"));
+      expect(r).toMatchObject({ tipo: "respondido", borrador: false });
+      expect(whatsapp.texto).toHaveBeenCalledWith("PNID", "+50688880001", "Sí, sigue disponible en $485,000 y tiene 3 habitaciones.");
+    });
+
+    it("con un precio que no está en ninguna ficha, no sale: queda en Revisar y le avisa al corredor", async () => {
+      db.repo.propiedadesActivas = async () => [ESCAZU];
+      const eventos: [string, Record<string, unknown>][] = [];
+      deps.registrar = (e, d) => eventos.push([e, d]);
+      responde("Se la puedo dejar en $450,000.");
+      const r = await procesarMensaje(deps, entrante("¿Me hace un precio?"));
+      expect(r).toMatchObject({ tipo: "respondido", borrador: true });
+      expect(saliente()).toMatchObject({ estado_borrador: "pendiente", contenido: "Se la puedo dejar en $450,000." });
+      expect(whatsapp.texto.mock.calls.some((c) => c[1] === "+50688880001")).toBe(false);
+      const aviso = whatsapp.plantilla.mock.calls.map((c) => String(c[3][0])).join("\n");
+      expect(aviso).toContain("Revisa la respuesta");
+      expect(aviso).toContain("$450,000");
+      // Al registro va solo la cuenta: nunca la cifra ni el texto.
+      const registro = eventos.find(([e]) => e === "respuesta_para_revisar");
+      expect(registro?.[1]).toEqual({ corredorId: corredor.id, conversacionId: expect.any(String), cantidad: 1 });
+    });
+
+    it("una fecha u hora que no salió de la agenda ni de la conversación tampoco sale sola", async () => {
+      responde("¡Claro! ¿Le parece el sábado a las 10 am?");
+      const r = await procesarMensaje(deps, entrante("Quisiera ver la casa"));
+      expect(r).toMatchObject({ borrador: true });
+      expect(saliente()?.estado_borrador).toBe("pendiente");
+    });
+
+    it("repetir el día que dijo el cliente no es inventar", async () => {
+      responde("Con gusto, el sábado se lo confirmo con Patricia.");
+      const r = await procesarMensaje(deps, entrante("¿Puedo ir el sábado?"));
+      expect(r).toMatchObject({ borrador: false });
+    });
+
+    it("en piloto en sombra queda como borrador de siempre, sin aviso extra", async () => {
+      corredor.respuesta_automatica = false;
+      responde("Se la puedo dejar en $450,000.");
+      await procesarMensaje(deps, entrante("¿Me hace un precio?"));
+      expect(saliente()?.estado_borrador).toBe("pendiente");
+      expect(whatsapp.plantilla.mock.calls.some((c) => String(c[3][0]).includes("Revisa la respuesta"))).toBe(false);
+    });
   });
 
   it("el aviso a Patricia tiene título en negrita, mensaje y teléfono en su línea", async () => {

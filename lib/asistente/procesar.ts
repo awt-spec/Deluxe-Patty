@@ -4,7 +4,8 @@ import type { Corredor, Intencion, Mensaje } from "../datos/tipos";
 import type { EstadoEntrega, MensajeEntrante } from "../whatsapp/parsear";
 import { elegirHorarioDeLista, flujoAgenda, type ResultadoAgenda } from "./agenda";
 import { procesarMensajeCorredor, type ResultadoCorredor } from "./corredor";
-import { RechazoModelo } from "./cerebro";
+import { RechazoModelo, fichaPropiedades } from "./cerebro";
+import { SinTiempo, TOPE_CLASIFICAR_MS, TOPE_REDACTAR_MS, tiempoParaLlamada } from "./plazo";
 import { esFallaDeConfiguracion, registrarFallaIA } from "./falla-ia";
 import { Contexto, avisarAlCorredor, unaVez, type Dependencias } from "./contexto";
 import { mismoTelefono, telefonoE164 } from "../whatsapp/telefono";
@@ -73,6 +74,8 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
   const { repo } = deps;
   const log = deps.registrar ?? registroPorDefecto;
   const ahora = () => deps.ahora?.() ?? new Date();
+  // Tiempo de cada llamada a Claude según lo que queda del plazo del aviso (sin plazo: su tope y un reintento).
+  const tiempo = (tope: number) => tiempoParaLlamada(deps.plazo, ahora().getTime(), tope);
 
   const corredor = await repo.corredorPorPhoneNumberId(entrante.phoneNumberId);
   if (!corredor) {
@@ -200,7 +203,7 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
       if (!lecturaAudio) await repo.actualizarMensaje(corredor.id, mensajeId, { contenido: `Nota de voz: ${lectura.texto}` });
     } else if (lectura.ok) {
       try {
-        const d = await deps.cerebro.describirMedio(corredor, lectura.adjunto);
+        const d = await deps.cerebro.describirMedio(corredor, lectura.adjunto, tiempo(TOPE_CLASIFICAR_MS));
         await ctx.usoClaude(1, d.consumo);
         const visto = `[El cliente mandó ${lectura.clase === "imagen" ? "una foto" : "un PDF"}. Lo que se ve: ${d.texto}]`;
         leido = [entrante.texto, visto].filter(Boolean).join("\n");
@@ -308,7 +311,7 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
       }
     }
 
-    const clasificacion = await deps.cerebro.clasificar(corredor, historial, textoCliente);
+    const clasificacion = await deps.cerebro.clasificar(corredor, historial, textoCliente, tiempo(TOPE_CLASIFICAR_MS));
     consumo = sumar(consumo, clasificacion.consumo);
     llamadas++;
     intencion = clasificacion.intencion;
@@ -367,13 +370,15 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
         return [];
       }),
     ]);
-    const respuesta = await deps.cerebro.responder(corredor, propiedades, historial, textoCliente, correcciones, conocimiento);
+    const respuesta = await deps.cerebro.responder(corredor, propiedades, historial, textoCliente, correcciones, conocimiento, tiempo(TOPE_REDACTAR_MS));
     consumo = sumar(consumo, respuesta.consumo);
     llamadas++;
     await ctx.usoClaude(llamadas, consumo);
     [llamadas, consumo] = [0, SIN_CONSUMO];
 
-    const borrador = await ctx.responderCliente(respuesta.texto, intencion);
+    // Lo que respalda una fecha o un monto del texto: las fichas, lo que enseñó el corredor y la conversación.
+    const fuentes = [fichaPropiedades(propiedades), ...conocimiento.map((c) => `${c.tema}\n${c.respuesta}`), textoCliente, ...historial.map((m) => m.contenido)];
+    const borrador = await ctx.responderRevisado(respuesta.texto, intencion, fuentes);
     // Fotos de la casa que pidió: solo si el texto salió (en piloto en sombra queda solo el borrador del texto).
     if (respuesta.enviarFotos && ctx.respuestaEnviada) {
       await mandarFotosDeCasa(ctx, propiedades, respuesta.enviarFotos).catch((e: unknown) =>
@@ -414,7 +419,12 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
       intencion,
       armarAviso({
         titulo: `${asistente} no pudo responderle a ${quien === "Un cliente" ? "un cliente" : quien}`,
-        porQue: esFallaDeConfiguracion(causa) ? "falta configurar la IA (ya se avisó a soporte)" : "falló la IA al preparar la respuesta",
+        porQue:
+          error instanceof SinTiempo
+            ? "se acabó el tiempo para contestar (la IA tardó demasiado)"
+            : esFallaDeConfiguracion(causa)
+              ? "falta configurar la IA (ya se avisó a soporte)"
+              : "falló la IA al preparar la respuesta",
         mensaje: textoCliente,
         queHacer: "escríbele tú desde el panel o desde tu WhatsApp",
         telefono,
