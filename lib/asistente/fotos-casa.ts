@@ -2,6 +2,7 @@ import type { Foto, Propiedad } from "../datos/tipos";
 import { contenidoAdjunto } from "../panel/adjuntos-chat";
 import { errorSeguro } from "../monitoreo/errores";
 import { ErrorWhatsApp, codigoWhatsApp, esErrorDeConfiguracion } from "../whatsapp/enviar";
+import { inicioSinPartir } from "../whatsapp/formato";
 import type { Contexto } from "./contexto";
 import { fotosQueFaltan } from "../crm/propuestas";
 
@@ -45,7 +46,7 @@ export function casaParaFotos(propiedades: Propiedad[], pedido: string | null | 
 
 /** Leyenda de la primera foto, armada por el código: título y código de la casa (sin precio ni nada del modelo). */
 export function leyendaFotos(casa: Pick<Propiedad, "titulo" | "codigo">): string {
-  return `${casa.titulo.trim()} (código ${casa.codigo})`.slice(0, 200);
+  return inicioSinPartir(`${casa.titulo.trim()} (código ${casa.codigo})`, 200);
 }
 
 /**

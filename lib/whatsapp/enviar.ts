@@ -1,4 +1,5 @@
 // Envío por WhatsApp Cloud API.
+import { inicioSinPartir } from "./formato";
 import { cargaInteractivo, normalizarInteractivo, type MensajeInteractivo } from "./interactivo";
 
 export interface EnviadorWhatsApp {
@@ -158,7 +159,7 @@ export function limpiarParametro(valor: string, max = 900): string {
     .join(" · ")
     .replace(/ {4,}/g, "   ")
     .trim();
-  return limpio.length > max ? `${limpio.slice(0, max - 1)}…` : limpio;
+  return limpio.length > max ? `${inicioSinPartir(limpio, max - 1)}…` : limpio;
 }
 
 /** Esperas antes de cada reintento de un envío que falló por algo pasajero (máximo 2 reintentos). */

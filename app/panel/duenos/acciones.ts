@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { RechazoModelo } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
 import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
@@ -156,6 +157,12 @@ export async function crearMensajesDueno(leadId: unknown): Promise<ResultadoMens
         : null,
     };
   } catch (e) {
+    // Una respuesta rechazada también se cobró: suma al gasto (los topes frenan con lo registrado).
+    if (e instanceof RechazoModelo) {
+      await deps.repo
+        .registrarUso(corredor.id, { llamadasClaude: 1, tokensEntrada: e.consumo.tokensEntrada, tokensSalida: e.consumo.tokensSalida, costoClaudeUsd: e.consumo.costoUsd })
+        .catch((err: unknown) => console.error(JSON.stringify({ evento: "error_registrar_uso", donde: "mensaje_dueno", corredorId: corredor.id, error: errorSeguro(err) })));
+    }
     const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde: "mensaje_dueno" }, e);
     console.error(JSON.stringify({ evento: "error_mensaje_dueno", corredorId: corredor.id, causa, error: errorSeguro(e) }));
     return { ok: false, motivo: mensajeFallaIA(causa, asistente) };

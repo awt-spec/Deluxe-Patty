@@ -1,4 +1,4 @@
-import type { Cerebro } from "../asistente/cerebro";
+import { RechazoModelo, type Cerebro } from "../asistente/cerebro";
 import { precio as formatoPrecio } from "../formato";
 import { SIN_CONSUMO, sumar, type Consumo } from "../asistente/costo";
 import { fechaIso, fechaLocal, sumarDias } from "../agenda/tiempo";
@@ -128,6 +128,21 @@ export function esCandidato(p: Pick<ParametrosBusqueda, "yaVistos" | "bloqueados
 const cuentaDe = (a: AnuncioE24) => a.anunciante.id ?? a.anunciante.nombre ?? a.id;
 
 /**
+ * Una revisión con Haiku falló (red, 529, rechazo): la evaluación se corta, pero lo ya pagado viaja en el error para
+ * que quien la llamó lo sume al gasto (los topes frenan con lo registrado). `causa` es el error original.
+ */
+export class EvaluacionIncompleta extends Error {
+  constructor(
+    readonly causa: unknown,
+    readonly consumo: Consumo,
+    readonly llamadasClaude: number,
+  ) {
+    super("La revisión de los anuncios no terminó");
+    this.name = "EvaluacionIncompleta";
+  }
+}
+
+/**
  * Con todos los anuncios leídos: filtra candidatos y Haiku confirma dueño o corredor (varias a la vez,
  * para no pasar el tiempo de una función de Vercel). Cuántos anuncios tiene cada cuenta es una señal:
  * un "dueño" con muchas casas suele ser corredor.
@@ -145,21 +160,36 @@ export async function evaluarAnuncios(
   const candidatos = leidos.filter(esCandidato(p));
   const clasificados: (Awaited<ReturnType<Cerebro["clasificarAnuncio"]>> | undefined)[] = [];
   let proximo = 0;
+  // Lo pagado se cuenta llamada por llamada: si una falla, las demás ya cobraron y eso no se pierde.
+  let consumo = SIN_CONSUMO;
+  let llamadas = 0;
+  const fallas: unknown[] = [];
   await Promise.all(
     Array.from({ length: Math.min(simultaneas, candidatos.length) }, async () => {
-      while (proximo < candidatos.length) {
+      while (fallas.length === 0 && proximo < candidatos.length) {
         const i = proximo++;
-        clasificados[i] = await cerebro.clasificarAnuncio(candidatos[i], porAnunciante.get(cuentaDe(candidatos[i])) ?? 1);
+        try {
+          const c = await cerebro.clasificarAnuncio(candidatos[i], porAnunciante.get(cuentaDe(candidatos[i])) ?? 1);
+          clasificados[i] = c;
+          consumo = sumar(consumo, c.consumo);
+          llamadas++;
+        } catch (e) {
+          // Una respuesta rechazada también se cobró.
+          if (e instanceof RechazoModelo) {
+            consumo = sumar(consumo, e.consumo);
+            llamadas++;
+          }
+          fallas.push(e);
+        }
       }
     }),
   );
+  if (fallas.length > 0) throw new EvaluacionIncompleta(fallas[0], consumo, llamadas);
 
-  let consumo = SIN_CONSUMO;
   const leads: LeadDueno[] = [];
   let descartados = 0;
   candidatos.forEach((a, i) => {
     const c = clasificados[i]!;
-    consumo = sumar(consumo, c.consumo);
     if (c.esDueno) leads.push({ anuncio: a, puntaje: c.puntaje, senales: c.senales });
     else descartados++;
   });

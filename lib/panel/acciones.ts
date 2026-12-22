@@ -177,6 +177,10 @@ export async function aprobarBorrador(
   if (b && yaSalio(b)) return YA_ENVIADO;
   if (!b || b.estado_borrador !== "pendiente") return { ok: false, motivo: YA_RESUELTO };
   if (!ventanaAbierta(b.ultimo_mensaje_cliente_at, ahora)) return { ok: false, motivo: VENTANA_CERRADA };
+  // Aprobado tarde: no se agenda ni se le confirma al cliente una visita cuya hora ya pasó (el borrador queda pendiente).
+  if (b.accion?.tipo === "crear_cita" && new Date(b.accion.inicio).getTime() <= ahora.getTime()) {
+    return { ok: false, motivo: "Esa hora ya pasó. Descarta este borrador y pídele al cliente otro horario." };
+  }
 
   // Lo que corrige el corredor se limpia (sin caracteres de dirección o control) y no se corta: si pasa del tope, se le dice.
   const propio = textoCorregido === undefined ? null : mensajeParaCliente(textoCorregido);
@@ -208,6 +212,8 @@ export async function aprobarBorrador(
       propiedad_id: accion.propiedad_id,
       inicio: new Date(accion.inicio),
       fin: new Date(accion.fin),
+      // El recordatorio se prometió (o no) con la hora del borrador: la cita cuenta desde ahí, no desde la aprobación.
+      ...(b.creado_at ? { creada: new Date(b.creado_at) } : {}),
     });
     if (!id) return devolver("Ese horario ya se ocupó. Descarta este borrador y pídele al cliente otro horario.");
     if (accion.reemplaza_cita_id) await repo.cambiarEstadoCita(corredor.id, accion.reemplaza_cita_id, "cancelada");

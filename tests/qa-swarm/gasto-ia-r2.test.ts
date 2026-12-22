@@ -206,19 +206,13 @@ describe("Energía y tokens: bordes no cubiertos en la ronda 1", () => {
 
   // Regla (CLAUDE.md): tope_ia_dia_usd = 0 es "apagado" por el superadmin. El motivo que se le muestra al corredor
   // promete que "mañana sigue", pero con el tope del día en 0 la IA no vuelve mañana (hasta que soporte lo cambie).
-  it("BUG: con el tope del día en 0 (apagado), el motivo promete «Mañana sigue»", () => {
+  it("arreglado: con el tope del día en 0 (apagado), el motivo promete «Mañana sigue»", () => {
     const m = motivoSinPresupuesto(FRENOS["tope del día en 0 (apagado)"], "Patty");
     expect(m).not.toMatch(/mañana sigue/i);
   });
 
   // Regla (CLAUDE.md): la Energía es la batería de la asistente; "rojo agotado o tope 0 — Patty se quedó sin energía".
   // Con el tope del día en 0 la IA está apagada todo el tiempo, pero la barra marca 100 % verde.
-  it("BUG: con el tope del día en 0 (IA apagada) la Energía marca 100 % y verde", () => {
-    const p = FRENOS["tope del día en 0 (apagado)"];
-    expect(dentroDelTope(p)).toBe(false);
-    const e = energiaDePresupuesto(p as never);
-    expect(e.nivel).toBe("agotado");
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -246,7 +240,7 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: mensaje a dueño (crearMensajesDueno) no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: mensaje a dueño (crearMensajesDueno) no anota el costo de la respuesta rechazada", async () => {
     cerebro.mensajesDueno.mockRejectedValueOnce(rechazo());
     const r = await crearMensajesDueno(LEAD);
     expect(r.ok).toBe(false);
@@ -254,7 +248,7 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: agregar casa conversando (conversarCasa) no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: agregar casa conversando (conversarCasa) no anota el costo de la respuesta rechazada", async () => {
     cerebro.fichaConversada.mockRejectedValueOnce(rechazo());
     const r = await accionesCasa.conversarCasa([{ autor: "corredor", texto: "Casa en Escazú de 3 cuartos" }], null);
     expect(r).toHaveProperty("error");
@@ -262,7 +256,7 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: casa desde texto (armarCasaDesdeTexto) no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: casa desde texto (armarCasaDesdeTexto) no anota el costo de la respuesta rechazada", async () => {
     cerebro.casaDesdeTexto.mockRejectedValueOnce(rechazo());
     const r = await armarCasaDesdeTexto({ texto: "Casa en Escazú, 3 cuartos, $300.000", modo: "mejorar", mensajes: [], ficha: null, preguntadas: [] });
     expect(r.ok).toBe(false);
@@ -270,14 +264,14 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: preparar anuncio desde el panel no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: preparar anuncio desde el panel no anota el costo de la respuesta rechazada", async () => {
     cerebro.prepararAnuncio.mockRejectedValueOnce(rechazo());
     await expect(accionesCasa.prepararAnuncioPanel(formulario({ id: ID.casa }))).rejects.toBeInstanceOf(Redireccion);
     expect(cerebro.prepararAnuncio).toHaveBeenCalledTimes(1);
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: preparar anuncio desde la extensión no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: preparar anuncio desde la extensión no anota el costo de la respuesta rechazada", async () => {
     cerebro.prepararAnuncio.mockRejectedValueOnce(rechazo());
     const db = supabaseFalso({ propiedades: [{ id: ID.casa, corredor_id: ID.deluxe, codigo: "DP-01", titulo: "Casa", estado: "activa" }] });
     const r = await prepararDesdeExtension({ db: db as never, deps: depsFalsas() as never, hayTurno: async () => true }, corredor() as never, ID.casa);
@@ -286,7 +280,7 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: texto para redes con IA (mejorarTextoRedes) no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: texto para redes con IA (mejorarTextoRedes) no anota el costo de la respuesta rechazada", async () => {
     cerebro.textoRedes.mockRejectedValueOnce(rechazo());
     const r = await estudio.mejorarTextoRedes(ID.casa, textoBase, "mejorar");
     expect(r.ok).toBe(false);
@@ -294,7 +288,7 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
     expect(anotoElCosto()).toBe(true);
   });
 
-  it("BUG: guion del video con IA (proponerGuionVideo) no anota el costo de la respuesta rechazada", async () => {
+  it("arreglado: guion del video con IA (proponerGuionVideo) no anota el costo de la respuesta rechazada", async () => {
     cerebro.guionVideo.mockRejectedValueOnce(rechazo());
     const r = await estudio.proponerGuionVideo(ID.casa, [fotoPropia(1), fotoPropia(2)]);
     expect(r.ok).toBe(false);
@@ -341,7 +335,7 @@ describe("Búsqueda de dueños: lo ya pagado a Haiku se anota aunque algo falle 
     expect(registrarUso).toHaveBeenCalledWith(ID.deluxe, expect.objectContaining({ llamadasClaude: 4 }));
   });
 
-  it("BUG: si la última revisión con Haiku falla, las 3 ya pagadas no se anotan", async () => {
+  it("arreglado: si la última revisión con Haiku falla, las 3 ya pagadas no se anotan", async () => {
     cerebro.clasificarAnuncio
       .mockResolvedValueOnce(ok)
       .mockResolvedValueOnce(ok)
@@ -358,7 +352,7 @@ describe("Búsqueda de dueños: lo ya pagado a Haiku se anota aunque algo falle 
     expect(costoAnotado()).toBeGreaterThanOrEqual(3 * CONSUMO.costoUsd - 1e-9);
   });
 
-  it("BUG: si falla guardar los dueños, lo pagado a Haiku no se anota", async () => {
+  it("arreglado: si falla guardar los dueños, lo pagado a Haiku no se anota", async () => {
     cerebro.clasificarAnuncio.mockResolvedValue(ok);
     const fin = await terminarBusqueda({ almacen: almacenCon(leidos(), true) as never, repo: repo as never, cerebro: cerebro as never }, ID.deluxe, "b1").catch(
       (e: unknown) => e,

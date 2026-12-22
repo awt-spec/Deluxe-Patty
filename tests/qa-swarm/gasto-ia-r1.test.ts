@@ -344,7 +344,7 @@ describe("Búsqueda de dueños: revisión con Haiku al terminar", () => {
     expect(cerebro.clasificarAnuncio).toHaveBeenCalledTimes(4);
   });
 
-  it.each(Object.entries(FRENOS))("BUG: terminarBusqueda llama a Haiku con %s (no vuelve a mirar el tope)", async (_n, freno) => {
+  it.each(Object.entries(FRENOS))("arreglado: terminarBusqueda llama a Haiku con %s (no vuelve a mirar el tope)", async (_n, freno) => {
     Object.assign(presupuesto, freno);
     await terminarBusqueda({ almacen: almacenCon(leidos()) as never, repo: repo as never, cerebro: cerebro as never }, ID.deluxe, "b1");
     expect(cerebro.clasificarAnuncio).not.toHaveBeenCalled();

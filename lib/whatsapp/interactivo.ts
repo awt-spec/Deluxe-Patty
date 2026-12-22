@@ -8,6 +8,7 @@
 // Cuando el cliente toca una opción, el webhook trae `MensajeEntrante.respuesta = { id, titulo }`: el `id` lo arma el
 // código (sin datos personales, máximo 256 caracteres) y lleva un prefijo por uso ("vis:" visitas, "prop:" casas).
 // Solo se pueden mandar dentro de la ventana de 24 horas del cliente (fuera de ella, plantilla).
+import { inicioSinPartir } from "./formato";
 
 export interface BotonRespuesta {
   id: string;
@@ -64,12 +65,14 @@ export const LIMITES_INTERACTIVO = {
 
 const largo = (s: string) => Array.from(s).length;
 
-/** Corta a `max` caracteres (sin partir un emoji) y marca el corte con "…". */
+/**
+ * Corta a `max` caracteres (puntos de código, como cuenta Meta) y marca el corte con "…". Corta entre grafemas: nunca
+ * deja media bandera, un emoji compuesto con el unidor colgando ni una letra sin su tilde combinada.
+ */
 export function cortar(texto: string, max: number): string {
   const limpio = texto.trim();
-  const letras = Array.from(limpio);
-  if (letras.length <= max) return limpio;
-  return `${letras.slice(0, max - 1).join("").trimEnd()}…`;
+  if (largo(limpio) <= max) return limpio;
+  return `${inicioSinPartir(limpio, max - 1, largo).trimEnd()}…`;
 }
 
 /** Una sola línea (títulos, descripciones y pies no admiten saltos de línea). */

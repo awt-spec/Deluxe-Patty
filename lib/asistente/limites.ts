@@ -51,6 +51,7 @@ export const SIN_PRESUPUESTO =
  */
 export function motivoSinPresupuesto(p: PresupuestoIA, nombre?: string | null): string {
   const n = (nombre ?? "").trim() || "Patty";
-  if (p.gastoMes >= p.topeMes) return agotadoEnergia(n);
+  // Un tope en 0 es la IA apagada por el superadmin: no vuelve mañana sola.
+  if (p.gastoMes >= p.topeMes || p.topeDia <= 0 || p.topeMes <= 0) return agotadoEnergia(n);
   return `${n} ya usó la energía de hoy. Mañana sigue; si lo necesitas antes, habla con soporte.`;
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { fichaPropiedades } from "@/lib/asistente/cerebro";
+import { RechazoModelo, fichaPropiedades } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
 import type { Consumo } from "@/lib/asistente/costo";
@@ -71,6 +71,14 @@ async function sumarConsumo(repo: ReturnType<typeof dependenciasPara>["repo"], c
   await repo.registrarUso(corredorId, { llamadasClaude: 1, tokensEntrada: c.tokensEntrada, tokensSalida: c.tokensSalida, costoClaudeUsd: c.costoUsd });
 }
 
+/** Una respuesta rechazada por Claude ya se cobró: suma al gasto como cualquier otra (los topes frenan con lo registrado). */
+async function sumarSiRechazo(repo: ReturnType<typeof dependenciasPara>["repo"], corredorId: string, e: unknown) {
+  if (!(e instanceof RechazoModelo)) return;
+  await sumarConsumo(repo, corredorId, e.consumo).catch((err: unknown) =>
+    console.error(JSON.stringify({ evento: "error_registrar_uso", donde: "redes_casa", corredorId, error: errorSeguro(err) })),
+  );
+}
+
 /** "Mejorar esta foto con IA": la misma mejora de la ficha de la casa, solo para la foto elegida. */
 export async function mejorarFotoRedes(propiedadId: unknown, url: unknown): Promise<Resultado<{ url: string }>> {
   const r = await casaPropia(propiedadId);
@@ -124,6 +132,7 @@ export async function mejorarTextoRedes(propiedadId: unknown, texto: unknown, mo
       aviso: revisado.repuesto.length ? `La IA había quitado ${revisado.repuesto.join(" y ")}: lo volví a poner al final.` : null,
     };
   } catch (e) {
+    await sumarSiRechazo(deps.repo, r.corredor.id, e);
     console.error(JSON.stringify({ evento: "error_texto_redes", corredorId: r.corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No pude mejorar el texto ahora. Inténtalo de nuevo en un rato." };
   }
@@ -167,6 +176,7 @@ export async function proponerGuionVideo(
       aviso: revisado.quitados ? `Quité ${revisado.quitados === 1 ? "un texto que traía" : `${revisado.quitados} textos que traían`} cifras que no están en la ficha.` : null,
     };
   } catch (e) {
+    await sumarSiRechazo(deps.repo, r.corredor.id, e);
     console.error(JSON.stringify({ evento: "error_guion_redes", corredorId: r.corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No pude proponer el guion ahora. Arma el video a mano o inténtalo de nuevo en un rato." };
   }
@@ -229,11 +239,17 @@ async function interpretar(
   if (!deps.cerebro.chatRedes) return { ok: false, motivo: "Esto todavía no está disponible." };
   if (!(await hayPresupuestoHoy(deps.repo, r.corredor))) return { ok: false, motivo: SIN_PRESUPUESTO };
   const fotos = fotosParaChat(r.opciones);
-  const i = await deps.cerebro.chatRedes(
-    r.corredor,
-    { pestana, ficha: fichaPropiedades([r.casa]), estado, fotos: fotos.map((f) => ({ id: f.id, nombre: f.nombre, url: f.url, ilustrativa: f.ilustrativa })), historial: historialValido(historial), pedido },
-    true,
-  );
+  const i = await deps.cerebro
+    .chatRedes(
+      r.corredor,
+      { pestana, ficha: fichaPropiedades([r.casa]), estado, fotos: fotos.map((f) => ({ id: f.id, nombre: f.nombre, url: f.url, ilustrativa: f.ilustrativa })), historial: historialValido(historial), pedido },
+      true,
+    )
+    .catch(async (e: unknown) => {
+      // Lo rechazado se cobró: se anota y el error sigue a quien llamó (pedirVideoRedes / pedirImagenRedes).
+      await sumarSiRechazo(deps.repo, r.corredor.id, e);
+      throw e;
+    });
   await sumarConsumo(deps.repo, r.corredor.id, i.consumo);
   return { ok: true, i };
 }
@@ -389,6 +405,7 @@ export async function pedirTextoRedes(
     const repuesto = revisado.repuesto.length ? ` La IA había quitado ${revisado.repuesto.join(" y ")}: lo volví a poner al final.` : "";
     return { ok: true, respuesta: `${propuesto.respuesta || "Listo."}${repuesto}`, texto: revisado.texto };
   } catch (e) {
+    await sumarSiRechazo(deps.repo, r.corredor.id, e);
     console.error(JSON.stringify({ evento: "error_chat_texto_redes", corredorId: r.corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No pude cambiar el texto ahora. Inténtalo de nuevo en un rato." };
   }

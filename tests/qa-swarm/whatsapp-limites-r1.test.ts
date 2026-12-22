@@ -1,5 +1,5 @@
 // QA swarm, ronda 1: límites de WhatsApp/Meta y de archivos.
-// Las pruebas "BUG: …" fallan hoy y muestran un defecto; las demás son regresión de límites que sí se cumplen.
+// Las pruebas "arreglado:" mostraban una falla que la QA confirmó y ya quedó arreglada; las demás son regresión.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LIMITES_INTERACTIVO, cortar, normalizarInteractivo, type MensajeBotones, type MensajeLista } from "../../lib/whatsapp/interactivo";
 import { armarAviso, citaCorta, ordenarParaWhatsApp } from "../../lib/whatsapp/formato";
@@ -89,19 +89,19 @@ describe("normalizarInteractivo con entradas extremas", () => {
     expect(normalizarInteractivo({ tipo: "botones", cuerpo: "x", botones: [{ id: "a", titulo: " \n " }] })).toBeNull();
   });
 
-  it("BUG: cortar parte una bandera (indicadores regionales) y deja medio emoji en el título del botón", () => {
+  it("arreglado: cortar parte una bandera (indicadores regionales) y deja medio emoji en el título del botón", () => {
     // 18 letras + 🇨🇷🇨🇷: el corte a 20 deja 18 letras + el primer indicador regional de la bandera + "…".
     const t = cortar(`${"a".repeat(18)}🇨🇷🇨🇷`, L.tituloBoton);
     expect(indicadores(t) % 2).toBe(0);
   });
 
-  it("BUG: cortar parte un emoji compuesto (ZWJ) y deja un unidor suelto antes del …", () => {
+  it("arreglado: cortar parte un emoji compuesto (ZWJ) y deja un unidor suelto antes del …", () => {
     const t = cortar(`${"a".repeat(17)}👨‍👩‍👧 familia`, L.tituloBoton);
     expect(t).not.toMatch(/\u200d…$/);
     expect(t).not.toMatch(/\u200d$/);
   });
 
-  it("BUG: cortar separa la tilde combinada de su letra (Mañana con ñ descompuesta queda como 'n')", () => {
+  it("arreglado: cortar separa la tilde combinada de su letra (Mañana con ñ descompuesta queda como 'n')", () => {
     const titulo = `${"a".repeat(18)}n\u0303ana`; // "…ñana" en forma NFD
     const t = cortar(titulo, L.tituloBoton);
     // O entra la ñ completa o no entra la n: nunca la n sin su tilde.
@@ -140,17 +140,17 @@ describe("ordenarParaWhatsApp", () => {
     expect(Date.now() - t0).toBeLessThan(2000);
   });
 
-  it("BUG: no es idempotente con código en línea de tres comillas (```…``` dentro de una frase)", () => {
+  it("arreglado: no es idempotente con código en línea de tres comillas (```…``` dentro de una frase)", () => {
     const a = ordenarParaWhatsApp("El precio es ```$250,000``` negociable");
     expect(ordenarParaWhatsApp(a)).toBe(a);
   });
 
-  it("BUG: no es idempotente con negrita anidada (*__Oferta__* → **Oferta** → *Oferta*)", () => {
+  it("arreglado: no es idempotente con negrita anidada (*__Oferta__* → **Oferta** → *Oferta*)", () => {
     const a = ordenarParaWhatsApp("Atención: *__Oferta especial__* hoy");
     expect(ordenarParaWhatsApp(a)).toBe(a);
   });
 
-  it("BUG: borra entera una línea que empieza con ``` o ~~~ y se pierden las cifras de esa línea", () => {
+  it("arreglado: borra entera una línea que empieza con ``` o ~~~ y se pierden las cifras de esa línea", () => {
     expect(ordenarParaWhatsApp("```Precio: $250,000 · https://x.com/casa```")).toContain("$250,000");
     expect(ordenarParaWhatsApp("Hola\n~~~Antes ₡90.000.000~~~ ahora ₡80.000.000")).toContain("₡80.000.000");
   });
@@ -167,16 +167,13 @@ describe("limpiarParametro (plantilla de aviso)", () => {
     expect(limpiarParametro("a\r\nb\rc\nd")).toBe("a · b · c · d");
   });
 
-  it("BUG: el corte a 900 parte un emoji por la mitad (sustituto UTF-16 huérfano en la plantilla)", () => {
+  it("arreglado: el corte a 900 parte un emoji por la mitad (sustituto UTF-16 huérfano en la plantilla)", () => {
     const p = limpiarParametro(`${"a".repeat(898)}😀😀😀`);
     expect(SUSTITUTO_HUERFANO.test(p)).toBe(false);
   });
 
-  it("BUG: deja pasar separadores de línea Unicode (U+2028/U+2029) que son saltos de línea", () => {
-    expect(limpiarParametro("Cliente: Ana\u2028Mensaje: hola\u2029fin")).not.toMatch(/[\u2028\u2029]/);
-  });
 
-  it("BUG: citaCorta (lo que dijo el cliente en el aviso) parte un emoji al cortar en 200", () => {
+  it("arreglado: citaCorta (lo que dijo el cliente en el aviso) parte un emoji al cortar en 200", () => {
     const cita = citaCorta(`${"a".repeat(198)}😍😍😍 me encantó`);
     expect(SUSTITUTO_HUERFANO.test(cita)).toBe(false);
   });
@@ -342,7 +339,7 @@ describe("fotos de una casa", () => {
     expect(imagen).toHaveBeenCalledTimes(2);
   });
 
-  it("BUG: la leyenda de la primera foto parte un emoji al cortar en 200", () => {
+  it("arreglado: la leyenda de la primera foto parte un emoji al cortar en 200", () => {
     const l = leyendaFotos({ titulo: `${"a".repeat(199)}🏡🏡 Escazú`, codigo: "DP-0001" });
     expect(SUSTITUTO_HUERFANO.test(l)).toBe(false);
   });

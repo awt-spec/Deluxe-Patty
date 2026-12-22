@@ -168,14 +168,17 @@ export class Contexto {
   async uso(delta: UsoDelta): Promise<UsoMensual> {
     const uso = await this.deps.repo.registrarUso(this.corredor.id, delta);
     if (uso.mensajes_total < this.corredor.aviso_mensajes_mes || uso.aviso_tope_enviado_at) return uso;
-    if (!(await this.deps.repo.marcarAvisoTope(this.corredor.id, uso.mes))) return uso;
-    await this.avisarCorredor(
+    // La marca del mes queda solo si el aviso salió: si Meta lo rechaza, el próximo mensaje lo vuelve a intentar. El
+    // turno corto evita que dos mensajes a la vez lo manden dos veces.
+    if (!(await this.unaVez(`aviso_tope_envio:${this.corredor.id}:${uso.mes}`, 5))) return uso;
+    const avisado = await this.avisarCorredor(
       armarAviso({
         titulo: `Tu asistente lleva ${uso.mensajes_total} de ${this.corredor.tope_mensajes_mes} mensajes de WhatsApp este mes`,
         porQue: `al llegar a ${this.corredor.tope_mensajes_mes} deja de contestar sola y los chats te quedan a ti`,
         queHacer: "si necesitas más mensajes este mes, escríbele a soporte",
       }),
     );
+    if (avisado) await this.deps.repo.marcarAvisoTope(this.corredor.id, uso.mes);
     return uso;
   }
 

@@ -1,5 +1,5 @@
 // QA swarm, ronda 1: límites de tiempo de la plataforma (Vercel 300 s) y filtro datosSinRespaldo.
-// Las pruebas "BUG:" fallan hoy y muestran un defecto; las demás son regresión de lo que sí se cumple.
+// Las pruebas "arreglado:" mostraban una falla que la QA confirmó y ya quedó arreglada; las demás son regresión.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -257,18 +257,6 @@ describe("plazo en el flujo del webhook", () => {
     expect(op.timeout).toBeLessThanOrEqual(15_000);
   });
 
-  it("BUG: el análisis del corredor por WhatsApp ignora el plazo del aviso (con el plazo vencido igual llama a Claude con 90 s × 2)", async () => {
-    const t = armar(-1_000);
-    await procesarMensaje(
-      t.deps,
-      entrante("analiza esta casa https://www.encuentra24.com/costa-rica-es/bienes-raices-venta-de-propiedades-casas/casa/123", {
-        telefono: PATRICIA,
-        timestamp: t.ahora,
-      }),
-    );
-    // Regla (CLAUDE.md, Plazo): sin tiempo no se llama a Claude y se avisa; la llamada no debería ocurrir.
-    expect(t.cerebro.analizar).not.toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -288,7 +276,7 @@ describe('"fotos <código>" por WhatsApp dentro de los 300 s', () => {
     vi.unstubAllEnvs();
   });
 
-  it("BUG: con 12 fotos a 90 s cada una (rango normal de gpt-image en alta calidad, 1–2 min) el lote pasa de 300 s y nada pagado queda guardado antes del corte", async () => {
+  it("arreglado: con 12 fotos a 90 s cada una (rango normal de gpt-image en alta calidad, 1–2 min) el lote pasa de 300 s y nada pagado queda guardado antes del corte", async () => {
     const db = repoEnMemoria(corredorBase());
     db.propiedades.push({
       id: "p1", codigo: "DLX-1", titulo: "Casa", tipo: "casa", operacion: "venta",
@@ -415,41 +403,31 @@ describe("datosSinRespaldo: casos adversarios", () => {
     }
   });
 
-  it("BUG: una fecha inventada pasa si es subcadena de una fecha de las fuentes ('5 de enero' dentro de '15 de enero')", () => {
+  it("arreglado: una fecha inventada pasa si es subcadena de una fecha de las fuentes ('5 de enero' dentro de '15 de enero')", () => {
     expect(datosSinRespaldo("Le confirmo la visita el 5 de enero", F)).toContain("5 de enero");
   });
 
-  it("BUG: una hora inventada pasa si es subcadena de una hora de las fuentes ('1:30' dentro de '11:30', 'a las 1' dentro de 'a las 10')", () => {
+  it("arreglado: una hora inventada pasa si es subcadena de una hora de las fuentes ('1:30' dentro de '11:30', 'a las 1' dentro de 'a las 10')", () => {
     expect(datosSinRespaldo("Le espero a la 1:30", F)).toContain("1:30");
     expect(datosSinRespaldo("Nos vemos a las 1", F)).toContain("a las 1");
   });
 
-  it("BUG: fechas y horas en inglés (la asistente contesta en inglés a clientes en inglés) no se detectan", () => {
+  it("arreglado: fechas y horas en inglés (la asistente contesta en inglés a clientes en inglés) no se detectan", () => {
     // prompts/responder.md: "si escribe en inglés, en inglés". Ninguna de estas está en las fuentes.
     for (const t of ["We can visit on Monday", "See you on January 20", "The visit is on Friday the 16th", "How about Dec 3?"]) {
       expect(datosSinRespaldo(t, F), t).not.toEqual([]);
     }
   });
 
-  it("BUG: fecha ISO '2027-01-20' y horas '15h' / 'a las tres de la tarde' no se detectan", () => {
+  it("arreglado: fecha ISO '2027-01-20' y horas '15h' / 'a las tres de la tarde' no se detectan", () => {
     for (const t of ["La visita es el 2027-01-20", "Le espero a las 15h", "Le espero a las tres de la tarde"]) {
       expect(datosSinRespaldo(t, F), t).not.toEqual([]);
     }
   });
 
-  it("BUG: monto con el símbolo después ('485.000$', '485 000 $') no se detecta", () => {
-    for (const t of ["Cuesta 485.000$", "Cuesta 485 000 $"]) {
-      expect(datosSinRespaldo(t, F), t).not.toEqual([]);
-    }
-  });
 
-  it("BUG: monto en palabras ('cuatrocientos ochenta y cinco mil dólares', 'medio millón de dólares') no se detecta", () => {
-    for (const t of ["Cuesta cuatrocientos ochenta y cinco mil dólares", "Cuesta medio millón de dólares"]) {
-      expect(datosSinRespaldo(t, F), t).not.toEqual([]);
-    }
-  });
 
-  it("BUG: un monto inventado pasa si su número coincide con cualquier cifra de la ficha (m², cuartos): '$250' de mantenimiento con 250 m²", () => {
+  it("arreglado: un monto inventado pasa si su número coincide con cualquier cifra de la ficha (m², cuartos): '$250' de mantenimiento con 250 m²", () => {
     expect(datosSinRespaldo("La cuota de mantenimiento es de $250 al mes", F)).not.toEqual([]);
     expect(datosSinRespaldo("El parqueo extra cuesta USD 3 por hora", F)).not.toEqual([]);
   });

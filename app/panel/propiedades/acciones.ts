@@ -4,6 +4,7 @@ import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prepararAnuncio } from "@/lib/anuncios/preparar";
+import { RechazoModelo } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
 import type { FichaParcial, Foto } from "@/lib/datos/tipos";
@@ -32,6 +33,7 @@ import {
 } from "@/lib/propiedades/conversar";
 import { PREFIJO_UBICACION, temaUbicacion } from "@/lib/sitio/ubicacion";
 import { normalizarZona } from "@/lib/agenda/zonas";
+import { errorSeguro } from "@/lib/monitoreo/errores";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Las propiedades se leen y se guardan con la sesión del corredor (RLS). Solo la subida de fotos y lo
@@ -233,6 +235,15 @@ export async function generarFicha(f: FormData) {
   redirect(destino);
 }
 
+/** Una respuesta rechazada por Claude ya se cobró: suma al gasto (los topes frenan con lo registrado). */
+async function anotarRechazo(deps: ReturnType<typeof dependenciasPara>, corredorId: string, donde: string, e: unknown) {
+  if (!(e instanceof RechazoModelo)) return;
+  const c = e.consumo;
+  await deps.repo
+    .registrarUso(corredorId, { llamadasClaude: 1, tokensEntrada: c.tokensEntrada, tokensSalida: c.tokensSalida, costoClaudeUsd: c.costoUsd })
+    .catch((err: unknown) => console.error(JSON.stringify({ evento: "error_registrar_uso", donde, corredorId, error: errorSeguro(err) })));
+}
+
 export async function prepararAnuncioPanel(f: FormData) {
   const id = String(f.get("id") ?? "");
   const { corredor, propiedad } = await propiedadPropia(id);
@@ -250,7 +261,9 @@ export async function prepararAnuncioPanel(f: FormData) {
       });
     }
     aviso = listo.consumo ? "Anuncio listo: el texto está abajo, en “Por publicar”." : listo.mensajes[0];
-  } catch {
+  } catch (e) {
+    await anotarRechazo(deps, corredor.id, "anuncio_panel", e);
+    console.error(JSON.stringify({ evento: "error_anuncio_panel", corredorId: corredor.id, error: errorSeguro(e) }));
     aviso = "No pude preparar el anuncio ahora. Inténtalo de nuevo en un rato.";
   }
   ir("/panel/anuncios", aviso);
@@ -308,6 +321,7 @@ export async function conversarCasa(mensajesNavegador: unknown, fichaNavegador: 
     });
     return { ficha: r.ficha, mensaje: r.mensaje, lista: r.lista, resumen: resumenFicha(r.ficha) };
   } catch (error) {
+    await anotarRechazo(deps, corredor.id, "agregar_casa", error);
     const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde: "agregar_casa" }, error);
     console.error(JSON.stringify({ evento: "error_ficha_conversada", corredorId: corredor.id, causa, error: error instanceof Error ? error.name : "desconocido" }));
     return { error: causa === "otra" ? "No te entendí bien esta vez. ¿Me lo repites?" : mensajeFallaIA(causa, corredor.nombre_asistente) };

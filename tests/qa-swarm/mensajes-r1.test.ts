@@ -390,12 +390,12 @@ describe("mensajes agrupados (siguenMas) con freno", () => {
     t.db.uso.mensajes_total = 0;
     t.mover(new Date(T0.getTime() + 3 * 3600_000));
     await procesarMensaje(t.deps, t.de("¿Sigue disponible?"));
-    expect(t.cerebro.clasificar.mock.calls[0][2]).toBe("¿Sigue disponible?");
+    expect((t.cerebro.clasificar.mock.calls[0] as unknown[])[2]).toBe("¿Sigue disponible?");
   });
 });
 
 describe("hallazgos", () => {
-  it("BUG: si el aviso de freno al corredor no sale, la clave del día ya quedó tomada y ese día nadie le avisa", async () => {
+  it("arreglado: si el aviso de freno al corredor no sale, la clave del día ya quedó tomada y ese día nadie le avisa", async () => {
     const t = armar();
     t.db.uso.mensajes_total = 1000;
     t.db.uso.aviso_tope_enviado_at = "2026-10-15T12:00:00Z"; // el de los 900 ya salió antes
@@ -410,7 +410,7 @@ describe("hallazgos", () => {
     expect(t.whatsapp.plantilla.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("BUG: al tope de mensajes del mes, «apartar …» del corredor por WhatsApp igual llama a Haiku", async () => {
+  it("arreglado: al tope de mensajes del mes, «apartar …» del corredor por WhatsApp igual llama a Haiku", async () => {
     const t = armar();
     t.db.uso.mensajes_total = 1000;
     await procesarMensaje(t.deps, t.de("el martes tengo dentista de 2 a 4 y el viernes no trabajo", { telefono: PATRICIA }));
@@ -419,7 +419,7 @@ describe("hallazgos", () => {
     expect(t.cerebro.entenderApartado).not.toHaveBeenCalled();
   });
 
-  it("BUG: al tope de mensajes del mes, una nota de voz del corredor igual se transcribe con OpenAI", async () => {
+  it("arreglado: al tope de mensajes del mes, una nota de voz del corredor igual se transcribe con OpenAI", async () => {
     const t = armar();
     t.db.uso.mensajes_total = 1000;
     await procesarMensaje(t.deps, t.de(null, { telefono: PATRICIA, tipo: "audio", media: audio }));

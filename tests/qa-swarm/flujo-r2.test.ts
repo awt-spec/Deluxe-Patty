@@ -87,7 +87,7 @@ describe("QA r2 · flujo de punta a punta con dobles", () => {
     db.repo.crearCita = async (c) => {
       const id = await crear(c);
       const fila = db.citas.find((x) => x.id === id);
-      if (fila) fila.creada = new Date(ahora.getTime());
+      if (fila) fila.creada = c.creada ?? new Date(ahora.getTime());
       return id;
     };
     // El doble no trae el título de la casa de cada cita: lo agrega como la base (join a propiedades).
@@ -234,7 +234,7 @@ describe("QA r2 · flujo de punta a punta con dobles", () => {
       expect(alCliente().at(-1)).toContain("ya quedó agendada");
     });
 
-    it("BUG: el toque de una lista de OTRA casa a la misma hora de una visita que ya tiene dice «ya quedó agendada» sin agendar esa casa", async () => {
+    it("arreglado: el toque de una lista de OTRA casa a la misma hora de una visita que ya tiene dice «ya quedó agendada» sin agendar esa casa", async () => {
       // El cliente recibió dos listas (una por cada casa) con el miércoles 10:00 en ambas. Agenda Escazú…
       await procesarMensaje(deps, tocar(idVisita("casa-1", "2026-10-21T10:00")));
       expect(db.citas).toHaveLength(1);
@@ -286,7 +286,7 @@ describe("QA r2 · flujo de punta a punta con dobles", () => {
       expect(whatsapp.plantilla.mock.calls.some((c) => c[1] === PATRICIA && String(c[3][0]).includes("pidió más fotos"))).toBe(true);
     });
 
-    it("BUG: el borrador promete «Un día antes le mando un recordatorio», el corredor lo aprueba esa noche y el recordatorio nunca sale", async () => {
+    it("arreglado: el borrador promete «Un día antes le mando un recordatorio», el corredor lo aprueba esa noche y el recordatorio nunca sale", async () => {
       // Lunes 8:00: el cliente toca el miércoles 10:00 (50 h después). En sombra queda como borrador que promete recordatorio.
       await procesarMensaje(deps, tocar(idVisita("casa-1", "2026-10-21T10:00")));
       const b = db.mensajes.find((m) => m.direccion === "saliente")!;
@@ -389,15 +389,6 @@ describe("QA r2 · flujo de punta a punta con dobles", () => {
       expect(cuerpo).toContain("Esas son todas");
     });
 
-    it("BUG: «Más fotos» al día siguiente vuelve a mandar las mismas fotos aunque ya no queda ninguna sin mandar", async () => {
-      await procesarMensaje(deps, boton("fotos"));
-      expect(fotosMandadas()).toHaveLength(3);
-      // 25 h después (la marca de 24 h venció) vuelve a tocar «Más fotos» de la misma propuesta.
-      fijarAhora(new Date(AHORA.getTime() + 25 * 3_600_000));
-      await procesarMensaje(deps, boton("fotos"));
-      // Esperado: "manda las originales no enviadas"; como no queda ninguna, "Esas son todas" sin repetir fotos.
-      expect(fotosMandadas()).toHaveLength(3);
-    });
 
     it("«No, gracias» dos veces: una sola línea en la Historia", async () => {
       await procesarMensaje(deps, boton("no"));

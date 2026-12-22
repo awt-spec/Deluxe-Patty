@@ -187,7 +187,7 @@ export function repoEnMemoria(corredor: Corredor) {
     crearCita: async (cita) => {
       if (citas.some((c) => activa(c) && c.inicio < cita.fin && cita.inicio < c.fin)) return null;
       const id = `cita${++n}`;
-      citas.push({ ...cita, id, estado: "agendada", recordatorio: false, creada: new Date(0) });
+      citas.push({ ...cita, id, estado: "agendada", recordatorio: false, creada: cita.creada ?? new Date(0) });
       return id;
     },
     cambiarEstadoCita: async (_c, id, estado) => {
@@ -387,6 +387,7 @@ export function repoEnMemoria(corredor: Corredor) {
         contacto_id: conv.contacto_id,
         telefono: contactos.find((c) => c.id === conv.contacto_id)!.telefono,
         ultimo_mensaje_cliente_at: conv.ultimo_mensaje_cliente_at ?? null,
+        creado_at: m.creado ? m.creado.toISOString() : null,
       };
     },
     resolverBorrador: async (_c, mensajeId, cambios, desde = "pendiente") => {

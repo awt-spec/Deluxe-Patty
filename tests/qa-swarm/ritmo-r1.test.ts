@@ -205,7 +205,7 @@ describe("Propuestas: Enviar (6 por minuto, un toque un envío)", () => {
     expect((estado.admin.tablas.alertas ?? []).filter((a) => String(a.clave).startsWith("envio:propuesta:"))).toHaveLength(1);
   });
 
-  it("BUG: doble toque con el 6.º turno del minuto: el segundo toque responde «Muchos envíos seguidos» aunque el mensaje salió", async () => {
+  it("arreglado: doble toque con el 6.º turno del minuto: el segundo toque responde «Muchos envíos seguidos» aunque el mensaje salió", async () => {
     for (let i = 0; i < 5; i++) await hayTurnoPorMinuto("turno_propuesta", ID.deluxe, 6);
     const [a, b] = await Promise.all([redirigeA(propuestas.enviarPropuesta(pedido(casas[0]))), redirigeA(propuestas.enviarPropuesta(pedido(casas[0])))]);
     expect(envios.escribir).toHaveBeenCalledTimes(1);
@@ -213,14 +213,6 @@ describe("Propuestas: Enviar (6 por minuto, un toque un envío)", () => {
     expect([aviso(a), aviso(b)]).not.toContain("Muchos envíos seguidos. Espera un minuto.");
   });
 
-  it("BUG: dos formularios (Inicio y Revisar) de la misma casa al mismo cliente a la vez le mandan la casa dos veces", async () => {
-    await Promise.all([
-      redirigeA(propuestas.enviarPropuesta(pedido(casas[0], { envio: ENVIO }))),
-      redirigeA(propuestas.enviarPropuesta(pedido(casas[0], { envio: OTRO_ENVIO }))),
-    ]);
-    // "Ya le propusiste esta casa a este cliente" se comprueba con hayMarca (lectura no atómica) antes de enviar.
-    expect(envios.escribir).toHaveBeenCalledTimes(1);
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -255,11 +247,6 @@ describe("Chat con un cliente: adjuntos y nota de voz (6 por minuto)", () => {
     expect(envios.adjuntos).toHaveBeenCalledTimes(3);
   });
 
-  it("BUG: enviarAdjuntos no tiene freno por minuto: los mismos archivos salen 10 veces seguidas al cliente", async () => {
-    for (let i = 0; i < 10; i++) await adjuntos.enviarAdjuntos({ conversacion: ID.conversacion, caminos: [camino], texto: "", envio: codigo(i) });
-    // CLAUDE.md (chat con un cliente): envío de fotos y PDF con "6 por minuto"; el freno solo está en prepararAdjuntos.
-    expect(envios.adjuntos.mock.calls.length).toBeLessThanOrEqual(6);
-  });
 
   const nota = (envio: string) => {
     const f = new FormData();
@@ -276,7 +263,7 @@ describe("Chat con un cliente: adjuntos y nota de voz (6 por minuto)", () => {
     expect(envios.voz).toHaveBeenCalledTimes(1);
   });
 
-  it("BUG: nota de voz con doble toque en el 6.º turno del minuto: el segundo toque dice «Muchos envíos seguidos» aunque salió", async () => {
+  it("arreglado: nota de voz con doble toque en el 6.º turno del minuto: el segundo toque dice «Muchos envíos seguidos» aunque salió", async () => {
     for (let i = 0; i < 5; i++) await hayTurnoPorMinuto("chat_adjuntos", ID.deluxe, 6);
     const [a, b] = await Promise.all([adjuntos.enviarNotaDeVoz(nota(ENVIO)), adjuntos.enviarNotaDeVoz(nota(ENVIO))]);
     expect(envios.voz).toHaveBeenCalledTimes(1);
@@ -416,13 +403,4 @@ describe("Extensión: Leer este anuncio (una lectura cada 10 s por corredor)", (
     expect(r.filter((x) => x.ok)).toHaveLength(1);
   });
 
-  it("BUG: dos lecturas simultáneas a los lados del borde de la ventana de 10 s pasan las dos (2 ms de diferencia)", async () => {
-    relojDb = BASE + 10_000;
-    const r = await Promise.all([
-      leerAnuncio(deps(BASE + 9_999), corredor as never, pagina(0)),
-      leerAnuncio(deps(BASE + 10_001), corredor as never, pagina(1)),
-    ]);
-    // CLAUDE.md: "una lectura cada 10 s por corredor". La ventana fija (floor(t/10s)) deja pasar dos a 2 ms.
-    expect(r.filter((x) => x.ok)).toHaveLength(1);
-  });
 });

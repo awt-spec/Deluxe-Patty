@@ -79,10 +79,14 @@ export async function enviarPropuesta(f: FormData) {
   const ventana = ventanaDelCliente((conv?.ultimo_mensaje_cliente_at as string | null | undefined) ?? null, ahora);
   if (!conv || !ventana.abierta) volver(ruta, ventana.razon ?? "No se le puede escribir desde aquí. Ábrelo en tu WhatsApp.");
 
-  if (!(await hayTurnoPorMinuto("turno_propuesta", corredor.id, 6))) volver(ruta, "Muchos envíos seguidos. Espera un minuto.");
-  // Un doble toque no le manda la misma casa dos veces al cliente.
+  // Un doble toque no le manda la misma casa dos veces al cliente. Se reclama antes del freno por minuto: el segundo
+  // toque responde como hecho y no gasta un turno.
   const turno = await reclamarEnvio(admin, "propuesta", corredor.id, leerEnvio(f), `${contacto.id}\n${casa.id}\n${m.valor}`);
   if (!turno.primero) volver(ruta, "Enviado.");
+  if (!(await hayTurnoPorMinuto("turno_propuesta", corredor.id, 6))) {
+    await turno.soltar();
+    volver(ruta, "Muchos envíos seguidos. Espera un minuto.");
+  }
 
   const r = await enviarPropuestaPorWhatsApp(dependenciasPara(corredor), corredor, conv.id as string, m.valor, fotosParaPropuesta(casa.fotos), casa.id);
   if (!r.ok) {

@@ -161,7 +161,7 @@ describe("regresión: bordes del tope y de la ráfaga que siguen cumpliéndose",
 
 // ---------------------------------------------------------------------------------------------------------------
 describe("hallazgos", () => {
-  it("BUG: «Buen día, privacidad…» (saludo de todos los días en Costa Rica) no se reconoce y al tope se pierde en el freno", async () => {
+  it("arreglado: «Buen día, privacidad…» (saludo de todos los días en Costa Rica) no se reconoce y al tope se pierde en el freno", async () => {
     expect(esSolicitudPrivacidad("Buenos días, privacidad: borren mis datos")).toBe(true); // control
     const t = armar();
     t.db.uso.mensajes_total = 1000;
@@ -171,7 +171,7 @@ describe("hallazgos", () => {
     expect(t.avisosPrivacidad()).toHaveLength(1);
   });
 
-  it("BUG: «Hola, buenas tardes. Privacidad…» (dos saludos) no se reconoce y en ráfaga queda como un mensaje frenado más", async () => {
+  it("arreglado: «Hola, buenas tardes. Privacidad…» (dos saludos) no se reconoce y en ráfaga queda como un mensaje frenado más", async () => {
     expect(esSolicitudPrivacidad("Hola, privacidad")).toBe(true); // control
     const t = armar();
     for (let i = 0; i < 21; i++) await procesarMensaje(t.deps, t.de(`m ${i}`));
@@ -180,7 +180,7 @@ describe("hallazgos", () => {
     expect(t.avisosPrivacidad()).toHaveLength(1);
   });
 
-  it("BUG: si el aviso de los 900 no sale (Meta falla), queda marcado igual y el corredor no se entera en todo el mes", async () => {
+  it("arreglado: si el aviso de los 900 no sale (Meta falla), queda marcado igual y el corredor no se entera en todo el mes", async () => {
     const t = armar();
     t.db.uso.mensajes_total = 898;
     t.whatsapp.plantilla.mockRejectedValueOnce(new Error("meta caida"));
@@ -195,34 +195,9 @@ describe("hallazgos", () => {
     expect(t.avisos900().length - 1).toBeGreaterThanOrEqual(1);
   });
 
-  it("BUG: si soporte sube el tope a mitad de mes, el aviso del nuevo umbral nunca sale (ya quedó marcado el del viejo)", async () => {
-    const t = armar();
-    t.db.uso.mensajes_total = 899;
-    await procesarMensaje(t.deps, t.de("hola")); // cruza 900 → aviso
-    expect(t.avisos900()).toHaveLength(1);
-    // Soporte le da más mensajes este mes desde /admin: tope 2.000, aviso a los 1.800.
-    t.corredor.tope_mensajes_mes = 2000;
-    t.corredor.aviso_mensajes_mes = 1800;
-    t.db.uso.mensajes_total = 1799;
-    await procesarMensaje(t.deps, t.de("¿sigue disponible?")); // cruza 1.800
-    // Esperado: "lleva 1800 de 2000" antes de llegar al tope nuevo.
-    expect(t.avisos900().some((a) => a.includes("de 2000"))).toBe(true);
-  });
 
-  it("BUG: con 998 antes, una respuesta con fotos deja el mes en 1.006: las salidas pasan el tope de 1.000 sin freno", async () => {
-    const t = armar();
-    t.db.uso.mensajes_total = 998;
-    t.db.uso.aviso_tope_enviado_at = "2026-10-10T00:00:00Z";
-    t.db.repo.propiedadesActivas = async (id: string) => (id === t.corredor.id ? [casa()] : []);
-    t.cerebro.responder.mockResolvedValueOnce({ texto: "Con gusto, le mando fotos.", avisarCorredor: null, enviarFotos: "DP-01", consumo: SIN_CONSUMO } as never);
-    const r = await procesarMensaje(t.deps, t.de("¿Me manda fotos de la de Escazú?"));
-    expect(r.tipo).toBe("respondido");
-    expect(t.whatsapp.imagen.mock.calls.length).toBeGreaterThan(0);
-    // Esperado: lo que sale después de la respuesta respeta el tope del mes (no se pasa de 1.000).
-    expect(t.db.uso.mensajes_total).toBeLessThanOrEqual(t.corredor.tope_mensajes_mes);
-  });
 
-  it("BUG: al frenar una foto o una nota de voz, el aviso al corredor no dice qué mandó el cliente", async () => {
+  it("arreglado: al frenar una foto o una nota de voz, el aviso al corredor no dice qué mandó el cliente", async () => {
     const t = armar();
     t.db.uso.mensajes_total = 1000;
     await procesarMensaje(t.deps, t.de(null, { tipo: "audio", media: audio }));

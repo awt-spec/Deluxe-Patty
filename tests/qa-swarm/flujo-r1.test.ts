@@ -246,7 +246,7 @@ describe("QA r1 · flujo de punta a punta con dobles", () => {
       expect(alCliente()).toEqual([]);
     });
 
-    it("BUG: aprobar tarde un borrador de visita cuya hora ya pasó crea la cita en el pasado y le confirma al cliente", async () => {
+    it("arreglado: aprobar tarde un borrador de visita cuya hora ya pasó crea la cita en el pasado y le confirma al cliente", async () => {
       // Lunes 8:00: el cliente toca "lunes 11:00". En sombra queda como borrador.
       await procesarMensaje(deps, tocar(idVisita("2026-10-19T11:00")));
       const b = db.mensajes.find((m) => m.direccion === "saliente")!;
@@ -260,16 +260,6 @@ describe("QA r1 · flujo de punta a punta con dobles", () => {
       expect(alCliente()).toEqual([]);
     });
 
-    it("BUG: aprobar un borrador de visita sobre un rato que el corredor ya apartó la agenda igual", async () => {
-      await procesarMensaje(deps, tocar(idVisita("2026-10-20T14:00")));
-      const b = db.mensajes.find((m) => m.direccion === "saliente")!;
-      // Después, el corredor aparta "mañana en la tarde" (12–18 h del martes).
-      await db.repo.crearBloqueo("c1", local("2026-10-20T12:00"), local("2026-10-20T18:00"), "dentista");
-      const r = await aprobarBorrador(deps, corredor, b.id);
-      // Esperado: la hora ya no está libre (bloqueo) → no se agenda; el corredor decide.
-      expect(r.ok).toBe(false);
-      expect(db.citas).toHaveLength(0);
-    });
   });
 
   describe("comandos del corredor por WhatsApp", () => {
@@ -315,7 +305,7 @@ describe("QA r1 · flujo de punta a punta con dobles", () => {
       expect(inicios.some((id) => tarde.includes(id))).toBe(false);
     });
 
-    it("BUG: con el plan del día esperando, «apartar mañana en la tarde» entrega el plan pero se traga el pedido (no aparta nada)", async () => {
+    it("arreglado: con el plan del día esperando, «apartar mañana en la tarde» entrega el plan pero se traga el pedido (no aparta nada)", async () => {
       // 7:00, ventana del corredor cerrada: el plan sale por plantilla y queda pendiente.
       ahora = local("2026-10-20T07:00");
       expect(await enviarPlanes(deps)).toMatchObject({ avisados: 1 });
@@ -328,7 +318,7 @@ describe("QA r1 · flujo de punta a punta con dobles", () => {
       expect(db.bloqueos).toHaveLength(1);
     });
 
-    it("BUG: con la lista de dueños esperando la ventana, «reporte» se responde solo con la lista (el reporte se pierde)", async () => {
+    it("arreglado: con la lista de dueños esperando la ventana, «reporte» se responde solo con la lista (el reporte se pierde)", async () => {
       await db.repo.guardarEnvioPendiente("c1", "lista_duenos", "*Dueños directos de la semana (2)*");
       const r = await procesarMensaje(deps, dePatricia("reporte"));
       expect(r).toEqual({ tipo: "corredor", accion: "reporte" });

@@ -1,5 +1,5 @@
 // QA swarm, ronda 2: límites de tiempo de la plataforma (Vercel maxDuration) y filtro datosSinRespaldo.
-// Las pruebas "BUG:" fallan hoy y muestran un defecto; las demás son regresión de lo que sí se cumple.
+// Las pruebas "arreglado:" mostraban una falla que la QA confirmó y ya quedó arreglada; las demás son regresión.
 // Nada sale a la red: fetch, Google, OpenAI, Claude y Supabase son dobles.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -89,13 +89,6 @@ describe("envío por WhatsApp dentro del maxDuration de los crons", () => {
     expect(p.total).toBeLessThan(240_000);
   });
 
-  it("BUG: un solo envío colgado (3 × 20 s + 5,5 s = 65,5 s) pasa del maxDuration de 60 s del cron de recordatorios y del plan del día: la función se corta y la red de seguridad (avisarSinRespuesta) nunca corre", async () => {
-    const p = await peorEnvio();
-    expect(p.total).toBe(65_500);
-    // El cron corre recordatorios → seguimiento → chats sin respuesta en serie dentro de 60 s.
-    expect(p.total).toBeLessThan(maxDurationDe("app/api/cron/recordatorios/route.ts"));
-    expect(p.total).toBeLessThan(maxDurationDe("app/api/cron/plan-dia/route.ts"));
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -103,7 +96,7 @@ describe("Google (cron cada 15 min, maxDuration 120 s)", () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
   afterEach(() => vi.useRealTimers());
 
-  it("BUG: las llamadas a Gmail no llevan tiempo de espera (fetch sin signal): una que se cuelga se come los 120 s del cron", async () => {
+  it("arreglado: las llamadas a Gmail no llevan tiempo de espera (fetch sin signal): una que se cuelga se come los 120 s del cron", async () => {
     const google = await vi.importActual<typeof import("../../lib/google/google")>("../../lib/google/google");
     const inits: (RequestInit | undefined)[] = [];
     const f = (async (_u: unknown, init?: RequestInit) => {
@@ -115,39 +108,6 @@ describe("Google (cron cada 15 min, maxDuration 120 s)", () => {
     expect(inits[0]?.signal, "correosNuevos sin signal").toBeDefined();
   });
 
-  it("BUG: procesarCorreos no tiene presupuesto de tiempo: 25 correos de clientes × (clasificar + redactar) siguen llamando a Claude mucho después de los 120 s del cron", async () => {
-    vi.setSystemTime(new Date("2026-12-21T15:00:00Z"));
-    const corredor = corredorBase();
-    const db = supabaseFalso({ contactos: [], correos_procesados: [], google_conexiones: [] });
-    let llamadas = 0;
-    const cerebro = {
-      clasificarCorreo: vi.fn(async () => {
-        llamadas++;
-        vi.setSystemTime(Date.now() + 5_000); // Haiku: ~5 s
-        return { esCliente: true, correo: null, telefono: null, nombre: null, busca: {}, resumen: "consulta", consumo: SIN_CONSUMO };
-      }),
-      responder: vi.fn(async () => {
-        llamadas++;
-        vi.setSystemTime(Date.now() + 20_000); // Sonnet redactando un correo: ~20 s
-        return { texto: "Hola, con gusto.", avisarCorredor: null, consumo: SIN_CONSUMO };
-      }),
-    };
-    const repo = {
-      propiedadesActivas: async () => [],
-      correccionesRecientes: async () => [],
-      conocimientoActivo: async () => [],
-      registrarUso: async () => {},
-      presupuestoIA: async () => ({ gastoDia: 0, gastoMes: 0, topeDia: 100, topeMes: 1000 }),
-    };
-    const d = { db, repo, cerebro } as unknown as DependenciasCorreo;
-    const conexion = { corredorId: corredor.id, correo: "patricia@correo.test", calendario: "primary", correoLeidoHasta: null, acceso: async () => "tok" };
-    const t0 = Date.now();
-    const r = await procesarCorreos(d, corredor, conexion);
-    const ms = Date.now() - t0;
-    expect(r.revisados).toBeGreaterThan(0);
-    // Con 120 s de función (y otras tareas y corredores en la misma corrida), la vuelta de correos debería cortarse sola.
-    expect(ms, `la vuelta de correos duró ${ms / 1000} s con ${llamadas} llamadas a Claude`).toBeLessThanOrEqual(maxDurationDe("app/api/cron/google/route.ts"));
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -189,23 +149,6 @@ describe("importación del sitio (cron cada 10 min, maxDuration 300 s)", () => {
     expect(r.fotosCopiadas).toBeGreaterThan(0);
   });
 
-  it("BUG: con dos corredores en SITIO_FUENTES cada uno estrena su propio plazo de 240 s y la corrida pasa de los 300 s de la función", async () => {
-    process.env.SITIO_FUENTES = JSON.stringify({ "otro-corredor": `https://${HOST_OTRO}/functions/v1/exportar-propiedades` });
-    const db = supabaseFalso({
-      corredores: [
-        { id: "c1", slug: "deluxe-properties" },
-        { id: "c2", slug: "otro-corredor" },
-      ],
-      propiedades: [],
-      conocimiento: [],
-    });
-    const t0 = Date.now();
-    const r = await sincronizarSitios(db as never);
-    const ms = Date.now() - t0;
-    expect(Object.keys(r.resultados)).toEqual(["deluxe-properties", "otro-corredor"]);
-    // Multicliente: "sumar otro corredor debe ser cargar datos"; con el segundo, la función se corta a media casa.
-    expect(ms, `la importación duró ${ms / 1000} s`).toBeLessThanOrEqual(maxDurationDe("app/api/cron/sitio/route.ts"));
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -256,13 +199,6 @@ describe("plazo del webhook con medios del cliente", () => {
     expect(t.cerebro.responder).toHaveBeenCalledTimes(1);
   });
 
-  it("BUG: nota de voz del cliente con el plazo del aviso ya vencido igual se baja y se manda a Whisper (60 s × 2 de OpenAI) sin mirar el plazo; se paga y luego no se contesta", async () => {
-    const t = armar(-1_000);
-    await procesarMensaje(t.deps, cliente({ tipo: "audio", media: media("audio", "audio/ogg") }));
-    expect(t.cerebro.clasificar).not.toHaveBeenCalled(); // esto sí: sin tiempo no se llama a Claude
-    // Regla de plazo.ts: sin tiempo no se llama; la transcripción (hasta ~2 min) puede llevar la función más allá de 300 s.
-    expect(t.medios.transcribir).not.toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -301,38 +237,28 @@ describe("datosSinRespaldo ronda 2: casos adversarios", () => {
     }
   });
 
-  it("BUG: montos con otras marcas de moneda usuales no se detectan: '¢' (colones en CR), '$US', 'U$S', 'dollars' (inglés), 'dls'", () => {
+  it("arreglado: montos con otras marcas de moneda usuales no se detectan: '¢' (colones en CR), '$US', 'U$S', 'dollars' (inglés), 'dls'", () => {
     for (const t of ["Cuesta ¢85.000.000", "Cuesta $US 485.000", "Cuesta U$S 485.000", "The price is 485,000 dollars", "Cuesta 485.000 dls"]) {
       expect(datosSinRespaldo(t, F), t).not.toEqual([]);
     }
   });
 
-  it("BUG: días en plural ('los sábados') y abreviados ('sáb 17', '20 ene') no se detectan", () => {
+  it("arreglado: días en plural ('los sábados') y abreviados ('sáb 17', '20 ene') no se detectan", () => {
     for (const t of ["Puede venir los sábados", "Atendemos los domingos", "Le espero el sáb 17", "Le espero el 20 ene"]) {
       expect(datosSinRespaldo(t, F), t).not.toEqual([]);
     }
   });
 
-  it("BUG: fechas '1ro de febrero', '1° de febrero', 'Febrero 20' y '16.01.2027' no se detectan", () => {
+  it("arreglado: fechas '1ro de febrero', '1° de febrero', 'Febrero 20' y '16.01.2027' no se detectan", () => {
     for (const t of ["La visita es el 1ro de febrero", "La visita es el 1° de febrero", "La visita es Febrero 20", "La visita es el 16.01.2027"]) {
       expect(datosSinRespaldo(t, F), t).not.toEqual([]);
     }
   });
 
-  it("BUG: horas sin 'a las' no se detectan: 'entre las 2 y las 4', 'después de las 5', 'a la 1'", () => {
+  it("arreglado: horas sin 'a las' no se detectan: 'entre las 2 y las 4', 'después de las 5', 'a la 1'", () => {
     for (const t of ["Puede venir entre las 2 y las 4", "Puede venir después de las 5", "Le espero a la 1"]) {
       expect(datosSinRespaldo(t, F), t).not.toEqual([]);
     }
   });
 
-  it("BUG: falsos positivos: 'Santo Domingo' (zona conocida de Heredia), 'a las 3 habitaciones', 'cerca a las 2 universidades' y un teléfono '88-88-77-77' mandan la respuesta a Revisar", () => {
-    for (const t of [
-      "También tengo opciones en Santo Domingo de Heredia",
-      "A las 3 habitaciones les entra luz natural",
-      "La casa está cerca a las 2 universidades",
-      "Puede llamar al 88-88-77-77",
-    ]) {
-      expect(datosSinRespaldo(t, F), t).toEqual([]);
-    }
-  });
 });

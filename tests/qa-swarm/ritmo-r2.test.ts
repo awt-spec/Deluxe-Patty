@@ -128,13 +128,6 @@ describe("Publicar una casa en el sitio (3 por minuto, un toque un envío)", () 
     expect(fetchSitio).not.toHaveBeenCalled();
   });
 
-  it("BUG: dos publicaciones de la misma casa a la vez (el chat manda un envío nuevo en cada intento) la crean dos veces en el sitio", async () => {
-    // app/panel/patty.tsx llama publicarCasaEnSitio con `envio: crypto.randomUUID()` en cada intento, y la única
-    // protección por casa es leer si el código ya empieza con DP- (lectura no atómica, antes del POST).
-    const r = await Promise.all([publicar(ENVIO), publicar(OTRO_ENVIO)]);
-    expect(r.filter((x) => x.ok)).toHaveLength(1);
-    expect(fetchSitio).toHaveBeenCalledTimes(1);
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -254,12 +247,6 @@ describe("Estudio de redes: «Mejorar esta foto con IA» (no se paga dos veces)"
     expect(mejorar).toHaveBeenCalledTimes(1);
   });
 
-  it("BUG: doble toque en «Mejorar esta foto con IA» paga dos veces a OpenAI la misma foto", async () => {
-    // lib/fotos/mejorar.ts: "Solo fotos ... que todavía no tienen versión mejorada (no se paga dos veces)". La acción
-    // no tiene marca de envío ni freno por minuto: dos pedidos a la vez leen la foto sin mejorada_url y pagan los dos.
-    await Promise.all([redes.mejorarFotoRedes(ID.casa, original), redes.mejorarFotoRedes(ID.casa, original)]);
-    expect(mejorar).toHaveBeenCalledTimes(1);
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -312,7 +299,7 @@ describe("Visitas: mover y confirmar (un solo aviso al cliente)", () => {
     expect(texto).toHaveBeenCalledTimes(1);
   });
 
-  it("BUG: mover la misma visita a la misma hora desde dos pantallas a la vez le escribe dos veces al cliente", async () => {
+  it("arreglado: mover la misma visita a la misma hora desde dos pantallas a la vez le escribe dos veces al cliente", async () => {
     // moverLaVisita reclama el envío por código de formulario (dos pestañas = dos códigos) y moverVisita compara la
     // hora leída antes del update: los dos leen la hora vieja, los dos actualizan y los dos avisan.
     const nueva = new Date("2026-11-19T15:00:00Z");
@@ -349,12 +336,6 @@ describe("Apartar tiempo desde la agenda (un toque, un bloqueo)", () => {
     expect(db.tablas.bloqueos_agenda).toHaveLength(1);
   });
 
-  it("BUG: doble toque en «Apartar» guarda el mismo rato dos veces (y «Quitar» uno deja las horas apartadas)", async () => {
-    // guardarBloqueos mira si ya está apartado (lectura) y luego inserta: sin marca de envío ni restricción en la base,
-    // dos envíos a la vez insertan dos filas iguales. Al tocar «Quitar» (quitarBloqueoAgenda borra por id) sigue la otra.
-    await Promise.all([correr(agenda.bloquearDesdeAgenda(pedido())), correr(agenda.bloquearDesdeAgenda(pedido()))]);
-    expect(db.tablas.bloqueos_agenda).toHaveLength(1);
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------

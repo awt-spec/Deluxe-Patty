@@ -57,7 +57,21 @@ const MOTIVO_FRENO: Record<Freno, string> = {
  * ("Hola, privacidad: …") o como "solicitud de privacidad".
  */
 export function esSolicitudPrivacidad(texto: string): boolean {
-  return /^[\s\p{P}\p{S}]*(?:(?:hola|buen[oa]s?(?:\s+(?:d[ií]as|tardes|noches))?|saludos|buenas)[\s\p{P}]+)?(?:(?:una\s+)?solicitud\s+de\s+)?privacidad\b/iu.test(texto);
+  // Hasta tres saludos seguidos ("Hola, buenas tardes. Privacidad…"); "buen día" en singular también.
+  return /^[\s\p{P}\p{S}]*(?:(?:hola|buen[oa]?s?(?:\s+(?:d[ií]as?|tardes|noches))?|saludos)[\s\p{P}]+){0,3}(?:(?:una\s+)?solicitud\s+de\s+)?privacidad\b/iu.test(texto);
+}
+
+/** Turno corto antes de mandar un aviso al corredor que se marca solo si salió (dos mensajes a la vez no lo duplican). */
+const MINUTOS_TURNO_AVISO = 5;
+
+/** Si la clave (de un día) ya quedó marcada: el aviso de ese día ya salió. Si la base falla, decide `unaVez`. */
+async function yaAvisadoHoy(ctx: Contexto, clave: string): Promise<boolean> {
+  try {
+    return (await ctx.deps.repo.alertasReclamadas([clave])).has(clave);
+  } catch (e) {
+    ctx.log("error_reclamar", { corredorId: ctx.corredor.id, error: errorSeguro(e) });
+    return false;
+  }
 }
 
 // Ningún dato personal (teléfonos, nombres, contenido) va a los registros: solo ids y estados.
@@ -180,16 +194,22 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
       corredorId: corredor.id,
       conversacionId: conversacion.id,
     });
-    if (await ctx.unaVez(ctx.claveDelDia("sin_contestar"), Contexto.MINUTOS_DIA)) {
-      await ctx.avisarCorredor(
+    // Un aviso por chat y día: la marca del día queda solo si el aviso salió (antes, un turno corto contra dos
+    // mensajes a la vez); si no salió, el próximo mensaje del cliente lo vuelve a intentar.
+    const claveDia = ctx.claveDelDia("sin_contestar");
+    if (!(await yaAvisadoHoy(ctx, claveDia)) && (await ctx.unaVez(`${claveDia}:envio`, MINUTOS_TURNO_AVISO))) {
+      const avisado = await ctx.avisarCorredor(
         armarAviso({
           titulo: `${asistente} no le contestó a ${quien === "Un cliente" ? "un cliente" : quien}`,
           porQue: MOTIVO_FRENO[freno],
           mensaje: entrante.texto ?? null,
+          // Una nota de voz o una foto frenada no se lee: que el corredor sepa que tiene algo que escuchar o ver.
+          detalles: [entrante.texto ? null : `Mandó: ${entrante.media ? NOMBRE_CLASE[entrante.media.clase] : DESCRIPCION_TIPO[entrante.tipo]}`],
           queHacer: "el chat queda para ti: contéstale desde el panel o desde tu WhatsApp",
           telefono,
         }),
       );
+      if (avisado) await ctx.unaVez(claveDia, Contexto.MINUTOS_DIA);
     }
     return { tipo: "sin_respuesta", motivo: freno };
   }

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { descripcionConEnlace, enlaceWhatsApp } from "../anuncios/atribucion";
 import { prepararAnuncio } from "../anuncios/preparar";
+import { RechazoModelo } from "../asistente/cerebro";
 import { mensajeFallaIA, registrarFallaIA } from "../asistente/falla-ia";
 import { hayPresupuestoHoy, SIN_PRESUPUESTO } from "../asistente/limites";
 import type { Dependencias } from "../asistente/contexto";
@@ -319,6 +320,12 @@ export async function prepararDesdeExtension(d: DependenciasPreparar, corredor: 
     const anuncio = (await anunciosListos(d.db, corredor.id)).find((a) => a.casa.codigo === casa.codigo) ?? null;
     return { ok: true, anuncio, mensaje: anuncio ? `Listo: preparé el anuncio de ${casa.titulo}. Elígelo y toca «Llenar el formulario».` : listo.mensajes[0] };
   } catch (e) {
+    // Una respuesta rechazada también se cobró: suma al gasto y a la Energía (los topes frenan con lo registrado).
+    if (e instanceof RechazoModelo) {
+      await d.deps.repo
+        .registrarUso(corredor.id, { llamadasClaude: 1, tokensEntrada: e.consumo.tokensEntrada, tokensSalida: e.consumo.tokensSalida, costoClaudeUsd: e.consumo.costoUsd })
+        .catch((err: unknown) => console.error(JSON.stringify({ evento: "error_registrar_uso", donde: "extension_anuncio", corredorId: corredor.id, error: errorSeguro(err) })));
+    }
     const causa = registrarFallaIA(d.deps.registrar, { corredorId: corredor.id, donde: "extension_anuncio" }, e);
     console.error(JSON.stringify({ evento: "error_preparar_extension", corredorId: corredor.id, causa, error: errorSeguro(e) }));
     return { ok: false, motivo: "ia", mensaje: mensajeFallaIA(causa, corredor.nombre_asistente) };

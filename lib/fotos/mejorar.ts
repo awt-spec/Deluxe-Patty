@@ -5,6 +5,12 @@ import { esFotoPropia } from "./origen";
 export const MAX_FOTOS = 12;
 const EN_PARALELO = 3;
 const TIPOS = /^image\/(jpeg|png|webp)$/;
+/**
+ * Con plazo (aviso del webhook, lib/asistente/plazo.ts), una foto nueva solo empieza si queda al menos esto: un intento
+ * del editor (120 s, `editor.ts`). Las que no alcanzan quedan para otro «fotos <código>» (las ya guardadas no se pagan
+ * otra vez).
+ */
+export const TIEMPO_POR_FOTO_MS = 120_000;
 /** Costo que se reserva por imagen en curso mientras no se sabe el real (el mismo valor por defecto que `editor.ts`). */
 function costoEstimado(): number {
   const v = Number(process.env.OPENAI_COSTO_IMAGEN_USD);
@@ -80,6 +86,29 @@ export async function mejorarFotos(
   let enCurso = 0;
   let estimado = costoEstimado();
   let frenadas = 0;
+  let sinTiempo = 0;
+  const ahoraMs = () => (deps.ahora ? deps.ahora().getTime() : Date.now());
+  const alcanza = () => deps.plazo === undefined || deps.plazo - ahoraMs() >= TIEMPO_POR_FOTO_MS;
+  // Cada foto pagada se guarda en la ficha apenas se sube: si la función se corta a mitad del lote, lo pagado queda.
+  // Las escrituras van una tras otra (leer y escribir `fotos` a la vez desde 3 fotos pisaría una con otra).
+  let cola: Promise<void> = Promise.resolve();
+  const guardarFoto = (urlOriginal: string, mejoradaUrl: string): Promise<void> => {
+    const paso = cola.then(async () => {
+      await deps.repo.fusionarFotos(corredor.id, propiedad.id, (actuales) =>
+        // Sobre las fotos de ahora: la mejora tarda minutos y el corredor pudo cambiar fotos mientras tanto.
+        actuales.map((f) => (f.url === urlOriginal && !f.mejorada_url ? { ...f, mejorada_url: mejoradaUrl } : f)),
+      );
+      await deps.repo.registrarFotosMejoradas(corredor.id, 1);
+      // El costo ya se registró al pagarse; aquí solo se cuenta la imagen que quedó.
+      await deps.repo.registrarImagenes(corredor.id, 1, 0);
+    });
+    // La cola sigue aunque esta escritura falle: el error lo recibe y lo registra quien espera `paso`.
+    cola = paso.then(
+      () => undefined,
+      () => undefined,
+    );
+    return paso;
+  };
   // Cabe una imagen más si, contando lo gastado, las que van en curso y esta, no se pasa del tope.
   const cabe = () => {
     const extra = gastado + (enCurso + 1) * estimado;
@@ -90,6 +119,10 @@ export async function mejorarFotos(
     const numero = fotos.indexOf(foto) + 1;
     if (!cabe()) {
       frenadas++;
+      return null;
+    }
+    if (!alcanza()) {
+      sinTiempo++;
       return null;
     }
     enCurso++;
@@ -112,6 +145,7 @@ export async function mejorarFotos(
         mejorada,
         "image/jpeg",
       );
+      await guardarFoto(foto.url, url);
       foto.mejorada_url = url;
       return { numero, url };
     } catch (error) {
@@ -127,27 +161,24 @@ export async function mejorarFotos(
   });
 
   const mejoradas = resultados.filter((r): r is FotoMejorada => r !== null);
-  if (mejoradas.length) {
-    // Sobre las fotos de ahora: la mejora tarda minutos y el corredor pudo cambiar fotos mientras tanto.
-    const nuevas = new Map(fotos.filter((f) => f.mejorada_url).map((f) => [f.url, f.mejorada_url!]));
-    await deps.repo.fusionarFotos(corredor.id, propiedad.id, (actuales) =>
-      actuales.map((f) => (nuevas.has(f.url) && !f.mejorada_url ? { ...f, mejorada_url: nuevas.get(f.url) } : f)),
-    );
-    await deps.repo.registrarFotosMejoradas(corredor.id, mejoradas.length);
-  }
-  // El costo ya se registró foto por foto; aquí solo se cuentan las imágenes que quedaron.
-  if (mejoradas.length) await deps.repo.registrarImagenes(corredor.id, mejoradas.length, 0);
-  const fallidas = aMejorar.length - mejoradas.length - frenadas;
+  const fallidas = aMejorar.length - mejoradas.length - frenadas - sinTiempo;
+  const pendientes =
+    sinTiempo > 0
+      ? ` No me alcanzó el tiempo para ${sinTiempo === 1 ? "1 foto" : `${sinTiempo} fotos`}: escríbeme «fotos ${propiedad.codigo}» otra vez y sigo con ${sinTiempo === 1 ? "esa" : "esas"}.`
+      : "";
 
   const cierre = mejoradas.length
     ? [
         `Listo: ${mejoradas.length} ${mejoradas.length === 1 ? "foto mejorada" : "fotos mejoradas"} de ${propiedad.titulo}` +
           (fallidas ? ` (${fallidas} no se pudieron).` : ".") +
-          (frenadas ? ` Llegué al tope de gasto de IA: ${frenadas === 1 ? "queda 1 foto" : `quedan ${frenadas} fotos`} para cuando se renueve.` : ""),
+          (frenadas ? ` Llegué al tope de gasto de IA: ${frenadas === 1 ? "queda 1 foto" : `quedan ${frenadas} fotos`} para cuando se renueve.` : "") +
+          pendientes,
         "Revísalas antes de publicarlas: la IA a veces cambia detalles. Si alguna no se ve igual a la propiedad, usa la original.",
       ].join(" ")
     : frenadas === aMejorar.length
       ? "Se llegó al límite de gasto de inteligencia artificial: no mejoré ninguna foto. Vuelve a funcionar mañana o escríbele a soporte."
-      : "No pude mejorar las fotos ahora. Inténtalo de nuevo en un rato.";
-  return { mensajes: [cierre], mejoradas, fallidas: fallidas + frenadas };
+      : sinTiempo > 0 && fallidas === 0
+        ? `No me alcanzó el tiempo para mejorar las fotos de ${propiedad.titulo}. Escríbeme «fotos ${propiedad.codigo}» otra vez y empiezo.`
+        : "No pude mejorar las fotos ahora. Inténtalo de nuevo en un rato.";
+  return { mensajes: [cierre], mejoradas, fallidas: fallidas + frenadas + sinTiempo };
 }

@@ -299,19 +299,27 @@ export async function elegirHorarioDeLista(
       telefono: ctx.telefonoCliente,
     });
 
-  // Un segundo toque (o una lista vieja) sobre una hora que el cliente ya tiene agendada: no es un choque.
-  const yaSuya = citasCliente.find((c) => c.inicio.getTime() === visita.inicio.getTime());
-  if (yaSuya) {
-    const borrador = await ctx.responderCliente(conPunto(`Su visita ya quedó agendada para el ${etiquetaHorario(yaSuya.inicio, zona)}`), "agendar_visita");
-    return { tipo: "respondido", borrador };
-  }
-
   const zonaVisita = zonaDe(casa);
   const libres = horariosLibres(armarParametros(corredor, datos, ahora, zonaVisita));
   const horario = libres.find((l) => l.inicio.getTime() === visita.inicio.getTime());
   const otros = libres.filter((l) => l.inicio.getTime() !== visita.inicio.getTime()).slice(0, MAX_LIBRES);
   const reproponer = (intro: string) =>
     proponerHorarios(ctx, { intro, opciones: dosOpcionesPorZona(otros, datos.citas, zonaVisita, zona), casa, reemplaza, sinHorarios });
+
+  // Un segundo toque (o una lista vieja) sobre una hora que el cliente ya tiene agendada: no es un choque. Si esa visita
+  // es de OTRA casa (tocó la misma hora en la lista de otra casa), no se le confirma nada: se le dice cuál visita tiene
+  // a esa hora y se le proponen otros horarios para esta casa. La cita trae el título de su casa, no el id (sin título
+  // no se sabe: se toma como la misma).
+  const yaSuya = citasCliente.find((c) => c.inicio.getTime() === visita.inicio.getTime());
+  if (yaSuya) {
+    const otraCasa = yaSuya.propiedad_titulo;
+    if (casa && otraCasa && otraCasa !== casa.titulo) {
+      const tiene = conPunto(`A esa hora ya tiene su visita para ver ${otraCasa}, el ${etiquetaHorario(yaSuya.inicio, zona)}`);
+      return reproponer(`${tiene} Para ver ${casa.titulo} le propongo estos:`);
+    }
+    const borrador = await ctx.responderCliente(conPunto(`Su visita ya quedó agendada para el ${etiquetaHorario(yaSuya.inicio, zona)}`), "agendar_visita");
+    return { tipo: "respondido", borrador };
+  }
 
   if (!horario) return reproponer("Ese espacio ya no está libre. Le propongo estos:");
   const r = await agendar(ctx, { horario, propiedad: casa, reemplaza, cliente, ahora, contactoId: entrada.contactoId });

@@ -143,6 +143,8 @@ export interface BorradorPendiente {
   contacto_id: string;
   telefono: string;
   ultimo_mensaje_cliente_at: string | null;
+  /** Cuándo lo propuso la asistente: con eso se decidió si se le prometió recordatorio al cliente. */
+  creado_at?: string | null;
 }
 
 export interface ConversacionConContacto {
@@ -183,6 +185,8 @@ export interface NuevaCita {
   propiedad_id: string | null;
   inicio: Date;
   fin: Date;
+  /** Desde cuándo cuenta la cita para el recordatorio (en sombra, la hora del borrador, no la de aprobarlo). */
+  creada?: Date;
 }
 
 /** Cita a recordar al cliente, con lo necesario para mandarle la plantilla. */
