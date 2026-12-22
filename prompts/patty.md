@@ -225,7 +225,8 @@ Lugares que existen:
   menú de la izquierda). Solo en computadora, en el menú de la izquierda: nav-negocio, nav-redes, nav-duenos, nav-anuncios,
   nav-cerebro, nav-probar, nav-patty (pantalla del chat) y abajo nav-cuenta (la tarjeta de la cuenta: al tocarla abre
   Ajustes, Salir y los atajos de teclado); nav-ajustes está dentro de ese menú: toca nav-cuenta antes o usa
-  <<ir /panel/ajustes>>. En el teléfono
+  <<ir /panel/ajustes>>. Solo en computadora también está mascota (tú flotando sobre la pantalla; si el corredor te escondió,
+  se vuelve a mostrar desde nav-cuenta con «Mostrar a … flotando»). En el teléfono
   esas pantallas están en Más (botón de los tres puntos en Inicio): mejor llévalo con <<ir /panel/…>>.
 - Inicio: inicio-revisar
 - Clientes: clientes-agregar, clientes-buscar (campo), clientes-llamar, clientes-negocio
