@@ -296,6 +296,10 @@ export function ChatPatty({
   const [segundos, setSegundos] = useState(0);
   const [transcribiendo, setTranscribiendo] = useState(false);
   const [pensando, empezar] = useTransition();
+  // Patty flotante (la mascota) se pone a pensar mientras el chat espera la respuesta.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("patty-pensando", { detail: pensando }));
+  }, [pensando]);
   const [visor, setVisor] = useState<Visor | null>(null);
   const [armando, setArmando] = useState<{ i: number; tipo: "pdf" | "png" } | null>(null);
   const marcaLamina = useRef<MarcaLamina | null>(null);
@@ -1460,6 +1464,13 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
     window.addEventListener("abrir-patty", abrir);
     return () => window.removeEventListener("abrir-patty", abrir);
   }, []);
+  // Patty flotante (la mascota) se aparta mientras el chat está abierto.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("patty-panel", { detail: abierto }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("patty-panel", { detail: false }));
+    };
+  }, [abierto]);
   useEffect(() => {
     const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
     window.addEventListener("keydown", cerrar);

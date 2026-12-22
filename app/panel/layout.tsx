@@ -9,6 +9,7 @@ import { limitesDia } from "@/lib/agenda/tiempo";
 import { MenuLateral } from "./menu-lateral";
 import { Navegacion } from "./navegacion";
 import { PattyCarga } from "./patty-carga";
+import { PattyMascotaCarga } from "./patty-mascota-carga";
 import { TecladoMovil } from "./teclado-movil";
 import { TirasDesliza } from "./tiras";
 
@@ -99,6 +100,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         energia={energia}
       />
       <PattyCarga nombre={corredor.nombre_asistente ?? "Patty"} corredor={corredor.id} />
+      <PattyMascotaCarga nombre={corredor.nombre_asistente ?? "Patty"} teNecesitan={teNecesitan} zona={corredor.zona_horaria || "America/Costa_Rica"} />
       <TirasDesliza />
       <TecladoMovil />
     </div>

@@ -390,6 +390,14 @@ algo". Publicar (`publicarCasaEnSitio`, `lib/sitio/casa.ts`): POST firmado a `re
 toma el código DP-XXXXXX del sitio y sus fotos la `fuente` de allá con `al_sitio` (la importación no la duplica ni la pausa
 mientras la exportación no la lista). Demo simulada; 3 publicaciones y 8 turnos por minuto; doble toque con `reclamarEnvio`.
 Favicon: `app/icon.svg` y `app/apple-icon.tsx`.
+**Patty flotante** (solo computadora ≥ 900 px, `data-patty="mascota"`; `patty-mascota-carga.tsx` ni la descarga en el teléfono): ilustración propia en SVG
+(`patty-dibujo.tsx`: busto de caricatura con insignia verde y casita; sin fotos) animada con CSS (`patty-mascota.css`, respeta
+`prefers-reduced-motion` y se pausa con la pestaña oculta). Estados puros en `lib/panel/mascota.ts` (`estadoMascota`: pensando, contenta,
+avisando con el mismo `teNecesitan` del menú —globo "N clientes te esperan" a `/panel/revisar`, se cierra y vuelve si sube el número—,
+durmiendo a los 5 min sin actividad o de 21:00 a 6:00 en la zona del corredor, quieta); los eventos `patty-pensando` y `patty-panel` salen de
+`patty.tsx` (se aparta mientras el chat está abierto o en `/panel/patty`). Click/Enter abre el chat (`abrirPatty`); se arrastra y se pega al borde
+más cercano sin tapar el menú; posición y "escondida" en `localStorage` validados (`patty-mascota`, `mascota-almacen.ts`); la "×" la esconde y se
+vuelve a mostrar en el menú de la cuenta (`mascota-interruptor.tsx`: "Mostrar a … flotando").
 Patty sabe en qué pantalla está el corredor (`contextoPantalla`: en la ficha de un cliente, una visita o una casa
 lee sus datos y el chat), sugiere preguntas según la pantalla, trae una guía del panel en `prompts/patty.md` y
 contesta "¿dónde está…?" con enlaces `[Pantalla](/panel/...)` que se vuelven botones (solo rutas del panel).

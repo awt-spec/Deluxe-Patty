@@ -28,6 +28,7 @@ import { NOMBRE_CEREBRO } from "./cerebro/nombre";
 import { esActiva } from "./navegacion";
 import { abrirPatty } from "./abrir-patty";
 import { EnergiaMenu } from "./energia";
+import { MascotaInterruptor } from "./mascota-interruptor";
 import type { EstadoEnergia } from "@/lib/ia/energia";
 
 const CLAVE_PLEGADO = "menu-plegado";
@@ -305,6 +306,7 @@ export function MenuLateral({
               </span>
               <span className="lat-nombre">Ajustes</span>
             </Link>
+            <MascotaInterruptor asistente={asistente} />
             {superadmin && (
               <Link href="/admin" className="lat-enlace">
                 <span className="lat-icono" aria-hidden>
