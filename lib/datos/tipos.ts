@@ -4,6 +4,8 @@ import type { Marca } from "../fichas/marca";
 
 export interface Corredor {
   id: string;
+  /** Su nombre en las direcciones: el logo (/marca/<slug>/logo) y su sitio web. */
+  slug?: string;
   nombre: string;
   nombre_contacto: string;
   /** Número de la asistente (E.164): va en los enlaces wa.me de los anuncios. */

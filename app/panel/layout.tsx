@@ -63,13 +63,8 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   // Logo del corredor para el menú: una URL tal cual, o el archivo de marcas/ servido por /marca/<slug>/logo.
   const logoMarca = corredor.marca?.logoSobreProfundo ?? null;
   const logoPropio = !!logoMarca && /^https:\/\//.test(logoMarca);
-  const [superadmin, energia, fila] = await Promise.all([
-    esSuperadmin(usuario),
-    energiaDelCorredor(corredor.id),
-    logoMarca && !logoPropio ? supabase.from("corredores").select("slug").eq("id", corredor.id).maybeSingle() : null,
-  ]);
-  const slug = fila?.data?.slug as string | undefined;
-  const logo = logoPropio ? logoMarca : slug ? `/marca/${slug}/logo` : null;
+  const [superadmin, energia] = await Promise.all([esSuperadmin(usuario), energiaDelCorredor(corredor.id)]);
+  const logo = logoPropio ? logoMarca : logoMarca && corredor.slug ? `/marca/${corredor.slug}/logo` : null;
   const asistente = corredor.nombre_asistente ?? "Patty";
 
   // El panel se ve como WhatsApp (claro, con su verde): lo que la corredora ya usa todos los días, también el
