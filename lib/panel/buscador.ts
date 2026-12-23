@@ -57,6 +57,7 @@ export const ACCIONES: Entrada[] = [
 export function pantallas(asistente: string): Entrada[] {
   return [
     entrada("pantalla", "Inicio", "/panel", "Cómo va tu día", "resumen hoy tablero principal"),
+    entrada("pantalla", "Chats", "/panel/conversaciones", "Tus conversaciones de WhatsApp", "mensajes conversaciones whatsapp escribir"),
     entrada("pantalla", "Lo que te espera", "/panel/revisar", "Respuestas por aprobar y clientes que quieren hablar contigo", "revisar pendientes borradores aprobar"),
     entrada("pantalla", "Agenda", "/panel/agenda", "Tus visitas por día, semana o mes", "calendario citas"),
     entrada("pantalla", "Horario de visitas", "/panel/agenda/horario", "Qué días y horas recibes visitas", "disponibilidad horas manana tarde"),
@@ -68,9 +69,9 @@ export function pantallas(asistente: string): Entrada[] {
     entrada("pantalla", "Extensión de Chrome", "/panel/duenos/extension", "Instalarla o actualizarla", "buscador navegador instalar"),
     entrada("pantalla", "Anuncios", "/panel/anuncios", "Tus anuncios de Encuentra24", "publicar publicacion vencimiento renovar"),
     entrada("pantalla", "Redes sociales", "/panel/redes", "Posts, pautas y estrategia", "instagram facebook post reel pauta publicidad marketing"),
-    entrada("pantalla", "Cómo va el negocio", "/panel/negocio", "Lo ganado, de dónde vienen y por qué se pierden", "reportes comisiones ventas cifras estadisticas"),
+    entrada("pantalla", "Resultados", "/panel/negocio", "Lo ganado, de dónde vienen y por qué se pierden", "como va el negocio reportes comisiones ventas cifras estadisticas trimestre"),
     entrada("pantalla", `Chat con ${asistente}`, "/panel/patty", "Pregúntale lo que sea", "asistente ia ayuda patty"),
-    entrada("pantalla", `Lo que sabe ${asistente}`, "/panel/cerebro", "Enséñale y contesta sus preguntas", "cerebro conocimiento dudas ensenar aprender"),
+    entrada("pantalla", "Cerebro de IA", "/panel/cerebro", `Lo que sabe ${asistente}: enséñale y contesta sus preguntas`, "conocimiento dudas ensenar aprender"),
     entrada("pantalla", "Probar la asistente", "/panel/probar", "Escríbele como si fueras un cliente", "prueba simulador ensayo"),
     entrada("pantalla", "Puesta en marcha", "/panel/empezar", "Lo que falta para dejarla lista", "configurar empezar pasos"),
     entrada("pantalla", "Ajustes", "/panel/ajustes", "Cómo contesta, tu plan del día y Google", "configuracion tono gmail correo cuenta comision"),
@@ -87,7 +88,8 @@ function cercania(e: Entrada, q: string): number {
 
 /**
  * Busca y agrupa por tipo. El grupo con la mejor coincidencia va primero; dentro de cada uno, la más cercana y luego el
- * orden en que venían (lo más reciente arriba).
+ * orden en que venían (lo más reciente arriba). Los dueños directos casi siempre llevan la zona en el título ("Vendo casa en
+ * Escazú"): que coincida ahí no los pone antes que los clientes y las casas propias de esa zona.
  */
 export function buscarEnPanel(entradas: Entrada[], busqueda: string, porGrupo = 6): GrupoHallazgos[] {
   const q = paraBuscar(busqueda);
@@ -102,7 +104,7 @@ export function buscarEnPanel(entradas: Entrada[], busqueda: string, porGrupo = 
   return [...grupos]
     .map(([tipo, lista]) => {
       lista.sort((a, b) => a.c - b.c || a.i - b.i);
-      return { tipo, mejor: lista[0]!.c, lista };
+      return { tipo, mejor: tipo === "dueno" ? 3 : lista[0]!.c, lista };
     })
     .sort((a, b) => a.mejor - b.mejor || ORDEN_TIPO.indexOf(a.tipo) - ORDEN_TIPO.indexOf(b.tipo))
     .map(({ tipo, lista }) => ({ tipo, nombre: NOMBRE_TIPO[tipo], total: lista.length, entradas: lista.slice(0, porGrupo).map((x) => x.e) }));

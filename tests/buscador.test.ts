@@ -41,6 +41,12 @@ describe("buscarEnPanel", () => {
     expect(primera("instagram")).toBe("/panel/redes");
     expect(primera("nuevo cliente")).toBe("/panel/clientes/nuevo");
   });
+  it("una zona trae primero a los clientes y las casas propias, no a los dueños que la llevan en el título", () => {
+    const e = (tipo: Entrada["tipo"], id: string, titulo: string, texto: string): Entrada => ({ tipo, id, titulo, href: `/panel/${id}`, texto: paraBuscar(`${titulo} ${texto}`) });
+    const todo = [e("dueno", "d", "Vendo casa en Escazú, trato directo", "Rebeca"), e("casa", "h", "Villa con vista", "Escazú"), e("cliente", "c", "Laura Méndez", "Escazú, Santa Ana")];
+    expect(buscarEnPanel(todo, "escazu").map((g) => g.tipo)).toEqual(["cliente", "casa", "dueno"]);
+    expect(buscarEnPanel(todo, "rebeca").map((g) => g.tipo)).toEqual(["dueno"]);
+  });
   it("corta cada grupo y dice cuántas hay", () => {
     const muchas = Array.from({ length: 30 }, (_, i) => cliente(String(i), `Ana ${i}`));
     const [g] = buscarEnPanel(muchas, "ana");
