@@ -34,6 +34,9 @@ export function hayAviso(pendientes: number, descartadoEn: number): boolean {
   return pendientes > 0 && pendientes > descartadoEn;
 }
 
+/** En Chats y en Revisar ya está viendo quién espera, y es adonde lleva el globo: ahí sobra. */
+export const yaVeQuienEspera = (ruta: string): boolean => /^\/panel\/(conversaciones|revisar)(\/|$)/.test(ruta);
+
 /** Lo que el globo ya cerrado debe recordar: si los clientes bajan, se reinicia (el próximo aviso sí se ve). */
 export function descarteTrasCambio(pendientes: number, descartadoEn: number): number {
   return pendientes < descartadoEn ? pendientes : descartadoEn;
@@ -137,6 +140,13 @@ export function moverConTecla(p: PosicionMascota, tecla: string): PosicionMascot
   if (tecla === "ArrowLeft") return { ...p, lado: "izq" };
   if (tecla === "ArrowRight") return { ...p, lado: "der" };
   return null;
+}
+
+const AIRE = 8;
+
+/** El lugar que ocupa entera: con el número, que le sobresale hacia adentro y arriba, y sin dejarle un texto pegado. */
+export function cajaEntera({ x, y }: { x: number; y: number }, lado: Lado): { x: number; y: number; ancho: number; alto: number } {
+  return { x: lado === "der" ? x - AIRE : x, y: y - AIRE, ancho: TAM_MASCOTA + AIRE, alto: TAM_MASCOTA + 2 * AIRE };
 }
 
 export type Puesto = "entera" | "recogida" | "aparte";

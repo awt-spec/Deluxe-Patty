@@ -30,6 +30,23 @@ export function cerrarTeclado() {
   if (document.documentElement.dataset.teclado && caja instanceof HTMLTextAreaElement) caja.blur();
 }
 
+/** Recién mandado, la barra de abajo tarda un momento en volver (teclado-movil.tsx): lo que se acomoda contra ella la espera. */
+export function conLaBarraPuesta(hacer: () => void) {
+  const raiz = document.documentElement;
+  if (!raiz.dataset.teclado) {
+    hacer();
+    return;
+  }
+  const mira = new MutationObserver(() => {
+    if (raiz.dataset.teclado) return;
+    mira.disconnect();
+    hacer();
+  });
+  mira.observe(raiz, { attributeFilter: ["data-teclado"] });
+  // Si ya se puso a escribirle a la que sigue, la pantalla no se le mueve.
+  setTimeout(() => mira.disconnect(), 1000);
+}
+
 /** Una duda se pregunta una vez, aunque al leerla corrija lo que iba a mandar (`sinPreguntarDosVeces`). */
 export function useDudaLeida(accion: Accion): Accion {
   const leida = useRef<DudaLeida | null>(null);

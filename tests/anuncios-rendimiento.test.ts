@@ -167,7 +167,7 @@ describe("el diagnóstico en una frase", () => {
 
   it("escriben y no visitan; visitan y no ofrecen", () => {
     expect(frase({ clientes: clientes(3) })).toEqual({ tipo: "sin_visitas", texto: "Escriben y no visitan: revisa el precio y qué tan rápido se contesta", tono: "ambar" });
-    expect(frase({ clientes: clientes(4), visitas: ["c1", "c2"].map((c) => visita(c)) })).toEqual({ tipo: "sigue", texto: "Escriben y visitan: dales seguimiento", tono: "verde" });
+    expect(frase({ clientes: clientes(4), visitas: ["c1", "c2"].map((c) => visita(c)) })).toEqual({ tipo: "sigue", texto: "Escriben y visitan: pregúntales qué les pareció", tono: "verde" });
     expect(frase({ clientes: clientes(4), visitas: ["c1", "c2", "c3"].map((c) => visita(c)) })).toEqual({ tipo: "sin_ofertas", texto: "Visitan y no ofrecen: revisa el precio", tono: "ambar" });
   });
 

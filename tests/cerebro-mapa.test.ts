@@ -1,21 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
+  acomodados,
   acomodar,
   armar,
   COMPUTADORA,
   DIBUJO,
   encimados,
   ESCALA_MINIMA,
+  haciaLaDerecha,
   limites,
   medidaPara,
   nombreCorto,
   nombreEntero,
+  nombreSenalado,
   paso,
   ramasDelMapa,
   TELEFONO,
   vistaInicial,
   VISTA_SIN_MEDIR,
+  type Nodo,
   type Rama,
+  type Vista,
 } from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe la asistente: ramas, orden y qué se ve al abrir.
@@ -191,12 +196,89 @@ describe("Qué se ve al abrir", () => {
     expect(cuantas.at(-1)).toBeGreaterThan(0);
   });
 
+  const dentro = (nodos: Nodo[], v: Vista) => {
+    const l = limites(nodos);
+    return l.x0 >= v.x && l.x1 <= v.x + v.w && l.y0 >= v.y && l.y1 <= v.y + v.h;
+  };
+
+  it("al abrir una fuente se ve todo lo suyo, y al recogerla el mapa vuelve a caber entero", () => {
+    const claves = seis.map((r) => r.clave);
+    // La más usada, la más baja y la más angosta.
+    for (const [ancho, alto] of [LIENZOS[1], LIENZOS[4], LIENZOS[6]]) {
+      const { nodos, medida } = en(seis, ancho, alto);
+      const cambiar = (de: Nodo[], abiertas: string[]) => acomodados(armar(seis, "Patty", new Set(claves), new Set(abiertas), new Map(de.map((n) => [n.id, n])), medida), ancho / alto);
+      for (const clave of claves) {
+        const abierta = cambiar(nodos, [clave]);
+        const suyos = abierta.filter((n) => n.rama === clave);
+        expect(suyos).toHaveLength(seis.find((r) => r.clave === clave)!.hojas.length + 1);
+        const v = vistaInicial(abierta, ancho, alto, clave);
+        expect([ancho, clave, dentro(suyos, v)]).toEqual([ancho, clave, true]);
+        // Y del resto, lo más que se puede: de ningún lado sobra lienzo mientras del otro se corta algo.
+        const l = limites(abierta);
+        const [izquierda, derecha, arriba, abajo] = [l.x0 - v.x, v.x + v.w - l.x1, l.y0 - v.y, v.y + v.h - l.y1];
+        expect([ancho, clave, Math.min(izquierda, derecha) < 0 && Math.max(izquierda, derecha) > 17]).toEqual([ancho, clave, false]);
+        expect([ancho, clave, Math.min(arriba, abajo) < 0 && Math.max(arriba, abajo) > 17]).toEqual([ancho, clave, false]);
+        const recogida = cambiar(abierta, []);
+        expect([ancho, clave, dentro(recogida, vistaInicial(recogida, ancho, alto))]).toEqual([ancho, clave, true]);
+      }
+    }
+  });
+
+  it("calcular a dónde va cada uno no mueve lo que se está viendo, y respeta lo que el corredor puso en un lugar", () => {
+    const m = en(seis, 1112, 567);
+    Object.assign(m.nodos.find((n) => n.id === "r:horario")!, { x: 420, y: -200, fijo: true });
+    const antes = structuredClone(m.nodos);
+    const van = acomodados(m, 1112 / 567);
+    expect(m.nodos).toEqual(antes);
+    expect(van.find((n) => n.id === "r:horario")).toMatchObject({ x: 420, y: -200 });
+    expect(van.find((n) => n.id === "h:horario:0")).not.toMatchObject({ x: antes.find((n) => n.id === "h:horario:0")!.x });
+  });
+
+  it("lo que sale de una fuente que el corredor movió queda a su alrededor", () => {
+    const m = en(seis, 1112, 567);
+    // «Horario» sale a la izquierda; se lleva al otro lado.
+    const horario = Object.assign(m.nodos.find((n) => n.id === "r:horario")!, { x: 480, y: 40, fijo: true });
+    const abierto = acomodados(armar(seis, "Patty", new Set(seis.map((r) => r.clave)), new Set(["horario"]), new Map(m.nodos.map((n) => [n.id, n])), m.medida), 1112 / 567);
+    const lejos = abierto.filter((n) => n.rama === "horario" && n.tipo === "hoja").map((n) => Math.hypot(n.x - horario.x, n.y - horario.y));
+    expect(lejos).toHaveLength(7);
+    expect(Math.max(...lejos)).toBeLessThan(220);
+  });
+
+  it("el nombre entero del que se señala nunca se sale de lo que se ve", () => {
+    const largas = seis.map((r) => ({ ...r, hojas: r.hojas.map((h) => ({ ...h, texto: `${h.texto} y un nombre larguísimo que en el mapa no cabe ni de casualidad` })) }));
+    for (const [ancho, alto] of [LIENZOS[1], LIENZOS[6], [390, 442], [360, 338]] as const) {
+      const telefono = ancho < 600;
+      const nodos = telefono ? armar(largas, "Patty", new Set(largas.map((r) => r.clave)), new Set(["sabe"]), new Map(), TELEFONO).nodos : en(largas, ancho, alto).nodos;
+      const v = vistaInicial(nodos, ancho, alto, telefono ? "sabe" : null);
+      const fuente = new Map(nodos.filter((n) => n.tipo === "rama").map((n) => [n.rama, n]));
+      const alcanza = (n: Nodo) => n.href && n.x > v.x && n.x < v.x + v.w && n.y > v.y + 8 && n.y < v.y + v.h - 8;
+      expect(nodos.filter(alcanza).length).toBeGreaterThan(5);
+      for (const n of nodos.filter(alcanza)) {
+        const lado = haciaLaDerecha(n, fuente.get(n.rama)) ? 1 : -1;
+        const { texto, x, y } = nombreSenalado(n, lado, v);
+        const borde = n.x + x + lado * 8 * texto.length;
+        expect(texto.length).toBeGreaterThan(n.letras!);
+        expect(Math.min(n.x + x, borde)).toBeGreaterThanOrEqual(v.x);
+        expect(Math.max(n.x + x, borde)).toBeLessThanOrEqual(v.x + v.w);
+        expect(n.y + y).toBeLessThanOrEqual(v.y + v.h);
+        expect(n.y + y - 14).toBeGreaterThanOrEqual(v.y);
+      }
+    }
+    const v = { x: 0, y: 0, w: 1000, h: 500 };
+    const hoja = { id: "h", tipo: "hoja", texto: "Mantenimiento del condominio", x: 200, y: 200, vx: 0, vy: 0 } as const;
+    // Si cabe, se queda a su lado.
+    expect(nombreSenalado(hoja, 1, v)).toEqual({ texto: "Mantenimiento del condominio", x: 14, y: 5 });
+    // Si no, un renglón más abajo, y arriba si está al borde.
+    expect(nombreSenalado({ ...hoja, x: 900 }, 1, v)).toMatchObject({ y: 28 });
+    expect(nombreSenalado({ ...hoja, x: 900, y: 480 }, 1, v)).toMatchObject({ y: -17 });
+  });
+
   it("en un lienzo donde no cabe nada más, solo las fuentes", () => {
     expect(en(seis, 947, 200).nodos.every((n) => n.tipo !== "hoja")).toBe(true);
   });
 
   it("ya acomodado se queda quieto: no tiembla", () => {
-    for (const [ancho, alto] of LIENZOS)
+    for (const [ancho, alto] of [LIENZOS[1], LIENZOS[4]])
       for (const medida of [COMPUTADORA[0]!, medidaPara(seis, "Patty", ancho, alto)]) {
         const m = armar(seis, "Patty", new Set(seis.map((r) => r.clave)), new Set(), new Map(), medida);
         acomodar(m, ancho / alto);

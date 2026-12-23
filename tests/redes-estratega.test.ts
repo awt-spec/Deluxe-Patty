@@ -114,6 +114,7 @@ describe("Calculadora de la pauta", () => {
     const meta = pasosAdsManager(p, casa, { diario: 15, dias: 10 }).join("\n");
     expect(meta).toContain("Interacción → Apps de mensajes → WhatsApp");
     expect(meta).toContain("Reels de Instagram");
+    expect(pasosInstagram(p, casa, { diario: 15, dias: 1 }).join("\n")).toContain("USD $15 por día durante 1 día.");
     // Sin pauta de la IA también hay pasos (con lo de la casa).
     expect(pasosInstagram(null, casa, { diario: 8, dias: 7 }).length).toBeGreaterThan(4);
   });

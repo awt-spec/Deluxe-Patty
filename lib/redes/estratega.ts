@@ -1,5 +1,6 @@
 import { comisionEstimada, leerCifra, monedaDe, reglaComision, type Moneda } from "../crm/dinero";
 import type { Propiedad } from "../datos/tipos";
+import { plural } from "../formato";
 import { miles, paraBuscar } from "../panel/formato-panel";
 import { cifrasInventadas, cifrasPermitidas, conCifrasDichas } from "./cifras";
 import { diferenciasConFicha } from "./comparar-ficha";
@@ -381,7 +382,7 @@ export function pasosInstagram(p: Pauta | null, casa: CasaEstratega | null, pres
     "Abre la publicación o el reel que mejor te funcionó (el que tenga más guardados o mensajes) y toca «Promocionar».",
     `En «Objetivo» elige «${objetivo.boton}»${p?.objetivo === "mensajes" || !p ? " y luego WhatsApp" : ""}.`,
     `En «Público» toca «Crear tu propio público»: ubicación ${zonas}${local?.radioKm ? ` (con un radio de ${local.radioKm} km)` : ""}, edad ${edades}${local?.intereses.length ? ` e intereses como ${local.intereses.slice(0, 4).join(", ")}` : ""}. Ponle un nombre para reusarlo.`,
-    `En «Presupuesto y duración» pon ${usd(presupuesto.diario)} por día durante ${presupuesto.dias} días. Instagram te muestra su propio estimado de alcance.`,
+    `En «Presupuesto y duración» pon ${usd(presupuesto.diario)} por día durante ${plural(presupuesto.dias, "día", "días")}. Instagram te muestra su propio estimado de alcance.`,
     "Revisa el pago, toca «Promocionar publicación» y espera la aprobación (suele tardar unas horas).",
     ...(vivienda.length
       ? [
@@ -401,7 +402,7 @@ export function pasosAdsManager(p: Pauta | null, casa: CasaEstratega | null, pre
     "Entra a adsmanager.facebook.com con tu cuenta (o en el teléfono, la app Meta Ads Manager) y toca «Crear».",
     `Objetivo: ${objetivo.meta}.`,
     "Si Meta te pregunta por «Categorías especiales de anuncios» y la casa es vivienda, márcala si te lo pide: así no te rechaza el anuncio.",
-    `Presupuesto: ${usd(presupuesto.diario)} diarios; calendario de ${presupuesto.dias} días con fecha de fin (así nunca gasta de más).`,
+    `Presupuesto: ${usd(presupuesto.diario)} diarios; calendario de ${plural(presupuesto.dias, "día", "días")} con fecha de fin (así nunca gasta de más).`,
     `Público: ${zonas}${local?.radioKm ? ` (radio ${local.radioKm} km)` : ""}${local?.paises.length ? `; países: ${local.paises.join(", ")}` : ""}; edad ${edades}${local?.intereses.length ? `; intereses: ${local.intereses.join(", ")}` : ""}.`,
     `Ubicaciones: «Manuales» y deja ${ubicaciones.join(", ")}.`,
     `Anuncio: usa la publicación existente (conserva los comentarios y «me gusta») o sube el creativo; ${p?.titular ? `titular «${p.titular}»` : "un titular corto"} y el botón «Enviar mensaje de WhatsApp».`,
@@ -526,7 +527,7 @@ export function estrategiaMarkdown(e: Estrategia, casa: CasaEstratega, presupues
   }
   const pagado = [
     calc.ok
-      ? `Presupuesto sugerido: ${usd(calc.diario)} al día por ${calc.dias} días (total ${usd(calc.total)}). Es una recomendación: tú decides cuánto y cuándo.`
+      ? `Presupuesto sugerido: ${usd(calc.diario)} al día por ${plural(calc.dias, "día", "días")} (total ${usd(calc.total)}). Es una recomendación: tú decides cuánto y cuándo.`
       : null,
     ...e.planPagado,
   ].filter((x): x is string => !!x);

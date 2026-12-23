@@ -64,7 +64,7 @@
     box-shadow: none;
   }
 }
-/* Las pantallas de trabajo a todo lo ancho (los chats) ya tienen tres columnas: hace falta más lugar para correrlas. */
+/* Las pantallas de trabajo a todo lo ancho ya tienen sus columnas: hace falta más lugar para correrlas. */
 @media (min-width: 1964px) {
   html[data-chat="abierto"] .marco.tema:not(.plegado) > .panel:has(> .u-lienzo) {
     width: calc(100% - 420px);
@@ -73,6 +73,31 @@
 @media (min-width: 1772px) {
   html[data-chat="abierto"] .marco.tema.plegado > .panel:has(> .u-lienzo) {
     width: calc(100% - 420px);
+  }
+}
+/* El chat con un cliente se lee mientras se le pregunta a ella: se corre siempre, porque la conversación cabe en el ancho de un teléfono.
+   Donde falta lugar se guarda el resumen del cliente y, en las más angostas, también la lista; vuelven al cerrarla. */
+@media (min-width: 1024px) {
+  html[data-chat="abierto"] .marco.tema > .panel:has(.u-chat-abierto) {
+    width: calc(100% - 420px);
+  }
+  html[data-chat="abierto"] .marco.tema:has(.u-chat-abierto) > .u-patty-panel {
+    box-shadow: none;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1963px) {
+  html[data-chat="abierto"] .marco.tema :is(.u-chat-resumen, .u-chat-resumen-boton) {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+  html[data-chat="abierto"] .marco.tema:not(.plegado) .u-chat:has(.u-chat-abierto) > .u-chat-lista {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html[data-chat="abierto"] .marco.tema.plegado .u-chat:has(.u-chat-abierto) > .u-chat-lista {
+    display: none;
   }
 }
 

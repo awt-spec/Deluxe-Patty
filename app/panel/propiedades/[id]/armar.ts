@@ -84,9 +84,9 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
     llegar: lugar && { lugar, waze: enlaceWaze(lugar), maps: enlaceMaps(lugar) },
     enE24,
     porUbicar,
-    interesados: completa.interesados.map((c) => filaDeInteresado(c, x)),
-    tambien: completa.tambien.map((c) => filaDeInteresado(c, x)),
-    perdidos: completa.perdidos.map((c) => filaDeInteresado(c, x)),
+    interesados: completa.interesados.map((c) => filaDeInteresado(c, x, completa.visitas)),
+    tambien: completa.tambien.map((c) => filaDeInteresado(c, x, completa.visitas)),
+    perdidos: completa.perdidos.map((c) => filaDeInteresado(c, x, completa.visitas)),
     visitas: enOrden(completa.visitas).map((v, i): VisitaEnPantalla => {
       const dicho = loQueDijo(v);
       const yaEmpezo = Date.parse(v.inicio) <= ahora.getTime();

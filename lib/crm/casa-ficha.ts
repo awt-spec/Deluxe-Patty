@@ -252,8 +252,26 @@ export interface FilaDeInteresado {
   motivo: string | null;
 }
 
-export function filaDeInteresado(c: ClienteDeCasa, x: Hoy): FilaDeInteresado {
-  const viene = c.proxima ? cuandoEs({ inicio: c.proxima }, x) : null;
+/** Si la visitó. La que ya pasó y no se anotó no es un «No»: todavía no se sabe cómo salió. */
+function siLaVisito(c: ClienteDeCasa, x: Hoy, visitas: readonly VisitaDeCasa[]): FilaDeInteresado["visito"] {
+  const elDia = (iso: string) => deUna(fechaChica(diaDe(iso, x.zona), x.hoy));
+  if (c.proxima) {
+    const { dias } = cuandoEs({ inicio: c.proxima }, x);
+    const dia = dias > 1 ? `el ${elDia(c.proxima)}` : dias === 1 ? "mañana" : "hoy";
+    return { texto: `Viene ${dia}`, detalle: deUna(horaCorta(new Date(c.proxima), x.zona)), viene: true, orden: c.proxima };
+  }
+  const ultima = visitas.find((v) => v.clienteId === c.id && ["hecha", "sin_anotar", "no_llego"].includes(v.situacion));
+  const paso = (v: VisitaDeCasa, texto: string) => {
+    const dias = diasDesde(v.inicio, x);
+    return { texto, detalle: `Visita ${dias === 0 ? "de hoy" : dias === 1 ? "de ayer" : `del ${elDia(v.inicio)}`}`, viene: false, orden: v.inicio };
+  };
+  if (ultima?.situacion === "sin_anotar") return paso(ultima, "Falta anotar");
+  if (c.visito) return { texto: `La vio ${haceDias(diasDesde(c.visito, x))}`, detalle: null, viene: false, orden: c.visito };
+  return ultima ? paso(ultima, "No llegó") : null;
+}
+
+/** `visitas`: las de la casa, de la más nueva a la más vieja (`DetalleCasa.visitas`). */
+export function filaDeInteresado(c: ClienteDeCasa, x: Hoy, visitas: readonly VisitaDeCasa[]): FilaDeInteresado {
   const telefono = telefonoBonito(c.telefono);
   return {
     id: c.id,
@@ -264,12 +282,7 @@ export function filaDeInteresado(c: ClienteDeCasa, x: Hoy): FilaDeInteresado {
     chat: c.chat,
     quieto: c.quieto,
     ultimoContacto: mayuscula(haceDias(c.quieto)),
-    visito:
-      viene && c.proxima
-        ? { texto: `Viene ${viene.dias <= 1 ? (viene.dias === 0 ? "hoy" : "mañana") : `el ${deUna(fechaChica(diaDe(c.proxima, x.zona), x.hoy))}`}`, detalle: deUna(horaCorta(new Date(c.proxima), x.zona)), viene: true, orden: c.proxima }
-        : c.visito
-          ? { texto: `La vio ${haceDias(diasDesde(c.visito, x))}`, detalle: null, viene: false, orden: c.visito }
-          : null,
+    visito: siLaVisito(c, x, visitas),
     oferta: c.oferta ? { monto: montoClaro(c.oferta.monto, c.oferta.moneda), contra: contraLaLista(c.oferta.pctDelPrecio), valor: c.oferta.monto, moneda: c.oferta.moneda } : null,
     sigue: c.paso ? { texto: horaEntera(c.paso.texto), urgente: c.paso.urgente } : null,
     motivo: c.motivo,

@@ -65,17 +65,19 @@ export interface PasoHero {
   marca: Marca;
 }
 
+/** Conectada al panel, aunque aquí no se vea o le falte la versión nueva. */
+export const quedoConectada = (e: EstadoExtension) => e.tipo === "conectada" || e.tipo === "vieja" || (e.tipo === "nueva_version" && e.conectada);
+
 /**
  * Los cuatro puntos que se miran: instalada, al día, conectada y la búsqueda sola de cada semana. `vista`: la página
  * vio la extensión en este navegador (si no, de la versión no se sabe nada).
  */
 export function pasosHero(e: { estado: EstadoExtension; version: string; semanal: boolean | null; vista: boolean }): PasoHero[] {
   const t = e.estado.tipo;
-  const instalada: Marca =
-    t === "sin_conectar" || t === "nueva_version" || t === "vieja" || (t === "conectada" && e.vista) ? "ok" : t === "no_instalada" ? "falta" : "no_se";
+  // «Vieja» es conectada pero sin verla aquí: puede estar en otra computadora.
+  const instalada: Marca = t === "sin_conectar" || t === "nueva_version" || (t === "conectada" && e.vista) ? "ok" : t === "no_instalada" ? "falta" : "no_se";
   const alDia: Marca = t === "nueva_version" || t === "vieja" ? "falta" : t === "sin_conectar" || (t === "conectada" && e.vista) ? "ok" : t === "no_instalada" ? "falta" : "no_se";
-  const conectada: Marca =
-    t === "conectada" || t === "vieja" || (e.estado.tipo === "nueva_version" && e.estado.conectada) ? "ok" : t === "buscando" || t === "sin_leer" ? "no_se" : "falta";
+  const conectada: Marca = quedoConectada(e.estado) ? "ok" : t === "buscando" || t === "sin_leer" ? "no_se" : "falta";
   const semanal: Marca = conectada !== "ok" ? "no_se" : e.semanal === true ? "ok" : e.semanal === false ? "falta" : "no_se";
   // El texto afirma solo lo que dice el signo: antes "Instalada en Chrome" salía igual con un signo de que faltaba.
   const segun = (marca: Marca, textos: Record<Marca, string>) => textos[marca];
@@ -191,7 +193,7 @@ export function encabezadoHero(o: {
     case "sin_conectar":
       return { palabra: "Falta un toque", tono: "ambar", titulo: "Instalada, falta conectarla", detalle: "Conéctala a tu panel para que guarde aquí los dueños." };
     case "nueva_version":
-      return { palabra: "Actualízala", tono: "ambar", titulo: `Hay una versión nueva: ${o.version}`, detalle: "Son tres pasos y no pierdes nada: sigue conectada." };
+      return { palabra: "Actualízala", tono: "ambar", titulo: `Hay una versión nueva: ${o.version}`, detalle: o.estado.conectada ? "Son tres pasos y no pierdes nada: sigue conectada." : "Son tres pasos, y después la conectas a tu panel." };
     case "vieja":
       return {
         palabra: "Actualízala",

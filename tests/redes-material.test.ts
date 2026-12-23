@@ -100,7 +100,7 @@ describe("Qué conviene publicar primero", () => {
     ]);
     expect(lista).toEqual([
       { casaId: "vence", motivo: "anuncio", razon: "Su anuncio vence en 2 días", pieza: "historia" },
-      { casaId: "nueva", motivo: "nueva", razon: "Nueva y con 9 fotos", pieza: "video" },
+      { casaId: "nueva", motivo: "nueva", razon: "Es nueva y ya tiene 9 fotos", pieza: "video" },
       { casaId: "mas-quieta", motivo: "quieta", razon: "63 días sin movimiento", pieza: "post" },
     ]);
   });
@@ -131,7 +131,7 @@ describe("Qué conviene publicar primero", () => {
     ).toEqual([]);
     const razon = (faltan: number) => quePublicarPrimero([casa("x", { anuncio: { situacion: faltan < 0 ? "vencido" : "por_vencer", faltan } })])[0].razon;
     expect([razon(0), razon(1), razon(3), razon(-1)]).toEqual(["Su anuncio vence hoy", "Su anuncio vence mañana", "Su anuncio vence en 3 días", "Su anuncio venció ayer"]);
-    expect(quePublicarPrimero([casa("hoy", { publicada: { dias: 0 } })])[0].razon).toBe("Nueva y con 8 fotos");
+    expect(quePublicarPrimero([casa("hoy", { publicada: { dias: 0 } })])[0].razon).toBe("Es nueva y ya tiene 8 fotos");
     // Vencido sin fecha conocida.
     expect(quePublicarPrimero([casa("x", { anuncio: { situacion: "vencido", faltan: null } })])[0].razon).toBe("Su anuncio ya venció");
   });

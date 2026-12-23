@@ -54,6 +54,9 @@ export function textoBanos(n: number): string {
   return `${numeroBanos(v)} ${v === 1 || v === 0.5 ? "baño" : "baños"}`;
 }
 
+/** "1 día", "10 días". */
+export const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
+
 const LISTA = new Intl.ListFormat("es");
 /** "Ana", "Ana y Luis", "Ana, Luis e Inés". Si la penúltima ya trae su «y», con coma: "tus casas, precio y fotos, y tu horario". */
 export const enLista = (partes: string[]): string =>

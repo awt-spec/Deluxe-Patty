@@ -93,7 +93,7 @@ export function quePublicarPrimero(casas: CasaMaterial[], max = 3): Sugerencia[]
     .map((c): Sugerencia => ({
       casaId: c.id,
       motivo: "nueva",
-      razon: `Nueva y con ${c.fotos} fotos`,
+      razon: `Es nueva y ya tiene ${c.fotos} fotos`,
       pieza: video(c, "video"),
     }));
   const quietas = activas

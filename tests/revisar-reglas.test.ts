@@ -3,7 +3,7 @@ import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
 import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
 import type { Chat } from "@/lib/panel/chat";
 import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
-import { abrirEnFila, altoDeCaja, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, altoDeCaja, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, loDeAntes, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -265,6 +265,14 @@ describe("lo guardado en la pestaña", () => {
     const muchos = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`c${i}`, "x"]));
     const van = Object.keys(conEscrito(muchos, "nuevo", "x"));
     expect([van.length, van[0], van.at(-1)]).toEqual([50, "c1", "nuevo"]);
+  });
+  it("si la respuesta cambió mientras la corregía, se queda lo suyo hasta que mire la nueva", () => {
+    const suyo = { r1: "Laura, a las 9 mejor." };
+    expect(loDeAntes(suyo, "r1", "r2")).toBe("Laura, a las 9 mejor.");
+    // Es la misma, ya escribió sobre la nueva, o no había cambiado nada.
+    expect(loDeAntes(suyo, "r1", "r1")).toBeUndefined();
+    expect(loDeAntes({ ...suyo, r2: "" }, "r1", "r2")).toBeUndefined();
+    expect(loDeAntes({}, "r1", "r2")).toBeUndefined();
   });
   it("solo códigos: cualquier otra cosa se descarta", () => {
     const par = parDe("6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");

@@ -7,7 +7,7 @@ import { AHORA, base, cliente, CLIENTES, contacto, corredor, tablas, tablasConAj
 
 // Lo que lee "Resultados": solo lo de su corredor, completo (más de 1.000 filas también) y con los mismos números que las reglas.
 
-const mensaje = (id: string, conversacion_id: string, created_at: string, x: Fila = {}): Fila => ({ id, corredor_id: YO, conversacion_id, direccion: "entrante", autor: "cliente", created_at, contenido: "Hola", estado_borrador: null, estado_entrega: null, ...x });
+const mensaje = (id: string, conversacion_id: string, created_at: string, x: Fila = {}): Fila => ({ id, corredor_id: YO, conversacion_id, direccion: "entrante", autor: "cliente", tipo: "texto", created_at, contenido: "Hola", estado_borrador: null, estado_entrega: null, ...x });
 const chat = (contacto_id: string, x: Fila = {}): Fila => ({ id: `chat-${contacto_id}`, corredor_id: YO, contacto_id, estado: "abierta", control: "asistente", ultimo_mensaje_cliente_at: null, ...x });
 const suya = (id: string, conversacion_id: string, created_at: string, estado_borrador: string | null = "aprobado", x: Fila = {}) => mensaje(id, conversacion_id, created_at, { direccion: "saliente", autor: "asistente", estado_borrador, ...x });
 

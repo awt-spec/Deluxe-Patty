@@ -144,13 +144,30 @@ describe("interesados, visitas e historia", () => {
     clientes: [cliente("a", { etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 470_000, nombre: "Ana Mora" }), cliente("b", { etapa: "visita", propiedad_interes_id: "k1", nombre: null })],
     visitas: [visita("v1", "a", 4, "realizada"), visita("v2", "b", -1, "confirmada")],
   });
-  const fila = (id: string) => filaDeInteresado(todo.interesados.find((c) => c.id === id)!, HOY);
+  const filas = (d: typeof todo) => Object.fromEntries([...d.interesados, ...d.tambien].map((c) => [c.id, filaDeInteresado(c, HOY, d.visitas)]));
+  const fila = (id: string) => filas(todo)[id];
 
   it("dice si la vio o cuándo viene, y la oferta contra el precio", () => {
     expect(fila("a")).toMatchObject({ nombre: "Ana Mora", oferta: { monto: "$470.000" } });
     expect(limpio(fila("a").oferta!.contra)).toBe("6 % menos");
     expect(limpio(fila("a").visito!.texto)).toBe("La vio hace 4 días");
     expect(fila("b").visito).toMatchObject({ texto: "Viene mañana", viene: true });
+  });
+  it("una visita que ya pasó sin anotar no dice que no la vio", () => {
+    const visito = (...visitas: ReturnType<typeof visita>[]) => {
+      const dicho = filas(detalle({ clientes: [cliente("a", { propiedad_interes_id: "k1" })], visitas })).a.visito;
+      return dicho && [limpio(dicho.texto), limpio(dicho.detalle)];
+    };
+    expect(visito()).toBeNull();
+    expect(visito(visita("v1", "a", 1, "confirmada"))).toEqual(["Falta anotar", "Visita de ayer"]);
+    expect(visito(visita("v1", "a", 11, "agendada"))).toEqual(["Falta anotar", "Visita del 12 dic"]);
+    // Aunque antes la haya visto, lo que falta es lo último.
+    expect(visito(visita("v1", "a", 1, "confirmada"), visita("v2", "a", 9, "realizada"))).toEqual(["Falta anotar", "Visita de ayer"]);
+    // Y si ya viene otra, es la que cuenta.
+    expect(visito(visita("v1", "a", 1, "confirmada"), visita("v2", "a", -1, "confirmada"))?.[0]).toBe("Viene mañana");
+    expect(visito(visita("v1", "a", 1, "no_asistio"))).toEqual(["No llegó", "Visita de ayer"]);
+    expect(visito(visita("v1", "a", 1, "no_asistio"), visita("v2", "a", 9, "realizada"))).toEqual(["La vio hace 9 días", null]);
+    expect(visito(visita("v1", "a", 1, "cancelada"))).toBeNull();
   });
   it("la hora no se parte en dos renglones", () => {
     expect(horaEntera("Visita mañana, 9:00 a. m.")).toBe("Visita mañana, 9:00\u00a0a.\u00a0m.");

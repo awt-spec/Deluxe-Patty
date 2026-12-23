@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect, useId, useRef } from "react";
-import { ContextoFormulario } from "./formulario-contexto";
+import { ContextoFormulario, motivoDe } from "./formulario-contexto";
 
 // Campos del panel: etiqueta arriba, ayuda debajo y el error en su lugar (lo da el <Formulario> que los envuelve). No guardan
 // estado: el valor del servidor manda, y si cambia (al deshacer, por ejemplo) el campo se pone al día sin perder el foco.
@@ -20,8 +20,7 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 function useCampo(nombre: string, valor: string | undefined) {
   const id = useId();
-  const { error } = use(ContextoFormulario);
-  const malo = error?.campo === nombre && !error.seguir && !error.enlace ? error.texto : null;
+  const malo = motivoDe(use(ContextoFormulario), nombre);
   const ref = useRef<Control>(null);
   const puesto = useRef(valor);
   useEffect(() => {
@@ -229,8 +228,7 @@ export function CampoFichas({
   alCambiar,
   dataPatty,
 }: Omit<Base, "opcional"> & { opciones: OpcionCampo[]; valor?: string | string[]; varias?: boolean; alCambiar?: (v: string) => void }) {
-  const { error } = use(ContextoFormulario);
-  const malo = error?.campo === nombre ? error.texto : null;
+  const malo = motivoDe(use(ContextoFormulario), nombre);
   const puestos = Array.isArray(valor) ? valor : valor ? [valor] : [];
   return (
     <fieldset className="u-campo u-fichas" data-error={malo ? "si" : undefined} data-patty={dataPatty}>

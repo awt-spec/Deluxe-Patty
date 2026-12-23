@@ -3,7 +3,7 @@
 import { use, useEffect, useId, useRef, useState } from "react";
 import { IconoMicrofono } from "../iconos";
 import { useNotaDeVoz } from "../patty-grabadora";
-import { ContextoFormulario } from "../ui/formulario-contexto";
+import { ContextoFormulario, motivoDe } from "../ui/formulario-contexto";
 import "./dictado.css";
 
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -46,8 +46,7 @@ export function CampoDictado({
   const id = useId();
   const propia = useRef<HTMLTextAreaElement>(null);
   const ref = caja ?? propia;
-  const { error } = use(ContextoFormulario);
-  const malo = error?.campo === nombre && !error.seguir && !error.enlace ? error.texto : null;
+  const malo = motivoDe(use(ContextoFormulario), nombre);
   const [fallo, setFallo] = useState<string | null>(null);
   const voz = useNotaDeVoz({
     alTexto: (dicho) => {

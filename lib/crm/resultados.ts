@@ -1,6 +1,6 @@
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { enTramo, nombreMes, rangoDe, type Periodo, type Rango, type Tramo } from "../panel/periodos";
-import { casaYaCerrada, fechaCierre, ganado, totalesCartera, unoPorCasa, type Cliente, type FilaCasa, type FilaVisita } from "./cartera";
+import { casaYaCerrada, enJuego, fechaCierre, ganado, totalesCartera, type Cliente, type FilaCasa, type FilaVisita } from "./cartera";
 import { listaComparable } from "./cierre";
 import { redondear } from "./contable";
 import { monedaDe, sumar, type Moneda, type Montos } from "./dinero";
@@ -163,7 +163,7 @@ const operacionDe = (c: Cliente, casas: Map<string, FilaCasa>): Operacion =>
 /** Lo que negocian hoy, una vez por casa: primero lo reservado, después lo que tiene oferta y, entre iguales, el más interesado. */
 function tratosDe(clientes: Cliente[], casas: Map<string, FilaCasa>): Trato[] {
   const interes = (t: Trato) => t.cliente.interes?.puntos ?? 0;
-  return unoPorCasa(clientes.filter((c) => c.etapa === "negociando" && !casaYaCerrada(c)))
+  return enJuego(clientes.filter((c) => c.etapa === "negociando"))
     .map((c): Trato => {
       const casa = casas.get(c.propiedad_interes_id ?? "") ?? null;
       const { moneda } = c.valor;

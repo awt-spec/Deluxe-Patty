@@ -9,12 +9,12 @@ import { BotonEnlace, ChipEtapa, FotoRedonda, Tarjeta, Vacio } from "../../ui/pi
 import { CeldaPrincipal, Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { useFicha } from "./contexto";
 
-// Quién quiere la casa, qué tan en serio va y qué toca con cada uno. También los que la vieron y hoy miran otra, y los que se perdieron:
-// ahí está por qué no se ha vendido.
+// Quién quiere la casa, qué tan en serio va y qué toca con cada uno. También los que la conocen y hoy miran otra (la vieron, vienen a
+// verla o llegaron por su anuncio), y los que se perdieron: ahí está por qué no se ha vendido.
 
 const GRUPOS = [
   { id: "interesados", nombre: "Activos" },
-  { id: "tambien", nombre: "También la vieron" },
+  { id: "tambien", nombre: "También la conocen" },
   { id: "perdidos", nombre: "Perdidos" },
 ] as const;
 

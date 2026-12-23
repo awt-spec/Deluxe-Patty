@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useEffect, useRef } from "react";
 import { subtextoEnergia, textoEnergia, type EstadoEnergia } from "@/lib/ia/energia";
 import { fraseProxima, fraseUltima } from "@/lib/panel/duenos-busqueda";
-import { accionHero, avanceBusqueda, encabezadoHero, pasosHero, type AccionHero, type PasoHero } from "@/lib/panel/extension-hero";
+import { accionHero, avanceBusqueda, encabezadoHero, pasosHero, quedoConectada, type AccionHero, type PasoHero } from "@/lib/panel/extension-hero";
 import { dondeInstalar, estadoExtension, textoBusqueda, textoRestante, type DelServidor, type EstadoExtension, type Lugar, type OrdenBusqueda } from "@/lib/panel/extension-instalar";
 import { hora } from "@/lib/panel/formato-panel";
 import { IconoAlerta, IconoBateria, IconoCheck, IconoFlecha, IconoInfo, IconoReloj } from "../iconos";
@@ -115,7 +115,7 @@ export function ProveedorBuscador({
     cabeza: encabezadoHero({ estado, demo, conectando, enCurso, lugar, asistente, version }),
     // Sin instalar no hay versión que revisar: instalarla ya trae la última.
     pasos: pasosHero({ estado, version, semanal, vista }).filter((x) => x.clave !== "al_dia" || estado.tipo !== "no_instalada"),
-    conectada: estado.tipo === "conectada" || estado.tipo === "vieja" || (estado.tipo === "nueva_version" && estado.conectada) || (estado.tipo === "buscando" && servidor.conectada === true),
+    conectada: quedoConectada(estado) || (estado.tipo === "buscando" && servidor.conectada === true),
     sinLeer: !demo && (estado.tipo === "sin_leer" || (estado.tipo === "buscando" && servidor.conectada === undefined)),
     semanal,
     aviso: mensaje ? { texto: mensaje, error: true } : busqueda.resultado,

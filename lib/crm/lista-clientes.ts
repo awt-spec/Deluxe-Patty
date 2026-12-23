@@ -6,7 +6,7 @@ import { porAnotar, type VisitaPorAnotar } from "../panel/como-te-fue";
 import { comparar, paraBuscar } from "../panel/formato-panel";
 import { listaExcel, type CeldaExcel } from "../panel/lista-excel";
 import { textoPaso, type TextoPaso } from "../panel/paso";
-import { casaYaCerrada, estaSinPaso, fechaCierre, ganado, unoPorCasa, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Paso, type Valores } from "./cartera";
+import { casaYaCerrada, enJuego, estaSinPaso, fechaCierre, ganado, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Paso, type Valores } from "./cartera";
 import { montoClaro } from "./contable";
 import { monedaDe, montoExacto, sumar, type Moneda, type Montos } from "./dinero";
 import { mesLocal } from "./ganado";
@@ -474,11 +474,10 @@ export interface Totales extends Valores {
   comision: Montos;
 }
 
-/** Lo que valen los activos de esa lista, cada casa una vez y sin contar presupuestos. La comisión, igual que en Inicio: sin las casas
- *  que ya se vendieron o se alquilaron. */
+/** Lo que valen los activos de esa lista, igual que en Inicio (`enJuego`) y sin contar presupuestos. */
 export function totalesActivos(filas: FilaLista[]): Totales {
-  const activos = filas.filter((f) => f.c.activo).map((f) => f.c);
-  return { ...valoresDe(unoPorCasa(activos)), comision: sumar(unoPorCasa(activos.filter((c) => !casaYaCerrada(c))).map((c) => c.comision)) };
+  const activos = enJuego(filas.filter((f) => f.c.activo).map((f) => f.c));
+  return { ...valoresDe(activos), comision: sumar(activos.map((c) => c.comision)) };
 }
 
 /** Lo que se vendió y lo que se ganó: con el precio final, no con el de lista. */

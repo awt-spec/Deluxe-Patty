@@ -15,6 +15,7 @@ vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => ({}), dependencias: () => ({}), alertar: vi.fn(), esperarAlertas: async () => {}, crearMedios: () => ({}) }));
 
 const agenda = await import("@/app/panel/agenda/acciones");
+const palabras = await import("@/app/panel/agenda/bloquear/acciones");
 
 const BLOQUEO_AJENO = "70000000-0000-4000-8000-000000000009";
 let db: BaseAgenda;
@@ -147,6 +148,59 @@ describe("Volver a apartar lo que se quitó", () => {
     si(await restaurar(JSON.stringify([{ ...bueno, corredor_id: ID.otro, id: BLOQUEO_AJENO }])));
     expect(propios()).toMatchObject([{ corredor_id: ID.deluxe, motivo: null }]);
     expect(db.tablas.bloqueos_agenda).toHaveLength(2);
+  });
+});
+
+describe("Con palabras, cuando la base falla: nunca queda más ni menos de lo que dice", () => {
+  const RATO = "70000000-0000-4000-8000-000000000021";
+  const conRato = (inicio: string, fin: string, motivo: string | null = null) => {
+    db.agregar("bloqueos_agenda", { id: RATO, corredor_id: ID.deluxe, inicio: local(inicio), fin: local(fin), motivo });
+    foto = db.foto();
+  };
+  const ratos = () => propios().map(({ inicio, fin, motivo }) => ({ inicio, fin, motivo }));
+  const tarde = { desde: "2026-11-20", hasta: "2026-11-20", rato: "tarde", hora_inicio: null, hora_fin: null, motivo: null };
+  const silencio = () => vi.spyOn(console, "error").mockImplementation(() => {});
+
+  it("si no pudo leer lo apartado o las visitas, lo dice: antes contestaba «no tienes nada apartado» o callaba el choque", async () => {
+    const registro = silencio();
+    conRato("2026-11-20T00:00", "2026-11-21T00:00");
+    db.falla["select bloqueos_agenda"] = { code: "57014" };
+    expect(await palabras.entenderApartadoPanel("quita lo del viernes")).toMatchObject({ ok: false, motivo: expect.stringContaining("Inténtalo de nuevo") });
+    db.falla["select citas"] = { code: "57014" };
+    expect(await palabras.entenderApartadoPanel("apartar el martes de 2 pm a 4 pm")).toMatchObject({ ok: false });
+    expect(await palabras.entenderApartadoPanel("apartar el martes de 2 pm a 4 pm")).toMatchObject({ ok: true, propuesta: { apartados: [{ choques: [{ texto: "Ojo: tienes una visita con Marta Ríos a las 2:00 p. m." }] }] } });
+    registro.mockRestore();
+  });
+
+  it("cambiar un rato por otro es todo o nada: si lo nuevo no se pudo apartar, lo de antes vuelve", async () => {
+    conRato("2026-11-20T08:00", "2026-11-20T12:00", "Banco");
+    const antes = ratos();
+    db.falla["insert bloqueos_agenda"] = { code: "57014" };
+    expect(await palabras.guardarApartadosPanel([tarde], [RATO])).toEqual({ ok: false, motivo: "No se pudo apartar ese tiempo. Todo quedó como estaba: inténtalo de nuevo." });
+    expect(ratos()).toEqual(antes);
+    // Con la base sin contestar no se quita nada a ciegas.
+    db.falla["select bloqueos_agenda"] = { code: "57014" };
+    expect(await palabras.guardarApartadosPanel([tarde], [String(propios()[0]!.id)])).toMatchObject({ ok: false });
+    expect(ratos()).toEqual(antes);
+  });
+
+  it("y si ni eso se pudo, dice qué rato se quedó sin apartar", async () => {
+    conRato("2026-11-20T08:00", "2026-11-20T12:00", "Banco");
+    Object.defineProperty(db.falla, "insert bloqueos_agenda", { get: () => ({ code: "57014" }), set: () => {} });
+    const r = await palabras.guardarApartadosPanel([tarde], [RATO]);
+    expect(r).toMatchObject({ ok: false, motivo: "No se pudo apartar ese tiempo, y esto que tenías quedó sin apartar: viernes 20 de noviembre, de 8:00 a. m. a 12:00 p. m. Vuelve a apartarlo." });
+    expect(propios()).toEqual([]);
+  });
+
+  it("Deshacer no dice que quedó como estaba si no pudo volver a poner lo quitado; medio año apartado también vuelve", async () => {
+    conRato("2026-11-01T00:00", "2027-05-01T00:00", "Permiso");
+    const antes = ratos();
+    const g = await palabras.guardarApartadosPanel([], [RATO]);
+    if (!g.ok) throw new Error(g.motivo);
+    db.falla["insert bloqueos_agenda"] = { code: "57014" };
+    expect(await palabras.deshacerApartadosPanel(g.ids, g.quitados)).toEqual({ ok: false, motivo: "No pude volver a poner lo que quitaste. Inténtalo de nuevo." });
+    expect(await palabras.deshacerApartadosPanel(g.ids, g.quitados)).toMatchObject({ ok: true, texto: "Listo, lo dejé como estaba." });
+    expect(ratos()).toEqual(antes);
   });
 });
 

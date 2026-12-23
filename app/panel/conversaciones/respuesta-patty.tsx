@@ -12,7 +12,7 @@ import { BotonEnviar } from "../boton-enviar";
 import { IconoAgenda, IconoAlerta, IconoInfo } from "../iconos";
 import { useDudaLeida } from "../revisar/envio";
 import { Formulario } from "../ui/formulario";
-import { ContextoFormulario } from "../ui/formulario-contexto";
+import { ContextoFormulario, motivoDe } from "../ui/formulario-contexto";
 import { Nota } from "../ui/piezas";
 import { aprobar, descartar, deshacerChat, usarAnterior } from "./acciones";
 import { BotonAccion } from "./boton-accion";
@@ -49,8 +49,9 @@ export function CajaRespuesta({
 }) {
   const propio = useId();
   const caja = id ?? propio;
-  const { error, pendiente } = use(ContextoFormulario);
-  const malo = error?.campo === "texto" && !error.seguir && !error.enlace ? error.texto : null;
+  const formulario = use(ContextoFormulario);
+  const { pendiente } = formulario;
+  const malo = motivoDe(formulario, "texto");
   const persona = aQuien(cliente);
   const { anterior, despues } = propuesta;
   const falta = LIMITES.mensajeCliente - texto.length;

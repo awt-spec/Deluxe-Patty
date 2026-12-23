@@ -7,7 +7,7 @@ import { haceRato } from "@/lib/panel/atencion-reglas";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
 import type { Tarjeta as Espera } from "@/lib/panel/pendientes";
 import { aFormulario, esSeguro } from "@/lib/panel/resultado";
-import { altoDeCaja, desdeCual, hechosDe, RENGLONES_DE_AVISO, type Escritos } from "@/lib/panel/revisar-reglas";
+import { altoDeCaja, desdeCual, hechosDe, loDeAntes, RENGLONES_DE_AVISO, type Escritos } from "@/lib/panel/revisar-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
@@ -48,6 +48,8 @@ export function Atender({
   repetido,
   escritos,
   alEscribir,
+  corregia,
+  alCorregir,
   salio,
   alSalir,
   acciones,
@@ -61,6 +63,9 @@ export function Atender({
   /** Lo que ella lleva escrito, por respuesta (o por chat, si le escribe ella). */
   escritos: Escritos;
   alEscribir: (clave: string, texto: string) => void;
+  /** La última respuesta que ella corrigió en este chat, aunque haya pasado a otra persona o recargado. */
+  corregia: string | undefined;
+  alCorregir: (clave: string) => void;
   /** Se fue a su WhatsApp o a llamar, y falta saber si ya le contestó. */
   salio: boolean;
   alSalir: (si: boolean) => void;
@@ -78,9 +83,9 @@ export function Atender({
   const lista = t.tipo === "respuesta" && (!propuesta?.impedimento || !ventana.abierta) ? propuesta : null;
   const sugerida = t.tipo === "hablar" && !propuesta?.impedimento ? propuesta : null;
   const clave = lista?.mensaje ?? t.id;
-  const [alAbrir, setAlAbrir] = useState(clave);
+  const [alAbrir] = useState(clave);
   // Mientras ella corregía, el cliente escribió otra vez y la respuesta cambió: se queda lo suyo y se le ofrece la nueva.
-  const deAntes = alAbrir === clave || clave in escritos ? undefined : escritos[alAbrir];
+  const deAntes = loDeAntes(escritos, corregia ?? alAbrir, clave);
   const texto = escritos[clave] ?? deAntes ?? lista?.texto ?? "";
   const ponerTexto = (nuevo: string) => alEscribir(clave, nuevo);
 
@@ -96,7 +101,7 @@ export function Atender({
     deAntes !== undefined && lista ? (
       <Nota tono="azul">
         {mayuscula(corto)} escribió otra vez y {asistente} cambió la respuesta. Aquí sigue lo que llevabas escrito.{" "}
-        <button type="button" className="u-enlace" onClick={() => setAlAbrir(clave)}>
+        <button type="button" className="u-enlace" onClick={() => alCorregir(clave)}>
           Ver la nueva
         </button>
       </Nota>

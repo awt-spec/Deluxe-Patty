@@ -1,13 +1,12 @@
 "use client";
-/* eslint-disable react-hooks/refs, react-hooks/immutability --
-   Simulación de fuerzas a propósito imperativa: las posiciones viven en un ref que el cuadro de animación
+/* eslint-disable react-hooks/refs -- simulación de fuerzas a propósito imperativa: las posiciones viven en un ref que el cuadro de animación
    modifica 60 veces por segundo, y setCuadro fuerza el dibujo. Pasarlas a estado copiaría todo el grafo en
    cada cuadro. Deuda anotada en el diagnóstico de salud: si el mapa crece, moverlo a un useSyncExternalStore. */
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  acomodar,
+  acomodados,
   ANCHO_TELEFONO,
   armar,
   COMPUTADORA,
@@ -16,6 +15,7 @@ import {
   medidaPara,
   nombreCorto,
   nombreEntero,
+  nombreSenalado,
   paso,
   vistaInicial,
   VISTA_SIN_MEDIR,
@@ -37,6 +37,8 @@ const con = (s: ReadonlySet<string>, clave: string) => {
 };
 /** Hasta medir el lienzo, el de una computadora: así lo dibuja el servidor. */
 const SIN_MEDIR = { medida: COMPUTADORA[0]!, forma: 1.9 };
+/** Lo que tarda todo en llegar a su lugar, en milisegundos. */
+const LLEVA = 500;
 
 export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente: string }) {
   const router = useRouter();
@@ -50,68 +52,106 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const [, setCuadro] = useState(0);
   const [foco, setFoco] = useState<string | null>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const grafo = useRef<{ nodos: Nodo[]; aristas: Arista[]; como: typeof SIN_MEDIR | null }>({ nodos: [], aristas: [], como: null });
+  /** Lo que se ve y, en el mismo orden, a dónde va cada uno. */
+  const grafo = useRef<{ nodos: Nodo[]; aristas: Arista[]; destino: Nodo[]; como: typeof SIN_MEDIR | null }>({ nodos: [], aristas: [], destino: [], como: null });
   const arrastre = useRef<{ id: string | null; movio: boolean; px: number; py: number } | null>(null);
   const punteros = useRef(new Map<number, { x: number; y: number }>());
   /** El cuadro pedido, o 0 si está quieto. */
   const animando = useRef(0);
   /** El tamaño del lienzo para el que se eligió. */
   const lienzo = useRef({ w: 0, h: 0 });
-  /** Recién armado, con cada cosa ya en su lugar: no hace falta moverlo. */
-  const quieto = useRef(false);
-  // Mientras nadie mueva ni acerque el mapa, la vista se ajusta sola al grafo y al tamaño del lienzo.
+  // Mientras nadie mueva ni acerque el mapa, la vista se ajusta sola a lo que hay y al tamaño del lienzo.
   const auto = useRef(true);
-  const ajustarRef = useRef<() => void>(() => {});
   /** La última que se abrió: si no cabe todo, se ve esa. */
   const ultima = useRef<string | null>(null);
 
-  const animar = useCallback(() => {
-    if (animando.current || (telefono && arrastre.current?.id)) return;
-    // En el teléfono todo sale ya en su lugar; con «reducir movimiento» se acomoda de una vez, sin verse mover.
-    if (telefono || (!arrastre.current?.id && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-      if (!telefono) acomodar(grafo.current, como.forma);
-      setCuadro((c) => c + 1);
-      ajustarRef.current();
-      return;
+  const detener = () => {
+    cancelAnimationFrame(animando.current);
+    animando.current = 0;
+  };
+
+  // Rearma el mapa al prender, apagar, abrir o recoger una fuente, y para otro tamaño. Lo que ya estaba sale de donde está y lo
+  // nuevo, de su fuente; en un tamaño nuevo aparece todo ya acomodado, salvo lo que el corredor puso en un lugar.
+  useMemo(() => {
+    const igual = !telefono && grafo.current.como === como;
+    const previos = new Map(telefono ? [] : grafo.current.nodos.filter((n) => igual || n.fijo).map((n) => [n.id, n]));
+    const visibles = new Set(ramas.map((r) => r.clave).filter((c) => !apagadas.has(c)));
+    const { nodos, aristas } = armar(ramas, asistente, visibles, abiertas, previos, como.medida);
+    const destino = telefono ? nodos : acomodados({ nodos, aristas }, como.forma);
+    nodos.forEach((n, i) => {
+      const { x, y } = (igual && (previos.get(n.id) ?? previos.get(`r:${n.rama}`) ?? previos.get("centro"))) || destino[i]!;
+      Object.assign(n, { x, y });
+    });
+    grafo.current = { nodos, aristas, destino, como };
+  }, [ramas, asistente, apagadas, abiertas, telefono, como]);
+
+  /**
+   * Lleva cada círculo a su lugar y, si nadie movió ni acercó el mapa, la vista con ellos: poco a poco, o de una vez si ya están ahí
+   * (al abrir, en el teléfono y al cambiar de tamaño) o si se pidió menos movimiento.
+   */
+  const ajustar = () => {
+    detener();
+    const r = svg.current?.getBoundingClientRect();
+    if (!r?.width || !r.height) return;
+    // En un lienzo de otro tamaño cabe más o menos: se rearma y vuelve aquí.
+    if (Math.abs(r.width - lienzo.current.w) > 40 || Math.abs(r.height - lienzo.current.h) > 40 || r.width < ANCHO_TELEFONO !== telefono) {
+      lienzo.current = { w: r.width, h: r.height };
+      return setComo({ medida: medidaPara(ramas, asistente, r.width, r.height), forma: r.width / r.height });
     }
-    let vueltas = 0;
-    const cuadro = () => {
-      const { nodos, aristas } = grafo.current;
-      const seMueven = paso(nodos, aristas, arrastre.current?.id ?? null, como.forma) > nodos.length * 0.06;
+    const { nodos, destino } = grafo.current;
+    const de = nodos.map(({ x, y }) => ({ x, y }));
+    const quietos = de.every(({ x, y }, i) => x === destino[i]!.x && y === destino[i]!.y);
+    const va = auto.current ? vistaInicial(destino, r.width, r.height, ultima.current) : vista;
+    const poner = (t: number) => {
+      const hacia = (a: number, b: number) => (t < 1 ? a + (b - a) * t : b);
+      nodos.forEach((n, i) => Object.assign(n, { x: hacia(de[i]!.x, destino[i]!.x), y: hacia(de[i]!.y, destino[i]!.y) }));
       setCuadro((c) => c + 1);
-      vueltas++;
-      if ((seMueven || arrastre.current?.id) && vueltas < 600) animando.current = requestAnimationFrame(cuadro);
-      else {
-        animando.current = 0;
-        ajustarRef.current();
-      }
+      if (auto.current) setVista({ x: hacia(vista.x, va.x), y: hacia(vista.y, va.y), w: hacia(vista.w, va.w), h: hacia(vista.h, va.h) });
+    };
+    setMedido(true);
+    if (quietos || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return poner(1);
+    let inicio = 0;
+    const cuadro = (ahora: number) => {
+      inicio ||= ahora;
+      const t = Math.min((ahora - inicio) / LLEVA, 1);
+      poner(1 - (1 - t) ** 3);
+      animando.current = t < 1 ? requestAnimationFrame(cuadro) : 0;
     };
     animando.current = requestAnimationFrame(cuadro);
-  }, [telefono, como]);
-  // Al cambiar de tamaño o salir de la pantalla, lo que venía moviéndose se detiene.
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(animando.current);
-      animando.current = 0;
-    },
-    [animar],
-  );
-
-  // Rearma el grafo al prender, apagar, abrir o recoger una fuente, conservando dónde quedó cada nodo. Para otro tamaño se
-  // acomoda de nuevo antes de dibujarlo, salvo lo que el corredor puso en un lugar.
-  useMemo(() => {
-    const deAntes = grafo.current.como === como;
-    const previos = new Map(telefono ? [] : grafo.current.nodos.filter((n) => deAntes || n.fijo).map((n) => [n.id, n]));
-    grafo.current = { ...armar(ramas, asistente, new Set(ramas.map((r) => r.clave).filter((c) => !apagadas.has(c))), abiertas, previos, como.medida), como };
-    if (deAntes) return;
-    quieto.current = true;
-    if (!telefono) acomodar(grafo.current, como.forma);
-  }, [ramas, asistente, apagadas, abiertas, telefono, como]);
+  };
+  const ajustarRef = useRef(ajustar);
+  ajustarRef.current = ajustar;
+  useEffect(() => ajustarRef.current(), [ramas, asistente, apagadas, abiertas, como]);
+  // Al abrir y cuando cambia el tamaño del lienzo: lo mismo que hace «Centrar».
   useEffect(() => {
-    if (!quieto.current) return animar();
-    quieto.current = false;
-    ajustarRef.current();
-  }, [apagadas, abiertas, animar]);
+    const el = svg.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => {
+      // Entre el teléfono y la computadora cambia todo: lo que se había acercado ya no vale.
+      if (el.getBoundingClientRect().width < ANCHO_TELEFONO !== lienzo.current.w < ANCHO_TELEFONO) auto.current = true;
+      if (auto.current) ajustarRef.current();
+    });
+    o.observe(el);
+    return () => {
+      o.disconnect();
+      detener();
+    };
+  }, []);
+
+  /** Mientras se arrastra un círculo, los demás le hacen lugar. */
+  const seguir = () => {
+    detener();
+    const cuadro = () => {
+      paso(grafo.current.nodos, grafo.current.aristas, arrastre.current?.id ?? null, como.forma);
+      setCuadro((c) => c + 1);
+      animando.current = requestAnimationFrame(cuadro);
+    };
+    animando.current = requestAnimationFrame(cuadro);
+  };
+  const reacomodar = () => {
+    grafo.current.destino = acomodados(grafo.current, como.forma);
+    ajustar();
+  };
 
   /** De un punto de la pantalla a las coordenadas del mapa. */
   const aMapa = (cx: number, cy: number) => {
@@ -148,7 +188,6 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     arrastre.current = { id, movio: false, px: e.clientX, py: e.clientY };
-    if (id) animar();
   };
 
   const alMover = (e: React.PointerEvent) => {
@@ -168,7 +207,10 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
     punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const a = arrastre.current;
     if (!a) return;
-    if (Math.hypot(e.clientX - a.px, e.clientY - a.py) > 4) a.movio = true;
+    if (!a.movio && Math.hypot(e.clientX - a.px, e.clientY - a.py) > 4) {
+      a.movio = true;
+      if (a.id && !telefono) seguir();
+    }
     if (a.id) {
       const n = grafo.current.nodos.find((x) => x.id === a.id);
       if (!n || !a.movio) return;
@@ -197,32 +239,10 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
     punteros.current.delete(e.pointerId);
     const a = arrastre.current;
     arrastre.current = null;
+    if (a?.id && a.movio && !telefono) reacomodar();
     // Un toque, sin arrastrar.
     if (a && !a.movio && nodo && e.type === "pointerup") abrir(nodo);
   };
-
-  const ajustar = () => {
-    const r = svg.current?.getBoundingClientRect();
-    if (!r?.width || !r.height) return;
-    // En un lienzo de otro tamaño cabe más o menos: se rearma y vuelve aquí.
-    if (Math.abs(r.width - lienzo.current.w) > 40 || Math.abs(r.height - lienzo.current.h) > 40 || r.width < ANCHO_TELEFONO !== telefono) {
-      lienzo.current = { w: r.width, h: r.height };
-      return setComo({ medida: medidaPara(ramas, asistente, r.width, r.height), forma: r.width / r.height });
-    }
-    setVista(vistaInicial(grafo.current.nodos, r.width, r.height, ultima.current));
-    setMedido(true);
-  };
-  ajustarRef.current = () => {
-    if (auto.current) ajustar();
-  };
-  // Al abrir y cuando cambia el tamaño del lienzo: lo mismo que hace «Centrar».
-  useEffect(() => {
-    const el = svg.current;
-    if (!el) return;
-    const o = new ResizeObserver(() => ajustarRef.current());
-    o.observe(el);
-    return () => o.disconnect();
-  }, []);
 
   const centrar = () => {
     for (const n of grafo.current.nodos) n.fijo = false;
@@ -230,8 +250,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
     ultima.current = null;
     // En el teléfono, de vuelta a todas las fuentes.
     if (telefono) return setAbiertas(new Set());
-    ajustar();
-    animar();
+    reacomodar();
   };
 
   /** Con el teclado: lo que recibe el foco se trae a la vista. */
@@ -305,6 +324,8 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
         })}
         {nodos.map((n) => {
           const lado = haciaLaDerecha(n, porId.get(`r:${n.rama}`)) ? 1 : -1;
+          const letras = n.letras ?? DIBUJO.letras;
+          const nombre = foco === n.id ? nombreSenalado(n, lado, vista) : { texto: nombreCorto(n.texto, letras), x: 14 * lado, y: 5 };
           const accion = n.tipo !== "centro";
           return (
             <g
@@ -324,7 +345,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
                 tabIndex: 0,
                 role: n.href ? "link" : "button",
                 "aria-expanded": n.href ? undefined : abiertas.has(n.rama!),
-                "aria-label": n.tipo === "rama" ? `${n.total} ${n.texto}` : nombreEntero(n.texto, n.letras ?? DIBUJO.letras),
+                "aria-label": n.tipo === "rama" ? `${n.total} ${n.texto}` : nombreEntero(n.texto, letras),
                 onKeyDown: (e: React.KeyboardEvent) => {
                   if (e.key !== "Enter" && (e.key !== " " || n.href)) return;
                   e.preventDefault();
@@ -337,8 +358,8 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
                   {/* El dedo no tiene que atinarle al punto. */}
                   <circle r={22} className="u-cerebro-mapa-toque" />
                   <circle r={DIBUJO.hoja} />
-                  <text aria-hidden x={14 * lado} y={5} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
-                    {nombreCorto(n.texto, foco === n.id ? 80 : (n.letras ?? DIBUJO.letras))}
+                  <text aria-hidden x={r1(nombre.x)} y={nombre.y} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
+                    {nombre.texto}
                   </text>
                 </>
               ) : (

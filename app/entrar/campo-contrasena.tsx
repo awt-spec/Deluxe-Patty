@@ -1,14 +1,13 @@
 "use client";
 
 import { use, useId, useState } from "react";
-import { ContextoFormulario } from "@/app/panel/ui/formulario-contexto";
+import { ContextoFormulario, motivoDe } from "@/app/panel/ui/formulario-contexto";
 
 /** La contraseña, con "Mostrar" para revisar lo que se escribió: en el teléfono es fácil equivocarse. */
 export function CampoContrasena({ nombre, etiqueta }: { nombre: string; etiqueta: string }) {
   const id = useId();
   const [visible, setVisible] = useState(false);
-  const { error } = use(ContextoFormulario);
-  const malo = error?.campo === nombre ? error.texto : null;
+  const malo = motivoDe(use(ContextoFormulario), nombre);
   return (
     <div className="u-campo" data-error={malo ? "si" : undefined}>
       <label htmlFor={id} className="u-campo-nombre">

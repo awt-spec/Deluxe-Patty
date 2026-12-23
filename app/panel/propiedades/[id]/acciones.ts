@@ -71,7 +71,7 @@ async function guardarFotos({ corredor, casa }: Propia, fotos: Foto[]) {
 
 // ---------- Fotos ----------
 
-/** El orden que quedó al soltar una foto. `orden`: sus direcciones, en JSON. Sirve también para deshacer. */
+/** El orden que quedó al soltar una foto. `orden`: sus direcciones, en JSON. Sirve también para deshacer: ahí viene con `vuelta`. */
 export async function ordenarFotosCasa(f: FormData): Promise<Resultado> {
   const x = await casaPropia(dato(f, "id"));
   if (!x) return NO_ESTA;
@@ -82,7 +82,8 @@ export async function ordenarFotosCasa(f: FormData): Promise<Resultado> {
   const motivo = await porQueNoSeTocan(x, fotos);
   if (motivo) return mal(motivo);
   await guardarFotos(x, fotos);
-  return bien(fotos[0]?.url === antes[0] ? "Listo, quedó en ese orden." : "Listo, cambió la foto principal.", { deshacer: { id: x.casa.id, orden: JSON.stringify(antes) } });
+  if (dato(f, "vuelta")) return bien("Listo, quedaron como estaban.");
+  return bien(fotos[0]?.url === antes[0] ? "Listo, quedó en ese orden." : "Listo, cambió la foto principal.", { deshacer: { id: x.casa.id, orden: JSON.stringify(antes), vuelta: "si" } });
 }
 
 const deQuitadas = (x: Propia) => `fotos_quitadas:${x.corredor.id}:${x.casa.id}`;

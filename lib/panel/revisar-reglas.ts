@@ -237,6 +237,9 @@ export const textosPorChat = (v: unknown): Escritos | null =>
 /** Con lo último de `clave`. Se quedan los 50 más recientes, para que la pestaña no los junte sin fin. */
 export const conEscrito = (escritos: Escritos, clave: string, texto: string): Escritos => Object.fromEntries([...Object.entries(escritos).filter(([c]) => c !== clave), [clave, texto]].slice(-50));
 
+/** Lo que llevaba escrito en la respuesta que corregía (`corregia`), si el cliente escribió otra vez y la de ahora (`clave`) ya es otra. */
+export const loDeAntes = (escritos: Escritos, corregia: string, clave: string): string | undefined => (corregia === clave || clave in escritos ? undefined : escritos[corregia]);
+
 export interface DudaLeida {
   duda: string;
   datos: FormData;

@@ -156,7 +156,7 @@ export function diagnosticoAnuncio(a: Omit<RendimientoAnuncio, "diagnostico" | "
   }
   if (!a.conVisita) return { tipo: "sin_visitas", texto: "Escriben y no visitan: revisa el precio y qué tan rápido se contesta", tono: "ambar" };
   if (a.conVisita >= VISITAS_SIN_OFERTA) return { tipo: "sin_ofertas", texto: "Visitan y no ofrecen: revisa el precio", tono: "ambar" };
-  return { tipo: "sigue", texto: "Escriben y visitan: dales seguimiento", tono: "verde" };
+  return { tipo: "sigue", texto: "Escriben y visitan: pregúntales qué les pareció", tono: "verde" };
 }
 
 export const porVencer = (a: Pick<RendimientoAnuncio, "estado" | "vigencia">) => a.estado === "activo" && a.vigencia.dias !== null && a.vigencia.dias <= DIAS_POR_VENCER;

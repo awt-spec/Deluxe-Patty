@@ -1,7 +1,7 @@
 // Lo que se ve al instalar la extensión: el paso a paso, el de actualizar, la tarjeta de cómo está y la pantalla del teléfono y de
 // otro navegador. Solo forma: el estado y las acciones llegan de asistente.tsx. La guía usa las piezas de app/panel/pasos/pasos.css.
 
-import { pasosHero, type Marca, type PasoHero } from "@/lib/panel/extension-hero";
+import { pasosHero, quedoConectada, type Marca, type PasoHero } from "@/lib/panel/extension-hero";
 import {
   direccionExtensiones,
   haceDias,
@@ -63,7 +63,7 @@ export function textoEstado(e: EstadoExtension, conexion: Conexion, demo: boolea
     case "sin_conectar":
       return { tono: "ambar", titulo: "Instalada, pero sin conectar", detalle: "Falta un toque para que trabaje con tu panel." };
     case "nueva_version":
-      return { tono: "ambar", titulo: `Hay una versión nueva: ${e.version}`, detalle: "Son tres pasos y no pierdes nada: sigue conectada y con tus búsquedas." };
+      return { tono: "ambar", titulo: `Hay una versión nueva: ${e.version}`, detalle: e.conectada ? "Son tres pasos y no pierdes nada: sigue conectada y con tus búsquedas." : "Son tres pasos, y después la conectas a tu panel." };
     case "vieja":
       return {
         tono: "ambar",
@@ -124,7 +124,7 @@ export function TarjetaEstado({
   accion?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const t = aMano ? { tono: "ambar" as const, titulo: "Actualízala en tres pasos", detalle: "No pierdes nada: sigue conectada y con tus búsquedas." } : textoEstado(estado, conexion, demo, enOtro);
+  const t = aMano ? { tono: "ambar" as const, titulo: "Actualízala en tres pasos", detalle: quedoConectada(estado) ? "No pierdes nada: sigue conectada y con tus búsquedas." : "Después la conectas a tu panel." } : textoEstado(estado, conexion, demo, enOtro);
   const conPuntos = !demo && !enOtro && (instalada(estado) || estado.tipo === "vieja");
   return (
     <section className="u-tarjeta u-duenos-ext-estado" aria-label="Cómo está la extensión" data-patty="extension-estado">

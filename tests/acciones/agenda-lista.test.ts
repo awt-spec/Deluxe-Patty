@@ -126,6 +126,16 @@ describe("Descargar la lista", () => {
     expect((await bajar("?vista=semana&fecha=2026-06-01")).filas).toEqual([]);
     expect((await bajar("?vista=no&fecha=2026-02-31&ver=x&casa=1&mes=2026-99")).nombre).toBe("Visitas del lunes 16 de noviembre.csv");
   });
+  it("si la base no contesta lo dice para que se pueda volver, y al registro no va nada de los clientes", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.falla["select citas"] = { code: "57014" };
+    const r = await GET(new Request("https://panel.example/panel/agenda/descargar?vista=lista"));
+    expect(r.status).toBe(500);
+    expect(r.headers.get("Content-Type")).toContain("text/plain");
+    expect(await r.text()).toContain("Vuelve atrás");
+    expect(JSON.stringify(registro.mock.calls)).toContain("error_descargar_agenda");
+    registro.mockRestore();
+  });
   it("nunca trae las de otro corredor", async () => {
     for (const q of ["?vista=dia&fecha=2026-11-17", "?vista=mes&fecha=2026-11-01", "?vista=lista", `?vista=lista&casa=${ID.casaAjena}`]) expect((await bajar(q)).filas.join(), q).not.toContain("Ajeno");
   });

@@ -1285,6 +1285,8 @@
     border-radius: 12px;
     background: #1f2c33;
     color: #fff;
+    font-size: var(--u-letra);
+    line-height: 1.4;
     box-shadow: var(--u-sombra-alta);
     pointer-events: auto;
     animation: u-flotante-entra 0.18s ease-out;

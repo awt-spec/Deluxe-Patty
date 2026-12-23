@@ -67,7 +67,7 @@ export async function leerMedio(deps: Dependencias, corredor: Corredor, entrante
 export function mensajeMedioCorredor(motivo: MotivoMedio, nombreAsistente: string): string {
   switch (motivo) {
     case "video":
-      return `Los videos no los puedo ver por WhatsApp. Súbelo al chat de ${nombreAsistente} en el panel (Más → ${nombreAsistente}): ahí saco fotogramas del video y lo analizo.`;
+      return `Los videos no los puedo ver por WhatsApp. Súbelo al chat de ${nombreAsistente} en el panel: ahí saco fotogramas del video y lo analizo.`;
     case "formato":
       return `Por WhatsApp solo leo fotos y PDF. Si es un Word o un Excel, súbelo al chat de ${nombreAsistente} en el panel.`;
     case "muy_grande":

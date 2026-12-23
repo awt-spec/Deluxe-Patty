@@ -117,3 +117,24 @@ describe("si no se pudo leer, no se dice que falte instalarla", () => {
     expect(estadoBuscador({ ...e, demo: true, conectada: undefined }, ahora)).toMatchObject({ estado: "Demostración" });
   });
 });
+
+describe("lo que se dice arriba y los puntos de abajo no se contradicen", () => {
+  const hero = { demo: false, conectando: false, enCurso: false, lugar: "aqui" as const, asistente: "Patty", version: "1.7.1" };
+  const puntos = (estado: Parameters<typeof pasosHero>[0]["estado"], vista: boolean) => pasosHero({ estado, version: "1.7.1", semanal: null, vista }).map((p) => p.texto);
+
+  it.each([true, false])("con una versión anterior solo dice «sigue conectada» si lo está (%s)", (conectada) => {
+    const estado = { tipo: "nueva_version", version: "1.7.1", conectada } as const;
+    for (const { detalle } of [encabezadoHero({ ...hero, estado }), textoEstado(estado, { fase: "nada" }, false)]) {
+      expect(detalle.includes("sigue conectada")).toBe(conectada);
+      expect(detalle.includes("después la conectas a tu panel")).toBe(!conectada);
+    }
+    expect(puntos(estado, true)[2]).toBe(conectada ? "Conectada a tu panel" : "Falta conectarla a tu panel");
+  });
+
+  it("conectada en otra computadora: no dice «Instalada en Chrome» si aquí no la ve", () => {
+    const estado = estadoExtension({ estado: "no" }, { conectada: true, ultimaBusquedaDias: 2 }, "1.7.1");
+    expect(estado).toEqual({ tipo: "vieja" });
+    expect(encabezadoHero({ ...hero, estado }).titulo).toBe("Conectada, pero no la veo en este Chrome");
+    expect(puntos(estado, false)).toEqual(["No la veo en este navegador", "Falta la 1.7.1", "Conectada a tu panel", "La búsqueda semanal se ve en la extensión"]);
+  });
+});

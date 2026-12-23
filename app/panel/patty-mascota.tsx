@@ -13,6 +13,7 @@ import {
   aPixeles,
   anchoRecogida,
   avisadoHoy,
+  cajaEntera,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
@@ -25,6 +26,7 @@ import {
   puestoDe,
   textoAviso,
   umbralSueno,
+  yaVeQuienEspera,
   type Limites,
   type Puesto,
 } from "@/lib/panel/mascota";
@@ -105,6 +107,8 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     const yo = nodo.current;
     const l = limitesAhora();
     setLimites((antes) => (antes && antes.minX === l.minX && antes.maxX === l.maxX && antes.minY === l.minY && antes.maxY === l.maxY ? antes : l));
+    // Con una ventana abierta no se puede medir: lo de atrás no responde y todo parece libre. Se queda como estaba, sin globo.
+    if (document.querySelector("dialog[open]")) return setCabeGlobo(false);
     // Con el ratón o el teclado encima está entera porque la están usando.
     if (gesto.current || yo?.matches(":hover, :focus-within")) return;
     const { posicion } = leerMascota();
@@ -112,7 +116,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     const orilla = anchoRecogida(orillaDerecha(l));
     setPuesto(
       puestoDe({
-        entera: () => tapaAlgo({ x: p.x, y: p.y, ancho: TAM_MASCOTA, alto: TAM_MASCOTA }, yo),
+        entera: () => tapaAlgo(cajaEntera(p, posicion.lado), yo),
         recogida: () => tapaAlgo({ x: posicion.lado === "der" ? orillaDerecha(l) - orilla : l.minX - MARGEN_MASCOTA, y: p.y, ancho: orilla, alto: TAM_MASCOTA }, yo),
       }),
     );
@@ -230,13 +234,24 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     (n: number) => guardarMascota({ ...leerMascota(), avisado: { n, dia: fechaIso(fechaLocal(new Date(), zona)) } }),
     [zona],
   );
-  // El globo sale unos segundos y queda solo el número. Se recuerda: no vuelve a salir al recargar ni al cambiar de pantalla.
-  const aLaVista = limites !== null && puesto !== "aparte" && !chatAbierto && !pref.oculta;
+  // En su propia pantalla el chat ya está a la vista, y abierto a la derecha ocupa su lugar: se aparta.
+  const fuera = pref.oculta || chatAbierto || !limites || ruta.startsWith("/panel/patty");
+  const losVe = yaVeQuienEspera(ruta);
+  const enterandose = aviso && !fuera && !arrastre && (losVe || (puesto === "entera" && cabeGlobo));
+  const globo = enterandose && !losVe;
+  // El globo sale unos segundos y queda solo el número. Cuentan los que de verdad se vio: donde no cabe o detrás de una ventana no se
+  // gastan. Se recuerda: después no vuelve a salir al recargar ni al cambiar de pantalla.
+  const visto = useRef(0);
   useEffect(() => {
-    if (!aviso || !aLaVista) return;
-    const fin = setTimeout(() => yaAvise(pendientes), GLOBO_MS);
-    return () => clearTimeout(fin);
-  }, [aviso, aLaVista, pendientes, yaAvise]);
+    if (!aviso) visto.current = 0;
+    if (!enterandose || !visible) return;
+    const desde = Date.now();
+    const fin = setTimeout(() => yaAvise(pendientes), GLOBO_MS - visto.current);
+    return () => {
+      clearTimeout(fin);
+      visto.current += Date.now() - desde;
+    };
+  }, [aviso, enterandose, visible, pendientes, yaAvise]);
   // Si los clientes que esperan bajan, el próximo que llegue sí se avisa. Sin número (no se pudo leer), se deja como estaba.
   useEffect(() => {
     if (teNecesitan === null || !limites) return;
@@ -269,13 +284,11 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     setArrastre(acotar(e.clientX - g.dx, e.clientY - g.dy, limitesAhora()));
   };
 
-  // En su propia pantalla el chat ya está a la vista, y abierto a la derecha ocupa su lugar: se aparta.
-  if (pref.oculta || chatAbierto || !limites || ruta.startsWith("/panel/patty")) return null;
+  if (fuera) return null;
 
   const estado = estadoMascota({ pendientes, descartadoEn, pensando, contenta, inactivoMs: dormida ? Number.MAX_SAFE_INTEGER : 0, noche: false });
   const px = arrastre ?? aPixeles(pref.posicion, limites);
   const lado = arrastre ? pegarAlBorde(arrastre.x, limites) : pref.posicion.lado;
-  const globo = aviso && puesto === "entera" && cabeGlobo && !arrastre;
 
   return (
     <aside

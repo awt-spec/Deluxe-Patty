@@ -113,7 +113,7 @@ describe("el orden de las fotos", () => {
     expect(orden()).toEqual([3, 1, 2]);
     // La mejorada y las ilustrativas viajan con su foto.
     expect(fotos().find((f) => f.url === url(2))).toMatchObject({ mejorada_url: FOTOS[1].mejorada_url, variantes: [SALA] });
-    expect((await sale(ordenarFotosCasa(formulario(r.deshacer!)))).ok).toBe(true);
+    expect(await sale(ordenarFotosCasa(formulario(r.deshacer ?? {})))).toEqual({ ok: true, aviso: "Listo, quedaron como estaban." });
     expect(orden()).toEqual([1, 2, 3]);
   });
   it("una foto que llegó mientras tanto no se pierde", async () => {
@@ -157,7 +157,7 @@ describe("quitar fotos", () => {
     const r = await sale(quitar(1, 2));
     expect(r.aviso).toBe("Quité 2 fotos.");
     expect(orden()).toEqual([3]);
-    expect((await sale(reponerFotosCasa(formulario(r.deshacer!)))).aviso).toBe("Listo, volvieron a su lugar.");
+    expect((await sale(reponerFotosCasa(formulario(r.deshacer ?? {})))).aviso).toBe("Listo, volvieron a su lugar.");
     expect(orden()).toEqual([1, 2, 3]);
     expect(fotos()[1]).toMatchObject({ mejorada_url: FOTOS[1].mejorada_url, variantes: [SALA] });
   });
@@ -169,17 +169,18 @@ describe("quitar fotos", () => {
   it("el sello de otra casa, cambiado o viejo no repone nada", async () => {
     t.propiedades.push(casa(3, { fotos: [foto(7)] }));
     const { deshacer } = await sale(quitar(1));
-    for (const [casaId, sello] of [[id(5, 3), deshacer!.sello!], [CASA, `${deshacer!.sello!}x`], [CASA, "x"]] as const)
+    expect(deshacer?.sello).toBeTruthy();
+    for (const [casaId, sello] of [[id(5, 3), deshacer?.sello ?? ""], [CASA, `${deshacer?.sello}x`], [CASA, "x"]] as const)
       expect(await reponerFotosCasa(formulario({ id: casaId, sello }))).toMatchObject({ ok: false });
     vi.setSystemTime(new Date(AHORA.getTime() + 2 * 3_600_000));
-    expect(await reponerFotosCasa(formulario(deshacer!))).toMatchObject({ ok: false, error: "Ya pasó mucho tiempo para deshacerlo." });
+    expect(await reponerFotosCasa(formulario(deshacer ?? {}))).toMatchObject({ ok: false, error: "Ya pasó mucho tiempo para deshacerlo." });
     expect([orden(), orden(id(5, 3))]).toEqual([[2, 3], [7]]);
   });
   it("una ilustrativa se quita y vuelve; la original y la mejorada no se tocan", async () => {
     const r = await sale(quitarIlustrativa(formulario({ id: CASA, url: url(2), variante: SALA.url })));
     expect(fotos()[1]).toMatchObject({ url: url(2), mejorada_url: FOTOS[1].mejorada_url });
     expect(fotos()[1].variantes ?? []).toEqual([]);
-    await sale(reponerIlustrativa(formulario(r.deshacer!)));
+    await sale(reponerIlustrativa(formulario(r.deshacer ?? {})));
     expect(fotos()).toEqual(FOTOS);
     expect(await sale(quitarIlustrativa(formulario({ id: CASA, url: url(1), variante: SALA.url })))).toMatchObject({ aviso: "Esa imagen ya no estaba." });
   });

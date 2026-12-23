@@ -6,13 +6,14 @@ import { aQuien } from "@/lib/panel/chat-reglas";
 import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
 import { abrirEnFila, conEscrito, cuantoBaja, listaDeCodigos, textosPorChat, type Escritos } from "@/lib/panel/revisar-reglas";
 import { mayuscula } from "@/lib/panel/visita-reglas";
+import { sinEscritos } from "../conversaciones/caja-reglas";
 import { IconoDesplegar, IconoFlecha } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { Hoja } from "../ui/hoja";
 import { Enlace, Nota } from "../ui/piezas";
 import { Atender, type AccionesChat } from "./atender";
 import { Cola } from "./cola";
-import { cerrarTeclado, type Accion } from "./envio";
+import { cerrarTeclado, conLaBarraPuesta, type Accion } from "./envio";
 import { useGuardado } from "./guardado";
 import { Sobre } from "./sobre";
 
@@ -83,6 +84,9 @@ export function PorRevisar({
   const [volver, setVolver] = useState<string | null>(null);
   const [viendoFila, setViendoFila] = useState(false);
   const [escritos, setEscritos] = useGuardado("revisar-escritos", textosPorChat, NADA_ESCRITO);
+  /** En cada chat, la última respuesta que corrigió: si al volver ya es otra, se queda lo suyo y se le ofrece la nueva. */
+  const [corregidas, setCorregidas] = useGuardado("revisar-corregidas", textosPorChat, NADA_ESCRITO);
+  const corregir = (id: string, clave: string) => setCorregidas((c) => (c[id] === clave ? c : conEscrito(c, id, clave)));
   const [salieron, setSalieron] = useGuardado("revisar-salieron", listaDeCodigos, NADIE);
   const caja = useRef<HTMLDivElement>(null);
 
@@ -131,11 +135,16 @@ export function PorRevisar({
     window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
     if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
     // Un momento después: primero la pantalla se queda donde estaba (ui/sin-saltar.tsx).
-    requestAnimationFrame(() => acomodar(aqui));
+    requestAnimationFrame(() => conLaBarraPuesta(() => acomodar(aqui)));
   }, [abierta, pedida]);
 
+  // A quien ya no espera se le contestó por otro lado: si vuelve a escribir, lo que ella llevaba a medias era para otra cosa.
+  useEffect(() => {
+    if (tarjetas.length === total) setCorregidas((c) => sinEscritos(c, Object.keys(c).filter((id) => !tarjetas.some((t) => t.id === id))));
+  }, [tarjetas, total, setCorregidas]);
+
   const accionesDe = ({ id, tipo, cliente, propuesta }: Espera): AccionesChat => {
-    const cajas = [id, propuesta?.mensaje];
+    const cajas = [id, propuesta?.mensaje ?? null, corregidas[id] ?? null];
     /** Si ya pasó a otra persona, el motivo no tiene dónde salir: va en el aviso de abajo, con su nombre. */
     const falla = (motivo: string) => {
       if (!document.getElementById(`atender-${id}`)) avisar({ texto: `${mayuscula(aQuien(cliente))}: ${motivo}`, tono: "mal" });
@@ -147,10 +156,15 @@ export function PorRevisar({
         cerrarTeclado();
         try {
           const r = await accion(f);
-          if (!r.ok) falla(r.error);
-          else if (olvida) {
+          if (!r.ok) {
+            falla(r.error);
+            return r;
+          }
+          // La respuesta que venga después ya será para otra cosa.
+          setCorregidas((c) => sinEscritos(c, [id]));
+          if (olvida) {
             // Resuelta: lo escrito y la pregunta de «¿ya le contestaste?» sobran.
-            setEscritos((e) => (cajas.some((c) => c && c in e) ? Object.fromEntries(Object.entries(e).filter(([c]) => !cajas.includes(c))) : e));
+            setEscritos((e) => sinEscritos(e, cajas));
             setSalieron((s) => (s.includes(id) ? s.filter((x) => x !== id) : s));
           }
           return r;
@@ -214,7 +228,12 @@ export function PorRevisar({
               asistente={asistente}
               repetido={repetidos.includes(t.cliente.id)}
               escritos={escritos}
-              alEscribir={(clave, texto) => setEscritos((e) => conEscrito(e, clave, texto))}
+              alEscribir={(clave, texto) => {
+                setEscritos((e) => conEscrito(e, clave, texto));
+                corregir(t.id, clave);
+              }}
+              corregia={corregidas[t.id]}
+              alCorregir={(clave) => corregir(t.id, clave)}
               salio={salieron.includes(t.id)}
               alSalir={(si) => setSalieron((s) => [...s.filter((x) => x !== t.id), ...(si ? [t.id] : [])].slice(-50))}
               acciones={accionesDe(t)}

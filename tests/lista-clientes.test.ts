@@ -280,12 +280,15 @@ describe("cuánto suman", () => {
     expect(totalesActivos(f)).toEqual({ ventas: { USD: 480_000, CRC: 185_000_000 }, rentas: { USD: 2_800, CRC: 0 }, comision: { USD: 26_800, CRC: 9_250_000 } });
   });
 
-  it("una casa que ya se vendió o se alquiló no deja comisión: ni en la fila, ni en el total, ni en el archivo", () => {
+  it("una casa que ya se vendió o se alquiló no suma en los totales ni deja comisión en la fila o en el archivo", () => {
     const casas: FilaCasa[] = [{ ...CASA, estado: "vendida" }, { ...RENTA, estado: "alquilada" }, COLONES];
     const f = armar([fila("1", { propiedad_interes_id: "k1", etapa: "negociando", oferta_monto: 480_000 }), fila("2", { propiedad_interes_id: "k2" }), fila("3", { propiedad_interes_id: "k3", etapa: "negociando" })], { casas });
-    expect(totalesActivos(f).comision).toEqual({ USD: 0, CRC: 9_250_000 });
+    expect(totalesActivos(f)).toEqual({ ventas: { USD: 0, CRC: 185_000_000 }, rentas: { USD: 0, CRC: 0 }, comision: { USD: 0, CRC: 9_250_000 } });
     // Da lo mismo que Inicio: los que están negociando, cada casa una vez.
-    expect(totalesActivos(f.filter((x) => x.c.etapa === "negociando")).comision).toEqual(totalesCartera(f.map((x) => x.c)).comisionPosible);
+    const inicio = totalesCartera(f.map((x) => x.c));
+    const { ventas, rentas, comision } = totalesActivos(f.filter((x) => x.c.etapa === "negociando"));
+    expect(comision).toEqual(inicio.comisionPosible);
+    expect(inicio.etapas.negociando).toEqual({ n: 2, ventas, rentas });
     const [vendida, alquilada, sigue] = ["1", "2", "3"].map((id) => f.find((x) => x.c.id === id)!);
     expect([vendida!.casa?.aviso, alquilada!.casa?.aviso, sigue!.casa?.aviso]).toEqual(["Ya se vendió", "Ya se alquiló", null]);
     expect([vendida!.valor?.comision, alquilada!.valor?.comision, sigue!.valor?.comision]).toEqual([null, null, "₡9.250.000"]);

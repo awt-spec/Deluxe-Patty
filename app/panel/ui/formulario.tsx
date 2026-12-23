@@ -48,6 +48,10 @@ function usePaginaAlDia(pendiente: boolean) {
     });
 }
 
+/** El nombre con que se manda ese control. El de elegir escribiendo lo lleva en un campo oculto, vecino del que se ve. */
+const nombreDe = (c: EventTarget) =>
+  c instanceof HTMLElement ? c.getAttribute("name") || c.closest(".u-campo")?.querySelector("input[type='hidden']")?.getAttribute("name") : null;
+
 /** Vuelve a poner en el formulario lo que se había escrito. */
 function reponer(form: HTMLFormElement, f: FormData) {
   const van = new Map<string, number>();
@@ -100,6 +104,7 @@ export function Formulario({
   const paginaAlDia = usePaginaAlDia(pendiente);
   const [datos, setDatos] = useState<FormData | null>(null);
   const [error, setError] = useState<EstadoFormularioU["error"]>(null);
+  const [corrigiendo, setCorrigiendo] = useState(false);
   const [pregunta, setPregunta] = useState<{ c: Confirmacion; f: FormData } | null>(null);
   /** Lo que se mandó antes de que la página terminara de cargar. */
   const [repetido, setRepetido] = useState<FormData | null>(null);
@@ -112,6 +117,7 @@ export function Formulario({
     }
     ocupado.current = true;
     setError(null);
+    setCorrigiendo(false);
     setDatos(f);
     empezar(async () => {
       try {
@@ -174,7 +180,10 @@ export function Formulario({
     donde?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [error]);
 
-  const estado = useMemo(() => ({ pendiente, datos, error }), [pendiente, datos, error]);
+  const estado = useMemo(
+    () => ({ pendiente, datos, error, corrigiendo, corregir: (campo: string) => campo === error?.campo && setCorrigiendo(true) }),
+    [pendiente, datos, error, corrigiendo],
+  );
   // Lo que no es de un campo, o pide una respuesta, va al pie: junto al botón que se acaba de tocar.
   const alPie = error && (error.seguir || error.enlace || !error.campo);
 
@@ -190,6 +199,9 @@ export function Formulario({
         action={async (f) => {
           setRepetido(f);
           pedir(f);
+        }}
+        onChange={(e) => {
+          if (error?.campo && nombreDe(e.target) === error.campo) setCorrigiendo(true);
         }}
         onSubmit={(e) => {
           e.preventDefault();

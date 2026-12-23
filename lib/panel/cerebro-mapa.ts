@@ -133,9 +133,13 @@ export function armar(
     const hojas = r.hojas.slice(0, caben);
     // Cuantos más elementos, más largos los brazos: así caben sin encimarse.
     const brazo = ramita + Math.min(hojas.length, 14) * 5;
+    // Lo que sale de una fuente que ya estaba empieza alrededor de ella, hacia afuera, esté donde esté.
+    const [fuente, medio] = [previos.get(id), previos.get("centro")];
+    const afuera = fuente && medio ? Math.atan2(fuente.y - medio.y, fuente.x - medio.x) : a;
     const colgar = (hid: string, texto: string, j: number, href?: string) => {
-      const ah = a + (j - (hojas.length - 1) / 2) * 0.28;
-      const donde = telefono ? enColumna(lugar, a, j, hojas.length) : { x: 300 * Math.cos(ah), y: 300 * Math.sin(ah) };
+      const ah = afuera + (j - (hojas.length - 1) / 2) * 0.28;
+      const [desde, lejos] = fuente ? [fuente, brazo] : [{ x: 0, y: 0 }, 300];
+      const donde = telefono ? enColumna(lugar, a, j, hojas.length) : { x: desde.x + lejos * Math.cos(ah), y: desde.y + lejos * Math.sin(ah) };
       poner({ id: hid, tipo: "hoja", rama: r.clave, texto, href, tono: r.tono, letras, ...donde });
       aristas.push({ de: id, a: hid, largo: brazo });
     };
@@ -164,6 +168,18 @@ export function nombreEntero(texto: string, max: number): string {
 
 /** El texto de un elemento sale hacia afuera de su fuente, para no taparla. */
 export const haciaLaDerecha = (hoja: Nodo, rama: Nodo | undefined) => hoja.x >= (rama?.x ?? 0);
+
+/**
+ * Al señalar un elemento se lee su nombre entero, y nunca se sale de lo que se ve: si a su lado no cabe, va un renglón más abajo (o
+ * más arriba, si está al borde) corrido hacia adentro. `lado`: 1 si el texto sale hacia la derecha, -1 si hacia la izquierda.
+ */
+export function nombreSenalado(hoja: Nodo, lado: 1 | -1, vista: Vista): { texto: string; x: number; y: number } {
+  // En negrita, unas 8 unidades por letra.
+  const texto = nombreCorto(hoja.texto, Math.min(Math.floor((vista.w - 16) / 8), 80));
+  const sobra = 14 + 8 * texto.length + 8 - (lado > 0 ? vista.x + vista.w - hoja.x : hoja.x - vista.x);
+  if (sobra <= 0) return { texto, x: 14 * lado, y: 5 };
+  return { texto, x: (14 - sobra) * lado, y: hoja.y + 34 > vista.y + vista.h ? -17 : 28 };
+}
 
 interface Caja {
   x0: number;
@@ -216,9 +232,9 @@ const gravedad = (forma: number) => ({ x: forma < 1 ? Math.min((1 / forma - 1) *
 
 /**
  * Un paso de la simulación: resortes en las uniones, repulsión entre nodos, textos que no se encimen y freno. `forma`: el ancho
- * del lienzo entre su alto, para que el mapa tome su proporción. Devuelve cuánto se movió todo.
+ * del lienzo entre su alto, para que el mapa tome su proporción.
  */
-export function paso(nodos: Nodo[], aristas: Arista[], arrastrado: string | null, forma = 1): number {
+export function paso(nodos: Nodo[], aristas: Arista[], arrastrado: string | null, forma = 1): void {
   const porId = new Map(nodos.map((n) => [n.id, n]));
   const ocupan = cajas(nodos);
   const hacia = gravedad(forma);
@@ -262,7 +278,6 @@ export function paso(nodos: Nodo[], aristas: Arista[], arrastrado: string | null
     b.vx -= (f * dx) / d;
     b.vy -= (f * dy) / d;
   }
-  let energia = 0;
   for (const n of nodos) {
     if (n.id === arrastrado || n.fijo) {
       n.vx = n.vy = 0;
@@ -277,17 +292,20 @@ export function paso(nodos: Nodo[], aristas: Arista[], arrastrado: string | null
     n.vy = (n.vy - n.y * hacia.y) * 0.6;
     n.x += n.vx;
     n.y += n.vy;
-    energia += Math.abs(n.vx) + Math.abs(n.vy);
   }
-  return energia;
 }
 
 /** Con estas ya está quieto. */
 const VUELTAS = 240;
 
-/** El mapa ya acomodado, para que al abrir no se vea el salto. */
 export function acomodar(grafo: { nodos: Nodo[]; aristas: Arista[] }, forma = 1, vueltas = VUELTAS): void {
   for (let i = 0; i < vueltas; i++) paso(grafo.nodos, grafo.aristas, null, forma);
+}
+/** Dónde queda cada nodo cuando todo termina de acomodarse, sin mover los que se ven. */
+export function acomodados(grafo: { nodos: Nodo[]; aristas: Arista[] }, forma: number): Nodo[] {
+  const copia = { nodos: grafo.nodos.map((n) => ({ ...n })), aristas: grafo.aristas };
+  acomodar(copia, forma);
+  return copia.nodos;
 }
 
 export const VISTA_SIN_MEDIR: Vista = { x: -480, y: -420, w: 960, h: 840 };
@@ -304,6 +322,13 @@ export const ESCALA_MINIMA = { telefono: 1, computadora: 0.9 } as const;
 const MARGEN = 16;
 
 const entre = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+
+/** El medio de la vista en un eje: lo más cerca de `medio` sin cortar nada entre `min` y `max`; si no cabe, sin cortar su círculo. */
+const conTodo = (medio: number, mide: number, min: number, max: number, circulo: number) => {
+  if (max - min + 2 * MARGEN <= mide) return entre(medio, max + MARGEN - mide / 2, min - MARGEN + mide / 2);
+  const borde = mide / 2 - DIBUJO.rama - 2;
+  return entre((min + max) / 2, circulo - borde, circulo + borde);
+};
 
 /** A qué escala cabe entero en un lienzo. */
 const escalaQueCabe = ({ x0, x1, y0, y1 }: Caja, ancho: number, alto: number) => Math.min(ancho / (x1 - x0 + 2 * MARGEN), alto / (y1 - y0 + 2 * MARGEN));
@@ -325,9 +350,9 @@ export function medidaPara(ramas: Rama[], centro: string, ancho: number, alto: n
 }
 
 /**
- * Lo que se ve al abrir y al tocar «Centrar»: todo el mapa si cabe con la letra legible. Si no, a la escala más chica que se lee,
- * la fuente que se acaba de abrir (`abierta`) con lo suyo o, sin ella, la asistente en el medio; el resto, arrastrando. `ancho` y
- * `alto`: los del lienzo en píxeles.
+ * Lo que se ve al abrir y al tocar «Centrar»: todo el mapa si cabe con la letra legible. Si no, a la escala más chica que se lee y
+ * con la asistente en el medio; el resto, arrastrando. Al abrir una fuente (`abierta`), lo más que se pueda del mapa sin que se
+ * corte nada de lo suyo. `ancho` y `alto`: los del lienzo en píxeles.
  */
 export function vistaInicial(nodos: Nodo[], ancho: number, alto: number, abierta: string | null = null): Vista {
   if (!nodos.length || ancho < 50 || alto < 50) return VISTA_SIN_MEDIR;
@@ -338,15 +363,16 @@ export function vistaInicial(nodos: Nodo[], ancho: number, alto: number, abierta
   // Con pocos elementos no se agranda de más.
   const escala = Math.min(Math.max(cabe, minima), 1.25);
   const [w, h] = [ancho / escala, alto / escala];
+  let [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
   const suyos = abierta ? nodos.filter((n) => n.rama === abierta) : [];
   const enMedio = suyos.find((n) => n.tipo === "rama") ?? nodos.find((n) => n.tipo === "centro");
-  let [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
   if (cabe < minima && enMedio) {
-    const l = suyos.length > 1 ? limites(suyos) : null;
-    const borde = DIBUJO.rama + 2;
-    // Lo suyo al centro, sin que su círculo se salga.
-    cx = l ? entre((l.x0 + l.x1) / 2, enMedio.x - w / 2 + borde, enMedio.x + w / 2 - borde) : enMedio.x;
-    cy = l ? entre((l.y0 + l.y1) / 2, enMedio.y - h / 2 + borde, enMedio.y + h / 2 - borde) : enMedio.y;
+    if (suyos.length < 2) [cx, cy] = [enMedio.x, enMedio.y];
+    else {
+      const l = limites(suyos);
+      cx = conTodo(cx, w, l.x0, l.x1, enMedio.x);
+      cy = conTodo(cy, h, l.y0, l.y1, enMedio.y);
+    }
   }
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }

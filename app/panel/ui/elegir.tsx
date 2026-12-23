@@ -4,7 +4,7 @@ import { use, useDeferredValue, useEffect, useId, useMemo, useRef, useState } fr
 import { coincide, paraBuscar } from "@/lib/panel/formato-panel";
 import { IconoCerrar, IconoDesplegar } from "../iconos";
 import { Miniatura } from "../miniatura";
-import { ContextoFormulario } from "./formulario-contexto";
+import { ContextoFormulario, motivoDe } from "./formulario-contexto";
 
 // Elegir un cliente o una casa escribiendo: busca sin tildes ni mayúsculas, se maneja con flechas y Enter, y manda el valor en un
 // campo oculto. Para listas cortas y fijas (la moneda, la etapa) sigue siendo mejor CampoLista o CampoFichas.
@@ -51,8 +51,8 @@ export function CampoElegir({
   dataPatty?: string;
 }) {
   const id = useId();
-  const { error } = use(ContextoFormulario);
-  const malo = error?.campo === nombre && !error.seguir && !error.enlace ? error.texto : null;
+  const formulario = use(ContextoFormulario);
+  const malo = motivoDe(formulario, nombre);
   const caja = useRef<HTMLDivElement>(null);
   const entrada = useRef<HTMLInputElement>(null);
   const [elegido, setElegido] = useState(valor);
@@ -106,6 +106,7 @@ export function CampoElegir({
     if (v !== elegido) {
       setElegido(v);
       alCambiar?.(v);
+      formulario.corregir?.(nombre);
     }
     cerrar();
   };

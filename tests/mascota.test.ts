@@ -8,6 +8,7 @@ import {
   anchoRecogida,
   aPixeles,
   avisadoHoy,
+  cajaEntera,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
@@ -21,6 +22,7 @@ import {
   puestoDe,
   preferenciaValida,
   textoAviso,
+  yaVeQuienEspera,
   type EntradaEstado,
 } from "../lib/panel/mascota";
 import { leerAlmacen } from "../lib/panel/almacen";
@@ -138,6 +140,16 @@ describe("no estorba", () => {
     expect(puestoDe({ entera: siempre, recogida: libre })).toBe("recogida");
     expect(puestoDe({ entera: siempre, recogida: siempre })).toBe("aparte");
   });
+  it("su lugar cuenta el número que le sobresale (5 px hacia adentro, 3 arriba) y no deja un texto pegado", () => {
+    const derecha = cajaEntera({ x: 1360, y: 752 }, "der");
+    expect(derecha.x).toBeLessThan(1360 - 5);
+    expect(derecha.x + derecha.ancho).toBe(1360 + TAM_MASCOTA);
+    expect(derecha.y).toBeLessThan(752 - 3);
+    expect(derecha.y + derecha.alto).toBeGreaterThan(752 + TAM_MASCOTA);
+    const izquierda = cajaEntera({ x: 280, y: 752 }, "izq");
+    expect(izquierda.x).toBe(280);
+    expect(izquierda.x + izquierda.ancho).toBeGreaterThan(280 + TAM_MASCOTA + 5);
+  });
   it("recogida cabe en el margen de las pantallas: 32 px, o 22 en las angostas", () => {
     expect(anchoRecogida(1440)).toBeLessThan(32);
     expect(anchoRecogida(1200)).toBeLessThan(32);
@@ -153,6 +165,10 @@ describe("el globo no insiste", () => {
     expect(descartadoEn).toBe(2);
     expect(estadoMascota({ ...base, pendientes: 2, descartadoEn })).toBe("quieta");
     expect(estadoMascota({ ...base, pendientes: 3, descartadoEn })).toBe("avisando");
+  });
+  it("en Chats y en Revisar no sale: ahí ya está viendo quién espera", () => {
+    for (const ruta of ["/panel/conversaciones", "/panel/conversaciones/00000000-0000-4000-8000-000000000001", "/panel/revisar"]) expect(yaVeQuienEspera(ruta), ruta).toBe(true);
+    for (const ruta of ["/panel", "/panel/clientes", "/panel/agenda", "/panel/propiedades/nueva"]) expect(yaVeQuienEspera(ruta), ruta).toBe(false);
   });
   it("al día siguiente avisa otra vez de los que siguen esperando", () => {
     expect(avisadoHoy({ ...p, avisado: { n: 2, dia: "2026-12-22" } }, "2026-12-23")).toBe(0);

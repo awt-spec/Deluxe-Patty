@@ -283,6 +283,9 @@ const va = (a: Cliente, b: Cliente) =>
 export const casaYaCerrada = (c: Pick<Cliente, "propiedad_interes_id" | "casa">) =>
   !!c.propiedad_interes_id && c.casa?.id === c.propiedad_interes_id && (c.casa.estado === "vendida" || c.casa.estado === "alquilada");
 
+/** Los negocios que todavía pueden dar dinero: sin las casas que ya se vendieron o se alquilaron, y cada casa una vez. */
+export const enJuego = (clientes: Cliente[]) => unoPorCasa(clientes.filter((c) => !casaYaCerrada(c)));
+
 /** Las ventas y las rentas no se suman: una es el precio de la casa y la otra, lo de un mes. */
 export interface Valores {
   ventas: Montos;
@@ -298,9 +301,9 @@ export interface TotalesCartera {
   atencion: number;
   /** Activos sin nada por delante: se están olvidando. */
   sinPaso: number;
-  /** Por etapa: cuántos y cuánto valen (cada casa una vez). En Cerró no va dinero: eso es lo ganado (`ganado`). */
+  /** Por etapa: cuántos y cuánto valen los que siguen `enJuego`. En Cerró no va dinero: eso es lo ganado (`ganado`). */
   etapas: Record<Etapa, { n: number } & Valores>;
-  /** Comisión que dejarían los que están negociando, cada casa una vez y sin las que ya se vendieron o alquilaron. */
+  /** Comisión que dejarían los que están negociando y siguen `enJuego`. */
   comisionPosible: Montos;
 }
 
@@ -314,10 +317,10 @@ export function totalesCartera(clientes: Cliente[]): TotalesCartera {
     etapas: Object.fromEntries(
       ETAPAS.map((e) => {
         const lista = clientes.filter((c) => c.etapa === e);
-        return [e, { n: lista.length, ...valoresDe(e === "cerrado" || e === "perdido" ? [] : unoPorCasa(lista)) }];
+        return [e, { n: lista.length, ...valoresDe(e === "cerrado" || e === "perdido" ? [] : enJuego(lista)) }];
       }),
     ) as TotalesCartera["etapas"],
-    comisionPosible: sumar(unoPorCasa(clientes.filter((c) => c.etapa === "negociando" && !casaYaCerrada(c))).map((c) => c.comision)),
+    comisionPosible: sumar(enJuego(clientes.filter((c) => c.etapa === "negociando")).map((c) => c.comision)),
   };
 }
 
