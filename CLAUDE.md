@@ -52,7 +52,8 @@ es el primer corredor, en el plan USD $299. Sumar otro corredor debe ser cargar 
 - Ficha de propiedad en PDF con `@react-pdf/renderer` (`lib/fichas/`; A4 tipo folleto: portada, datos, galería y contacto con QR;
   piezas en `piezas-pdf.tsx` y reglas en `diseno.ts` —`reticulaGaleria`, `anchosColumnas`, `cifrasClave`—; sin marca sale
   `marcaNeutra`; el PDF de Patty usa las mismas piezas, con portada completa si pasa de 2 páginas y tablas que repiten su cabecera;
-  en react-pdf, nada de `lineHeight` en `Page` porque borra el pie fijo): la identidad de cada corredor es
+  en react-pdf, nada de `lineHeight` en `Page` porque borra el pie fijo, y todo PDF empieza con `await prepararLetras()`, `lib/fichas/letras.ts`:
+  sin eso, tras un PDF con «:» o «Á» los siguientes pierden puntos, cifras y letras; el ₡ solo está en `InterExt`, el respaldo de `LETRA`): la identidad de cada corredor es
   dato (`corredores.marca`, tipo `Marca`); la de Deluxe sigue su Manual de Identidad Visual (4 colores oficiales, Playfair Display
   e Inter, logo oficial en `marcas/deluxe/`). Ejemplo: `npx tsx scripts/ficha-ejemplo.mts <salida.pdf> <fotos...>`.
 - Agenda propia en Supabase: horarios, bloqueos y citas en la base; el corredor ve sus citas en el teléfono

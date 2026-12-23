@@ -5,7 +5,8 @@ import { createElement, type ReactElement } from "react";
 import { enlaceWhatsAppConTexto } from "../anuncios/atribucion";
 import type { PropiedadConFotos } from "../datos/tipos";
 import { MAX_FOTOS_GALERIA } from "./diseno";
-import { FichaPropiedad, registrarFuentes, type FotoFicha } from "./ficha";
+import { FichaPropiedad, type FotoFicha } from "./ficha";
+import { prepararLetras } from "./letras";
 import type { Marca } from "./marca";
 
 export interface OpcionesFicha {
@@ -28,7 +29,7 @@ export function fotosDeFicha(propiedad: PropiedadConFotos): FotoFicha[] {
 
 /** PDF de la ficha. Una marca sin logo (la neutra) muestra su nombre. */
 export async function generarFicha({ propiedad, marca, whatsappAsistente }: OpcionesFicha): Promise<Buffer> {
-  registrarFuentes();
+  await prepararLetras();
   const enlace = whatsappAsistente
     ? enlaceWhatsAppConTexto(whatsappAsistente, `Hola, me interesa la propiedad ${propiedad.codigo} (${propiedad.titulo}).`)
     : null;
