@@ -35,6 +35,35 @@
     }
   }
 
+  /* Pantalla de trabajo a todo el ancho y alto (los chats): sus columnas se desplazan cada una por su cuenta. La pide un
+     <div className="u-lienzo"> que sea hijo directo de <main> (lo mejor, en el layout de la sección). En el teléfono solo quita
+     el margen: ahí se desplaza la página, que es lo que se lleva bien con el teclado. */
+  .marco.tema > .panel:has(> .u-lienzo) {
+    padding: 0;
+  }
+  @media (min-width: 900px) {
+    .marco.tema:has(> .panel > .u-lienzo) {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .marco.tema > .panel:has(> .u-lienzo) {
+      display: grid;
+      flex: 1;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      width: 100%;
+      min-height: 0;
+      max-width: none;
+      margin: 0;
+    }
+    .u-lienzo {
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+
   /* ---- Barra de arriba ---- */
   .u-barra {
     position: sticky;
