@@ -10,8 +10,8 @@ import type { ChatEncontrado } from "@/lib/panel/bandeja";
 import { esperaAlgo, LETRAS_NOMBRE, pasaFiltro, repartirChats, type ChatEnLista, type FiltroChat, type Trozo } from "@/lib/panel/bandeja-reglas";
 import { hora, paraBuscar } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
-import { IconoAlerta, IconoBuscar, IconoCerrar, IconoChats, IconoCheck, IconoDobleCheck } from "../iconos";
-import { ChipChat } from "../ui/chats";
+import { IconoAlerta, IconoBuscar, IconoCerrar, IconoChats, IconoCheck } from "../iconos";
+import { ChipChat, MarcaEntrega } from "../ui/chats";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { BotonEnlace, Enlace, FotoRedonda, Nota, Numero, Vacio } from "../ui/piezas";
 import { useAhora } from "./ahora";
@@ -33,13 +33,6 @@ const VACIO: Record<Exclude<FiltroChat, "todos">, { titulo: string; texto: strin
   callados: { titulo: "Todos te han contestado", texto: "Aquí salen los que llevan tres días o más sin contestar lo último que se les escribió." },
   cerrados: { titulo: "No has archivado ninguno", texto: "Los que archives quedan aquí, por si los necesitas." },
 };
-
-const ENTREGA = {
-  enviado: { Icono: IconoCheck, dice: "Enviado" },
-  entregado: { Icono: IconoDobleCheck, dice: "Le llegó" },
-  leido: { Icono: IconoDobleCheck, dice: "Lo leyó" },
-  fallido: { Icono: IconoAlerta, dice: "No le llegó" },
-} as const;
 
 /** Mientras se abre el chat tocado: el servidor puede tardar un momento. */
 function Abriendo() {
@@ -81,7 +74,7 @@ function Renglon({
   const urge = esperaAlgo(chat);
   const dicho = hallado?.trozo ? enUnaFila(hallado.trozo) : null;
   const quien = dicho ? null : quienLoDijo(ultimo, asistente);
-  const entrega = !dicho && ultimo?.direccion === "saliente" && ultimo.estado_entrega ? ENTREGA[ultimo.estado_entrega] : null;
+  const entrega = !dicho && ultimo?.direccion === "saliente" ? ultimo.estado_entrega : null;
   const cuando = hallado?.cuando ?? chat.cuando;
   return (
     <li className="u-chat-item-caja">
@@ -103,11 +96,7 @@ function Renglon({
           </span>
           <span className="u-chat-item-linea">
             <span className="u-chat-item-dicho">
-              {entrega && (
-                <span className="u-chat-entrega u-chat-item-entrega" data-entrega={ultimo!.estado_entrega} role="img" aria-label={entrega.dice}>
-                  <entrega.Icono tamano={16} />
-                </span>
-              )}
+              {entrega && <MarcaEntrega entrega={entrega} enLista />}
               {quien && <span className="u-chat-item-quien">{quien}: </span>}
               {dicho ? <Resaltado trozo={dicho} /> : chat.vista}
             </span>

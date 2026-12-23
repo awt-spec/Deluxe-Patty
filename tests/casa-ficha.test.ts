@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
+import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
 import type { Casa } from "@/lib/crm/casas";
 import type { Foto } from "@/lib/datos/tipos";
 import { ordenarFotos } from "@/lib/panel/formularios";
@@ -65,10 +65,20 @@ describe("las cifras de arriba", () => {
     expect(oferta!.nota).toMatch(/Otra de [$₡]/);
   });
 
+  it("de la oferta va primero cuánto menos es: un nombre larguísimo no lo corta", () => {
+    const { oferta } = cifras({ clientes: [cliente("a", { nombre: "Maximiliano ".repeat(9).trim(), etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 450_000 })] });
+    expect(limpio(oferta!.nota)).toMatch(/^10 % menos · Maximiliano/);
+  });
+
   it("si nadie está interesado, dice a cuántos les puede servir y lleva allá", () => {
     const { interesados } = cifras({ clientes: [cliente("a", { busca: { zonas: ["Escazú"], operacion: "venta" } as never })] });
     expect(interesados).toMatchObject({ valor: "0", nota: "Le puede servir a 1 cliente", ancla: "sirve" });
     expect(cifras().interesados).toMatchObject({ valor: "0", nota: "Nadie todavía", ancla: "interesados" });
+  });
+
+  it("de una pausada no dice cuántos días lleva en venta", () => {
+    expect(cifras().dias!.etiqueta).toBe("Días en venta");
+    expect(cifras({ casas: [casa({ estado: "inactiva" })] }).dias!.etiqueta).toBe("Días en el panel");
   });
 
   it("sin precio, el metro lleva a escribirlo", () => {
@@ -93,6 +103,8 @@ describe("las cifras de arriba", () => {
     const c = cifrasDeLaCasa(una({ casas: [vendida], clientes: [cliente("a", { etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: 470_000, cierre_comision: 23_500, cierre_at: hace(5) })] }), HOY);
     expect(c.map((x) => x.id)).toEqual(["final", "comision", "dias", "visitas"]);
     expect(limpio(c[0]!.nota)).toBe("6 % menos que el de lista");
+    // Los días que tardó dicen de cuándo a cuándo: no son los mismos que «en venta» si el anuncio es más nuevo que la casa.
+    expect(c[2]!.nota).toMatch(/^Del \d+ [a-z]{3}( \d{4})? al 18 dic$/);
     // Sin decir a quién: lo que se sabe, sin inventar un cierre.
     expect(cifrasDeLaCasa(una({ casas: [vendida] }), HOY).map((x) => x.id)).toEqual(["lista", "dias", "visitas", "interesados"]);
   });
@@ -132,6 +144,10 @@ describe("interesados, visitas e historia", () => {
     expect(limpio(fila("a").oferta!.contra)).toBe("6 % menos");
     expect(limpio(fila("a").visito!.texto)).toBe("La vio hace 4 días");
     expect(fila("b").visito).toMatchObject({ texto: "Viene mañana", viene: true });
+  });
+  it("la hora no se parte en dos renglones", () => {
+    expect(horaEntera("Visita mañana, 9:00 a. m.")).toBe("Visita mañana, 9:00\u00a0a.\u00a0m.");
+    expect(horaEntera("Atrasado 2 días · Llamarla")).toBe("Atrasado 2 días · Llamarla");
   });
   it("sin nombre se ve el teléfono una sola vez", () => {
     expect(fila("b")).toMatchObject({ nombre: "+506 8888 0001", bajoElNombre: null });

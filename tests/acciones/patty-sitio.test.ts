@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ID, conAlertasReales, estado, supabaseFalso } from "./entorno";
+import { sinLeer } from "./sin-leer";
 
 // Subir fotos al sitio web desde el chat de Patty: solo casas del sitio del propio corredor, solo fotos de su carpeta
 // de envío, nada sale sin "Sí, subir al sitio", la demo no llama al sitio y un segundo toque no repite el envío.
@@ -81,6 +82,16 @@ describe("Casas del sitio", () => {
   });
 });
 
+describe("Si la base no contesta", () => {
+  it.each(["propiedades", "corredores"])("no dice que no tiene casas ni que el sitio no está conectado (%s)", async (tabla) => {
+    sinLeer(estado.sesion!.supabase, tabla);
+    await expect(acciones.casasDelSitio()).rejects.toThrow();
+    await expect(acciones.prepararFotosSitio(ID.casa, 1)).rejects.toThrow();
+    await expect(acciones.subirFotosAlSitio(pedido(ID.casa, [{ camino: camino(ID.casa, 1), usar: "original" }]))).rejects.toThrow();
+    expect(fetchSitio).not.toHaveBeenCalled();
+  });
+});
+
 describe("Con datos de otro corredor no hace nada", () => {
   it("preparar, mejorar y subir a una casa ajena: no prepara subidas, no llama a la IA ni al sitio, no escribe", async () => {
     const espia = vi.spyOn(estado.admin.storage as { from: () => unknown }, "from");
@@ -135,6 +146,18 @@ describe("Subir al sitio", () => {
     expect(fotos[2]).toMatchObject({ fuente: `${HOST_SITIO}/nueva-1.jpg`, mejorada_url: expect.stringContaining("-2-mejorada.jpg") });
     // Solo escribe en su casa.
     expect(estado.admin.escrituras.filter((e) => e.tabla === "propiedades").every((e) => e.filtros.some(([c, v]) => c === "corredor_id" && v === ID.deluxe))).toBe(true);
+  });
+
+  it("si no se pudieron leer las fotos que ya tenía, no la toca: nunca la deja solo con las nuevas", async () => {
+    sinLeer(estado.admin, "propiedades");
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await acciones.subirFotosAlSitio(pedido(ID.casa, [{ camino: camino(ID.casa, 1), usar: "original" }, { camino: camino(ID.casa, 2), usar: "original" }]));
+    const dicho = JSON.stringify(registro.mock.calls);
+    registro.mockRestore();
+    // En el sitio ya están: la importación las trae después.
+    expect(r).toMatchObject({ ok: true, demo: false });
+    expect(estado.admin.escrituras.filter((e) => e.tabla === "propiedades")).toEqual([]);
+    expect(dicho).toContain("error_sitio_fotos_anotar");
   });
 
   it("un segundo toque del mismo envío no vuelve a mandar nada", async () => {

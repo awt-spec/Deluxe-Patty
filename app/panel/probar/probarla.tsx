@@ -123,7 +123,7 @@ export function Probarla({ datos, asistente, corredorId, corredor, sola, zona }:
       <section className="u-tarjeta u-probar-chat" aria-label="La conversación de prueba">
         <div className="u-probar-barra">
           <div className="u-probar-quien u-solo-pc">{quien}</div>
-          <button type="button" className="u-probar-quien u-solo-tel" aria-haspopup="dialog" onClick={() => setHoja("lado")}>
+          <button type="button" className="u-probar-quien u-solo-tel" aria-haspopup="dialog" data-patty="probar-quien" onClick={() => setHoja("lado")}>
             {quien}
             <IconoDesplegar tamano={16} />
             <span className="u-oculto">Cambiar quién escribe y por qué casa</span>

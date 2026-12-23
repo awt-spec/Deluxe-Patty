@@ -150,6 +150,15 @@ describe("PDF de una respuesta de Patty", () => {
     expect(await leer("Esto es lo que tienes hoy:\n\n- Escazú")).not.toMatch(/enresumen/i);
   }, 30_000);
 
+  it("cada diagrama queda donde va, aunque otro no se haya podido pasar a imagen", async () => {
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FAAhKDveksOjmAAAAAElFTkSuQmCC";
+    const texto = "Van dos.\n\n## Ventas\n\n```mermaid\npie\n```\n\n## Visitas\n\n```mermaid\npie\n```\n\nListo.";
+    const leer = async (...diagramas: unknown[]) => textoDelPdf(Buffer.from(((await acciones.pdfDePatty("Informe", texto, diagramas)) as { datos: string }).datos, "base64"));
+    // Entre uno y otro puede ir la cabecera de la página siguiente.
+    expect(await leer(png, png)).toMatch(/ventasdiagrama1.*visitasdiagrama2listo/i);
+    for (const sinDibujar of [null, "javascript:alert(1)"]) expect(await leer(sinDibujar, png)).toMatch(/ventas(?!diagrama).*visitasdiagrama1listo/i);
+  }, 30_000);
+
   it("descarta imágenes que no son PNG en base64 y no arma un PDF vacío", async () => {
     expect(await acciones.pdfDePatty("x", "   ")).toMatchObject({ ok: false });
     const r = await acciones.pdfDePatty("A/B:C", "Hola", ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4="]);

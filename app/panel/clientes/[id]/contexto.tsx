@@ -146,47 +146,49 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
     <Contexto value={ficha}>
       {children}
 
-      <Hoja abierta={ventana === "anotar"} alCerrar={cerrar} titulo={`¿Qué pasó con ${alias}?`}>
-        <Anotar cliente={id} recordatorio={f.recordatorio} enHoja alListo={cerrar} />
-      </Hoja>
-      <CorregirDatos abierta={ventana === "datos"} alCerrar={cerrar} f={f} />
-      <AnotarOferta abierta={ventana === "oferta"} alCerrar={cerrar} cliente={id} nombre={alias} />
-      <ElegirCasa abierta={ventana === "casa"} alCerrar={cerrar} cliente={id} nombre={alias} />
-      <CerrarVenta abierta={ventana === "cerrar"} alCerrar={cerrar} cliente={id} nombre={alias} despues={etapa === "cerrado" ? undefined : () => pasar("cerrado")} />
-      <PerderCliente abierta={ventana === "perder"} alCerrar={cerrar} cliente={id} nombre={alias} perdido={f.perdida ? { motivo: f.perdida.motivo } : undefined} visitas={f.porCancelar} />
-      <UnirClientes abierta={ventana === "unir"} alCerrar={cerrar} cliente={id} nombre={alias} otro={f.repetido?.id} />
-      <CompararCasas abierta={ventana === "comparar"} alCerrar={cerrar} casas={f.comparables} />
-      {f.chat && <Atendido abierto={ventana === "atendido"} alCerrar={cerrar} conversacion={f.chat} cliente={{ nombre: f.nombre, telefono: f.telefono }} asistente={f.asistente} sigue="patty" />}
-      {envio && (
-        <MandarCasa
-          abierto={envio.abierto}
-          alCerrar={() => setEnvio((e) => e && { ...e, abierto: false })}
-          casas={envio.datos.casas}
-          ventana={envio.datos.ventana}
-          cliente={{ id, nombre: f.nombre, telefono: f.telefono }}
-          casa={envio.casa}
-        />
-      )}
+      <div className="u-cliente-ventanas">
+        <Hoja abierta={ventana === "anotar"} alCerrar={cerrar} titulo={`¿Qué pasó con ${alias}?`}>
+          <Anotar cliente={id} recordatorio={f.recordatorio} enHoja alListo={cerrar} />
+        </Hoja>
+        <CorregirDatos abierta={ventana === "datos"} alCerrar={cerrar} f={f} />
+        <AnotarOferta abierta={ventana === "oferta"} alCerrar={cerrar} cliente={id} nombre={alias} />
+        <ElegirCasa abierta={ventana === "casa"} alCerrar={cerrar} cliente={id} nombre={alias} />
+        <CerrarVenta abierta={ventana === "cerrar"} alCerrar={cerrar} cliente={id} nombre={alias} despues={etapa === "cerrado" ? undefined : () => pasar("cerrado")} />
+        <PerderCliente abierta={ventana === "perder"} alCerrar={cerrar} cliente={id} nombre={alias} perdido={f.perdida ? { motivo: f.perdida.motivo } : undefined} visitas={f.porCancelar} />
+        <UnirClientes abierta={ventana === "unir"} alCerrar={cerrar} cliente={id} nombre={alias} otro={f.repetido?.id} />
+        <CompararCasas abierta={ventana === "comparar"} alCerrar={cerrar} casas={f.comparables} />
+        {f.chat && <Atendido abierto={ventana === "atendido"} alCerrar={cerrar} conversacion={f.chat} cliente={{ nombre: f.nombre, telefono: f.telefono }} asistente={f.asistente} sigue="patty" />}
+        {envio && (
+          <MandarCasa
+            abierto={envio.abierto}
+            alCerrar={() => setEnvio((e) => e && { ...e, abierto: false })}
+            casas={envio.datos.casas}
+            ventana={envio.datos.ventana}
+            cliente={{ id, nombre: f.nombre, telefono: f.telefono }}
+            casa={envio.casa}
+          />
+        )}
 
-      <Dialogo abierto={!!duda} alCerrar={() => setDuda(null)} titulo="Antes de cambiar la etapa">
-        <p className="u-dialogo-texto">{duda?.texto}</p>
-        <div className="u-dialogo-botones">
-          <button type="button" className="u-boton" onClick={() => setDuda(null)}>
-            Dejarlo como está
-          </button>
-          <button
-            type="button"
-            className="u-boton"
-            data-tipo="primario"
-            onClick={() => {
-              duda?.hacer();
-              setDuda(null);
-            }}
-          >
-            {duda?.seguir}
-          </button>
-        </div>
-      </Dialogo>
+        <Dialogo abierto={!!duda} alCerrar={() => setDuda(null)} titulo="Antes de cambiar la etapa">
+          <p className="u-dialogo-texto">{duda?.texto}</p>
+          <div className="u-dialogo-botones">
+            <button type="button" className="u-boton" onClick={() => setDuda(null)}>
+              Dejarlo como está
+            </button>
+            <button
+              type="button"
+              className="u-boton"
+              data-tipo="primario"
+              onClick={() => {
+                duda?.hacer();
+                setDuda(null);
+              }}
+            >
+              {duda?.seguir}
+            </button>
+          </div>
+        </Dialogo>
+      </div>
     </Contexto>
   );
 }

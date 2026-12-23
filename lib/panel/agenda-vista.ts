@@ -307,8 +307,7 @@ export function camino(p: ParadaAgenda, base: string | null, ahora: Date): FilaD
   if (!t) return sinTraslado && activa(p.visita.estado) && ms(p.visita.inicio) > ahora.getTime() ? { texto: sinTraslado, mal: false, arreglo: arreglo(p, base) } : null;
   // `salida` solo viene en las que faltan: las demás dicen cuánto fue.
   if (!p.salida) return { texto: `${t.minutos} min desde ${t.desde}`, mal: false, arreglo: null };
-  // Si esa hora ya pasó, lo dice: "La salida era a las 3:35 p. m. (25 min desde la anterior)".
-  return { texto: t.salir > ahora ? p.salida : p.salida.replace(/^Sal /, "La salida era "), mal: t.tarde > 0, arreglo: null };
+  return { texto: p.salida, mal: t.tarde > 0, arreglo: null };
 }
 
 function arreglo({ visita, zona }: ParadaAgenda, base: string | null): FilaDeCamino["arreglo"] {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { ANCLA_CASAS, vistaDe, type HechoDeArriba } from "@/lib/panel/revisar-reglas";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Cabecera, Pagina, Pestanas } from "../ui/piezas";
@@ -18,25 +18,7 @@ const oirAncla = (f: () => void) => {
   };
 };
 
-/**
- * Next vuelve al principio de la página cuando contesta una acción si la dirección cambió aquí mismo (`?ver=`, `?chat=`). Al llegar la
- * lista nueva se mira dónde estaba y, si la subió, antes de pintar se vuelve ahí.
- */
-function useSinSaltar(lista: unknown) {
-  const vista = useRef(lista);
-  useLayoutEffect(() => {
-    if (vista.current === lista) return;
-    vista.current = lista;
-    const lugar = window.scrollY;
-    if (lugar === 0) return;
-    requestAnimationFrame(() => {
-      if (window.scrollY === 0) window.scrollTo({ top: lugar, behavior: "instant" });
-    });
-  }, [lista]);
-}
-
 export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { resumen: HechoDeArriba[]; esperan: number; casas: number; porRevisar: ReactNode; paraClientes: ReactNode }) {
-  useSinSaltar(resumen);
   const q = useSearchParams();
   const ancla = useSyncExternalStore(
     oirAncla,

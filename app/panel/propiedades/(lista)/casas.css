@@ -552,8 +552,21 @@
     [data-cuales="oferta"] .u-casas-medidas-aqui {
       display: flex;
     }
-    [data-cuales="oferta"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 10) {
+    /* Cada una lo justo para lo suyo: el resto es para el nombre. */
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(5) {
+      width: 82px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(6) {
+      width: 108px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:is(:nth-child(7), :nth-child(9)) {
+      width: 114px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(8) {
       width: 116px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(10) {
+      width: 100px;
     }
   }
   /* …los días pasan al anuncio… */
@@ -564,7 +577,7 @@
     [data-cuales="oferta"] .u-casas-dias-aqui {
       display: block;
     }
-    [data-cuales="oferta"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 10) {
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:is(:nth-child(6), :nth-child(7), :nth-child(8), :nth-child(10)) {
       width: 108px;
     }
     .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(9) {

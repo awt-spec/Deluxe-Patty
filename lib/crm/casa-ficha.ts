@@ -21,6 +21,8 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** La hora no se parte en dos renglones. */
 const deUna = (t: string) => t.replace(/ /g, "\u00a0");
+/** Una frase con hora adentro: que «9:00 a.» no quede en un renglón y «m.» en el otro. */
+export const horaEntera = (t: string): string => t.replace(/\d{1,2}:\d{2} [ap]\. m\./g, deUna);
 
 // ---------- El estado ----------
 
@@ -79,6 +81,8 @@ export function cuandoCorta(iso: string, x: Hoy): string {
 function cifraDias(c: Casa, x: Hoy): CifraDeCasa {
   if (c.estado === "inactiva" && c.pausa?.desde)
     return { id: "dias", etiqueta: "Días en pausa", valor: String(Math.max(0, diasEntreFechas(c.pausa.desde, x.hoy))), nota: motivoDePausa(c), ancla: "historia" };
+  // Pausada sin decir desde cuándo: no se sabe cuántos días estuvo en venta.
+  if (c.estado === "inactiva") return { id: "dias", etiqueta: "Días en el panel", valor: String(c.enPanel.dias), nota: `Desde el ${fechaCorta(c.enPanel.desde)}`, ancla: "historia" };
   return {
     id: "dias",
     etiqueta: c.operacion === "alquiler" ? "Días en alquiler" : "Días en venta",
@@ -183,7 +187,8 @@ export function cifrasDeLaCasa(c: Casa, x: Hoy): CifraDeCasa[] {
       nota: comision === null || !precio || alquiler ? null : `${porcentaje((comision / precio) * 100)} del precio final`,
       ancla: "cierre",
     },
-    { id: "dias", etiqueta: "Días que tardó", valor: String(dias), nota: `Cerró el ${fechaCorta(diaDe(fecha, x.zona))}`, ancla: "historia" },
+    // Se cuentan desde que entró o desde que se publicó, lo primero que pasó: con el anuncio más nuevo que la casa, son más que «en venta».
+    { id: "dias", etiqueta: "Días que tardó", valor: String(dias), nota: `Del ${fechaChica([c.enPanel.desde, c.publicada.desde].sort()[0], x.hoy)} al ${fechaChica(diaDe(fecha, x.zona), x.hoy)}`, ancla: "historia" },
     visitas,
   ];
 }
@@ -265,7 +270,7 @@ export function filaDeInteresado(c: ClienteDeCasa, x: Hoy): FilaDeInteresado {
           ? { texto: `La vio ${haceDias(diasDesde(c.visito, x))}`, detalle: null, viene: false, orden: c.visito }
           : null,
     oferta: c.oferta ? { monto: montoClaro(c.oferta.monto, c.oferta.moneda), contra: contraLaLista(c.oferta.pctDelPrecio), valor: c.oferta.monto, moneda: c.oferta.moneda } : null,
-    sigue: c.paso ? { texto: c.paso.texto, urgente: c.paso.urgente } : null,
+    sigue: c.paso ? { texto: horaEntera(c.paso.texto), urgente: c.paso.urgente } : null,
     motivo: c.motivo,
   };
 }

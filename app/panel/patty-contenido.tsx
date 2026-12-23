@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { bloques, esCifra, esEnlaceExterno, esRutaDelPanel, textoParaCopiar, trozos, type Bloque, type Lista, type Trozo } from "@/lib/panel/markdown";
 import { IconoCheck } from "./iconos";
 import { IconoCopiar, IconoDescargar } from "./patty-iconos";
+import { avisar } from "./ui/aviso-flotante";
 import "./patty-contenido.css";
 
 // Lo que contesta Patty, ordenado: títulos, párrafos, listas, tablas, citas, código y diagramas
@@ -253,12 +254,14 @@ function Diagrama({ codigo }: { codigo: string }) {
   async function descargar() {
     const svg = caja.current?.querySelector("svg");
     if (!svg) return;
-    const png = await svgAPng(svg, 2000).catch(() => null);
-    if (!png) return;
-    const a = document.createElement("a");
-    a.href = png;
-    a.download = "diagrama.png";
-    a.click();
+    try {
+      const a = document.createElement("a");
+      a.href = await svgAPng(svg, 2000);
+      a.download = "diagrama.png";
+      a.click();
+    } catch {
+      avisar({ texto: "No pude descargar el diagrama. Inténtalo de nuevo.", tono: "mal" });
+    }
   }
 
   if (estado === "error") {
@@ -360,14 +363,17 @@ export async function svgAPng(svg: SVGSVGElement, ancho = 1600): Promise<string>
   }
 }
 
-/** Los diagramas ya dibujados dentro de un mensaje, como PNG (para meterlos en el PDF), en orden. */
-export async function diagramasComoPng(dentro: HTMLElement | null): Promise<string[]> {
-  if (!dentro) return [];
-  const salida: string[] = [];
-  for (const svg of [...dentro.querySelectorAll<SVGSVGElement>(".u-patty-diagrama-dibujo svg")].slice(0, 6)) {
-    // Si un diagrama no se puede pasar a imagen, el PDF lo deja fuera y sigue con lo demás.
-    const png = await svgAPng(svg).catch(() => null);
-    if (png) salida.push(png);
+/** Los diagramas de un mensaje como PNG (para meterlos en el PDF), en orden: null el que no se pudo, para que los demás queden en su lugar. */
+export async function diagramasComoPng(dentro: HTMLElement | null): Promise<(string | null)[]> {
+  const salida: (string | null)[] = [];
+  for (const d of dentro?.querySelectorAll(".u-patty-diagrama") ?? []) {
+    const svg = d.querySelector<SVGSVGElement>(".u-patty-diagrama-dibujo svg");
+    try {
+      // El PDF lleva hasta 6.
+      salida.push(svg && salida.length < 6 ? await svgAPng(svg) : null);
+    } catch {
+      salida.push(null);
+    }
   }
   return salida;
 }

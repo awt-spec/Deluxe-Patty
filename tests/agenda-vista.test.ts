@@ -234,13 +234,13 @@ describe("Mi día en una línea", () => {
     expect(frase).toContain(sal!.replace("sal a ", ""));
   });
   it("si la hora de salir ya pasó, lo dice en vez de mandar a salir antes", () => {
-    const [ultima] = ruta([dia[2]!]).paradas;
-    const { salir } = ultima!.traslado!;
+    const { salir } = ruta([dia[2]!]).paradas[0]!.traslado!;
     const [justoAntes, despues] = [new Date(salir.getTime() - 60_000), new Date(salir.getTime() + 60_000)];
     expect(hechos([dia[2]!], HOY, justoAntes)[1]).toMatch(/^sal a las \d+:\d\d p\. m\.$/);
     expect(hechos([dia[2]!], HOY, despues)[1]).toBe(hechos([dia[2]!], HOY, justoAntes)[1]!.replace("sal", "la salida era"));
-    expect(camino(ultima!, "Lindora", justoAntes)!.texto).toBe(ultima!.salida);
-    expect(camino(ultima!, "Lindora", despues)!.texto).toMatch(/^La salida era de Lindora a las \d+:\d\d p\. m\. \(\d+ min\)$/);
+    const texto = (ahora: Date) => camino(ruta([dia[2]!], HOY, ahora).paradas[0]!, "Lindora", ahora)!.texto;
+    expect(texto(justoAntes)).toMatch(/^Sal de Lindora a las \d+:\d\d p\. m\. \(\d+ min\)$/);
+    expect(texto(despues)).toBe(texto(justoAntes).replace("Sal", "La salida era"));
   });
   it("de un día que pasó dice cómo salió, y cuenta lo mismo que la tira: todas menos las canceladas", () => {
     const pasado = [

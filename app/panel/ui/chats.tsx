@@ -1,10 +1,11 @@
 import { telefonoBonito } from "@/lib/crm/perfil";
 import type { ChatEnLista, EstadoChat } from "@/lib/panel/bandeja-reglas";
-import { IconoDobleCheck } from "../iconos";
+import type { Entrega } from "@/lib/panel/chat-reglas";
+import { IconoAlerta, IconoCheck, IconoDobleCheck } from "../iconos";
 import { EnlaceRapido } from "./enlace-rapido";
 import { Chip, FotoRedonda, type Tono } from "./piezas";
 
-// Un chat en una lista (Inicio y Chats): foto, nombre, lo último que se dijo, hace cuánto y en qué está.
+// Lo que comparten Inicio y Chats: en qué está un chat, si le llegó lo último que se le escribió y el renglón de Inicio.
 
 export const NOMBRE_ESTADO_CHAT: Record<EstadoChat, { texto: string; corto?: string; tono: Tono } | null> = {
   hablar: { texto: "Quiere hablar contigo", corto: "Te busca", tono: "rojo" },
@@ -32,6 +33,23 @@ export function ChipChat({ estado }: { estado: EstadoChat }) {
   ) : null;
 }
 
+const ENTREGA: Record<Entrega, { dice: string; Icono: typeof IconoCheck }> = {
+  enviado: { dice: "Enviado", Icono: IconoCheck },
+  entregado: { dice: "Le llegó", Icono: IconoDobleCheck },
+  leido: { dice: "Lo leyó", Icono: IconoDobleCheck },
+  fallido: { dice: "No le llegó", Icono: IconoAlerta },
+};
+
+/** Los vistos de WhatsApp. `enLista`: pegada a lo último que se dijo. */
+export function MarcaEntrega({ entrega, enLista = false }: { entrega: Entrega; enLista?: boolean }) {
+  const { dice, Icono } = ENTREGA[entrega];
+  return (
+    <span className="u-chat-entrega" data-entrega={entrega} data-lista={enLista ? "si" : undefined} role="img" aria-label={dice} title={enLista ? undefined : dice}>
+      <Icono tamano={16} />
+    </span>
+  );
+}
+
 export function FilaChat({ chat, cuando, actual = false }: { chat: ChatEnLista; cuando: string; actual?: boolean }) {
   const { contacto, ultimo } = chat;
   const urge = chat.estado === "hablar" || chat.estado === "sin_contestar" || chat.estado === "respuesta";
@@ -48,14 +66,7 @@ export function FilaChat({ chat, cuando, actual = false }: { chat: ChatEnLista; 
           </span>
           <span className="u-chat-renglon">
             <span className="u-fila-detalle">
-              {ultimo?.direccion === "saliente" && (
-                <>
-                  <span className="u-chat-visto" data-leido={ultimo.estado_entrega === "leido" ? "si" : undefined} aria-hidden>
-                    <IconoDobleCheck tamano={16} />
-                  </span>
-                  <span className="u-oculto">Le escribiste: </span>
-                </>
-              )}
+              {ultimo?.direccion === "saliente" && ultimo.estado_entrega && <MarcaEntrega entrega={ultimo.estado_entrega} enLista />}
               {chat.vista}
             </span>
             <ChipChat estado={chat.estado} />

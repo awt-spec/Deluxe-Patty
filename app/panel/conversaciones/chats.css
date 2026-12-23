@@ -283,10 +283,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.u-chat-item-entrega {
-  margin-right: 3px;
-  vertical-align: -3px;
-}
 .u-chat-item-quien {
   color: var(--u-tinta-2);
 }
@@ -924,17 +920,6 @@
   color: var(--u-tinta-3);
   font-size: var(--u-letra-mini);
   font-variant-numeric: tabular-nums;
-}
-.u-chat-entrega {
-  display: inline-flex;
-  align-items: center;
-  color: var(--u-gris);
-}
-.u-chat-entrega[data-entrega="leido"] {
-  color: var(--u-azul);
-}
-.u-chat-entrega[data-entrega="fallido"] {
-  color: var(--u-rojo-tinta);
 }
 .u-chat-fallo {
   display: flex;

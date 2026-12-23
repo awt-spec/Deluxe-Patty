@@ -44,7 +44,7 @@ describe("rutaDelDia: a qué hora salir y desde dónde", () => {
 
   it("dice lo mismo, letra por letra, que el plan de la mañana e Inicio (horasDeSalida)", () => {
     const enOrden = [dia[1]!, dia[2]!, dia[0]!];
-    const plan = horasDeSalida(enOrden.map((v) => ({ inicio: new Date(v.inicio), fin: new Date(v.fin), zona: v.casa!.zona })), "Lindora", CR);
+    const plan = horasDeSalida(enOrden.map((v) => ({ inicio: new Date(v.inicio), fin: new Date(v.fin), zona: v.casa!.zona })), "Lindora", CR, local("2026-12-23T05:00"));
     expect(ruta(dia).paradas.map((p) => p.salida)).toEqual(plan);
   });
 

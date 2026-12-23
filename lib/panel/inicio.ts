@@ -23,7 +23,7 @@ export interface VisitaInicio {
   estado: EstadoCita;
   cliente: { id: string; nombre: string | null; telefono: string } | null;
   casa: { titulo: string; zona: string | null; canton: string | null } | null;
-  /** "Sal de Lindora a las 7:10 a. m. (35 min)"; null si no se sabe de dónde o a dónde, o si ya pasó. */
+  /** "Sal de Lindora a las 7:10 a. m. (35 min)"; null si no se sabe de dónde o a dónde, o si ya empezó. */
   salida: string | null;
 }
 
@@ -81,6 +81,7 @@ export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, 
     partes.hoy.map((v) => ({ inicio: new Date(v.inicio), fin: new Date(v.fin), zona: v.casa?.zona ?? v.casa?.canton ?? null })),
     corredor.zona_base,
     zona,
+    ahora,
   );
   return {
     zona,

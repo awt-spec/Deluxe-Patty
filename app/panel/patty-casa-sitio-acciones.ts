@@ -31,11 +31,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 type Fallo = { ok: false; motivo: string };
 type Sesion = Awaited<ReturnType<typeof sesionConCorredor>>;
 const esDemo = (s: Sesion) => (s.corredor as Corredor).activo === false;
+/** La base no contestó: el chat dice que revise la conexión y ofrece repetir (no que la casa o el sitio no existen). */
+const noSeLeyo = (e: { code: string }) => Object.assign(new Error("lectura"), { code: e.code });
 const MUCHOS = "Vas muy rápido: espera un minuto y vuelve a intentarlo.";
 const SIN_SITIO = "Tu sitio web todavía no está conectado para recibir casas. Escríbele a soporte.";
 
 async function slugDe(s: Sesion): Promise<string | null> {
-  const { data } = await s.supabase.from("corredores").select("slug").eq("id", s.corredor.id).maybeSingle();
+  const { data, error } = await s.supabase.from("corredores").select("slug").eq("id", s.corredor.id).maybeSingle();
+  if (error) throw noSeLeyo(error);
   return (data as { slug?: string } | null)?.slug ?? null;
 }
 
@@ -89,6 +92,8 @@ export async function armarCasaDesdeTexto(p: {
   const deps = dependenciasPara(corredor);
   if (!(await hayPresupuestoHoy(deps.repo, corredor))) return { ok: false, motivo: SIN_PRESUPUESTO };
   if (!(await hayTurnoPorMinuto("patty_casa_texto", corredor.id, 8))) return { ok: false, motivo: MUCHOS };
+  // Antes de llamar a la IA: si la base no contesta, no se pierde una respuesta ya pagada.
+  const sitio = await sitioListo(s);
   try {
     const r = await conversarCasaTexto(deps.cerebro, corredor, {
       texto,
@@ -112,7 +117,7 @@ export async function armarCasaDesdeTexto(p: {
       lista: r.lista,
       puedeGuardar: r.puedeGuardar,
       resumen: r.resumen,
-      sitio: await sitioListo(s),
+      sitio,
     };
   } catch (error) {
     // Una respuesta rechazada también se cobró: suma al gasto (los topes frenan con lo registrado).
@@ -164,12 +169,13 @@ export async function publicarCasaEnSitio(p: { casaId: unknown; textos: unknown;
   const s = await sesionConCorredor();
   const id = typeof p?.casaId === "string" && /^[0-9a-f-]{36}$/i.test(p.casaId) ? p.casaId : null;
   if (!id) return { ok: false, motivo: "No encontré la casa." };
-  const { data } = await s.supabase
+  const { data, error } = await s.supabase
     .from("propiedades")
     .select("id, codigo, estado, operacion, tipo, precio, moneda, provincia, canton, distrito, zona, habitaciones, banos, m2_construccion, m2_terreno, amenidades, descripcion, titulo, fotos")
     .eq("corredor_id", s.corredor.id)
     .eq("id", id)
     .maybeSingle();
+  if (error) throw noSeLeyo(error);
   if (!data) return { ok: false, motivo: "No encontré la casa." };
   const casa = data as FilaCasa;
   if (/^DP-/i.test(casa.codigo)) return { ok: false, motivo: "Esa casa ya está en el sitio." };
@@ -222,7 +228,8 @@ export async function publicarCasaEnSitio(p: { casaId: unknown; textos: unknown;
   try {
     aviso = await anotarCasaPublicada(admin, corredor.id, casa.id, respuesta.codigo, fotos, respuesta.fotos, hostExportacion);
   } catch (e) {
-    console.error(JSON.stringify({ evento: "error_sitio_casa_anotar", corredorId: corredor.id, error: errorSeguro(e) }));
+    // Sin su código, la importación la crearía repetida: lo revisa soporte.
+    reportarFalla("error_sitio_casa_anotar", { corredorId: corredor.id, error: errorSeguro(e) });
   }
   console.info(JSON.stringify({ evento: "sitio_casa_publicada", corredorId: corredor.id, fotos: respuesta.fotos.length }));
   revalidatePath(`/panel/propiedades/${casa.id}`);
@@ -248,7 +255,7 @@ async function anotarCasaPublicada(
   hostExportacion: string,
 ): Promise<string | null> {
   const ahora = new Date().toISOString();
-  const { data } = await admin.from("propiedades").select("fotos, estado").eq("corredor_id", corredorId).eq("id", casaId).maybeSingle();
+  const { data, error: alLeer } = await admin.from("propiedades").select("fotos, estado").eq("corredor_id", corredorId).eq("id", casaId).maybeSingle();
   const fila = data as { fotos?: Foto[]; estado?: EstadoCasa } | null;
   const estado = fila?.estado ?? "activa";
   // Aunque la marca no quede, se anota el código: sin él la importación crearía la casa repetida. Lo revisa soporte.
@@ -262,7 +269,9 @@ async function anotarCasaPublicada(
     const fuente = porUrl.get(f.url);
     return fuente ? { ...f, fuente, al_sitio: ahora } : { ...f, al_sitio: ahora };
   });
-  const { error } = await admin.from("propiedades").update({ codigo, fotos }).eq("corredor_id", corredorId).eq("id", casaId);
-  if (error) throw Object.assign(new Error("anotar"), { code: error.code });
+  // Si no se pudo leer, solo el código: guardar esa lista vacía le borraría las fotos.
+  const { error } = await admin.from("propiedades").update(alLeer ? { codigo } : { codigo, fotos }).eq("corredor_id", corredorId).eq("id", casaId);
+  const falla = error ?? alLeer;
+  if (falla) throw Object.assign(new Error("anotar"), { code: falla.code });
   return estado === "activa" ? null : notaDeEstado(estado, "activa");
 }

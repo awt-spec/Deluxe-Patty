@@ -568,8 +568,10 @@
   height: 100%;
   object-fit: cover;
 }
+/* Cada una mide lo suyo: el motivo de una no estira a la de al lado. */
 .u-patty-mejorar {
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 .u-patty-mejorar-pie {

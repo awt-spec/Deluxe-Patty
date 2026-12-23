@@ -81,9 +81,7 @@ async function leerLista(
     .sort((a, b) => Date.parse(b.cuando) - Date.parse(a.cuando))
     .slice(0, limite);
 
-  // Con el último mensaje de ella ya se sabe que no espera; solo se miran más atrás los demás.
-  const dudosos = filas.filter(({ c, ultimo }) => c.estado !== "cerrada" && ultimo && (ultimo.direccion === "entrante" || ultimo.tipo === "plantilla" || ultimo.estado_entrega === "fallido"));
-  const esperan = await sinContestarPorChat(supabase, corredorId, dudosos.map(({ c }) => c.id));
+  const esperan = await sinContestarPorChat(supabase, corredorId, filas.filter(({ c, ultimo }) => c.estado !== "cerrada" && puedeEsperar(ultimo)).map(({ c }) => c.id));
 
   return filas.map(({ c, ultimo, cuando }): ChatEnLista => {
     const { propiedades, id, nombre, telefono, etapa } = uno(c.contactos)!;
@@ -102,6 +100,10 @@ async function leerLista(
     };
   });
 }
+
+/** Si lo último lo dijo ella (y le llegó), ya se sabe que el cliente no espera: solo se miran más atrás los demás. */
+export const puedeEsperar = (ultimo: Pick<UltimoMensaje, "direccion" | "tipo" | "estado_entrega"> | null): boolean =>
+  !!ultimo && (ultimo.direccion === "entrante" || ultimo.tipo === "plantilla" || ultimo.estado_entrega === "fallido");
 
 /**
  * Cuántos mensajes del cliente siguen sin contestar en cada chat y desde cuándo. Los que no esperan nada, o solo se despidieron, no

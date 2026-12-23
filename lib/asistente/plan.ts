@@ -35,12 +35,13 @@ const MAX_AYER = 3;
 /**
  * Hora de salida a cada visita de hoy (misma regla que "Qué hacer hoy" en Inicio): la primera desde la zona base del
  * corredor y las demás desde la visita anterior, con el traslado estimado de lib/agenda/zonas.ts. null si no se sabe
- * de dónde sale o a qué zona va.
+ * de dónde sale o a qué zona va. Si a esa hora ya había que haber salido, lo dice: "La salida era a las 3:35 p. m."
  */
 export function horasDeSalida(
   citas: Pick<DatosPlan["citasHoy"][number], "inicio" | "zona" | "fin">[],
   zonaBase: string | null | undefined,
   zonaHoraria: string,
+  ahora: Date,
 ): (string | null)[] {
   const conArticulo = (hora: string) => `${/^1:/.test(hora) ? "a la" : "a las"} ${hora}`; // "a la 1:40 p. m.", "a las 9:35 a. m."
   return citas.map((c, i) => {
@@ -55,7 +56,8 @@ export function horasDeSalida(
       return `Sales de la anterior ${conArticulo(horaCorta(antes.fin, zonaHoraria))}: llegas ${tarde} min tarde (${min} min de traslado)`;
     }
     const hora = conArticulo(horaCorta(new Date(salida), zonaHoraria));
-    return antes ? `Sal ${hora} (${min} min desde la anterior)` : `Sal de ${desde} ${hora} (${min} min)`;
+    const sal = salida > ahora.getTime() ? "Sal" : "La salida era";
+    return antes ? `${sal} ${hora} (${min} min desde la anterior)` : `${sal} de ${desde} ${hora} (${min} min)`;
   });
 }
 
@@ -95,12 +97,12 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
       datos.citasManana ? `Mañana tienes ${plural(datos.citasManana, "visita", "visitas")}.` : null,
     ]);
   } else {
-    const salidas = horasDeSalida(citas, corredor.zona_base, zona);
+    const salidas = horasDeSalida(citas, corredor.zona_base, zona, ahora);
     const lineas: string[] = [`*Visitas de hoy (${citas.length})*`];
     citas.slice(0, MAX_VISITAS).forEach((c, i) => {
       const casa = c.propiedad ? ` · ${sinFormato(c.propiedad)}${c.zona && !c.propiedad.includes(c.zona) ? `, ${sinFormato(c.zona)}` : ""}` : "";
       lineas.push(`• ${horaCorta(c.inicio, zona)} · ${sinFormato(c.cliente)}${casa} (${ESTADO[c.estado] ?? c.estado})`);
-      if (salidas[i]) lineas.push(`   _${salidas[i]}_`);
+      if (salidas[i] && c.inicio > ahora) lineas.push(`   _${salidas[i]}_`);
     });
     if (citas.length > MAX_VISITAS) lineas.push(`• y ${citas.length - MAX_VISITAS} más en tu agenda`);
     if (datos.citasManana) lineas.push(`Mañana tienes ${plural(datos.citasManana, "visita", "visitas")}.`);

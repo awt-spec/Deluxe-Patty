@@ -4,6 +4,7 @@ import { dependenciasPara } from "@/lib/asistente/dependencias";
 import type { Corredor, Foto } from "@/lib/datos/tipos";
 import { fichaDePropiedad } from "@/lib/fichas/comando";
 import { fotosPropias } from "@/lib/fotos/origen";
+import { errorSeguro } from "@/lib/monitoreo/errores";
 import type { CasaHerramienta } from "@/lib/panel/herramientas-patty";
 import { duenosRecientesDe, revisarCasasDe, type DuenoReciente, type DuenosRecientes, type RevisionCasas } from "@/lib/panel/herramientas-datos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -43,35 +44,37 @@ export async function casasParaPatty(): Promise<{ ok: true; casas: CasaHerramien
   return { ok: true, casas };
 }
 
-async function casaPropia(id: unknown) {
-  if (typeof id !== "string" || !ES_ID.test(id)) return null;
+async function casaPropia(id: unknown): Promise<{ ok: true; corredor: Corredor; casa: Fila } | Fallo> {
+  if (typeof id !== "string" || !ES_ID.test(id)) return NO_ES_TUYA;
   const s = await sesionConCorredor();
-  const { data } = await s.supabase
+  const { data, error } = await s.supabase
     .from("propiedades")
     .select("id, codigo, titulo, zona, estado, fotos")
     .eq("corredor_id", s.corredor.id)
     .eq("id", id)
     .maybeSingle();
-  return data ? { corredor: s.corredor as Corredor, casa: data as Fila } : null;
+  if (error) return { ok: false, motivo: "No pude leer esa casa. Inténtalo de nuevo." };
+  return data ? { ok: true, corredor: s.corredor as Corredor, casa: data as Fila } : NO_ES_TUYA;
 }
 
 /** Las fotos originales de una casa (nunca las mejoradas ni las ilustrativas: esas las revisa el corredor en la casa). */
 export async function fotosDeCasaPatty(id: unknown): Promise<{ ok: true; fotos: string[]; titulo: string; codigo: string } | Fallo> {
   const r = await casaPropia(id);
-  if (!r) return NO_ES_TUYA;
+  if (!r.ok) return r;
   return { ok: true, fotos: originales(r.casa.fotos, r.corredor), titulo: r.casa.titulo, codigo: r.casa.codigo };
 }
 
 /** La ficha PDF de la casa, como en su pantalla (queda en el bucket público `fichas`, como siempre). */
 export async function fichaDeCasaPatty(id: unknown): Promise<{ ok: true; url: string; nombre: string } | Fallo> {
   const r = await casaPropia(id);
-  if (!r) return NO_ES_TUYA;
+  if (!r.ok) return r;
   if (!(await hayTurnoPorMinuto("patty_ficha", r.corredor.id, 4))) return { ok: false, motivo: "Muchas fichas seguidas. Espera un minuto." };
   try {
     const ficha = await fichaDePropiedad(dependenciasPara(r.corredor), r.corredor, r.casa.codigo);
     if (ficha.tipo !== "pdf") return { ok: false, motivo: ficha.texto };
     return { ok: true, url: ficha.url, nombre: ficha.nombreArchivo };
-  } catch {
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "error_ficha", corredorId: r.corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No pude armar la ficha ahora. Inténtalo de nuevo en un rato." };
   }
 }

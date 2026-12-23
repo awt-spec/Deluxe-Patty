@@ -181,9 +181,14 @@ export function ChatPatty({
       const titulo = (que === "pdf" ? turno.pdf : turno.png) ?? tituloDelDocumento(charla.estado().turnos, turno.id);
       const mostrar = (archivo: File) => setDocumento({ url: URL.createObjectURL(archivo), archivo, tipo: que });
       if (que === "pdf") {
-        const r = await pdfDePatty(titulo, turno.texto, await diagramasComoPng(mensaje));
+        const diagramas = await diagramasComoPng(mensaje);
+        const r = await pdfDePatty(titulo, turno.texto, diagramas);
+        const faltan = diagramas.filter((d) => !d).length;
         if (!r.ok) avisar({ texto: r.motivo, tono: "mal" });
-        else mostrar(archivoDe(r.datos, r.nombre, "application/pdf"));
+        else {
+          mostrar(archivoDe(r.datos, r.nombre, "application/pdf"));
+          if (faltan) avisar({ texto: faltan === 1 ? "El PDF va sin un diagrama: no se pudo pasar a imagen." : `El PDF va sin ${faltan} diagramas: no se pudieron pasar a imagen.`, tono: "mal" });
+        }
       } else {
         const contenido = mensaje?.querySelector<HTMLElement>(".u-patty-contenido");
         if (!contenido) throw new Error("sin contenido");

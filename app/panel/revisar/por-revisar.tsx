@@ -130,7 +130,7 @@ export function PorRevisar({
     }
     window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
     if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
-    // Un momento después: primero la pantalla se queda donde estaba (vistas.tsx).
+    // Un momento después: primero la pantalla se queda donde estaba (ui/sin-saltar.tsx).
     requestAnimationFrame(() => acomodar(aqui));
   }, [abierta, pedida]);
 

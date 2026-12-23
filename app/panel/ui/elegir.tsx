@@ -199,8 +199,10 @@ export function CampoElegir({
           </span>
         )}
         {abierta && (
-          <div className="u-escoger-lista">
-            <ul id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="u-escoger-opciones">
+          // Tocar la lista (o su barra) no le quita el foco al campo: quien elige con el teclado sigue ahí.
+          <div className="u-escoger-lista" onMouseDown={(e) => e.preventDefault()}>
+            {/* La que se desplaza es la lista misma y se recorre con las flechas: por eso Tab pasa de largo. */}
+            <ul id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="u-escoger-opciones" tabIndex={-1}>
               {visibles.map((o, i) => (
                 <li
                   key={o.valor}
@@ -212,10 +214,7 @@ export function CampoElegir({
                   data-marcada={i === alcance ? "si" : undefined}
                   data-grupo={o.grupo && o.grupo !== visibles[i - 1]?.grupo ? o.grupo : undefined}
                   // mousedown y no click: así el campo no pierde el foco antes de elegir.
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    if (!o.apagada) poner(o.valor);
-                  }}
+                  onMouseDown={() => !o.apagada && poner(o.valor)}
                   onMouseEnter={() => !o.apagada && setMarcada(i)}
                 >
                   {o.foto !== undefined && (

@@ -19,7 +19,7 @@ const { loUltimoQueSeDijo } = await import("@/app/panel/clientes/llamadas/datos"
 const bajar = (consulta = "") => GET(new NextRequest(`http://localhost/panel/clientes/descargar${consulta}`));
 
 const chat = (id: string, contacto_id: string, x: Fila = {}): Fila => ({ id, contacto_id, corredor_id: YO, estado: "abierta", control: "asistente", ultimo_mensaje_cliente_at: null, ...x });
-const mensaje = (id: string, conversacion_id: string, created_at: string, x: Fila = {}): Fila => ({ id, conversacion_id, corredor_id: YO, created_at, direccion: "entrante", autor: "cliente", tipo: "texto", contenido: "Hola", estado_borrador: null, ...x });
+const mensaje = (id: string, conversacion_id: string, created_at: string, x: Fila = {}): Fila => ({ id, conversacion_id, corredor_id: YO, created_at, direccion: "entrante", autor: "cliente", tipo: "texto", contenido: "Hola", estado_borrador: null, estado_entrega: null, ...x });
 const anoto = (id: string, contacto_id: string, tipo: string, texto: string, created_at: string, x: Fila = {}): Fila => ({ id, contacto_id, corredor_id: YO, tipo, texto, autor: "corredor", created_at, ...x });
 
 /** El negocio de ejemplo con un chat, la Historia de Marco y, al lado, lo mismo de otro corredor. */

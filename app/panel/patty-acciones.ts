@@ -100,8 +100,8 @@ export async function pdfDePatty(titulo: unknown, texto: unknown, diagramas?: un
   const t = String(titulo ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 120) || "Documento";
   const cuerpo = String(texto ?? "").slice(0, 40_000);
   if (!cuerpo.trim()) return { ok: false as const, motivo: "No hay nada que poner en el PDF." };
-  const imagenes = (Array.isArray(diagramas) ? diagramas : []).filter((d): d is string => typeof d === "string" && PNG.test(d)).slice(0, 6);
-  if (imagenes.reduce((s, d) => s + d.length, 0) > 3_500_000) return { ok: false as const, motivo: "Los diagramas pesan demasiado para el PDF." };
+  const imagenes = (Array.isArray(diagramas) ? diagramas : []).slice(0, 6).map((d) => (typeof d === "string" && PNG.test(d) ? d : null));
+  if (imagenes.reduce((s, d) => s + (d?.length ?? 0), 0) > 3_500_000) return { ok: false as const, motivo: "Los diagramas pesan demasiado para el PDF." };
   try {
     const pdf = await generarPdfPatty({
       titulo: t,

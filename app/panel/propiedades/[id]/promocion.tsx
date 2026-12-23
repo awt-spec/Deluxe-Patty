@@ -93,8 +93,14 @@ function Pieza({ id: formato, nombre, ancho, alto }: (typeof FORMATOS)[number]) 
       {falla === direccion ? (
         <Nota tono="ambar">No pude armar la imagen con esta foto. Elige otra en «Cambiar la foto o el texto».</Nota>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- la arma el servidor ya de su tamaño
-        <img src={direccion} width={ancho} height={alto} alt={`${nombre} de ${f.casa.titulo}`} loading="lazy" className="u-casa-pieza-imagen" onError={() => setFalla(direccion)} />
+        <span className="u-casa-pieza-marco">
+          {/* Queda debajo de la imagen: se ve mientras el servidor la arma y la tapa al llegar. */}
+          <span className="u-casa-pieza-espera" aria-hidden="true">
+            Armando {formato === "cuadrado" ? "el post" : "la historia"}…
+          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element -- la arma el servidor ya de su tamaño */}
+          <img src={direccion} width={ancho} height={alto} alt={`${nombre} de ${f.casa.titulo}`} loading="lazy" className="u-casa-pieza-imagen" onError={() => setFalla(direccion)} />
+        </span>
       )}
       <figcaption className="u-casa-pieza-pie">
         <b>{nombre}</b>

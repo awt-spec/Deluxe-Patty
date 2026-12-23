@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useOptimistic, useRef, useState } from "react";
 import {
   contar,
   COOKIE_VISTA,
@@ -95,23 +95,6 @@ function useAlVolver(filas: FilaLista[]) {
   }, [router]);
 }
 
-/**
- * Next sube al principio cuando contesta una acción si la dirección cambió aquí mismo, y cada filtro la cambia. Al llegar la lista nueva se
- * mira dónde estaba y, si la subió, se vuelve ahí antes de que se vea.
- */
-function useSinSaltar(filas: FilaLista[]) {
-  const vistas = useRef(filas);
-  useLayoutEffect(() => {
-    if (vistas.current === filas) return;
-    vistas.current = filas;
-    const lugar = window.scrollY;
-    if (lugar === 0) return;
-    requestAnimationFrame(() => {
-      if (window.scrollY === 0) window.scrollTo({ top: lugar, behavior: "instant" });
-    });
-  }, [filas]);
-}
-
 function recordarVista(vista: Vista) {
   document.cookie = `${COOKIE_VISTA}=${vista}; path=/panel; max-age=31536000; samesite=lax`;
 }
@@ -127,7 +110,6 @@ interface Props {
 
 export function ListaClientes({ filas, hoy, ...resto }: Props) {
   useAlVolver(filas);
-  useSinSaltar(filas);
   // Al cambiarlo de etapa ya se ve en la nueva; cuando contesta el servidor, manda lo que haya guardado.
   const [vistas, mover] = useOptimistic(filas, (lista, m: { id: string; etapa: Etapa }) => lista.map((f) => (f.c.id === m.id ? { ...f, c: { ...f.c, etapa: m.etapa } } : f)));
   const alMover = useCallback((id: string, etapa: Etapa) => mover({ id, etapa }), [mover]);

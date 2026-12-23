@@ -107,7 +107,8 @@ describe("lo que lleva la ventana de cerrar la venta", () => {
   });
 
   it("el recordatorio, con su día y lo que decía", () => {
-    expect(datos({ seguimiento_fecha: "2026-12-26", seguimiento_nota: "Llamarla por la oferta" }).recordatorio).toBe("sábado 26 de diciembre: Llamarla por la oferta");
+    expect(datos({ seguimiento_fecha: "2026-12-26", seguimiento_nota: "Llamarla por la oferta" }).recordatorio).toBe("el sábado 26 de diciembre: Llamarla por la oferta");
+    expect(datos({ seguimiento_fecha: "2026-12-23" }).recordatorio).toBe("hoy");
     expect(datos().recordatorio).toBeNull();
   });
 });

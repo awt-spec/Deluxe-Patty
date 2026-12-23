@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { claveEstadoPortal } from "@/lib/sitio/marcas-de-estado";
 import { ID, conAlertasReales, estado, supabaseFalso } from "./entorno";
+import { sinLeer } from "./sin-leer";
 
 // Casa nueva publicada en el sitio desde el chat de Patty: solo casas propias, nada en la demo, pedido firmado, la casa
 // del portal toma el código DP del sitio y sus fotos la dirección de allá, y un segundo toque no publica dos veces.
@@ -11,7 +12,9 @@ vi.mock("next/cache", () => import("./mocks/cache"));
 vi.mock("next/headers", () => import("./mocks/headers"));
 vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
-vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => ({}) }));
+const casaDesdeTexto = vi.fn();
+const repo = { presupuestoIA: async () => ({ gastoDia: 0, gastoMes: 0, topeDia: 10, topeMes: 150 }), registrarUso: async () => {} };
+vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => ({ repo, cerebro: { casaDesdeTexto }, registrar: () => {} }) }));
 
 const acciones = await import("@/app/panel/patty-casa-sitio-acciones");
 
@@ -101,6 +104,15 @@ afterEach(() => {
   delete process.env.SITIO_FOTOS_SECRETO;
 });
 
+describe("armarCasaDesdeTexto", () => {
+  it("si la base no contesta se sabe antes de gastar: no se pierde una respuesta ya pagada", async () => {
+    sinLeer(estado.sesion!.supabase, "corredores");
+    const pedir = acciones.armarCasaDesdeTexto({ texto: "Casa en Escazú, 3 cuartos, $300.000", modo: "mejorar", mensajes: [], ficha: null, preguntadas: [] });
+    await expect(pedir).rejects.toThrow("lectura");
+    expect(casaDesdeTexto).not.toHaveBeenCalled();
+  });
+});
+
 describe("publicarCasaEnSitio", () => {
   it("manda la casa firmada a recibir-casa con sus fotos propias y la casa toma el código DP", async () => {
     const r = await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
@@ -186,6 +198,23 @@ describe("publicarCasaEnSitio", () => {
   it("una casa en oferta no deja marca: el estado lo sigue mandando el sitio", async () => {
     await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
     expect((estado.admin.tablas.alertas ?? []).filter((a) => String(a.clave).startsWith("estado_portal:"))).toEqual([]);
+  });
+
+  it("si no se pudo volver a leer, toma el código del sitio sin tocar sus fotos, y soporte se entera", async () => {
+    sinLeer(estado.admin, "propiedades");
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
+    const dicho = JSON.stringify(registro.mock.calls);
+    registro.mockRestore();
+    expect(r).toMatchObject({ ok: true, codigo: "DP-A1B2C3" });
+    expect(estado.admin.escrituras.filter((e) => e.tabla === "propiedades").map((e) => e.valores)).toEqual([{ codigo: "DP-A1B2C3" }]);
+    expect(dicho).toContain("error_sitio_casa_anotar");
+  });
+
+  it.each(["propiedades", "corredores"])("si la base no contesta, no dice que no la encontró ni que el sitio no está conectado (%s)", async (tabla) => {
+    sinLeer(estado.sesion!.supabase, tabla);
+    await expect(acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO })).rejects.toThrow();
+    expect(fetchSitio).not.toHaveBeenCalled();
   });
 
   it("un segundo toque no la publica dos veces", async () => {

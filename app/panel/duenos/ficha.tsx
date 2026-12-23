@@ -6,6 +6,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { fechaCortaEn } from "@/lib/formato";
 import { haceCuanto, MAX_NOTAS_DUENO, medidorConfianza, nombreEtapa } from "@/lib/panel/duenos";
 import { medidasDueno, porMetro, precioDueno, quePlegar, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { bien } from "@/lib/panel/resultado";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAlerta, IconoEnlace } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
@@ -179,6 +180,12 @@ type DatosDueno = Record<"telefono" | "nombre" | "notas", string>;
 /** Lo escrito y sin guardar: cerrar la ficha no lo pierde. Solo en memoria, mientras no se recargue la página. */
 const SIN_GUARDAR = new Map<string, DatosDueno>();
 
+/** Deshacer es guardar lo de antes: el aviso dice que volvió, no «Guardé…» otra vez. */
+async function devolverDatos(f: FormData) {
+  const r = await guardarDueno(f);
+  return r.ok ? bien("Listo: sus datos quedaron como estaban.") : r;
+}
+
 function SusDatos({ d }: { d: DuenoVista }) {
   const guardados: DatosDueno = { telefono: d.telefono ? telefonoBonito(d.telefono) : "", nombre: d.nombre ?? "", notas: d.notas ?? "" };
   const [escritos, setEscritos] = useState(() => SIN_GUARDAR.get(d.id) ?? null);
@@ -211,7 +218,7 @@ function SusDatos({ d }: { d: DuenoVista }) {
 
   return (
     <div onInput={alEscribir}>
-      <Formulario accion={guardarDueno} alDeshacer={guardarDueno} alListo={alListo} className="u-campos" etiqueta="Datos del dueño">
+      <Formulario accion={guardarDueno} alDeshacer={devolverDatos} alListo={alListo} className="u-campos" etiqueta="Datos del dueño">
         <input type="hidden" name="lead" value={d.id} />
         <div className="u-campos" data-columnas="2">
           <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" maximo={40} valor={valores.telefono} marcador="8888-1234" />

@@ -94,10 +94,12 @@ export function Interesados() {
       id="interesados"
       className="u-casa-gente"
       titulo={f.cerrada ? "Quiénes la querían" : "Interesados"}
-      numero={f.interesados.length}
+      // En una cerrada son todos los que la quisieron; mientras se ofrece, los que siguen en pie.
+      numero={f.cerrada ? conGente.reduce((n, g) => n + f[g.id].length, 0) : f.interesados.length}
       sinRelleno
       accion={
-        conGente.length > 1 && (
+        // Si solo quedan los que no siguen, también se dice cuáles son.
+        (conGente.length > 1 || (!f.cerrada && conGente[0] && conGente[0].id !== "interesados")) && (
           <div className="u-segmento" role="group" aria-label="Qué clientes ver">
             {conGente.map((g) => (
               <button key={g.id} type="button" className="u-segmento-opcion" aria-pressed={g.id === grupo.id} onClick={() => setElegido(g.id)}>

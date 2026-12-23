@@ -45,6 +45,8 @@ type Sesion = Awaited<ReturnType<typeof sesionConCorredor>>;
 type CasaFila = { id: string; codigo: string; titulo: string; zona: string | null; estado: string; fotos: Foto[] | null };
 
 const esDemo = (s: Sesion) => (s.corredor as Corredor).activo === false;
+/** La base no contestó: el chat dice que revise la conexión y ofrece repetir (no que la casa o el sitio no existen). */
+const noSeLeyo = (e: { code: string }) => Object.assign(new Error("lectura"), { code: e.code });
 
 function baseStorage(): string | null {
   const u = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
@@ -52,20 +54,22 @@ function baseStorage(): string | null {
 }
 
 async function slugDe(s: Sesion): Promise<string | null> {
-  const { data } = await s.supabase.from("corredores").select("slug").eq("id", s.corredor.id).maybeSingle();
+  const { data, error } = await s.supabase.from("corredores").select("slug").eq("id", s.corredor.id).maybeSingle();
+  if (error) throw noSeLeyo(error);
   return (data as { slug?: string } | null)?.slug ?? null;
 }
 
 /** Una casa del corredor que existe en el sitio (en la demo, cualquiera activa: es simulado). */
 async function casaDelSitio(s: Sesion, id: unknown): Promise<CasaFila | null> {
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)) return null;
-  const { data } = await s.supabase
+  const { data, error } = await s.supabase
     .from("propiedades")
     .select("id, codigo, titulo, zona, estado, fotos")
     .eq("corredor_id", s.corredor.id)
     .eq("id", id)
     .eq("estado", "activa")
     .maybeSingle();
+  if (error) throw noSeLeyo(error);
   const casa = data as CasaFila | null;
   if (!casa) return null;
   if (!esDemo(s) && !CODIGO_SITIO.test(casa.codigo.toUpperCase())) return null;
@@ -77,13 +81,14 @@ export async function casasDelSitio(): Promise<{ ok: true; demo: boolean; casas:
   const s = await sesionConCorredor();
   const demo = esDemo(s);
   if (!demo && !configFotosSitio(await slugDe(s))) return { ok: false, motivo: SIN_SITIO };
-  const { data } = await s.supabase
+  const { data, error } = await s.supabase
     .from("propiedades")
     .select("id, codigo, titulo, zona, estado, fotos")
     .eq("corredor_id", s.corredor.id)
     .eq("estado", "activa")
     .order("codigo")
     .limit(500);
+  if (error) throw noSeLeyo(error);
   const casas = ((data ?? []) as CasaFila[])
     .filter((c) => demo || CODIGO_SITIO.test(c.codigo.toUpperCase()))
     .map((c) => ({ id: c.id, codigo: c.codigo, titulo: c.titulo, zona: c.zona, foto: ordenarFotos(c.fotos ?? [])[0]?.url ?? null }));
@@ -236,7 +241,9 @@ async function anotarEnPortal(
 ) {
   const fuentes = fotosDeCasa(delSitio, hostExportacion);
   if (fuentes.length !== fotos.length) return;
-  const { data } = await admin.from("propiedades").select("fotos").eq("corredor_id", corredorId).eq("id", casaId).maybeSingle();
+  const { data, error: alLeer } = await admin.from("propiedades").select("fotos").eq("corredor_id", corredorId).eq("id", casaId).maybeSingle();
+  // Sin saber cuáles tenía, guardar la lista la dejaría solo con las nuevas.
+  if (alLeer) throw noSeLeyo(alLeer);
   const actuales = ordenarFotos(((data as { fotos?: Foto[] } | null)?.fotos ?? []) as Foto[]);
   const ya = new Set(actuales.map((f) => f.fuente).filter(Boolean));
   const ahora = new Date().toISOString();
@@ -250,5 +257,6 @@ async function anotarEnPortal(
     .filter((f) => !ya.has(f.fuente));
   if (!nuevas.length) return;
   const todas = [...actuales, ...nuevas].map((f, i) => ({ ...f, orden: i + 1 }));
-  await admin.from("propiedades").update({ fotos: todas }).eq("corredor_id", corredorId).eq("id", casaId);
+  const { error } = await admin.from("propiedades").update({ fotos: todas }).eq("corredor_id", corredorId).eq("id", casaId);
+  if (error) throw Object.assign(new Error("anotar"), { code: error.code });
 }

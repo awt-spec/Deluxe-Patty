@@ -683,7 +683,8 @@
 /* ---- El tablero ---- */
 .u-clientes-tablero {
   display: grid;
-  grid-template-columns: repeat(5, minmax(150px, 1fr)) minmax(128px, 0.74fr);
+  /* 154: lo que ocupa «Negociando» con su número. A 1280 todavía caben las seis; con menos, el tablero se desliza. */
+  grid-template-columns: repeat(5, minmax(154px, 1fr)) minmax(128px, 0.74fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   column-gap: 10px;
   height: max(470px, calc(100dvh - var(--u-barra-alto) - 236px));
@@ -715,7 +716,8 @@
 .u-clientes-columna-titulo {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 650;
 }

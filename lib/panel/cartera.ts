@@ -5,6 +5,7 @@ import { fechaIso, fechaLocal } from "../agenda/tiempo";
 import { armarCartera, type Cliente, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../crm/cartera";
 import type { Corredor } from "../datos/tipos";
 import { todas } from "../datos/todas";
+import { puedeEsperar, sinContestarPorChat } from "./bandeja";
 import { estadoDe, type UltimoMensaje } from "./bandeja-reglas";
 
 export interface Cartera {
@@ -21,7 +22,7 @@ export interface Cartera {
  */
 export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corredor, momento?: Date): Promise<Cartera> => {
   const ahora = momento ?? new Date();
-  type Chat = { id: string; contacto_id: string; estado: string; control: string; ultimo_mensaje_cliente_at: string | null; mensajes: NonNullable<FilaUltimo["ultimo"]>[] | null };
+  type Chat = { id: string; contacto_id: string; estado: string; control: string; ultimo_mensaje_cliente_at: string | null; mensajes: UltimoMensaje[] | null };
   // Todas las filas, no solo las primeras 1.000: de aquí salen lo ganado y las cuentas de Inicio, Clientes y Resultados.
   const [clientes, casas, visitas, chats, borradores] = await Promise.all([
     todas<FilaCliente>("cartera_clientes", (desde, hasta) =>
@@ -45,7 +46,7 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
     todas<Chat>("cartera_chats", (desde, hasta) =>
       supabase
         .from("conversaciones")
-        .select("id, contacto_id, estado, control, ultimo_mensaje_cliente_at, contactos!inner(es_corredor), mensajes(created_at, direccion)")
+        .select("id, contacto_id, estado, control, ultimo_mensaje_cliente_at, contactos!inner(es_corredor), mensajes(created_at, direccion, tipo, estado_entrega)")
         .eq("corredor_id", corredor.id)
         .eq("contactos.es_corredor", false)
         .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)", { referencedTable: "mensajes" })
@@ -59,6 +60,9 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
     ),
   ]);
   const conBorrador = new Set(borradores.map((m) => m.conversacion_id));
+  // Un «gracias» no espera respuesta: la misma regla de Chats e Inicio, para que las tres pantallas cuenten lo mismo.
+  const dudosos = chats.filter((c) => c.estado === "abierta" && !conBorrador.has(c.id) && puedeEsperar(c.mensajes?.[0] ?? null));
+  const esperan = await sinContestarPorChat(supabase, corredor.id, dudosos.map((c) => c.id));
 
   const lista = armarCartera({
     clientes,
@@ -66,7 +70,7 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
     visitas,
     chats: chats.map((c): FilaUltimo => {
       const ultimo = c.mensajes?.[0] ?? null;
-      const estado = estadoDe({ estado: c.estado, control: c.control, conBorrador: conBorrador.has(c.id), ultimo: ultimo as UltimoMensaje | null }, ahora);
+      const estado = estadoDe({ estado: c.estado, control: c.control, conBorrador: conBorrador.has(c.id), ultimo, sinContestar: esperan.get(c.id) ?? null }, ahora);
       return {
         contacto_id: c.contacto_id,
         conversacion_id: c.id,

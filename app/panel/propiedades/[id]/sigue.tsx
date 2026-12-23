@@ -22,7 +22,8 @@ export function QueSigue() {
           Qué sigue
         </h2>
         <p className="u-casa-sigue-que">{sigue ? sigue.texto : "Nada pendiente con esta casa"}</p>
-        {casa.comoVa && <p className="u-suave">{casa.comoVa.texto}</p>}
+        {/* Qué va primero lo dice el renglón de arriba: que el de cómo va no diga otra cosa. */}
+        {casa.comoVa && <p className="u-suave">{casa.comoVa.texto.replace(/: eso primero$/, "")}</p>}
       </div>
       {sigue?.accion && <Hacerlo sigue={{ ...sigue, accion: sigue.accion }} />}
     </section>

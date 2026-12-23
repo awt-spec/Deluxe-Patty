@@ -14,6 +14,15 @@
   scroll-margin-top: calc(var(--u-barra-alto) + 112px);
 }
 
+/* Las ventanas de la ficha se escriben con la misma letra que la página (contexto.tsx las pone fuera de ella). */
+.u-cliente-ventanas {
+  display: contents;
+  font-size: var(--u-letra);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* ---- Cabecera ---- */
 .u-cliente-cabeza {
   display: grid;

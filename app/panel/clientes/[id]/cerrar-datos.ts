@@ -117,7 +117,9 @@ export function datosDelCierre(e: {
           dia: fechaIso(fechaLocal(new Date(cerro), zona)),
         }
       : null,
-    recordatorio: c.seguimiento_fecha ? `${nombreDelDia(c.seguimiento_fecha, hoy)}${c.seguimiento_nota ? `: ${c.seguimiento_nota}` : ""}` : null,
+    recordatorio: c.seguimiento_fecha
+      ? `${c.seguimiento_fecha === hoy ? "hoy" : `el ${nombreDelDia(c.seguimiento_fecha, hoy)}`}${c.seguimiento_nota ? `: ${c.seguimiento_nota}` : ""}`
+      : null,
     visitas: suyas
       .filter((v) => (v.estado === "agendada" || v.estado === "confirmada") && Date.parse(v.inicio) > e.ahora.getTime())
       .map((v) => ({ casa: v.propiedad_id, cuando: etiquetaHorario(new Date(v.inicio), zona) }))

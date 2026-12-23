@@ -1043,15 +1043,24 @@
     top: calc(100% + 4px);
     left: 0;
     right: 0;
+    display: flex;
+    flex-direction: column;
     min-width: 240px;
     max-height: 316px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 5px;
+    overflow: hidden;
     border: 1px solid var(--u-borde);
     border-radius: 10px;
     background: var(--u-superficie);
     box-shadow: var(--u-sombra-alta);
+  }
+  .u-escoger-opciones {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 5px;
+  }
+  .u-escoger-opciones:empty {
+    padding: 0;
   }
   .u-escoger-opcion {
     display: flex;
@@ -2437,14 +2446,20 @@
     font-weight: 650;
     color: var(--u-verde-fuerte);
   }
-  .u-chat-visto {
-    display: inline-block;
+  .u-chat-entrega {
+    display: inline-flex;
+    align-items: center;
+    color: var(--u-gris);
+  }
+  .u-chat-entrega[data-lista="si"] {
     margin-right: 3px;
     vertical-align: -3px;
-    color: #8a989f;
   }
-  .u-chat-visto[data-leido="si"] {
-    color: #1f8fc4;
+  .u-chat-entrega[data-entrega="leido"] {
+    color: var(--u-azul);
+  }
+  .u-chat-entrega[data-entrega="fallido"] {
+    color: var(--u-rojo-tinta);
   }
 
   /* ---- Lo que hay que hacer, por urgencia ---- */

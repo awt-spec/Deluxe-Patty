@@ -1,6 +1,6 @@
 import { destino, enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
 import { accionesDe, accionPrincipal, cuandoVence, ESTADO_ANUNCIO, publicadoHace, type AccionAnuncio } from "@/lib/anuncios/pantalla";
-import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, loQueDijo, SITUACION_VISITA } from "@/lib/crm/casa-ficha";
+import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, SITUACION_VISITA } from "@/lib/crm/casa-ficha";
 import type { VisitaDeCasa } from "@/lib/crm/casas-detalle";
 import { liquidacionCierre } from "@/lib/crm/contable";
 import { cerrada, datosEnUnaLinea, diaDe, fechaChica, hoyEn, nombreEstado, precioDe, tipoDe } from "@/lib/crm/lista-casas";
@@ -72,7 +72,7 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
     estado: nombreEstado(casa.estado),
     estados: estadosDeLaCasa(casa),
     cifras: cifrasDeLaCasa(casa, x),
-    sigue: casa.sigue && { texto: casa.sigue.texto, boton: casa.sigue.boton, urgente: casa.sigue.urgente, accion: accionDeSigue(casa) },
+    sigue: casa.sigue && { texto: horaEntera(casa.sigue.texto), boton: casa.sigue.boton, urgente: casa.sigue.urgente, accion: accionDeSigue(casa) },
     ficha: { ...ficha, fotos: undefined },
     fotos: ficha.fotos,
     /** Sin fotos propias, la ficha en PDF y las redes salen sin ellas. */

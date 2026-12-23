@@ -4,11 +4,12 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import { etiquetaHorario } from "@/lib/agenda/formato";
 import type { TipoActividad } from "@/lib/crm/actividades";
 import type { MensajeChat } from "@/lib/panel/chat";
-import { aQuien, type Autor, type Cuerpo, type Entrega, type Persona } from "@/lib/panel/chat-reglas";
+import { aQuien, type Autor, type Cuerpo, type Persona } from "@/lib/panel/chat-reglas";
 import { hora } from "@/lib/panel/formato-panel";
 import { mayuscula } from "@/lib/panel/visita-reglas";
-import { IconoAgenda, IconoAlerta, IconoAsistente, IconoCamara, IconoCheck, IconoDobleCheck, IconoDocumento, IconoEstrella, IconoFlecha, IconoMicrofono, IconoReloj } from "../iconos";
+import { IconoAgenda, IconoAsistente, IconoCamara, IconoCheck, IconoDocumento, IconoEstrella, IconoFlecha, IconoMicrofono, IconoReloj } from "../iconos";
 import { Miniatura } from "../miniatura";
+import { MarcaEntrega } from "../ui/chats";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { ENVIANDO } from "./caja-reglas";
 import { armarHilo, partesDeTexto, type Marca, type Parte, type Pieza } from "./hilo";
@@ -36,13 +37,6 @@ interface Props {
 }
 
 const DE: Record<Autor, "cliente" | "patty" | "tu" | "sistema"> = { cliente: "cliente", asistente: "patty", corredor: "tu", sistema: "sistema" };
-
-const ENTREGA: Record<Entrega, { dice: string; Icono: typeof IconoCheck }> = {
-  enviado: { dice: "Enviado", Icono: IconoCheck },
-  entregado: { dice: "Le llegó", Icono: IconoDobleCheck },
-  leido: { dice: "Lo leyó", Icono: IconoDobleCheck },
-  fallido: { dice: "No le llegó", Icono: IconoAlerta },
-};
 
 const ICONO_MARCA: Partial<Record<TipoActividad, typeof IconoCheck>> = { visita: IconoAgenda, oferta: IconoEstrella, cierre: IconoCheck, etapa: IconoFlecha };
 
@@ -130,18 +124,13 @@ function Contenido({ cuerpo: c, suyo, persona }: { cuerpo: Cuerpo; suyo: boolean
 }
 
 function Pie({ m, zona }: { m: MensajeChat; zona: string }) {
-  const e = m.entrega && ENTREGA[m.entrega];
   return (
     <p className="u-chat-pie">
       {m.corregido && <span className="u-chat-corregido">corregido por ti</span>}
       <time className="u-chat-hora" dateTime={m.cuando} title={etiquetaHorario(new Date(m.cuando), zona)}>
         {hora(m.cuando, zona)}
       </time>
-      {e && (
-        <span className="u-chat-entrega" data-entrega={m.entrega} role="img" aria-label={e.dice} title={e.dice}>
-          <e.Icono tamano={17} />
-        </span>
-      )}
+      {m.entrega && <MarcaEntrega entrega={m.entrega} />}
       {m.id.startsWith(ENVIANDO) && (
         <span className="u-chat-entrega" role="img" aria-label="Enviando" title="Enviando">
           <IconoReloj tamano={15} />

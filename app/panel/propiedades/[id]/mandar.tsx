@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
 import { NOMBRE_ETAPA, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
 import type { YaConoce } from "@/lib/crm/propuestas";
@@ -15,7 +15,7 @@ import { CampoArea, CampoFichas } from "../../ui/campos";
 import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir, type OpcionElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
-import { BotonEnlace, Chip, Nota, Vacio } from "../../ui/piezas";
+import { BotonEnlace, Chip, FotoRedonda, Nota, Vacio } from "../../ui/piezas";
 import { mandarFichaOEnlace } from "./acciones";
 import { useFicha } from "./contexto";
 import type { ClienteParaMandar, ParaMandarCasa } from "./para-mandar/route";
@@ -35,16 +35,17 @@ const GRUPOS = ["Les puede servir", "Ya la conocen", "Los demás"] as const;
 const grupoDe = (c: ClienteParaMandar): number => (c.ya ? 1 : c.leSirve ? 0 : 2);
 
 /** Primero a quien le puede servir y no la conoce; entre esos, por cuántas cosas calzan. */
-const opcionesDe = (clientes: ClienteParaMandar[]): OpcionElegir[] =>
-  [...clientes]
-    .sort((a, b) => grupoDe(a) - grupoDe(b) || b.porque.length - a.porque.length || aQuien(a).localeCompare(aQuien(b), "es"))
-    .map((c) => ({
-      valor: c.id,
-      nombre: c.nombre?.trim() || telefonoBonito(c.telefono),
-      detalle: [NOMBRE_ETAPA[c.etapa as Etapa], c.ya && YA[c.ya]].filter(Boolean).join(" · "),
-      buscar: `${c.telefono} ${telefonoBonito(c.telefono)}`,
-      grupo: GRUPOS[grupoDe(c)],
-    }));
+const enOrden = (clientes: ClienteParaMandar[]) => [...clientes].sort((a, b) => grupoDe(a) - grupoDe(b) || b.porque.length - a.porque.length || aQuien(a).localeCompare(aQuien(b), "es"));
+
+const nombreDe = (c: ClienteParaMandar) => c.nombre?.trim() || telefonoBonito(c.telefono);
+const comoVa = (c: ClienteParaMandar) => [NOMBRE_ETAPA[c.etapa as Etapa], c.ya && YA[c.ya]].filter(Boolean).join(" · ");
+const opcionDe = (c: ClienteParaMandar): OpcionElegir => ({
+  valor: c.id,
+  nombre: nombreDe(c),
+  detalle: comoVa(c),
+  buscar: `${c.telefono} ${telefonoBonito(c.telefono)}`,
+  grupo: GRUPOS[grupoDe(c)],
+});
 
 interface Props extends ParaMandarCasa {
   /** A quién se tocó «Mandársela». */
@@ -83,7 +84,8 @@ function Mandar({ fotos, clientes, cliente, forma: conQue, alCerrar }: Props) {
   const [forma, setForma] = useState<Forma>(conQue);
   /** A quién se le abrió WhatsApp: falta saber si se la mandó. */
   const [abrio, setAbrio] = useState<string | null>(null);
-  const [opciones] = useState(() => opcionesDe(clientes));
+  const [ordenados] = useState(() => enOrden(clientes));
+  const opciones = useMemo(() => ordenados.map(opcionDe), [ordenados]);
   const elegido = clientes.find((c) => c.id === cual) ?? null;
   const persona = elegido && aQuien(elegido);
   const mandar = (g: FormData) => {
@@ -93,11 +95,17 @@ function Mandar({ fotos, clientes, cliente, forma: conQue, alCerrar }: Props) {
     return forma === "fotos" ? enviarCasa(ahora) : mandarFichaOEnlace(ahora);
   };
   const preguntar = !!elegido && abrio === elegido.id;
+  const elegir = (id: string) => {
+    setCual(id);
+    // El botón que se tocó ya no está: se sigue en lo que toca ahora.
+    requestAnimationFrame(() => oculto.current?.form?.querySelector<HTMLInputElement>('input[name="forma"]:checked')?.focus());
+  };
   return (
-    <Formulario accion={mandar} alListo={alCerrar} className="u-casa-mandar" etiqueta="Mandársela a un cliente">
+    <Formulario accion={mandar} alListo={alCerrar} className={elegido ? "u-casa-mandar" : "u-casa-mandar u-casa-mandar-quien"} etiqueta="Mandársela a un cliente">
       <input ref={oculto} type="hidden" name="envio" value={envio} />
       <input type="hidden" name="casa" value={f.id} />
-      <CampoElegir nombre="contacto" etiqueta="Cliente" valor={cliente ?? ""} opciones={opciones} marcador="Busca por nombre o teléfono" sinResultados="No tienes un cliente así." alCambiar={setCual} />
+      <CampoElegir nombre="contacto" etiqueta="Cliente" valor={cual} opciones={opciones} marcador="Busca por nombre o teléfono" sinResultados="No tienes un cliente así." alCambiar={setCual} />
+      {!elegido && <Sugeridos clientes={ordenados} alElegir={elegir} />}
       {elegido && (
         <>
           {(elegido.porque.length > 0 || elegido.ya) && (
@@ -173,6 +181,37 @@ function Mandar({ fotos, clientes, cliente, forma: conQue, alCerrar }: Props) {
     if (como === "ficha") return textoConFicha(c.nombre, f.casa.titulo, f.nombreContacto, c.ventana.abierta);
     return como === "enlace" && f.enE24 ? mensajeConEnlace(c.mensaje, f.enE24) : c.mensaje;
   }
+}
+
+const SUGERIDOS = 4;
+
+/** Con nadie elegido, a quién conviene mandársela: a la vista y de un toque. Quien la conoce entra si sobra sitio. */
+function Sugeridos({ clientes, alElegir }: { clientes: ClienteParaMandar[]; alElegir: (id: string) => void }) {
+  const primeros = clientes.filter((c) => c.etapa !== "perdido" && c.etapa !== "cerrado" && c.ya !== "no" && grupoDe(c) < 2).slice(0, SUGERIDOS);
+  if (primeros.length === 0) return <p className="u-suave">Elige a quién y aquí sale el mensaje, para que lo revises antes de mandarlo.</p>;
+  return (
+    <div className="u-casa-sugeridos">
+      {[0, 1].map((grupo) => {
+        const suyos = primeros.filter((c) => grupoDe(c) === grupo);
+        return (
+          suyos.length > 0 && (
+            <div key={grupo} role="group" aria-label={GRUPOS[grupo]}>
+              <p className="u-campo-nombre">{GRUPOS[grupo]}</p>
+              {suyos.map((c) => (
+                <button key={c.id} type="button" className="u-casa-sugerido" onClick={() => alElegir(c.id)}>
+                  <FotoRedonda nombre={c.nombre} telefono={c.telefono} tamano="chico" />
+                  <span className="u-casa-sugerido-texto">
+                    <span className="u-casa-sugerido-nombre">{nombreDe(c)}</span>
+                    <span className="u-suave">{(!c.ya && c.porque.join(" · ")) || comoVa(c)}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )
+        );
+      })}
+    </div>
+  );
 }
 
 function comoLlega(forma: Forma, fotos: number, abierta: boolean): string {

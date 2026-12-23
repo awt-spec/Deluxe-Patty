@@ -19,7 +19,7 @@ export function AgregarConocidos({ primeros }: { /** La lista está vacía. */ p
   return (
     <TarjetaPlegable
       titulo="Agregar corredores"
-      resumen="Con su nombre, su teléfono o ambos"
+      resumen="Los que ya conoces"
       className={["u-duenos-conocidos-agregar", primeros && "u-duenos-conocidos-primeros", quedan.length > 0 && "u-duenos-conocidos-quedan"].filter(Boolean).join(" ")}
     >
       <Formulario accion={agregar} alDeshacer={deshacerConocido} limpiar className="u-campos" etiqueta="Agregar corredores conocidos">

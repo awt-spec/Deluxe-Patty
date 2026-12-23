@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bandejaDe, buscarChats, sinContestarPorChat } from "../lib/panel/bandeja";
 import { pasaFiltro } from "../lib/panel/bandeja-reglas";
+import { carteraDe } from "../lib/panel/cartera";
 import { chatDe } from "../lib/panel/chat";
 import { baseFalsa } from "./base-falsa";
 import { AHORA, casa, conChat, corredor, deElla, dePatty, hace, id, MIO, msj, OTRO, propuesta, renglon, tablas, type Tablas } from "./filas-chat";
@@ -56,7 +57,7 @@ describe("la lista de chats", () => {
     expect(por.get(id(3, 2))).toMatchObject({ estado: "sin_contestar", sinContestar: { cuantos: 1 } });
   });
 
-  it("quien solo se despidió no espera, y la lista, «Te esperan», la campana y el chat dicen lo mismo", async () => {
+  it("quien solo se despidió no espera, y la lista, «Te esperan», la campana, el chat y Clientes dicen lo mismo", async () => {
     const t = tablas();
     const casos: [string, string, boolean][] = [
       ["Quedó agendada su visita.", "Gracias Patricia 🙏", false],
@@ -68,6 +69,7 @@ describe("la lista de chats", () => {
     const { supabase } = baseFalsa(t, { sesion: MIO });
     const chats = await bandejaDe(supabase, MIO, { ahora: AHORA });
     const campana = await sinContestarPorChat(supabase, MIO, casos.map((_, i) => id(3, i + 1)));
+    const { clientes } = await carteraDe(supabase, corredor(), AHORA);
     for (const [i, [, , espera]] of casos.entries()) {
       const enLista = chats.find((c) => c.id === id(3, i + 1))!;
       const abierto = (await chatDe(supabase, corredor({ nombre: "Patricia Vargas" }), id(3, i + 1), AHORA))!;
@@ -76,6 +78,7 @@ describe("la lista de chats", () => {
       expect(pasaFiltro(enLista, "esperan")).toBe(espera);
       expect(campana.get(id(3, i + 1)) ?? null).toEqual(cuenta);
       expect(abierto.sinContestar).toEqual(cuenta);
+      expect(clientes.find((c) => c.id === id(2, i + 1))!.paso?.tipo === "contestar").toBe(espera);
     }
   });
 

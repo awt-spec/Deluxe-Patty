@@ -42,7 +42,7 @@ export interface Parada<V extends VisitaRuta = VisitaRuta> {
   traslado: Traslado | null;
   /** Por qué no se sabe el traslado, para decirlo en la pantalla. null si se sabe. */
   sinTraslado: string | null;
-  /** "Sal de Lindora a las 9:35 a. m. (25 min)", con las palabras de Inicio. null si no se sabe o si ya pasó. */
+  /** "Sal de Lindora a las 9:35 a. m. (25 min)", con las palabras de Inicio. null si no se sabe o si la visita ya empezó. */
   salida: string | null;
 }
 
@@ -108,7 +108,7 @@ export function rutaDelDia<V extends VisitaRuta>({ fecha, visitas, horarios, apa
   const propias = conCamino.filter((v) => ms(v.inicio) >= desde.getTime());
 
   // Las mismas frases que Inicio y el plan: con las visitas que empiezan hoy.
-  const frases = horasDeSalida(propias.map((v) => ({ inicio: new Date(v.inicio), fin: new Date(v.fin), zona: zonaDeCasa(v.casa) })), base, zonaHoraria);
+  const frases = horasDeSalida(propias.map((v) => ({ inicio: new Date(v.inicio), fin: new Date(v.fin), zona: zonaDeCasa(v.casa) })), base, zonaHoraria, ahora);
 
   const paradas: Parada<V>[] = [
     ...deAyer.map((visita): Parada<V> => ({ visita, zona: zonaDeCasa(visita.casa), vieneDeAyer: true, sigueManana: ms(visita.fin) > hasta.getTime(), traslado: null, sinTraslado: null, salida: null })),

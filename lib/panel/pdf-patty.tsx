@@ -27,7 +27,8 @@ export interface DatosPdfPatty {
   titulo: string;
   texto: string;
   /** Diagramas como data:image/png;base64, en el orden en que aparecen. */
-  diagramas: string[];
+  /** Uno por cada diagrama del texto, en orden: null si no se pudo pasar a imagen (el PDF va sin ese, y los demás en su lugar). */
+  diagramas: (string | null)[];
   marca: Marca | null;
   corredor: string;
   fecha: string;
@@ -72,6 +73,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
   const lista = todos[0]?.tipo === "titulo" && todos[0].nivel === 1 ? todos.slice(1) : todos;
   const clave = cifrasClave(lista);
   let diagrama = 0;
+  let dibujados = 0;
 
   const logoDe = (tam: number) =>
     logo ? (
@@ -224,16 +226,16 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
         );
       case "codigo": {
         if (b.lenguaje === "mermaid") {
-          const png = diagramas[diagrama];
+          const png = diagramas[diagrama++];
           if (!png) return null;
-          diagrama++;
+          dibujados++;
           return (
             <View key={i} wrap={false} style={{ marginVertical: 12, alignItems: "center" }}>
               <View style={{ borderWidth: 0.75, borderColor: linea, borderRadius: 4, padding: 12, backgroundColor: blanco, alignItems: "center", width: "100%" }}>
                 {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de react-pdf no lleva alt */}
                 <Image src={png} style={{ maxWidth: 480, maxHeight: 400, objectFit: "contain" }} />
               </View>
-              <Text style={{ fontSize: 7.5, color: c.soporte, marginTop: 5 }}>Diagrama {diagrama}</Text>
+              <Text style={{ fontSize: 7.5, color: c.soporte, marginTop: 5 }}>Diagrama {dibujados}</Text>
             </View>
           );
         }

@@ -62,6 +62,11 @@
   :is(.u-duenos-conocidos-primeros, .u-duenos-conocidos-quedan) .u-tarjeta-tel-flecha {
     display: none;
   }
+  /* «Quitar» mide 70 px: lo demás del renglón es del nombre. */
+  .u-duenos-conocidos .u-tabla-fila > .u-tabla-celda:first-child {
+    grid-column: 1 / -1;
+    padding-right: 80px;
+  }
   /* «Por su teléfono» ya dice qué es. */
   .u-duenos-conocidos .u-tabla-celda[data-tel="todo"]::before {
     display: none;

@@ -124,7 +124,7 @@ describe("armarPlan (plan del día)", () => {
   it("sin zona base ni zona de la casa no inventa hora de salida", () => {
     const datos = { ...vacio(), citasHoy: [{ inicio: local("2026-10-20T10:00"), estado: "agendada" as const, cliente: "Ana", propiedad: null }] };
     expect(armarPlan(corredorBase(), datos, AHORA)).not.toContain("Sal ");
-    expect(horasDeSalida([{ inicio: local("2026-10-20T10:00"), zona: "Escazú" }], null, "America/Costa_Rica")).toEqual([null]);
+    expect(horasDeSalida([{ inicio: local("2026-10-20T10:00"), zona: "Escazú" }], null, "America/Costa_Rica", local("2026-10-20T06:00"))).toEqual([null]);
   });
 
   it("con muchas visitas no pasa de unas 25 líneas", () => {
@@ -186,6 +186,7 @@ describe("plan: arreglos de QA", () => {
       ],
       "Lindora",
       "America/Costa_Rica",
+      local("2026-10-21T06:00"),
     );
     const min = minutosEntre("Escazú", "Heredia")!;
     expect(min).toBeGreaterThan(15);
@@ -198,8 +199,12 @@ describe("plan: arreglos de QA", () => {
       ],
       "Lindora",
       "America/Costa_Rica",
+      local("2026-10-21T06:00"),
     );
     expect(holgada[1]).toMatch(/^Sal a las .* \(\d+ min desde la anterior\)$/);
+    // Si a esa hora ya había que haber salido, no manda a salir en el pasado.
+    const tarde = horasDeSalida([{ inicio: local("2026-10-21T09:00"), zona: "Escazú" }], "Lindora", "America/Costa_Rica", local("2026-10-21T08:55"));
+    expect(tarde[0]).toMatch(/^La salida era de Lindora a las 8:\d\d a\. m\. \(\d+ min\)$/);
   });
 
   it("los nombres con * _ ~ no rompen el formato de WhatsApp", () => {
