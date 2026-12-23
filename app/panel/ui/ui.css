@@ -1082,7 +1082,7 @@
     }
   }
 
-  .u-formulario-pie {
+  .u-nota.u-formulario-pie {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
@@ -2119,11 +2119,15 @@
     }
     .u-tabla[data-movil="tarjetas"] .u-tabla-fila:has(> [data-tel="arriba"]) > .u-tabla-celda:first-child {
       grid-area: 1 / 1 / 2 / 5;
+      padding-right: 14px;
     }
+    /* Pegada a la derecha: si no cabe en su tercio (a 360 px, «Negociando»), crece hacia el nombre y no se corta en la orilla. */
     .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {
       grid-area: 1 / 5 / 2 / -1;
+      justify-self: end;
       justify-items: end;
       align-content: center;
+      min-width: max-content;
     }
     .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"]::before {
       display: none;
