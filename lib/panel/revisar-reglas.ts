@@ -207,9 +207,12 @@ const esCodigoCorto = (x: unknown): x is string => typeof x === "string" && /^[0
 /** A quién se le abrió WhatsApp y falta saber si se le escribió. */
 export const listaDeCodigos = (v: unknown): string[] | null => (Array.isArray(v) && v.length <= 200 && v.every(esCodigoCorto) ? v : null);
 
-/** Las respuestas a medio escribir, por chat. */
-export const textosPorChat = (v: unknown): Record<string, string> | null =>
-  esObjeto(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([k, t]) => esCodigoCorto(k) && typeof t === "string" && t.length <= 10_000) ? (v as Record<string, string>) : null;
+/** Lo que lleva a medio escribir: por chat, por respuesta o por cliente y casa. */
+export type Escritos = Record<string, string>;
+export const textosPorChat = (v: unknown): Escritos | null =>
+  esObjeto(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([k, t]) => esCodigoCorto(k) && typeof t === "string" && t.length <= 10_000) ? (v as Escritos) : null;
+/** Con lo último de `clave`. Se quedan los 50 más recientes, para que la pestaña no los junte sin fin. */
+export const conEscrito = (escritos: Escritos, clave: string, texto: string): Escritos => Object.fromEntries([...Object.entries(escritos).filter(([c]) => c !== clave), [clave, texto]].slice(-50));
 
 export interface DudaLeida {
   duda: string;

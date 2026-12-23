@@ -7,7 +7,7 @@ import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
 import { ErrorDocumento, LIMITE_DOCUMENTO, mensajeDeDocumento, textoDeDocumento } from "@/lib/medios/documentos";
 import { crearTranscriptor } from "@/lib/medios/transcribir";
 import { errorSeguro } from "@/lib/monitoreo/errores";
-import { diaLargo } from "@/lib/agenda/formato";
+import { diaConAnio } from "@/lib/agenda/formato";
 import { preguntarComoCorredor } from "@/lib/panel/patty-preguntar";
 import { generarPdfPatty } from "@/lib/panel/pdf-patty";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -109,7 +109,7 @@ export async function pdfDePatty(titulo: unknown, texto: unknown, diagramas?: un
       diagramas: imagenes,
       marca: corredor.marca ?? null,
       corredor: corredor.nombre,
-      fecha: diaLargo(new Date(), corredor.zona_horaria),
+      fecha: diaConAnio(new Date(), corredor.zona_horaria),
       asistente: corredor.nombre_asistente || "Patty",
     });
     const nombre = nombreArchivo(t, "pdf");

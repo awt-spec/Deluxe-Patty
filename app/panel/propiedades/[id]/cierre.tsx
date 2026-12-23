@@ -17,7 +17,7 @@ export function Cierre() {
           <p className="u-suave">La cerró otro corredor: no cuenta en tus comisiones.</p>
         ) : (
           <div className="u-casa-dueno">
-            <p>Falta anotar a quién y en cuánto. Con eso queda tu comisión en Resultados y el cliente pasa a Cerró.</p>
+            <p className="u-casa-texto">Falta anotar a quién y en cuánto. Con eso queda tu comisión en Resultados y el cliente pasa a Cerró.</p>
             <div className="u-casa-botones">
               <button type="button" className="u-boton" data-tipo="primario" onClick={() => abrir("vender")}>
                 {alquiler ? "Anotar el alquiler" : "Anotar la venta"}
@@ -40,7 +40,7 @@ export function Cierre() {
         <Cuenta filas={cierre.cuenta.filas} moneda={cierre.cuenta.moneda} />
       ) : (
         <div className="u-casa-dueno">
-          <p>Falta anotar en cuánto {alquiler ? "se alquiló" : "se vendió"}.</p>
+          <p className="u-casa-texto">Falta anotar en cuánto {alquiler ? "se alquiló" : "se vendió"}.</p>
           <div className="u-casa-botones">
             <BotonEnlace href={`/panel/clientes/${cierre.clienteId}#cierre`} chico>
               Anotarlo

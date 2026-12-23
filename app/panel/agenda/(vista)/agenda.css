@@ -68,8 +68,11 @@
   margin: 8px var(--u-tarjeta-relleno) 4px;
 }
 .u-agenda-nada {
-  padding: 8px var(--u-tarjeta-relleno) 16px;
+  padding: 0 var(--u-tarjeta-relleno) 16px;
   color: var(--u-tinta-3);
+}
+.u-lista + .u-agenda-nada {
+  padding-top: 8px;
 }
 
 /* ---- Mi día: los siete días con cuántas visitas tiene cada uno ---- */

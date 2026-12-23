@@ -15,11 +15,11 @@ export function AntesDeLlamar({ f }: { f: Pick<Ficha, "dijo" | "quiere" | "enJue
       <dl className="u-cliente-antes">
         {renglones.map((r) => (
           <div key={r.nombre} className="u-cliente-antes-renglon">
-            <dt className="u-dato-nombre">{r.nombre}</dt>
-            <dd className="u-cliente-antes-que">
-              {r.que}
-              {r.apoyo && <span className="u-suave"> · {r.apoyo}</span>}
-            </dd>
+            <dt className="u-dato-nombre">
+              {r.nombre}
+              {r.apoyo && <small className="u-cliente-abajo">{r.apoyo}</small>}
+            </dt>
+            <dd className="u-cliente-antes-que">{r.que}</dd>
           </div>
         ))}
       </dl>

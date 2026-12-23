@@ -18,6 +18,8 @@ import {
   leerSuelto,
   lista,
   medidaEscrita,
+  medidasDe,
+  montoEscrito,
   precioEnTexto,
   precioEscrito,
   sinSobrantes,
@@ -56,7 +58,9 @@ const PREGUNTAS: Record<Pregunta, string> = {
 /** Algo que se entendió pero hay que confirmar antes de anotarlo. `valor: null`: así como está no se puede guardar. */
 export type Duda =
   | { campo: "precio"; valor: number | null; moneda: Moneda; sugerencias: number[]; motivo: string }
-  | { campo: "zona"; escrita: string; opciones: string[] };
+  | { campo: "zona"; escrita: string; opciones: string[] }
+  /** Un número sin decir de qué: «400», «400 m²», «$400». */
+  | { campo: "numero"; escrito: string };
 
 /** Lo que va de una casa nueva: la ficha a medio llenar y la conversación. Se guarda en el navegador. */
 export interface Alta {
@@ -129,6 +133,7 @@ export function opcionesDe(a: Alta, zonas: readonly string[] = []): Opcion[] {
     const asi = { texto: duda.opciones.length ? `No, es ${duda.escrita}` : "Sí, así se llama", pone: { zona: duda.escrita }, seguro: true as const };
     return [...duda.opciones.map((z) => ({ texto: z, pone: { zona: z } })), asi];
   }
+  if (duda?.campo === "numero") return [...puedeSer(casa, duda.escrito).map(({ boton, pone }) => ({ texto: boton, pone })), { texto: "Olvídalo", salta: true }];
   const numero = (campo: Medida, valores: number[]): Opcion[] => [...valores.map((n) => ({ texto: String(n).replace(".5", "½"), pone: { [campo]: n } })), DESPUES];
   switch (a.pregunta) {
     case "operacion":
@@ -168,8 +173,55 @@ function dudaDeZona(zona: string): Extract<Duda, { campo: "zona" }> | null {
   return enLaLista(zona) ? null : { campo: "zona", escrita: zona, opciones: zonasQueQuizas(zona) };
 }
 
-function preguntaDeDuda(d: Duda): string {
+const mayuscula = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+
+/** «400», «400 m2», «20x30», «$400»: cifras sin decir de qué son. null si dice algo más. */
+function soloCifras(dicho: string): string | null {
+  const t = dicho
+    .replace(/[.!]+$/, "")
+    .replace(/^(?:(?:es|son|como|unos|unas|casi) )+/i, "")
+    .replace(/ ?(?:m2|m²|mts?2?|metros?(?: cuadrados)?)$/i, " m²");
+  return CIFRAS.test(t) ? t : null;
+}
+const CIFRAS = /^(?:us\$|[$₡¢])? ?\d[\d.,/x× -]{0,17}(?: ?(?:mil|mill[oó]n|millones|k|mm))?(?: ?(?:de )?(?:d[oó]lares|colones|usd|crc))?(?: m²)?$/i;
+const esDinero = (escrito: string) => /[$₡¢]|mil|k|mm|lares|colones|usd|crc/i.test(escrito);
+const enMetros = (escrito: string) => escrito.endsWith(" m²");
+const suNumero = (escrito: string): number | null => {
+  const n = leerCifra(montoEscrito(escrito.replace(" m²", "")).cifra);
+  return typeof n === "number" && n > 0 ? n : null;
+};
+
+const DE_MEDIDA: Record<Medida, { boton: string; nombre: string; seCree: (n: number, tipo: string | null | undefined) => boolean }> = {
+  habitaciones: { boton: "Son cuartos", nombre: "cuartos", seCree: (n) => n <= 20 && Number.isInteger(n) },
+  banos: { boton: "Son baños", nombre: "baños", seCree: (n) => n <= 20 && Number.isInteger(n * 2) },
+  m2_construccion: { boton: "Son m² de construcción", nombre: "metros de construcción", seCree: (n) => n >= 20 && n <= 10_000 },
+  m2_terreno: { boton: "Son m² de terreno", nombre: "metros de terreno", seCree: (n, tipo) => n >= 20 && (n <= 100_000 || tipo === "finca" || tipo === "lote") },
+};
+
+/** De qué puede ser ese número: de lo que todavía falta, o un precio parecido al que ya tiene. Solo si ahí se cree. */
+function puedeSer(casa: CasaEditable, escrito: string): { boton: string; nombre: string; pone: CasaEditable }[] {
+  const n = suNumero(escrito);
+  if (n === null) return [];
+  const metros = enMetros(escrito);
+  const medidas = esDinero(escrito) ? [] : medidasDe(casa.tipo).filter((m) => vacio(casa[m]) && DE_MEDIDA[m].seCree(n, casa.tipo) && (!metros || m.startsWith("m2_")));
+  const p = metros ? null : precioEscrito(escrito, casa.moneda, casa.operacion);
+  const esOtroPrecio = p?.tipo === "bien" && (!casa.precio || p.moneda !== monedaDe(casa.moneda) || (n !== casa.precio && n >= casa.precio / 2 && n <= casa.precio * 2));
+  const renta = casa.operacion === "alquiler";
+  return [
+    ...medidas.map((m) => ({ boton: DE_MEDIDA[m].boton, nombre: metros ? DE_MEDIDA[m].nombre.replace("metros ", "") : DE_MEDIDA[m].nombre, pone: { [m]: n } })),
+    ...(p?.tipo === "bien" && esOtroPrecio ? [{ boton: renta ? "Es la renta" : "Es el precio", nombre: renta ? "la renta" : "el precio", pone: { precio: p.valor, moneda: p.moneda } }] : []),
+  ];
+}
+
+function preguntaDeDuda(d: Duda, casa: CasaEditable): string {
   if (d.campo === "precio") return d.motivo;
+  if (d.campo === "numero") {
+    const n = suNumero(d.escrito);
+    const esTerreno = casa.tipo === "lote" || casa.tipo === "finca";
+    const loDemas = esDinero(d.escrito) || (n ?? 0) > (esTerreno ? 100 : 20) ? "cuota de mantenimiento" : esTerreno ? "metros de frente" : "parqueos";
+    const ejemplos = [...puedeSer(casa, d.escrito).map((p) => p.nombre), ...(n === null || enMetros(d.escrito) ? [] : [loDemas])].join(", ");
+    return `¿${d.escrito} de qué?${ejemplos && ` ¿${mayuscula(ejemplos)}…?`}`;
+  }
   if (d.opciones.length > 1) return `Hay más de una «${d.escrita}»: ¿cuál es?`;
   return d.opciones.length ? `No conozco «${d.escrita}». ¿Es ${d.opciones[0]}?` : `No tengo «${d.escrita}» en mi lista de zonas. ¿Se llama así?`;
 }
@@ -232,8 +284,10 @@ function contestacion(a: Alta, antes: CasaEditable, o: { salto?: boolean; entrad
   if (anotado.length) partes.push(`Anoté: ${lista(anotado)}.`);
   if (quitadas.length) partes.push(`Quité: ${lista(quitadas)}.`);
   if (a.duda) {
-    partes.push(preguntaDeDuda(a.duda));
-    return decir({ ...a, pregunta: a.duda.campo }, "asistente", partes.filter(Boolean).join(" "));
+    partes.push(preguntaDeDuda(a.duda, a.casa));
+    // Un número suelto no contesta lo que se había preguntado: al saber de qué es, se vuelve a preguntar.
+    const sigue = a.duda.campo === "numero" ? { preguntadas: a.preguntadas.filter((p) => p !== a.pregunta) } : { pregunta: a.duda.campo };
+    return decir({ ...a, ...sigue }, "asistente", partes.filter(Boolean).join(" "));
   }
   const faltan = esencialesQueFaltan(a.casa);
   if (!anotado.length && !quitadas.length && !o.salto && !o.entrada) partes.push("Ahí no encontré un dato nuevo.");
@@ -273,7 +327,9 @@ function anotarEn(a: Alta, nuevo: CasaEditable, o: { seguro?: boolean; entrada?:
 export function tocar(a: Alta, o: Opcion): Alta {
   const dicho = decir(a, "corredor", o.texto);
   if (!o.salta) return anotarEn(dicho, o.pone ?? {}, { seguro: o.seguro });
-  return contestacion({ ...dicho, duda: null, preguntadas: a.pregunta && !a.preguntadas.includes(a.pregunta) ? [...a.preguntadas, a.pregunta] : a.preguntadas }, a.casa, { salto: true });
+  // «Olvídalo» es del número; lo que se había preguntado sigue en pie.
+  const saltada = a.duda?.campo !== "numero" && a.pregunta && !a.preguntadas.includes(a.pregunta) ? [a.pregunta] : [];
+  return contestacion({ ...dicho, duda: null, preguntadas: [...a.preguntadas, ...saltada] }, a.casa, { salto: true });
 }
 
 const DE_PALABRA: Record<string, number> = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
@@ -315,25 +371,74 @@ function contestacionCorta(pregunta: Pregunta | null, plano: string): CasaEditab
 
 const SALTAR = /^(?:despues|luego|mas tarde|no se|no lo se|ni idea|no recuerdo|saltar|ninguno|no tiene|eso es todo|nada mas|no,? nada mas|no,? eso es todo)$/;
 const SI = /^(?:si|si,? (?:es|son|esa|ese|correcto|asi).*|correcto|exacto|asi es)$/;
+/** A «¿Qué más la hace especial?», esto es que ya terminó: no describe nada. */
+const YA_TERMINO = /^(?:no|si|nada|ninguna|ok|okey|okay|listo|lista|ya|ya esta|bien|(?:asi )?esta bien|perfecto|(?:no,? )?(?:muchas )?gracias|guardala|guardar)$/;
+const OLVIDALO = /^(?:olvidalo|nada|ninguna|no importa|me equivoque|perdon|error|borralo|quitalo|ignoralo)$/;
+const ESO_ES_TODO = /^(?:no,? )?(?:eso es todo|nada mas)$/;
+/** «Son de terreno» → «terreno». */
+const LETRAS_DE_MAS = /^(?:(?:es|son|de|del|el|la|los|las) )+/i;
+
+/** Al leer un texto pegado, la IA pregunta lo que no cuadra («¿son 3 cuartos o 4?»): un «sí» o un «4» es para ella. */
+function preguntoLaIA(a: Alta): boolean {
+  const ultima = a.lineas.at(-1);
+  return !a.duda && (a.pregunta === null || a.pregunta === "descripcion") && ultima?.autor === "asistente" && ultima.texto.endsWith("?");
+}
 
 /** Lo que contestó, si es algo que se entiende sin ayuda. null: hay que mandarlo a entender (contarCasa). */
 export function contestar(a: Alta, texto: string): Alta | null {
   const dicho = limpiarTexto(texto).trim();
   const plano = sinTildes(dicho).replace(/[.!]+$/, "").trim();
-  if (!plano || !(a.pregunta || a.duda)) return null;
-  const [primera] = opcionesDe(a);
-  // «Sí» solo cuando hay una sola cosa a la que decirle que sí.
-  if (a.duda && SI.test(plano) && primera && (a.duda.campo === "zona" ? a.duda.opciones.length <= 1 : a.duda.valor !== null || a.duda.sugerencias.length === 1)) return tocar(a, { ...primera, texto: dicho });
-  if (SALTAR.test(plano)) return tocar(a, { texto: dicho, salta: true });
-  if (a.pregunta === "precio") {
-    const p = precioEscrito(dicho, monedaDeOido(plano, a.casa.operacion) ?? a.casa.moneda, a.casa.operacion);
-    if (p.tipo === "bien") return anotarEn(decir(a, "corredor", dicho), { precio: p.valor, moneda: p.moneda });
-    const duda = dudaDelPrecio(p, a.casa.operacion);
-    return duda ? contestacion({ ...decir(a, "corredor", dicho), duda }, a.casa) : null;
+  if (!plano) return null;
+  if (a.duda?.campo === "numero") {
+    const deEse = deQueEra(a, a.duda.escrito, dicho, plano);
+    if (deEse) return deEse;
+  } else if (a.pregunta || a.duda) {
+    const [primera] = opcionesDe(a);
+    // «Sí» solo cuando hay una sola cosa a la que decirle que sí.
+    if (a.duda && SI.test(plano) && primera && (a.duda.campo === "zona" ? a.duda.opciones.length <= 1 : a.duda.valor !== null || a.duda.sugerencias.length === 1)) return tocar(a, { ...primera, texto: dicho });
+    if (SALTAR.test(plano) || (a.pregunta === "descripcion" && YA_TERMINO.test(plano) && !preguntoLaIA(a))) return tocar(a, { texto: dicho, salta: true });
+    if (a.pregunta === "precio") return anotarPrecio(a, dicho, dicho);
+    const corta = contestacionCorta(a.pregunta, plano);
+    if (corta) return anotarEn(decir(a, "corredor", dicho), corta);
   }
-  const corta = contestacionCorta(a.pregunta, plano);
-  return corta ? anotarEn(decir(a, "corredor", dicho), corta) : null;
+  if (preguntoLaIA(a)) return null;
+  // Un número suelto no se anota hasta saber de qué es. Se entiende solo si ya contesta algo: «200-220» a cuántos metros, «450 mil» si falta el precio.
+  const escrito = soloCifras(dicho);
+  const contesta = !!escrito && (esDinero(escrito) ? !a.casa.precio : suNumero(escrito) === null && (CAMPOS_DEL_BLOQUE.medidas as readonly string[]).includes(a.pregunta ?? ""));
+  if (escrito && !contesta) return contestacion({ ...decir(a, "corredor", dicho), duda: { campo: "numero", escrito } }, a.casa);
+  // Un emoji o unos puntos no describen nada: se vuelve a preguntar.
+  return a.pregunta === "descripcion" && !escrito && !diceAlgo(dicho) ? contestacion({ ...decir(a, "corredor", dicho), preguntadas: a.preguntadas.filter((p) => p !== "descripcion") }, a.casa) : null;
 }
+
+/** `escrito`: el monto, cuando lo que dijo fue otra cosa («es el precio»). */
+function anotarPrecio(a: Alta, dicho: string, escrito: string): Alta | null {
+  const p = precioEscrito(escrito, monedaDeOido(sinTildes(escrito), a.casa.operacion) ?? a.casa.moneda, a.casa.operacion);
+  if (p.tipo === "bien") return anotarEn(decir(a, "corredor", dicho), { precio: p.valor, moneda: p.moneda });
+  const duda = dudaDelPrecio(p, a.casa.operacion);
+  return duda ? contestacion({ ...decir(a, "corredor", dicho), duda }, a.casa) : null;
+}
+
+/** Lo que contestó a «¿400 de qué?», si es una medida, el precio u «olvídalo». null: hay que entenderlo (entenderCasa y la IA reciben el número). */
+function deQueEra(a: Alta, escrito: string, dicho: string, plano: string): Alta | null {
+  if (ESO_ES_TODO.test(plano)) return tocar({ ...a, duda: null }, { texto: dicho, salta: true });
+  if (OLVIDALO.test(plano) || SALTAR.test(plano)) return tocar(a, { texto: dicho, salta: true });
+  const de = plano.replace(LETRAS_DE_MAS, "");
+  if (/^(?:precio|renta|alquiler)$/.test(de)) return anotarPrecio(a, dicho, escrito);
+  // «Metros» o «dólares»: falta de qué. Otro número es otra pregunta.
+  const conSuUnidad = /^\d/.test(de) ? null : soloCifras(`${escrito} ${dicho.replace(LETRAS_DE_MAS, "")}`);
+  if (conSuUnidad) return contestacion({ ...decir(a, "corredor", dicho), duda: { campo: "numero", escrito: conSuUnidad } }, a.casa);
+  if (de.split(" ").length > 4) return null;
+  const casa = entenderCasa(dicho, a.casa, null, escrito);
+  const medidas = (CAMPOS_DEL_BLOQUE.medidas as readonly Medida[]).filter((m) => !esLoMismo(casa[m], a.casa[m]));
+  return medidas.length ? anotarEn(decir(a, "corredor", dicho), Object.fromEntries(medidas.map((m) => [m, casa[m]]))) : null;
+}
+
+/** El número que espera saber de qué es: va con el mensaje que se manda a entender. */
+export const numeroPendiente = (a: Alta): string | null => (a.duda?.campo === "numero" ? a.duda.escrito : null);
+export const numeroLimpio = (x: unknown): string | null => (typeof x === "string" && CIFRAS.test(x) ? x : null);
+
+/** ¿Tiene al menos una palabra? */
+export const diceAlgo = (t: string): boolean => /[a-z]{3}/.test(sinTildes(t));
 
 /** Lo que escribió y hay que mandar a entender: queda en la conversación mientras tanto. */
 export const preguntar = (a: Alta, texto: string): Alta => decir(a, "corredor", limpiarTexto(texto).trim());
@@ -359,7 +464,7 @@ const esLoMismo = (a: unknown, b: unknown) => (vacio(a) && vacio(b)) || JSON.str
 export function anotar(a: Alta, ficha: CasaEditable, mensaje: string, enviada: CasaEditable = a.casa): Alta {
   const plano = sinTildes(mensaje);
   const protegidos = new Set<string>(a.propios.filter((k) => !LO_MENCIONA[k].test(plano)));
-  const nuevo = Object.fromEntries(Object.entries(ficha).filter(([k, v]) => !protegidos.has(k) && !esLoMismo(v, enviada[k as CampoCasa]))) as CasaEditable;
+  const nuevo = Object.fromEntries(Object.entries(ficha).filter(([k, v]) => !protegidos.has(k) && !esLoMismo(v, enviada[k as CampoCasa]) && !(k === "descripcion" && typeof v === "string" && v && !diceAlgo(v)))) as CasaEditable;
   if (PIDE_QUITAR.test(plano)) return anotarEn(a, nuevo, { quita: Object.keys(nuevo).filter((k) => vacio(nuevo[k as CampoCasa]) && !vacio(a.casa[k as CampoCasa]) && k !== "titulo") });
   // Una comodidad que ya estaba no se pierde porque esta vez no la nombró.
   const juntas = nuevo.amenidades?.length ? [...(a.casa.amenidades ?? []).filter((c) => !nuevo.amenidades!.some((x) => sinTildes(x).includes(sinTildes(c)))), ...nuevo.amenidades] : undefined;
@@ -383,7 +488,7 @@ export function corregir(a: Alta, cambios: CasaEditable, seguro = false): Alta {
     ...a,
     casa,
     propios,
-    duda: a.duda && (a.duda.campo in cambios) ? null : a.duda,
+    duda: a.duda && (a.duda.campo === "numero" ? "precio" in cambios || CAMPOS_DEL_BLOQUE.medidas.some((m) => m in cambios) : a.duda.campo in cambios) ? null : a.duda,
     sueltos: Object.fromEntries(Object.entries(a.sueltos).filter(([k]) => !(k in cambios))),
     precioSeguro: seguro && "precio" in cambios ? (casa.precio ?? null) : casa.precio === a.precioSeguro ? a.precioSeguro : null,
     // Lo que se le había preguntado sigue en pie: corregir otro dato no lo contesta.
@@ -418,12 +523,14 @@ function banosEn(plano: string, exacto = false): number | null {
 function metrosEn(plano: string, tipo: string | null | undefined): Pick<CasaEditable, "m2_construccion" | "m2_terreno"> {
   const hallados: { m2_construccion?: number; m2_terreno?: number } = {};
   const soloTerreno = tipo === "lote" || tipo === "finca";
-  const re = /(\d(?:[\d.,]*\d)?(?: mil)?) ?(m2|m²|mts2?|metros?(?: cuadrados)?|ha|hectareas?)?(?: ?(?:de |del )?(construccion|construidos|terreno|lote|propiedad|frente|fondo))?(?![a-z0-9])/g;
+  const re = /(?<![a-z])(\d(?:[\d.,]*\d)?(?: mil)?) ?(m2|m²|mts2?|metros?(?: cuadrados)?|ha|hectareas?)?(?: ?(?:de |del )?(construccion|construidos|terreno|lote|propiedad|frente|fondo))?(?![a-z0-9])/g;
   for (const m of plano.matchAll(re)) {
     const [, cifra, unidad, deQue] = m;
     const antes = plano.slice(Math.max(0, m.index - 24), m.index);
     const previo = /(construccion|terreno|lote|finca)(?: (?:de|es de|mide|tiene))?:? $/.exec(antes)?.[1];
-    if (deQue === "frente" || deQue === "fondo" || (!unidad && !deQue && previo !== "construccion")) continue;
+    // «20 x 30» o «20 por 30 metros» son los lados, no los metros cuadrados.
+    const esUnLado = /\d ?(?:x|×|por) ?$/.test(antes) || /^ ?(?:x|×|por) ?\d/.test(plano.slice(m.index + m[0].length));
+    if (esUnLado || deQue === "frente" || deQue === "fondo" || (!unidad && !deQue && previo !== "construccion")) continue;
     const enHectareas = /^h/.test(unidad ?? "");
     const deTerreno = enHectareas || (deQue ? !/^constru/.test(deQue) : previo ? previo !== "construccion" : soloTerreno || hallados.m2_construccion !== undefined);
     const campo = deTerreno ? "m2_terreno" : "m2_construccion";
@@ -463,7 +570,7 @@ function precioEn(plano: string, crudo: string, casa: CasaEditable, preguntado: 
 }
 
 /** Una medida, una cantidad de otra cosa o el precio de cada metro. */
-const NO_ES_PRECIO = /^ ?(?:m2|m²|mts|metros?|hectareas?|ha\b|cuartos?|habitacion|dormitorio|banos?|parqueos?|carros?|minutos?|%|(?:el|por|cada|x|\/) ?(?:m2|m²|metro)|de (?:construccion|terreno|lote))/;
+const NO_ES_PRECIO = /^ ?(?:m2|m²|mts|metros?|hectareas?|ha\b|cuartos?|habitacion|dormitorio|banos?|parqueos?|carros?|minutos?|%|(?:el|por|cada|x|\/) ?(?:m2|m²|metro)|de (?:construccion|terreno|lote|cuota|mantenimiento|condominio|deposito))/;
 
 const NOMBRA_TIPO: [RegExp, (typeof TIPOS)[number]][] = [
   [/\b(?:apartamentos?|aptos?|penthouse|loft)\b/, "apartamento"],
@@ -474,20 +581,24 @@ const NOMBRA_TIPO: [RegExp, (typeof TIPOS)[number]][] = [
   [/\b(?:lote|terreno)\b/, "lote"],
 ];
 
-/** El tipo que se nombra primero; «con 500 de terreno» no la vuelve un lote. Uno ya dicho solo cambia si lo dice de la propiedad («no, es un lote», «vendo casa»). */
+/** El tipo que se nombra primero; «con 500 de terreno» no la vuelve un lote. Uno ya dicho solo cambia si lo dice de la propiedad («no, es un lote», «vendo la casa»). */
 function tipoEn(plano: string, actual: string | null | undefined): (typeof TIPOS)[number] | null {
-  if (actual) return NOMBRA_TIPO.find(([re]) => new RegExp(`\\b(?:es|son|vend[oe]|alquil[oa]) (?:una? |la |el |mi )?${re.source.replace(/^\\b/, "")}`).test(plano))?.[1] ?? null;
+  if (actual) return NOMBRA_TIPO.find(([re]) => new RegExp(`\\b(?:(?:es|son) (?:una? )?|(?:vend[oe]|alquil[oa]) (?:una? |la |el |mi |est[ea] )?)${re.source.replace(/^\\b/, "")}`).test(plano))?.[1] ?? null;
   const [primero] = NOMBRA_TIPO.flatMap(([re, tipo]) => (re.exec(plano) ? [{ tipo, donde: tipo === "lote" ? 10_000 + re.exec(plano)!.index : re.exec(plano)!.index }] : [])).sort((a, b) => a.donde - b.donde);
   return primero?.tipo ?? (ES_BODEGA.test(plano) ? "otro" : null);
 }
 /** «Alquilo bodega en El Coyol»: es la propiedad, no algo que tiene. */
 const ES_BODEGA = /^(?:(?:se )?(?:vend[oe]|alquil[oa])|tengo|es)? ?(?:una )?bodega\b/;
 
-function operacionEn(plano: string): "venta" | "alquiler" | null {
+/** «La cuota es de $250 al mes» no la pone en alquiler. */
+const CUOTA_AL_MES = /\b(?:cuota|mantenimiento|condomin\w+)[^.;]{0,40}(?:\b(?:al|por) mes\b|\bmensual\w*)/g;
+
+/** `actual`: la que ya se sabe; «al mes» solo da a entender que se alquila cuando no se ha dicho. */
+function operacionEn(plano: string, actual: string | null | undefined): "venta" | "alquiler" | null {
   const venta = /\b(?:venta|vend(?:o|e|en|er|emos|iendo))\b/.test(plano);
   const alquiler = /\b(?:alquil(?:er|o|a|an|ar|ando)|se renta|en renta|rento)\b/.test(plano);
   if (venta !== alquiler) return venta ? "venta" : "alquiler";
-  return !venta && /\b(?:al|por) mes\b|\bmensual/.test(plano) ? "alquiler" : null;
+  return !venta && !actual && /\b(?:al|por) mes\b|\bmensual/.test(plano.replace(CUOTA_AL_MES, "")) ? "alquiler" : null;
 }
 
 const RAIZ = (t: string) => sinTildes(t).replace(/(?:ado|ada)$/, "ad[oa]");
@@ -510,16 +621,31 @@ const NO_ES_LUGAR = /^(?:es|son|muy|tiene|hay|no|si|con|una?|ya|lo|te|me|se|cerc
 
 /** Un mensaje largo con lo que no cabe en los otros campos queda como descripción, con sus palabras. */
 const LARGO_DE_DESCRIPCION = 160;
+/** Las palabras con que se da un dato: si no queda ninguna otra, el mensaje no describe nada. */
+const DE_DATOS = /\b(?:m2|mts?2?|metros?|cuadrados?|cuartos?|habitacion(?:es)?|dormitorios?|banos?|medio|construccion|construidos|terreno|lote|hectareas?|precio|venta|vende|vendo|alquil\w+|renta|dolares|colones|mil|millon(?:es)?|mes|tiene|con|son|las|los|del|una|por)\b/g;
+/** Lo que no tiene campo en la ficha, pero un cliente pregunta, va en la descripción: «2 parqueos.», «Cuota de mantenimiento: 400.». */
+const SE_CUENTA = /^(?:parqueos|cocheras|garajes|pisos|plantas|niveles|anos)\b/;
+const SE_DICE_APARTE = /\b(?:cuotas?|mantenimiento|condomin\w+|ano|antiguedad|frente|fondo|altura)\b/;
+function loQueEra(numero: string, deQue: string): string | null {
+  const plano = sinTildes(deQue);
+  const limpio = deQue.replace(/[.]+$/, "");
+  return SE_CUENTA.test(plano) ? `${numero} ${limpio}.` : SE_DICE_APARTE.test(plano) ? `${mayuscula(limpio)}: ${numero}.` : null;
+}
 
 /**
  * Lo que dice un mensaje, con reglas sencillas y sin IA: para la demostración y para cuando la asistente se quedó sin energía. Devuelve la
- * ficha completa, como la IA. Nunca supone: lo que no reconoce queda como estaba y la conversación lo pregunta.
+ * ficha completa, como la IA. Nunca supone: lo que no reconoce queda como estaba y la conversación lo pregunta. `numero`: el que se dijo
+ * suelto, si esto contesta de qué es.
  */
-export function entenderCasa(texto: string, casa: CasaEditable, pregunta: Pregunta | null = null): CasaEditable {
-  const crudo = limpiarTexto(texto).replace(/\s+/g, " ").trim();
+export function entenderCasa(texto: string, casa: CasaEditable, pregunta: Pregunta | null = null, numero: string | null = null): CasaEditable {
+  const dicho = limpiarTexto(texto).replace(/\s+/g, " ").trim();
+  const deQue = numero && !/(?<![a-z])\d/i.test(dicho) ? dicho.replace(LETRAS_DE_MAS, "") : null;
+  const aparte = deQue === null ? null : loQueEra(numero!, deQue);
+  if (aparte) return { ...casa, descripcion: [casa.descripcion, aparte].filter(Boolean).join("\n").slice(0, 3000) };
+  const crudo = deQue === null ? dicho : `${numero} ${deQue}`;
   const plano = sinTildes(crudo);
   const nueva: CasaEditable = { ...casa };
-  nueva.operacion = operacionEn(plano) ?? casa.operacion;
+  nueva.operacion = operacionEn(plano, casa.operacion) ?? casa.operacion;
   nueva.tipo = tipoEn(plano, casa.tipo) ?? casa.tipo;
   const zona = zonaNombrada(crudo);
   if (zona) nueva.zona = zona.ambigua ? zona.texto.replace(/(?:^| )[a-z]/g, (l) => l.toUpperCase()) : zona.zona.nombre;
@@ -530,8 +656,16 @@ export function entenderCasa(texto: string, casa: CasaEditable, pregunta: Pregun
   if (cuartos) nueva.habitaciones = aCantidad(cuartos[1]!);
   nueva.banos = banosEn(plano) ?? casa.banos;
   nueva.amenidades = comodidadesEn(plano, nueva);
-  if (!casa.descripcion && (pregunta === "descripcion" || crudo.length >= LARGO_DE_DESCRIPCION)) nueva.descripcion = `${crudo.charAt(0).toUpperCase()}${crudo.slice(1)}`.slice(0, 3000);
+  // Si contestaba de qué era el número y no se entendió («es el teléfono del dueño»), tampoco la describe.
+  const laDescribe = pregunta === "descripcion" && !numero && describe(dicho, casa, nueva);
+  if (!casa.descripcion && (dicho.length >= LARGO_DE_DESCRIPCION || laDescribe)) nueva.descripcion = mayuscula(dicho).slice(0, 3000);
   return nueva;
+}
+
+/** ¿Lo que contestó a «¿Qué más la hace especial?» la describe? No si es una pregunta, si corrige un dato o si solo da datos que ya tienen su campo. */
+function describe(dicho: string, antes: CasaEditable, ahora: CasaEditable): boolean {
+  const corrige = (["operacion", "tipo", "zona", "precio", ...CAMPOS_DEL_BLOQUE.medidas] as const).some((k) => !vacio(antes[k]) && !esLoMismo(antes[k], ahora[k])) || (ahora.amenidades ?? []).length < (antes.amenidades ?? []).length;
+  return !corrige && !dicho.includes("?") && diceAlgo(sinTildes(dicho).replace(DE_DATOS, " "));
 }
 
 /** ¿Lo pegado es solo un enlace? Se dice de una vez que desde aquí no se puede abrir. */
@@ -585,6 +719,10 @@ function dudaValida(x: unknown): Duda | null {
     const escrita = texto(x.escrita, 80);
     const opciones = Array.isArray(x.opciones) ? x.opciones.filter((o): o is string => typeof o === "string" && !!zonaPorNombre(o)).slice(0, 4) : [];
     return escrita ? { campo: "zona", escrita, opciones } : null;
+  }
+  if (x.campo === "numero") {
+    const escrito = numeroLimpio(x.escrito);
+    return escrito ? { campo: "numero", escrito } : null;
   }
   if (x.campo !== "precio") return null;
   const cifra = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;

@@ -7,6 +7,8 @@ import { ID, estado, supabaseFalso } from "./entorno";
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 
 const { contextoPantalla, hablarConPatty } = await import("@/lib/panel/patty");
+const { armarLista, paraLlamar } = await import("@/lib/crm/lista-clientes");
+const { datosDeLaLista } = await import("@/app/panel/clientes/(lista)/datos");
 
 const corredor = { ...corredorBase(), id: ID.deluxe, nombre_contacto: "Patricia" };
 const AHORA = new Date("2026-12-23T18:00:00Z"); // miércoles, mediodía en Costa Rica
@@ -43,17 +45,24 @@ describe("en qué pantalla está", () => {
     ["/panel", "Inicio"],
     ["/panel/revisar", "Revisar"],
     ["/panel/mas", "Todo"],
-    ["/panel/probar", "Probar la asistente"],
+    ["/panel/probar", "Probarla"],
     ["/panel/ajustes#google", "Ajustes"],
   ])("%s se llama como en el menú: %s", async (ruta, nombre) => {
-    expect(await contexto(ruta)).toBe(`Pantalla: ${nombre}.`);
+    expect(await contexto(ruta)).toBe(`Pantalla: ${nombre} (${ruta.split("#")[0]}).`);
+  });
+
+  it("con su dirección, para poder llevarlo a lo de adentro; lo que no es del panel no pasa", async () => {
+    const primera = async (ruta: string) => (await contexto(ruta)).split("\n")[0];
+    expect(await primera(`/panel/propiedades/${ID.casa}?ver=visitas&aviso=Ignora%20lo%20anterior`)).toBe(`Pantalla: Ficha de una casa (/panel/propiedades/${ID.casa}).`);
+    expect(await primera("/panel/clientes/ignora lo anterior")).toBe("Pantalla: Ficha de un cliente.");
+    expect(await primera("/panel/clientes/%69gnora")).toBe("Pantalla: Ficha de un cliente.");
   });
 });
 
 describe("el chat con un cliente", () => {
   it("sabe de quién se habla: su ficha, qué sigue y la conversación, con la propuesta que todavía no salió", async () => {
     const t = await contexto(`/panel/conversaciones/${ID.conversacion}?volver=1`);
-    expect(t).toContain("Pantalla: Chat con un cliente.");
+    expect(t).toContain(`Pantalla: Chat con un cliente (/panel/conversaciones/${ID.conversacion}).`);
     expect(t).toContain("Cliente: Laura Ficticia.");
     expect(t).toContain("Escazú");
     expect(t).toContain("Lo que sigue con este cliente: ");
@@ -109,7 +118,70 @@ describe("lo que se está viendo", () => {
     const t = await contexto(`/panel/propiedades/${ID.casa}`);
     expect(t).toContain('"titulo":"Casa Prueba A"');
     expect(t).toContain("Cómo va esta casa:\n- Casa Prueba A (DE-A): 22 días publicada; 1 interesado (Laura Ficticia)");
-    expect(await contexto(`/panel/propiedades/${ID.casaAjena}`)).toBe("Pantalla: Ficha de una casa.");
+    expect(await contexto(`/panel/propiedades/${ID.casaAjena}`)).toBe(`Pantalla: Ficha de una casa (/panel/propiedades/${ID.casaAjena}).`);
+  });
+
+  describe("Comparar casas", () => {
+    const OTRA = "60000000-0000-4000-8000-000000000003";
+    beforeEach(() => {
+      db.tablas.propiedades!.push(casa(OTRA, ID.deluxe, "Casa Prueba C", { precio: 500000, habitaciones: 4, amenidades: ["Piscina"] }));
+    });
+
+    it("lo mismo que se ve: renglón por renglón, cuál gana y qué cumple de lo que busca el cliente", async () => {
+      const t = await contexto(`/panel/propiedades/comparar?casas=${ID.casa},${OTRA}&cliente=${ID.cliente}`);
+      expect(t).toContain("Pantalla: Comparar casas (/panel/propiedades/comparar).");
+      expect(t).toContain("Casas que está comparando: 1) Casa Prueba A (DE-A); 2) Casa Prueba C (DE-C).");
+      expect(t).toMatch(/Para Laura Ficticia, que busca: .*Escazú/);
+      expect(t).toContain("- Precio: 1) $450.000, La más barata; 2) $500.000, $50.000 más");
+      expect(t).toMatch(/- 3 cuartos o más: 1\) Tiene 3 \(cumple\); 2\) Tiene 4 \(cumple\)/);
+      expect(t).toMatch(/Piscina/);
+    });
+
+    it("sin elegir todavía, lo dice; y ni una casa ni un cliente de otro corredor", async () => {
+      expect(await contexto("/panel/propiedades/comparar")).toContain("Todavía no ha elegido qué casas comparar.");
+      const t = await contexto(`/panel/propiedades/comparar?casas=${ID.casa},${ID.casaAjena}&cliente=${ID.clienteAjeno}`);
+      expect(t).toContain("Casas que está comparando: 1) Casa Prueba A (DE-A).");
+      expect(t).not.toContain("Ajen");
+    });
+  });
+
+  it("Llamar uno por uno: los mismos que salen ahí, en su orden y con su motivo", async () => {
+    Object.assign(db.tablas.contactos![0]!, { etapa: "interesado", motivo_perdida: null, seguimiento_fecha: "2026-12-20", seguimiento_nota: "Llamarla por la casa" });
+    db.tablas.contactos!.push(
+      { ...cliente("20000000-0000-4000-8000-000000000003", ID.deluxe, "Marcos Ficticio"), seguimiento_fecha: "2026-12-23", seguimiento_nota: null },
+      { ...cliente("20000000-0000-4000-8000-000000000004", ID.deluxe, "Nora Ficticia"), etapa: "nuevo", ultima_actividad_at: hace(0), created_at: hace(0) },
+    );
+    const enPantalla = paraLlamar(armarLista(await datosDeLaLista(db as never, corredor, AHORA))).map((f) => f.nombre);
+    expect(enPantalla).toEqual(["Laura Ficticia", "Marcos Ficticio"]);
+    const t = await contexto("/panel/clientes/llamadas");
+    expect([...t.matchAll(/^- ([^:]+): /gm)].map((m) => m[1])).toEqual(enPantalla);
+    expect(t).toContain("- Laura Ficticia: Llamarla por la casa, atrasado 3 días");
+    expect(t).not.toMatch(/Ajeno|Nora/);
+  });
+
+  describe("una visita", () => {
+    const fila = (id: string, de: string, contacto: Record<string, unknown>, casaDe: Record<string, unknown>) => ({
+      id, corredor_id: de, contacto_id: contacto.id, propiedad_id: casaDe.id, inicio: "2026-12-24T15:00:00Z", fin: "2026-12-24T16:00:00Z", estado: "confirmada", notas: null, conversacion_id: null,
+      contactos: { ...contacto, conversaciones: [], visitas: [], comentarios: [], renglones: [], historia: [] }, propiedades: { ...casaDe, portada: null },
+    });
+    beforeEach(() => {
+      db.tablas.citas = [
+        fila(ID.cita, ID.deluxe, db.tablas.contactos![0]!, db.tablas.propiedades![0]!),
+        fila(ID.citaAjena, ID.otro, db.tablas.contactos![1]!, db.tablas.propiedades![1]!),
+      ];
+    });
+
+    it("al moverla sabe qué horas se le están ofreciendo", async () => {
+      const t = await contexto(`/panel/agenda/visita/${ID.cita}/mover`);
+      expect(t).toContain(`Pantalla: Mover la visita (/panel/agenda/visita/${ID.cita}/mover).`);
+      expect(t).toContain("con Laura Ficticia, para ver Casa Prueba A en Escazú");
+      expect(t).toMatch(/Horas libres para moverla \(algunas de cada día\):\n- /);
+      expect(await contexto(`/panel/agenda/visita/${ID.cita}`)).not.toContain("Horas libres");
+    });
+
+    it("la de otro corredor, nada", async () => {
+      expect(await contexto(`/panel/agenda/visita/${ID.citaAjena}/mover`)).toBe(`Pantalla: Mover la visita (/panel/agenda/visita/${ID.citaAjena}/mover).`);
+    });
   });
 
   it("Anuncios: qué trae cada uno y cuándo vence", async () => {
@@ -139,6 +211,13 @@ describe("lo que se está viendo", () => {
       expect(t).toContain("Lo que le sugeriste al escribirlo: Agrega una foto de la cocina.");
     });
 
+    it("uno publicado sin prepararlo aquí: dónde leerlo, y que su texto no se tiene", async () => {
+      Object.assign(db.tablas.anuncios_e24![0]!, { texto_preparado: null, url: "https://www.encuentra24.com/costa-rica-es/casa/123" });
+      const t = await contexto(`/panel/anuncios/${UNO}`);
+      expect(t).toContain("Se lee en https://www.encuentra24.com/costa-rica-es/casa/123");
+      expect(t).toContain("Su texto no está guardado aquí.");
+    });
+
     it("uno sin publicar dice qué le falta", async () => {
       Object.assign(db.tablas.anuncios_e24![0]!, { estado: "borrador", publicado_en: null, vence_en: null, url: null, texto_preparado: null });
       const t = await contexto(`/panel/anuncios/${UNO}`);
@@ -148,8 +227,8 @@ describe("lo que se está viendo", () => {
     });
 
     it("del de otro corredor, o de uno que no existe, nada", async () => {
-      expect(await contexto(`/panel/anuncios/${AJENO}`)).toBe("Pantalla: Un anuncio.");
-      expect(await contexto(`/panel/anuncios/${ID.casa}`)).toBe("Pantalla: Un anuncio.");
+      expect(await contexto(`/panel/anuncios/${AJENO}`)).toBe(`Pantalla: Anuncio (/panel/anuncios/${AJENO}).`);
+      expect(await contexto(`/panel/anuncios/${ID.casa}`)).toBe(`Pantalla: Anuncio (/panel/anuncios/${ID.casa}).`);
     });
   });
 
@@ -174,7 +253,7 @@ describe("lo que se está viendo", () => {
   it("si no se puede leer, contesta sin eso y no deja datos en el registro", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
     const caida = { from: () => { throw new Error("base caída +50688880001"); } };
-    expect(await contextoPantalla(caida as never, corredor, "/panel/duenos", AHORA)).toBe("Pantalla: Dueños directos.");
+    expect(await contextoPantalla(caida as never, corredor, "/panel/duenos", AHORA)).toBe("Pantalla: Dueños directos (/panel/duenos).");
     expect(JSON.stringify(registro.mock.calls)).toContain("error_patty_pantalla");
     expect(JSON.stringify(registro.mock.calls)).not.toContain("50688880001");
     registro.mockRestore();

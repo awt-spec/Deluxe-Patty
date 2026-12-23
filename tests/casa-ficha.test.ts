@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
+import type { Casa } from "@/lib/crm/casas";
+import type { Foto } from "@/lib/datos/tipos";
+import { ordenarFotos } from "@/lib/panel/formularios";
+import { mover, ordenarSegun, quitarFotos, reponerFotos, reponerVariante } from "@/lib/propiedades/orden-fotos";
+import { anuncio, casa, cliente, detalle, dia, hace, una, visita, ZONA, type Entrada } from "./casas-base";
+
+// Lo que dice la ficha de una casa y cómo se mueven sus fotos (lib/crm/casa-ficha.ts y lib/propiedades/orden-fotos.ts). Las casas se
+// arman con las cuentas de verdad.
+
+const HOY = { hoy: "2026-12-23", zona: ZONA };
+const cifras = (e: Entrada = {}) => Object.fromEntries(cifrasDeLaCasa(una(e), HOY).map((c) => [c.id, c]));
+const limpio = (t: string | null) => t?.replace(/\u00a0/g, " ") ?? null;
+
+describe("el menú de estado", () => {
+  const de = (x: Partial<Casa>) => estadosDeLaCasa({ estado: "activa", operacion: "venta", cierre: null, cerroOtro: false, reserva: null, pausa: null, ...x } as Casa).map((e) => [e.nombre, e.hace, e.actual]);
+
+  it("ofrece los cuatro, con el de ahora marcado y sin hacer nada", () => {
+    expect(de({})).toEqual([
+      ["Disponible", "nada", true],
+      ["Reservada", "reservar", false],
+      ["Vendida", "vender", false],
+      ["Pausada", "pausar", false],
+    ]);
+    expect(de({ operacion: "alquiler" })[2]).toEqual(["Alquilada", "vender", false]);
+  });
+  it("una reservada se puede vender, y quitarle la reserva es de un toque", () => {
+    expect(de({ estado: "reservada" }).map(([, hace]) => hace)).toEqual(["quitar_reserva", "reservar", "vender", "pausar"]);
+  });
+  it("una pausada vuelve a ofrecerse de un toque", () => {
+    expect(de({ estado: "inactiva" })[0]).toEqual(["Disponible", "volver", false]);
+  });
+  it("una cerrada solo se vuelve a ofrecer; si falta anotar a quién, eso también", () => {
+    expect(de({ estado: "vendida" })).toEqual([
+      ["Disponible", "reactivar", false],
+      ["Vendida", "vender", true],
+    ]);
+    expect(de({ estado: "vendida", cerroOtro: { desde: "2026-12-01" } })[1]).toEqual(["Vendida", "nada", true]);
+  });
+});
+
+describe("las cifras de arriba", () => {
+  it("son seis y cada una lleva a su parte", () => {
+    const c = cifrasDeLaCasa(una({ anuncios: [anuncio()] }), HOY);
+    expect(c.map((x) => [x.id, x.ancla])).toEqual([
+      ["dias", "historia"],
+      ["metro", "comparacion"],
+      ["interesados", "interesados"],
+      ["visitas", "visitas"],
+      ["oferta", "interesados"],
+      ["anuncio", "anuncio"],
+    ]);
+    expect(c.map((x) => x.nota).join(" ")).not.toMatch(/mercado|CRC/);
+  });
+
+  it("la mejor oferta va por moneda, sin sumar ni comparar dólares con colones", () => {
+    const { oferta } = cifras({
+      clientes: [
+        cliente("a", { etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 470_000 }),
+        cliente("b", { etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 200_000_000, oferta_moneda: "CRC" }),
+      ],
+    });
+    expect(oferta!.valor).toMatch(/^[$₡]/);
+    expect(oferta!.nota).toMatch(/Otra de [$₡]/);
+  });
+
+  it("si nadie está interesado, dice a cuántos les puede servir y lleva allá", () => {
+    const { interesados } = cifras({ clientes: [cliente("a", { busca: { zonas: ["Escazú"], operacion: "venta" } as never })] });
+    expect(interesados).toMatchObject({ valor: "0", nota: "Le puede servir a 1 cliente", ancla: "sirve" });
+    expect(cifras().interesados).toMatchObject({ valor: "0", nota: "Nadie todavía", ancla: "interesados" });
+  });
+
+  it("sin precio, el metro lleva a escribirlo", () => {
+    expect(cifras({ casas: [casa({ precio: null })] }).metro).toMatchObject({ valor: "—", ancla: "datos-precio" });
+    expect(cifras({ casas: [casa({ m2_construccion: null, m2_terreno: null })] }).metro).toMatchObject({ valor: "—", ancla: "datos-medidas" });
+  });
+
+  it("el anuncio dice cuánto le falta, y se pone rojo al vencer", () => {
+    expect(cifras({ anuncios: [anuncio()] }).anuncio).toMatchObject({ etiqueta: "El anuncio vence en", valor: "10 días" });
+    expect(cifras({ anuncios: [anuncio({ vence_en: dia(-2) })] }).anuncio).toMatchObject({ valor: "2 días", tono: "ambar" });
+    expect(cifras({ anuncios: [anuncio({ vence_en: dia(3) })] }).anuncio).toMatchObject({ valor: "Vencido", tono: "rojo" });
+    expect(cifras({ anuncios: [anuncio({ estado: "borrador", url: null, publicado_en: null, vence_en: null })] }).anuncio).toMatchObject({ valor: "Por publicar" });
+    expect(cifras().anuncio).toMatchObject({ valor: "Sin anuncio" });
+  });
+
+  it("una visita que falta anotar se ve en ámbar", () => {
+    expect(cifras({ clientes: [cliente("a")], visitas: [visita("v", "a", 1, "agendada")] }).visitas).toMatchObject({ nota: "Falta anotar una", tono: "ambar" });
+  });
+
+  it("de una vendida salen las del cierre, y ninguna habla de ofrecer", () => {
+    const vendida = casa({ estado: "vendida" });
+    const c = cifrasDeLaCasa(una({ casas: [vendida], clientes: [cliente("a", { etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: 470_000, cierre_comision: 23_500, cierre_at: hace(5) })] }), HOY);
+    expect(c.map((x) => x.id)).toEqual(["final", "comision", "dias", "visitas"]);
+    expect(limpio(c[0]!.nota)).toBe("6 % menos que el de lista");
+    // Sin decir a quién: lo que se sabe, sin inventar un cierre.
+    expect(cifrasDeLaCasa(una({ casas: [vendida] }), HOY).map((x) => x.id)).toEqual(["lista", "dias", "visitas", "interesados"]);
+  });
+});
+
+describe("qué abre el botón de «Qué sigue»", () => {
+  const con = (sigue: Partial<NonNullable<Casa["sigue"]>> | null, falta: string[] = []) => accionDeSigue({ id: "k1", sigue: sigue as Casa["sigue"], falta });
+  it("todo lo que se puede se hace sin salir de la ficha", () => {
+    expect(con(null)).toBeNull();
+    expect(con({ tipo: "resultado", visitaId: "v1", href: "/x" } as never)).toEqual({ que: "como_te_fue", visita: "v1" });
+    expect(con({ hacer: "proponer", href: "/x" } as never)).toEqual({ que: "mandar" });
+    expect(con({ hacer: "fotos", href: "/x" } as never)).toEqual({ que: "parte", ancla: "fotos" });
+    expect(con({ hacer: "informe", href: "/x" } as never)).toEqual({ que: "ventana", ventana: "informe" });
+    expect(con({ hacer: "datos", href: "/x" } as never, ["Sin fotos", "Descripción muy corta"])).toEqual({ que: "parte", ancla: "datos-descripcion" });
+  });
+  it("lo de otra pantalla se abre allá", () => {
+    expect(con({ href: "/panel/conversaciones/c1" } as never)).toEqual({ que: "ir", href: "/panel/conversaciones/c1" });
+    expect(con({ href: "/panel/propiedades/k1#interesados" } as never)).toEqual({ que: "parte", ancla: "interesados" });
+  });
+  it("cada cosa que falta tiene dónde arreglarse; lo del sitio web, no", () => {
+    const donde = (t: string) => dondeSeArregla(t);
+    expect(["Sin fotos", "Fotos sin mejorar con IA"].map(donde)).toEqual(["fotos", "fotos"]);
+    expect(["Sin precio", "Sin zona", "Descripción muy corta", "Faltan los cuartos"].map(donde)).toEqual(["precio", "precio", "descripcion", "medidas"]);
+    expect(donde("No está en el sitio web")).toBeNull();
+  });
+});
+
+describe("interesados, visitas e historia", () => {
+  const todo = detalle({
+    clientes: [cliente("a", { etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 470_000, nombre: "Ana Mora" }), cliente("b", { etapa: "visita", propiedad_interes_id: "k1", nombre: null })],
+    visitas: [visita("v1", "a", 4, "realizada"), visita("v2", "b", -1, "confirmada")],
+  });
+  const fila = (id: string) => filaDeInteresado(todo.interesados.find((c) => c.id === id)!, HOY);
+
+  it("dice si la vio o cuándo viene, y la oferta contra el precio", () => {
+    expect(fila("a")).toMatchObject({ nombre: "Ana Mora", oferta: { monto: "$470.000" } });
+    expect(limpio(fila("a").oferta!.contra)).toBe("6 % menos");
+    expect(limpio(fila("a").visito!.texto)).toBe("La vio hace 4 días");
+    expect(fila("b").visito).toMatchObject({ texto: "Viene mañana", viene: true });
+  });
+  it("sin nombre se ve el teléfono una sola vez", () => {
+    expect(fila("b")).toMatchObject({ nombre: "+506 8888 0001", bajoElNombre: null });
+  });
+  it("las visitas de hoy, ayer y mañana se dicen así", () => {
+    expect([hace(0, -3), hace(1), hace(-1)].map((i) => limpio(cuandoDeVisita(i, HOY)))).toEqual(["Hoy, 3:00 p. m.", "Ayer, 12:00 p. m.", "Mañana, 12:00 p. m."]);
+    expect(limpio(cuandoDeVisita(hace(-5), HOY))).toBe("Lunes 28 de diciembre, 12:00 p. m.");
+  });
+  it("lo que dijo de varias casas el mismo día se marca como dudoso", () => {
+    const dijo = (segura: boolean, tambienVio: string[]) => loQueDijo({ dijeron: [{ texto: "Le gustó", cuando: hace(1), segura }], tambienVio } as never).aviso;
+    expect(dijo(true, ["Casa en Belén"])).toBeNull();
+    expect(dijo(false, [])).toBeNull();
+    expect(dijo(false, ["Casa en Belén"])).toBe("Vio también Casa en Belén: puede hablar de otra.");
+  });
+  it("la historia dice cuándo, sin repetir claves", () => {
+    const h = historiaDeLaCasa(todo.movimientos, HOY);
+    expect(h.length).toBeGreaterThan(0);
+    expect(new Set(h.map((x) => x.clave)).size).toBe(h.length);
+    expect(h.every((x) => /^[A-ZÁÉÍÓÚ0-9]/.test(x.cuando))).toBe(true);
+  });
+});
+
+describe("con qué texto se manda", () => {
+  it("la ficha saluda por su nombre, y se presenta solo si no se han escrito", () => {
+    expect(textoConFicha("Laura Mora", "Casa en Escazú", "Patricia Vargas", true)).toBe("Hola Laura, te paso la ficha de «Casa en Escazú», con sus fotos y sus datos. ¿Coordinamos una visita?");
+    expect(textoConFicha(null, " Casa en Escazú ", "Patricia Vargas", false)).toBe("Hola, te escribe Patricia. Te paso la ficha de «Casa en Escazú», con sus fotos y sus datos. ¿Coordinamos una visita?");
+    expect(textoConFicha("Laura", "Casa ".repeat(24), "Patricia", false).length).toBeLessThan(TOPE_PIE);
+  });
+  it("el enlace va antes de la pregunta", () => {
+    expect(mensajeConEnlace("Hola Laura.\n\nCasa en Escazú, $500.000\n\n¿Te interesa?", "https://e24.test/1")).toBe(
+      "Hola Laura.\n\nCasa en Escazú, $500.000\n\nAquí la puedes ver completa: https://e24.test/1\n\n¿Coordinamos una visita?",
+    );
+  });
+});
+
+describe("el orden de las fotos", () => {
+  const f = (n: number, x: Partial<Foto> = {}): Foto => ({ url: `u${n}`, orden: n, ...x });
+  const tres = [f(1), f(2, { mejorada_url: "m2" }), f(3)];
+  const urls = (fotos: Foto[]) => ordenarFotos(fotos).map((x) => x.url);
+
+  it("guarda el pedido y deja al final lo que llegó después", () => {
+    expect(urls(ordenarSegun([...tres, f(4)], ["u3", "u1", "u2"])!)).toEqual(["u3", "u1", "u2", "u4"]);
+    expect(ordenarSegun(tres, ["u2", "u2", "de-otra", "u1"])!.map((x) => [x.url, x.orden])).toEqual([["u2", 1], ["u1", 2], ["u3", 3]]);
+    expect(ordenarSegun(tres, ["de-otra"])).toBeNull();
+  });
+  it("mover una respeta los bordes", () => {
+    expect(mover(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(mover(["a", "b", "c"], 2, -4)).toEqual(["c", "a", "b"]);
+    expect(mover(["a"], 5, 0)).toEqual(["a"]);
+  });
+  it("quitar y reponer la devuelve entera y en su lugar, aunque las demás se hayan movido", () => {
+    const { quedan, quitadas } = quitarFotos(tres, ["u2"]);
+    expect(quedan.map((x) => [x.url, x.orden])).toEqual([["u1", 1], ["u3", 2]]);
+    const de = reponerFotos(ordenarSegun([...quedan, f(9)], ["u3", "u1"])!, quitadas);
+    expect(urls(de.fotos)).toEqual(["u3", "u1", "u2", "u9"]);
+    expect(de.fotos.find((x) => x.url === "u2")).toMatchObject({ mejorada_url: "m2" });
+    // Dos veces no la repite.
+    expect(reponerFotos(de.fotos, quitadas)).toMatchObject({ repuestas: 0, sobran: 0 });
+  });
+  it("si ya no caben, lo dice en vez de borrar otras", () => {
+    const llena = Array.from({ length: 30 }, (_, i) => f(i + 10));
+    const { fotos, sobran } = reponerFotos(llena, [{ foto: f(1), antes: [] }]);
+    expect([fotos.length, sobran]).toEqual([30, 1]);
+  });
+  it("una ilustrativa vuelve a su lugar, sin pasar del tope y sin tocar la original", () => {
+    const v = (url: string) => ({ url, tipo: "amueblada" as const }) as NonNullable<Foto["variantes"]>[number];
+    const con = [f(1, { mejorada_url: "m1", variantes: [v("a"), v("c")] })];
+    const [vuelta] = reponerVariante(con, "u1", v("b"), 1, 6);
+    expect(vuelta).toMatchObject({ url: "u1", mejorada_url: "m1" });
+    expect(vuelta!.variantes!.map((x) => x.url)).toEqual(["a", "b", "c"]);
+    expect(reponerVariante(con, "u1", v("b"), 0, 2)[0]!.variantes).toHaveLength(2);
+    expect(reponerVariante(con, "u1", v("a"), 0, 6)[0]!.variantes).toHaveLength(2);
+  });
+});

@@ -12,6 +12,9 @@
 .u-casa-todo {
   display: contents;
 }
+.u-casa-texto + .u-casa-texto {
+  margin-top: 4px;
+}
 .u-casa :is(.u-tarjeta, .u-plegable)[id] {
   scroll-margin-top: calc(var(--u-barra-alto) + var(--u-casa-pegado) + 12px);
 }
@@ -274,8 +277,7 @@
   border-top: 1px solid var(--u-borde);
 }
 .u-casa-anuncio,
-.u-casa-dueno,
-.u-casa-ubicar-texto {
+.u-casa-dueno {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
@@ -352,23 +354,6 @@ a.u-casa-persona-nombre:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-/* ---- ¿Dónde queda? ---- */
-.u-casa-ubicar {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 14px;
-}
-.u-casa-otra-zona {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-}
-.u-casa-otra-zona > .u-campo {
-  flex: 1 1 220px;
-  max-width: 340px;
 }
 
 /* ---- Datos ---- */
@@ -980,12 +965,6 @@ a.u-casa-persona-nombre:hover {
   }
   .u-casa-chico {
     min-height: 44px;
-  }
-  .u-casa-otra-zona > .u-campo {
-    max-width: none;
-  }
-  .u-casa-otra-zona > .u-boton {
-    width: 100%;
   }
 
   .u-casa-fotos {

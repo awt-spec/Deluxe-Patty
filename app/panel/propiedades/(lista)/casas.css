@@ -626,6 +626,9 @@
 .u-casas-ficha-linea[data-tono="azul"] {
   color: var(--u-azul-tinta);
 }
+.u-casas-ficha-linea[data-tono="morado"] {
+  color: var(--u-morado-tinta);
+}
 .u-casas-ficha-linea[data-tono="gris"] {
   font-weight: 400;
 }
@@ -897,6 +900,18 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+  }
+}
+/* En una tableta parada caben dos por renglón. */
+@media (min-width: 680px) and (max-width: 899px) {
+  .u-casas-fichas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-casas-ficha:nth-child(2) {
+    border-top: 0;
+  }
+  .u-casas-ficha:nth-child(even) {
+    border-left: 1px solid var(--u-borde);
   }
 }
 @media (max-width: 379px) {

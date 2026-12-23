@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { leerDireccion } from "../lib/crm/lista-clientes";
 import { leerPedido } from "../lib/panel/agenda-vista";
@@ -10,36 +11,20 @@ import { contadoresDe } from "../lib/panel/secciones";
 import { pideApartarLibre } from "../lib/agenda/apartar-ia";
 import { pideBloqueo } from "../lib/agenda/bloquear";
 
-const RUTAS = [
-  "/panel",
-  "/panel/conversaciones",
-  "/panel/conversaciones/abc",
-  "/panel/revisar",
-  "/panel/clientes",
-  "/panel/clientes/abc",
-  "/panel/clientes/nuevo",
-  "/panel/propiedades",
-  "/panel/propiedades/abc",
-  "/panel/propiedades/abc/redes",
-  "/panel/propiedades/nueva",
-  "/panel/agenda",
-  "/panel/agenda/visita/abc",
-  "/panel/agenda/nueva",
-  "/panel/agenda/bloquear",
-  "/panel/agenda/horario",
-  "/panel/agenda/calendario",
-  "/panel/duenos",
-  "/panel/redes",
-  "/panel/anuncios",
-  "/panel/anuncios/abc/publicar",
-  "/panel/negocio",
-  "/panel/cerebro",
-  "/panel/probar",
-  "/panel/empezar",
-  "/panel/ajustes",
-  "/panel/patty",
-  "/panel/mas",
-];
+/** Todas las pantallas del panel: su dirección y su título, si es siempre el mismo. La del kit y la vieja que lleva a Inicio no cuentan. */
+const PANTALLAS = readdirSync("app/panel", { recursive: true, encoding: "utf8" })
+  .filter((f) => /(^|\/)page\.tsx$/.test(f) && !/^(muestra|resumen)\//.test(f))
+  .map((f) => ({
+    ruta: `/panel/${f.replace(/\([^)]*\)\//g, "").replaceAll("[id]", "abc").replace(/\/?page\.tsx$/, "")}`.replace(/\/$/, ""),
+    titulo: /metadata: Metadata = \{ title: (["`])(.+?)( · \$\{NOMBRE_CEREBRO\})?\1/.exec(readFileSync(`app/panel/${f}`, "utf8"))?.[2],
+  }));
+const RUTAS = PANTALLAS.map((p) => p.ruta);
+
+/** Las preguntas ya escritas de los botones «Pregúntale» de todas las pantallas; lo que cambia ("${a.nombre}") va con un ejemplo. */
+const PREGUNTAS_DE_BOTONES = readdirSync("app/panel", { recursive: true, encoding: "utf8" })
+  .filter((f) => f.endsWith(".tsx") && !f.includes("ui/"))
+  .flatMap((f) => [...readFileSync(`app/panel/${f}`, "utf8").matchAll(/(?:<Preguntar(?:Patty)?\b[^>]*?\bpregunta=\{?|abrirPatty\()(["`])(.+?)\1/g)])
+  .map((m) => m[2]!.replace(/\$\{[^}]*\}/g, "Casa con jardín en Escazú"));
 
 describe("qué ofrece la asistente en cada pantalla", () => {
   it("tres preguntas propias y sin repetir en cada una", () => {
@@ -52,10 +37,14 @@ describe("qué ofrece la asistente en cada pantalla", () => {
   it("ninguna repite lo que ya está en el chat: la línea de hoy y «¿Cómo va el mes?» de las herramientas", () => {
     for (const s of RUTAS.flatMap((r) => pantallaDe(r).sugerencias)) expect(s).not.toMatch(/tengo hoy|va el mes/i);
   });
-  it("cada pantalla tiene su nombre, el mismo que lee la asistente", () => {
+  it("cada pantalla tiene su nombre: el que dice arriba y, si es de alguien o de algo, qué es", () => {
+    expect(RUTAS).toEqual(expect.arrayContaining(["/panel", "/panel/clientes", "/panel/clientes/abc", "/panel/anuncios/abc/publicar"]));
+    const conTitulo = PANTALLAS.filter((p) => p.titulo);
+    expect(conTitulo.length).toBeGreaterThan(20);
+    expect(conTitulo.map((p) => [p.ruta, pantallaDe(p.ruta).nombre])).toEqual(conTitulo.map((p) => [p.ruta, p.titulo]));
     const nombres = RUTAS.map((r) => pantallaDe(r).nombre);
-    expect(new Set(nombres).size).toBe(RUTAS.length);
-    expect(nombres).not.toContain("Panel");
+    expect(RUTAS.filter((_, i) => nombres[i] === "Panel"), "Les falta su fila en lib/panel/patty-pantalla.ts").toEqual([]);
+    expect(RUTAS.filter((_, i) => nombres.indexOf(nombres[i]!) !== nombres.lastIndexOf(nombres[i]!)), "Se llaman igual: la de adentro necesita su fila, antes que la otra").toEqual([]);
     expect(pantallaDe("/panel/algo-nuevo").nombre).toBe("Panel");
   });
   it("son preguntas de verdad: ninguna abre una herramienta, carga una casa ni aparta tiempo sin querer", () => {
@@ -65,11 +54,19 @@ describe("qué ofrece la asistente en cada pantalla", () => {
       expect(pideBloqueo(s) || pideApartarLibre(s), s).toBe(false);
     }
   });
+  it("tampoco las de los botones «Pregúntale» de las demás pantallas", () => {
+    expect(PREGUNTAS_DE_BOTONES.length).toBeGreaterThan(10);
+    for (const s of PREGUNTAS_DE_BOTONES) {
+      expect(pideHerramienta(s), s).toBeNull();
+      expect(pideCargarCasa(s), s).toBe(false);
+      expect(pideBloqueo(s) || pideApartarLibre(s), s).toBe(false);
+    }
+  });
   it("con una ficha abierta habla de ella; con filtros o en una lista, de la pantalla", () => {
     expect(pantallaDe("/panel/clientes/abc")).toMatchObject({ donde: "este cliente", ficha: true });
     expect(pantallaDe("/panel/conversaciones/abc?ver=1")).toMatchObject({ donde: "este chat", ficha: true });
     expect(pantallaDe("/panel/clientes?etapa=negociando")).toMatchObject({ donde: "Clientes", ficha: false });
-    expect(pantallaDe("/panel/clientes/nuevo").ficha).toBe(false);
+    for (const r of ["/panel/clientes/nuevo", "/panel/clientes/llamadas", "/panel/propiedades/nueva", "/panel/propiedades/comparar?casas=abc"]) expect(pantallaDe(r).ficha, r).toBe(false);
     expect(pantallaDe("/panel/patty").donde).toBe("");
   });
 });

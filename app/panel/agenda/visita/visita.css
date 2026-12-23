@@ -198,6 +198,13 @@
   letter-spacing: -0.01em;
 }
 
+/* «Construcción» no cabe en la cuarta parte de una tarjeta angosta. */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .u-visita-casa .u-datos[data-columnas="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .u-visita-salio-texto {
   font-size: 16px;
   overflow-wrap: anywhere;

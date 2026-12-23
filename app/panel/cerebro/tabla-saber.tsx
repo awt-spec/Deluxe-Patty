@@ -105,7 +105,7 @@ export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
             </p>
             <div className="u-cerebro-botones">
               <BotonEnviar texto="Guardar" pendiente="Guardando…" tipo="primario" name="que" value="guardar" />
-              <BotonQuitar texto="Olvidarlo" tipo="peligro" ariaLabel={`Olvidar «${cosa.tema}»`} />
+              <BotonQuitar texto="Olvidarlo" tipo="peligro" ariaLabel={`Olvidarlo: ${cosa.tema}`} />
             </div>
           </FormularioDeSaber>
         )}
@@ -132,7 +132,7 @@ export function Olvidadas({ cosas }: { cosas: { id: string; tema: string; respue
             </span>
             <Formulario accion={volverAUsarlo} alDeshacer={deshacerCambio}>
               <input type="hidden" name="id" value={c.id} />
-              <BotonEnviar texto={c.respuesta ? "Volver a usarla" : "Volver a verla"} pendiente="Un momento…" tipo="normal" chico ariaLabel={`${c.respuesta ? "Volver a usar" : "Volver a ver"} «${c.tema}»`} />
+              <BotonEnviar texto={c.respuesta ? "Volver a usarla" : "Volver a verla"} pendiente="Un momento…" tipo="normal" chico ariaLabel={`${c.respuesta ? "Volver a usarla" : "Volver a verla"}: ${c.tema}`} />
             </Formulario>
           </li>
         ))}

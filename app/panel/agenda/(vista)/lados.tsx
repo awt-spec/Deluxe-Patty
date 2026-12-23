@@ -15,7 +15,7 @@ import { quitarBloqueoAgenda, restaurarBloqueo } from "../acciones";
 import { ComoTeFue } from "../como-te-fue";
 import { asistenteDe } from "./piezas";
 
-// Lo que acompaña a la ruta del día: lo que falta anotar, los ratos en que cabe otra visita y lo apartado de la semana.
+// Lo que acompaña a la ruta del día: lo que falta anotar de otros días, los ratos en que cabe otra visita y lo apartado de la semana.
 
 /** Cuántas se ven de una vez: las demás están en Todas. */
 const A_LA_VISTA = 4;
@@ -26,7 +26,7 @@ export function PorAnotar({ visitas, zona }: { visitas: MiDia["porAnotar"]; zona
     <Tarjeta
       className="u-agenda-por-anotar"
       titulo="Por anotar"
-      apoyo="¿Cómo te fue en estas visitas?"
+      apoyo="De otros días. ¿Cómo te fue?"
       accion={visitas.length > A_LA_VISTA ? <Enlace href={enlaceAgenda({ vista: "lista", ver: "sin_anotar" })}>Ver todas</Enlace> : undefined}
       sinRelleno
     >

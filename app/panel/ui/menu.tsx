@@ -61,6 +61,8 @@ export function Menu({
     };
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Dentro de una ventana, Escape cierra solo la lista y no también la ventana.
+        e.preventDefault();
         setAbierto(false);
         disparador.current?.focus();
         return;

@@ -113,6 +113,7 @@
   border-top: 1px solid var(--u-borde);
   border-radius: 0 0 var(--u-radio) var(--u-radio);
   background: var(--u-superficie);
+  scroll-margin-bottom: 20px;
 }
 /* Llamar y cómo le fue, siempre a mano aunque haya mucho que leer arriba. Al anotar vuelve a su lugar: con el formulario es alto. */
 .u-clientes-llamada-pie[data-fijo] {
@@ -228,6 +229,7 @@
   }
   .u-clientes-llamada-pie {
     gap: 8px;
+    scroll-margin-bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
   }
   .u-clientes-llamada-pie[data-fijo] {
     bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
@@ -246,8 +248,12 @@
   }
   .u-clientes-llamada-llamar > .u-boton,
   .u-clientes-llamada-respuestas > .u-boton {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: max-content;
+  }
+  /* Los tres en un renglón también a 360: el pie tapa menos de lo que hay que leer antes de llamar. */
+  .u-clientes-llamada-respuestas > .u-boton {
+    padding-inline: 8px;
   }
   .u-clientes-llamada-form > .u-boton {
     width: 100%;

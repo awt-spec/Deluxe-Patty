@@ -230,6 +230,7 @@ function TextoDelAnuncio({ d }: { d: DuenoVista }) {
   const id = useId();
   const [texto, setTexto] = useState<string | null | undefined>(() => TEXTOS.get(d.id));
   const [falla, setFalla] = useState<string | null>(null);
+  const [vez, setVez] = useState(0);
   const [entero, setEntero] = useState(false);
   useEffect(() => {
     if (TEXTOS.has(d.id)) return;
@@ -241,17 +242,27 @@ function TextoDelAnuncio({ d }: { d: DuenoVista }) {
         if (r.ok) setTexto(r.texto);
         else setFalla(r.motivo);
       },
-      () => vigente && setFalla("No pude leer el texto del anuncio. Revisa tu conexión y vuelve a abrir la ficha."),
+      () => vigente && setFalla("No pude leer el texto del anuncio. Revisa tu conexión."),
     );
     return () => {
       vigente = false;
     };
-  }, [d.id]);
+  }, [d.id, vez]);
 
   if (falla)
     return (
       <Nota tono="ambar" Icono={IconoAlerta} rol="status">
-        {falla}
+        {falla}{" "}
+        <button
+          type="button"
+          className="u-enlace"
+          onClick={() => {
+            setFalla(null);
+            setVez((n) => n + 1);
+          }}
+        >
+          Volver a intentarlo
+        </button>
       </Nota>
     );
   if (texto === undefined) return <span className="u-hueso" style={{ height: 66 }} role="status" aria-label="Leyendo el anuncio" />;

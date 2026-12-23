@@ -40,7 +40,7 @@ const elAlmacen = async () => {
 interface Nueva {
   id: number;
   archivo: File;
-  /** La foto tal como está en el aparato, para verla mientras sube. */
+  /** La foto tal como está en el aparato, para verla mientras sube. Vacía si el navegador no la abre. */
   vista: string;
   estado: EstadoFoto;
 }
@@ -157,14 +157,21 @@ export function SubirFotos({ propiedadId, actuales = 0, fotos = [], demo = false
           ))}
           {aLaVista.map((n) => (
             <li key={n.id} className="u-casanueva-foto" data-estado={n.estado}>
-              {n.estado === "ilegible" ? (
+              {n.estado === "ilegible" || !n.vista ? (
                 <span className="u-casanueva-foto-hueca">
                   <IconoImagen tamano={22} />
                   <span className="u-oculto">{n.archivo.name}</span>
                 </span>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- es la foto del aparato, antes de subirla
-                <img src={n.vista} alt={n.archivo.name} />
+                <img
+                  src={n.vista}
+                  alt={n.archivo.name}
+                  onError={() => {
+                    URL.revokeObjectURL(n.vista);
+                    setNuevas((t) => t.map((x) => (x.id === n.id ? { ...x, vista: "" } : x)));
+                  }}
+                />
               )}
               <span className="u-casanueva-foto-estado">
                 {n.estado === "lista" ? <IconoCheck tamano={14} /> : null}

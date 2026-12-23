@@ -430,8 +430,13 @@ export interface EnFicha {
   precio: { monto: string; alMes: boolean } | null;
   /** El de lista, si cerró en otro. */
   lista: string | null;
-  linea: Frase;
+  linea: LineaDeCasa;
   numeros: NumeroDeCasa[];
+}
+/** Una visita que viene va en su color, el mismo de la agenda. */
+export interface LineaDeCasa {
+  texto: string;
+  tono: Frase["tono"] | "morado";
 }
 /** Lo que dice la ficha de una casa en la lista, según esté en oferta, cerrada o pausada. */
 export function enFicha(c: Casa, x: Hoy): EnFicha {
@@ -475,7 +480,7 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
 }
 
 /** Lo que pasa con una en oferta, en un renglón: la misma situación de casas-reglas.ts, sin repetir lo que la ficha ya dice en otra parte. */
-function lineaDe(c: Casa, x: Hoy): Frase {
+function lineaDe(c: Casa, x: Hoy): LineaDeCasa {
   if (!c.situacion) return { texto: c.publicada.texto, tono: "gris" };
   const { texto, tono } = c.situacion;
   // Que está reservada lo dice la foto.
@@ -485,7 +490,7 @@ function lineaDe(c: Casa, x: Hoy): Frase {
     return { texto: contra ? texto.replace(/( por contestar)?$/, ` (${contra})$1`) : texto, tono };
   }
   const { proxima } = c.visitas;
-  if (proxima && texto.startsWith("Visita el ")) return { texto: `Visita el ${cuandoCorto(proxima, x)}`, tono };
+  if (proxima && texto.startsWith("Visita ")) return { texto: texto.startsWith("Visita el ") ? `Visita el ${cuandoCorto(proxima, x)}` : sinPartirHora(texto), tono: "morado" };
   return { texto: sinConsejo(texto).replace(" más por completar", " más"), tono };
 }
 

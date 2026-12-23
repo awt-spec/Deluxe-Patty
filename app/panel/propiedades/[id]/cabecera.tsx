@@ -106,7 +106,7 @@ function Deslizar() {
       >
         {fotos.map((foto, i) => (
           <button key={foto.url} type="button" className="u-casa-deslizar-foto" aria-label={`Ver en grande la foto ${i + 1}`} onClick={() => verFoto(foto.url)}>
-            <Miniatura src={foto.url} ancho={1080} loading={i === 0 ? "eager" : "lazy"} />
+            <Miniatura src={foto.url} ancho={1080} loading="lazy" />
           </button>
         ))}
       </div>

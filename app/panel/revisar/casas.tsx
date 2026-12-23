@@ -5,7 +5,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { MAX_FOTOS_PROPUESTA, mensajePropuesta } from "@/lib/crm/propuestas";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import { listaDeCodigos, parDe, siguienteDe, type CasaDeRevisar, type ClienteDeCasa } from "@/lib/panel/revisar-reglas";
+import { conEscrito, listaDeCodigos, parDe, siguienteDe, textosPorChat, type CasaDeRevisar, type ClienteDeCasa, type Escritos } from "@/lib/panel/revisar-reglas";
 import { BotonEnviar } from "../boton-enviar";
 import { EnlaceWhatsApp } from "../conversaciones/enlace-whatsapp";
 import { IconoAlerta, IconoCasa, IconoCheck, IconoDesplegar } from "../iconos";
@@ -30,11 +30,14 @@ export interface AccionesCasas {
 /** Con cinco clientes o menos no se esconde a nadie. */
 const CLIENTES_A_LA_VISTA = 4;
 const NADIE: string[] = [];
+const NADA_ESCRITO: Escritos = {};
 
 export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: string | null; acciones: AccionesCasas }) {
   const pares = casas.flatMap((c) => c.clientes.map((x) => parDe(x.id, c.casa.id)));
   const [abiertas, setAbiertas] = useGuardado("revisar-casas-abiertas", listaDeCodigos, NADIE);
   const recordar = (par: string, si: boolean) => setAbiertas((a) => (si ? [...a.filter((x) => x !== par), par].slice(-100) : a.includes(par) ? a.filter((x) => x !== par) : a));
+  // Lo que ella cambió en cada mensaje se queda aunque lo cierre o el teléfono cierre la pestaña mientras está en WhatsApp.
+  const [escritos, setEscritos] = useGuardado("revisar-casas-escritos", textosPorChat, NADA_ESCRITO);
   /** Cuál mensaje está abierto: uno a la vez. */
   const [escribiendo, setEscribiendo] = useState<string | null>(null);
   const [salio, setSalio] = useState<{ par: string; antes: string[] } | null>(null);
@@ -82,6 +85,8 @@ export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: str
                 casa={c.casa}
                 yo={yo}
                 acciones={acciones}
+                escrito={escritos[par]}
+                alEscribir={(texto) => setEscritos((e) => conEscrito(e, par, texto))}
                 abierto={escribiendo === par}
                 abrir={(si) => setEscribiendo(si ? par : null)}
                 pregunta={abiertas.includes(par)}
@@ -157,6 +162,8 @@ function Cliente({
   casa,
   yo,
   acciones,
+  escrito,
+  alEscribir,
   abierto,
   abrir,
   pregunta,
@@ -168,6 +175,8 @@ function Cliente({
   casa: CasaDeRevisar["casa"];
   yo: string | null;
   acciones: AccionesCasas;
+  escrito: string | undefined;
+  alEscribir: (texto: string) => void;
   abierto: boolean;
   abrir: (si: boolean) => void;
   /** Se le abrió WhatsApp y falta saber si se le mandó. */
@@ -177,8 +186,6 @@ function Cliente({
 }) {
   const nombre = c.nombre ?? telefonoBonito(c.telefono);
   const corto = aQuien(c);
-  // Lo que ella cambió se queda aunque cierre el mensaje.
-  const [escrito, setEscrito] = useState<string | null>(null);
   const texto = escrito ?? mensajePropuesta(c, casa, { nombre_contacto: yo }, { yaHablan: !c.cerrada });
   const quien = (
     <>
@@ -236,7 +243,7 @@ function Cliente({
           cerrada={c.cerrada}
           conFotos={!!casa.foto}
           accion={acciones.enviar}
-          alEscribir={setEscrito}
+          alEscribir={alEscribir}
           alCerrar={() => {
             abrir(false);
             requestAnimationFrame(() => document.getElementById(`revisar-${par}`)?.querySelector<HTMLElement>("[data-abre]")?.focus({ preventScroll: true }));

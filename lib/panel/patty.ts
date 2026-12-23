@@ -257,7 +257,9 @@ export async function contextoPantalla(db: SupabaseClient, corredor: Corredor, r
   const camino = ruta.split(/[?#]/)[0]!;
   const id = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(camino)?.[1];
   const zona = corredor.zona_horaria;
-  const lineas: (string | null)[] = [`Pantalla: ${pantallaDe(camino).nombre}.`];
+  // Con la dirección puede llevarlo a lo que está adentro («/panel/anuncios/<id>/publicar»). Llega del navegador: va solo si es una del panel.
+  const direccion = /^\/panel[\w\-/]*$/.test(camino) ? ` (${camino})` : "";
+  const lineas: (string | null)[] = [`Pantalla: ${pantallaDe(camino).nombre}${direccion}.`];
   if (id && camino.startsWith("/panel/clientes/")) {
     lineas.push(...(await contextoCliente(db, corredor, id, null, ahora)));
   } else if (id && camino.startsWith("/panel/conversaciones/")) {

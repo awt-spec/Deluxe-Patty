@@ -1,5 +1,6 @@
 import "server-only";
 import type { sesionConCorredor } from "@/lib/panel/sesion";
+import { respuestasPorAprobar } from "@/lib/panel/ajustes-espera";
 import { cosasPorRevisar, estadoAvisos, estadoBuscador, estadoGoogle, estadoModo, estadoWhatsApp, type Conexion, type FilaGoogle } from "@/lib/panel/ajustes-estado";
 import { energiaDelCorredor } from "@/lib/panel/energia";
 import { inicioDeMes } from "@/lib/panel/negocio-patty";
@@ -37,7 +38,7 @@ export async function datosAjustes({ supabase, corredor }: Pick<Sesion, "supabas
   const activo = corredor.activo !== false;
   const conectado = !!corredor.whatsapp_phone_number_id && !!process.env.WHATSAPP_ACCESS_TOKEN;
   const usaWhatsApp = activo && conectado;
-  const [ultimo, fallidos, google, espera, extra, uso, extension, energia] = await Promise.all([
+  const [ultimo, fallidos, google, pendientes, extra, uso, extension, energia] = await Promise.all([
     usaWhatsApp
       ? supabase.from("conversaciones").select("ultimo_mensaje_cliente_at").eq("corredor_id", id).not("ultimo_mensaje_cliente_at", "is", null).order("ultimo_mensaje_cliente_at", { ascending: false }).limit(1)
       : null,
@@ -50,7 +51,7 @@ export async function datosAjustes({ supabase, corredor }: Pick<Sesion, "supabas
           .gte("created_at", new Date(ahora.getTime() - SEMANA).toISOString())
       : null,
     supabase.from("google_conexiones").select("correo, conectado_at, ultimo_error").eq("corredor_id", id).maybeSingle(),
-    supabase.from("mensajes").select("id", { count: "exact", head: true }).eq("corredor_id", id).eq("estado_borrador", "pendiente"),
+    respuestasPorAprobar(supabase, corredor),
     supabase.from("corredores").select("zonas_e24, precio_busqueda_min, precio_busqueda_max").eq("id", id).maybeSingle(),
     supabase.from("uso_mensual").select("mensajes_total").eq("corredor_id", id).eq("mes", inicioDeMes(ahora, zona)).maybeSingle(),
     estadoDelServidor({ supabase, corredor }),
@@ -62,7 +63,6 @@ export async function datosAjustes({ supabase, corredor }: Pick<Sesion, "supabas
     fallo("busqueda", id, extra.error) || !extra.data
       ? undefined
       : { zonas: (extra.data.zonas_e24 as string[] | null) ?? [], min: extra.data.precio_busqueda_min as number | null, max: extra.data.precio_busqueda_max as number | null };
-  const pendientes = fallo("por_revisar", id, espera.error) ? undefined : (espera.count ?? 0);
   const mensajes = fallo("uso", id, uso.error) ? undefined : ((uso.data?.mensajes_total as number | null | undefined) ?? 0);
   const ultimoCliente = !ultimo || fallo("ultimo_mensaje", id, ultimo.error) ? undefined : ((ultimo.data?.[0]?.ultimo_mensaje_cliente_at as string | undefined) ?? null);
   const noLlegaron = !fallidos || fallo("no_llegaron", id, fallidos.error) ? 0 : (fallidos.count ?? 0);

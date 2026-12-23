@@ -325,6 +325,7 @@ describe("la ficha de cada casa", () => {
     expect(linea({ casas: [casa({ estado: "reservada" })], clientes: negocia })).toBe("Negocia Marco Arce");
     expect(linea({ casas: [casa({ estado: "reservada" })] })).toBe("Reservada, sin anotar por quién");
     expect(linea({ clientes: [cliente("c1")], visitas: [visita("v1", "c1", -5, "agendada")] })).toBe("Visita el 28 dic, 12:00 p. m.");
+    expect(enFicha(una({ clientes: [cliente("c1")], visitas: [visita("v1", "c1", -1, "agendada")] }), x).linea).toMatchObject({ texto: expect.stringMatching(/^Visita mañana/), tono: "morado" });
     expect(linea({ casas: [casa({ fotos: 3, precio: null, created_at: hace(2) })] })).toBe("Solo 3 fotos y 1 cosa más");
   });
 

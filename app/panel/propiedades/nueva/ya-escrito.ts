@@ -9,10 +9,13 @@ export const yaTocado = (form: HTMLFormElement): boolean =>
     return c.type === "radio" || c.type === "checkbox" ? c.checked !== c.defaultChecked : c.value !== c.defaultValue;
   });
 
-/** Lo que ya se había escrito en una caja que lleva React, si no hay nada más reciente. */
+/** Lo que ya se había escrito en una caja que lleva React. Si además se repuso algo de antes, quedan los dos. */
 export function useLoYaEscrito(caja: React.RefObject<HTMLTextAreaElement | null>, poner: (cambio: (t: string) => string) => void) {
   useEffect(() => {
     const ya = caja.current?.value;
-    if (ya) poner((t) => t || ya);
+    if (!ya) return;
+    // Un momento después: primero se repone lo de antes (useBorradorTexto).
+    const reloj = setTimeout(() => poner((t) => (t.includes(ya) ? t : [t, ya].filter(Boolean).join("\n"))));
+    return () => clearTimeout(reloj);
   }, [caja, poner]);
 }

@@ -71,7 +71,8 @@ export async function VistaMiDia(props: PropsVista) {
             </div>
           )}
           <div className={elegida ? "u-agenda-lados u-solo-tel" : "u-agenda-lados"}>
-            <PorAnotar visitas={dia.porAnotar} zona={zona} />
+            {/* Las del día que se ve ya traen su botón en la ruta. */}
+            <PorAnotar visitas={dia.porAnotar.filter((v) => !visitas.some((d) => d.visita.id === v.id))} zona={zona} />
             {visitas.length > 0 && libres}
             <TiempoApartado apartado={dia.apartado} zona={zona} fecha={desde} />
             {preguntar && (

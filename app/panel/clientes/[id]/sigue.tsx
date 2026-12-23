@@ -147,7 +147,8 @@ function Paso({ p, f, principal, alHacer }: { p: PasoEnPantalla; f: DeQueSigue; 
                 {p.detalle}
               </span>
             )}
-            {p.sobre && <span className="u-cliente-paso-sobre">{p.sobre}</span>}
+            {/* En el teléfono, lo que dijo está justo arriba, en «Antes de llamar». */}
+            {p.sobre && <span className={`u-cliente-paso-sobre${p.tipo === "contestar" ? " u-solo-pc" : ""}`}>{p.sobre}</span>}
           </p>
         )}
         {p.tipo === "ninguno" ? <PonerRecordatorio cliente={f.id} hoy={f.hoy} /> : <div className="u-cliente-botones u-cliente-paso-botones">{botones[p.tipo]()}</div>}

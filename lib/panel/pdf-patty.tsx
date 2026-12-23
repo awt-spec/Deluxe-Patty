@@ -188,8 +188,8 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           </View>
         );
       case "parrafo":
-        // El primer párrafo (la conclusión) va como resumen destacado.
-        if (i === 0)
+        // El primer párrafo va destacado si es la conclusión; «Esto es lo que tienes hoy:» solo presenta lo que sigue.
+        if (i === 0 && !b.texto.trimEnd().endsWith(":"))
           return (
             <View key={i} wrap={false} style={{ backgroundColor: suave, borderLeftWidth: 3, borderLeftColor: c.principal, borderRadius: 3, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 14 }}>
               <Text style={{ ...etiqueta, color: c.soporte, marginBottom: 5 }}>En resumen</Text>

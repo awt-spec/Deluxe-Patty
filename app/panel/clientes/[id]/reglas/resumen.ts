@@ -26,7 +26,9 @@ export const vinoDelSitio = (actividades: { texto: string }[]): boolean => activ
 export const comoLlego = (origen: string | null, delSitio: boolean) => (delSitio && (origen === "whatsapp" || !origen) ? DEL_SITIO : (ORIGEN[origen ?? ""] ?? SIN_ORIGEN));
 
 export const TONO_INTERES = { caliente: "verde", tibio: "ambar", frio: "gris" } as const;
-export const interesEn = (i: Cliente["interes"]) => i && { nombre: NIVEL_INTERES[i.nivel], tono: TONO_INTERES[i.nivel], razones: i.razones };
+/** Sin razones es que todavía no ha hecho nada: también se dice, o «ver por qué» abriría una lista vacía. */
+export const interesEn = (i: Cliente["interes"]) =>
+  i && { nombre: NIVEL_INTERES[i.nivel], tono: TONO_INTERES[i.nivel], razones: i.razones.length > 0 ? i.razones : ["Todavía no ha escrito ni ha visto casas"] };
 
 const cuartos = (n: number) => `${n} ${n === 1 ? "cuarto" : "cuartos"}`;
 const listaO = (partes: string[]) => (partes.length > 1 ? `${partes.slice(0, -1).join(", ")} o ${partes.at(-1)}` : (partes[0] ?? ""));

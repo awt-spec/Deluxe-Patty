@@ -40,7 +40,7 @@ export function Anuncio({ id, dataPatty }: { id?: string; dataPatty?: string }) 
         </div>
       ) : enE24 ? (
         <div className="u-casa-anuncio">
-          <p>
+          <p className="u-casa-texto">
             Está publicada, pero no la preparaste aquí: no sé cuándo vence ni quién escribe por ella. <Enlace href={enE24} fuera>Ver el anuncio</Enlace>
           </p>
           {seOfrece && (
@@ -51,7 +51,7 @@ export function Anuncio({ id, dataPatty }: { id?: string; dataPatty?: string }) 
         </div>
       ) : (
         <div className="u-casa-anuncio">
-          <p>Todavía no está en Encuentra24. {f.asistente} escribe el título y la descripción, y tú lo publicas.</p>
+          <p className="u-casa-texto">Todavía no está en Encuentra24. {f.asistente} escribe el título y la descripción, y tú lo publicas.</p>
           <div className="u-casa-botones">
             <BotonPreparar casa={f.id} texto="Preparar el anuncio" tipo="suave" chico dataPatty={dataPatty} />
             {f.fotos.length === 0 && (

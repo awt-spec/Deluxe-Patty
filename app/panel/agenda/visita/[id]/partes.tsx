@@ -5,6 +5,7 @@ import { fechaLocal } from "@/lib/agenda/tiempo";
 import type { TipoActividad } from "@/lib/crm/actividades";
 import { porcentaje } from "@/lib/crm/contable";
 import { montoExacto } from "@/lib/crm/dinero";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { buscaVacia, resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
 import { estadoDeVisita, mayuscula } from "@/lib/panel/agenda-vista";
 import { hora } from "@/lib/panel/formato-panel";
@@ -32,7 +33,7 @@ const dia = (iso: string, ahora: Date, zona: string) => {
   const largo = fechaLocal(d, zona).anio === fechaLocal(ahora, zona).anio ? diaLargo(d, zona) : diaConAnio(d, zona);
   return mayuscula(largo);
 };
-const hace = (iso: string, ahora: Date, zona: string) => cuandoCorto(iso, ahora, zona, (d) => hora(d, zona));
+const hace = (iso: string, ahora: Date, zona: string) => sinPartirHora(cuandoCorto(iso, ahora, zona, (d) => hora(d, zona)));
 
 /** Llamar y escribirle: por su chat si lo tiene o, si no, desde el WhatsApp de quien vende (y queda anotado). */
 export function Contactar({ v }: { v: VisitaAgenda }) {
@@ -190,8 +191,8 @@ export function LoUltimoQuePaso({ v, historia, zona, ahora }: { v: VisitaAgenda;
   const [ultimo] = historia;
   if (!ultimo) return null;
   return (
-    <TarjetaPlegable titulo={`Lo último con ${primerNombre(v.cliente)}`} resumen={`${ultimo.texto} · ${hace(ultimo.cuando, ahora, zona)}`} className="u-visita-historia" pie={<Enlace href={`/panel/clientes/${v.cliente.id}`}>Ver toda su historia</Enlace>}>
-      <LineaTiempo eventos={historia.map((r, i) => ({ clave: `${r.cuando}-${i}`, Icono: ICONO[r.tipo] ?? IconoMas, tono: r.tipo === "visita" ? "morado" : "gris", titulo: r.texto, cuando: hace(r.cuando, ahora, zona) }))} />
+    <TarjetaPlegable titulo={`Lo último con ${primerNombre(v.cliente)}`} resumen={`${sinPartirHora(ultimo.texto)} · ${hace(ultimo.cuando, ahora, zona)}`} className="u-visita-historia" pie={<Enlace href={`/panel/clientes/${v.cliente.id}`}>Ver toda su historia</Enlace>}>
+      <LineaTiempo eventos={historia.map((r, i) => ({ clave: `${r.cuando}-${i}`, Icono: ICONO[r.tipo] ?? IconoMas, tono: r.tipo === "visita" ? "morado" : "gris", titulo: sinPartirHora(r.texto), cuando: hace(r.cuando, ahora, zona) }))} />
     </TarjetaPlegable>
   );
 }
@@ -221,7 +222,7 @@ export function QueCasa({ v, ficha, cambiable }: Con & { /** Todavía no pasa: l
   const casa = { ...c, ...ficha.casa };
   const datos = datosDeLaCasa(casa);
   const de = (clave: string) => datos.find((d) => d.clave === clave)?.texto ?? null;
-  const medidas = datos.filter((d) => d.bloque === "medidas");
+  const medidas = datos.filter((d) => d.bloque === "medidas" && d.texto);
   const faltan = datos.filter((d) => d.texto === null && d.bloque !== "descripcion").map((d) => d.nombre.toLowerCase());
   const suPagina = `/panel/propiedades/${c.id}`;
   const metro = precioPorMetro(casa);
@@ -264,15 +265,13 @@ export function QueCasa({ v, ficha, cambiable }: Con & { /** Todavía no pasa: l
         </div>
       </div>
       {aviso && <Nota tono={c.estado === "reservada" ? "ambar" : "rojo"}>{aviso}</Nota>}
-      {medidas.some((m) => m.texto) && (
-        <Datos columnas={medidas.length > 2 ? 4 : 2}>
-          {medidas
-            .filter((m) => m.texto)
-            .map((m) => (
-              <Dato key={m.clave} nombre={m.nombre}>
-                {m.texto}
-              </Dato>
-            ))}
+      {medidas.length > 0 && (
+        <Datos columnas={medidas.length > 3 ? 4 : medidas.length === 3 ? 3 : 2}>
+          {medidas.map((m) => (
+            <Dato key={m.clave} nombre={m.nombre}>
+              {m.texto}
+            </Dato>
+          ))}
         </Datos>
       )}
       {faltan.length > 0 && (

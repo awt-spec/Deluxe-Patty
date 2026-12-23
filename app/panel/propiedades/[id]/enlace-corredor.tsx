@@ -46,7 +46,7 @@ function Enlace() {
     );
   return (
     <div className="u-casa-informe-forma">
-      <p>Enlace de esta casa sin tus datos de contacto, para pasárselo a otro corredor.</p>
+      <p className="u-casa-texto">Enlace de esta casa sin tus datos de contacto, para pasárselo a otro corredor.</p>
       <label className="u-campo" htmlFor={id}>
         <span className="u-oculto">Enlace en modo corredor</span>
         <input id={id} readOnly value={enlace} className="u-entrada" onFocus={(e) => e.currentTarget.select()} />

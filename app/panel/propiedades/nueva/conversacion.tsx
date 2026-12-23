@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
-import { MAX_MENSAJE, alDia, anotar, contestar, opcionesDe, preguntar, sinContestar, tocar, type Alta, type Opcion } from "@/lib/propiedades/contar-casa";
+import { MAX_MENSAJE, alDia, anotar, contestar, numeroPendiente, opcionesDe, preguntar, sinContestar, tocar, type Alta, type Opcion } from "@/lib/propiedades/contar-casa";
 import { esencialesQueFaltan } from "@/lib/propiedades/datos-casa";
 import { sinConexion, useBorradorTexto } from "../../conservar-borrador";
 import { IconoAlerta, IconoEnviar, IconoMicrofono } from "../../iconos";
@@ -39,7 +39,7 @@ export function useCharla(corredorId: string, cambiar: CambiarAlta): Charla {
     setPensando(true);
     setFalla(null);
     try {
-      const r = await contarCasa({ lineas: enviada.lineas, casa: enviada.casa, pregunta: enviada.pregunta });
+      const r = await contarCasa({ lineas: enviada.lineas, casa: enviada.casa, pregunta: enviada.pregunta, numero: numeroPendiente(enviada) });
       if (!r.ok) return setFalla(r.motivo);
       setComo(r.como);
       // Si mientras tanto empezó de nuevo, esta contestación ya no es de esta casa.

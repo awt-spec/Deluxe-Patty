@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TEXTO_MAXIMO } from "@/lib/crm/actividades";
 import { nombreCorto } from "@/lib/crm/etapas";
 import { NIVEL_INTERES } from "@/lib/crm/lista-clientes";
@@ -136,7 +136,8 @@ export function Ronda({ llamadas, hoy }: { llamadas: Llamada[]; /** AAAA-MM-DD *
 }
 
 function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; alPasar: (como: ComoFue) => void; alVolver: () => void; ultimo: boolean }) {
-  const corto = nombreCorto(l.nombreReal) ?? l.telefono;
+  // El nombre completo ya está arriba: aquí basta el de pila, y así la pregunta cabe en un renglón del teléfono.
+  const quien = nombreCorto(l.nombreReal?.trim().split(/\s+/)[0]) ?? l.telefono;
   const [llamo, setLlamo] = useState(false);
   const [abierto, setAbierto] = useState<"contesto" | "otro" | null>(null);
   const { ocupado, hacer } = useAccion();
@@ -148,6 +149,13 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
     if (h && primero.current) h.focus({ preventScroll: true });
     primero.current = false;
   }, []);
+
+  // Al abrir un formulario crece hacia abajo, donde no se ve: la página baja lo justo para que quede entero, con sus botones encima.
+  const pie = useRef<HTMLDivElement>(null);
+  const aLaVista = useCallback(() => pie.current?.scrollIntoView({ block: "nearest" }), []);
+  useLayoutEffect(() => {
+    if (abierto) aLaVista();
+  }, [abierto, aLaVista]);
 
   const deshacer = async (f: FormData): Promise<Resultado> => {
     if (segundo.current) {
@@ -250,7 +258,7 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
         )}
       </div>
 
-      <div className="u-clientes-llamada-pie" data-fijo={abierto === null ? "si" : undefined}>
+      <div ref={pie} className="u-clientes-llamada-pie" data-fijo={abierto === null ? "si" : undefined}>
         <div className="u-clientes-llamada-llamar">
           <a href={`tel:${l.marcar}`} className="u-boton" data-tipo={llamo ? undefined : "primario"} onClick={() => setLlamo(true)}>
             <IconoTelefono tamano={18} />
@@ -259,13 +267,15 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
           {l.chat && (
             <EnlaceRapido href={`/panel/conversaciones/${l.chat}`} className="u-boton">
               <IconoChats tamano={18} />
-              Ver el chat
+              <span>
+                <span className="u-solo-pc">Ver el </span>chat
+              </span>
             </EnlaceRapido>
           )}
         </div>
-        <div className="u-clientes-llamada-fue" role="group" aria-label={`Cómo te fue con ${corto}`} data-llamo={llamo ? "si" : undefined}>
+        <div className="u-clientes-llamada-fue" role="group" aria-label={`Cómo te fue con ${quien}`} data-llamo={llamo ? "si" : undefined}>
           <div className="u-clientes-llamada-renglon">
-            <p className="u-clientes-llamada-pregunta">¿Contestó {corto}?</p>
+            <p className="u-clientes-llamada-pregunta">¿Contestó {quien}?</p>
             {abierto === null && !ultimo && (
               <button type="button" className="u-enlace" onClick={() => alPasar("salto")}>
                 Saltar por ahora
@@ -289,7 +299,7 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
             </button>
           </div>
           {abierto === "contesto" && (
-            <Formulario accion={contesto} alDeshacer={deshacer} alListo={() => alPasar("contesto")} className="u-clientes-llamada-form" etiqueta={`Anotar la llamada con ${corto}`}>
+            <Formulario accion={contesto} alDeshacer={deshacer} alListo={() => alPasar("contesto")} className="u-clientes-llamada-form" etiqueta={`Anotar la llamada con ${quien}`}>
               <input type="hidden" name="cliente" value={l.id} />
               <input type="hidden" name="tipo" value="llamada" />
               <CampoArea nombre="texto" etiqueta="¿Qué te dijo?" opcional maximo={TEXTO_MAXIMO} marcador="Le gustó, pero quiere verla con la esposa" />
@@ -298,7 +308,7 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
               <BotonEnviar tipo="primario" texto={ultimo ? "Guardar y terminar" : "Guardar y pasar al siguiente"} pendiente="Guardando…" />
             </Formulario>
           )}
-          {abierto === "otro" && <OtroDia l={l} hoy={hoy} alDeshacer={deshacer} alListo={() => alPasar("otro")} />}
+          {abierto === "otro" && <OtroDia l={l} hoy={hoy} alCrecer={aLaVista} alDeshacer={deshacer} alListo={() => alPasar("otro")} />}
         </div>
       </div>
     </section>
@@ -314,8 +324,11 @@ const CUANDO = [
 ];
 const DIAS = [...CUANDO.filter((c) => c.valor), { valor: "fecha", nombre: "Otra fecha" }];
 
-function OtroDia({ l, hoy, alDeshacer, alListo }: { l: Llamada; hoy: string; alDeshacer: (f: FormData) => Promise<Resultado>; alListo: () => void }) {
+function OtroDia({ l, hoy, alCrecer, alDeshacer, alListo }: { l: Llamada; hoy: string; /** Salió un campo más. */ alCrecer: () => void; alDeshacer: (f: FormData) => Promise<Resultado>; alListo: () => void }) {
   const [dias, setDias] = useState("3");
+  useLayoutEffect(() => {
+    if (dias === "fecha") alCrecer();
+  }, [dias, alCrecer]);
   return (
     <Formulario accion={guardarSeguimiento} alDeshacer={alDeshacer} alListo={alListo} className="u-clientes-llamada-form" etiqueta="Dejarlo para otro día">
       <input type="hidden" name="cliente" value={l.id} />

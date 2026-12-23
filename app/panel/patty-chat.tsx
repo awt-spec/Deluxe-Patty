@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type Ref } from "react";
+import { diaConAnio } from "@/lib/agenda/formato";
 import { MAX_FOTOS_POR_CASA } from "@/lib/panel/patty-charla-casa";
 import { nombreArchivo } from "@/lib/panel/nombre-archivo";
 import { tituloDelDocumento, type TurnoPatty } from "@/lib/panel/patty-conversaciones";
@@ -33,7 +34,6 @@ export type ManijaPatty = {
 };
 
 const archivoDe = (base64: string, nombre: string, tipo: string) => new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], nombre, { type: tipo });
-const fechaLarga = () => new Date().toLocaleDateString("es-CR", { weekday: "long", day: "numeric", month: "long" });
 
 export function ChatPatty({
   nombre,
@@ -188,7 +188,7 @@ export function ChatPatty({
         const contenido = mensaje?.querySelector<HTMLElement>(".u-patty-contenido");
         if (!contenido) throw new Error("sin contenido");
         marca.current ??= await marcaParaLamina();
-        const png = await laminaPng(contenido, titulo, marca.current, fechaLarga());
+        const png = await laminaPng(contenido, titulo, marca.current, diaConAnio(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone));
         mostrar(archivoDe(png.slice(png.indexOf(",") + 1), nombreArchivo(titulo, "png", "Imagen"), "image/png"));
       }
     } catch {

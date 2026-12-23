@@ -56,13 +56,16 @@
 .u-clientes-nuevo-listo:focus {
   outline: none;
 }
-.u-clientes-zona {
+.u-clientes-nuevo-zonas > .u-campo-nombre {
+  margin-bottom: 5px;
+}
+/* Las zonas elegidas: la pieza es de la ficha del cliente y su estilo vive allá, que aquí no se carga. */
+.u-clientes-nuevo-zonas .u-cliente-zona {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
   padding: 0 10px 0 14px;
-  border: 1px solid var(--u-verde);
   border-radius: 999px;
   background: var(--u-verde-suave);
   color: var(--u-verde-fuerte);
@@ -70,7 +73,7 @@
   font-weight: 600;
 }
 @media (max-width: 899px) {
-  .u-clientes-zona {
+  .u-clientes-nuevo-zonas .u-cliente-zona {
     min-height: 44px;
   }
   /* El botón siempre a mano: con el teléfono basta, lo demás se puede dejar. Sobre la barra en su pantalla; al pie en la hoja. */

@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useId, useRef, useState } from "react";
-import { normalizarZona, ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
-import { MAXIMO_CUARTOS, MAXIMO_ZONAS } from "@/lib/crm/busca";
+import { useCallback, useState } from "react";
+import { MAXIMO_CUARTOS } from "@/lib/crm/busca";
 import { ORIGENES } from "@/lib/crm/datos-cliente";
 import { conEseTelefono } from "@/lib/crm/lista-clientes";
 import type { Resultado } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../../boton-enviar";
-import { IconoAgregar, IconoCerrar, IconoCheck } from "../../iconos";
+import { IconoAgregar, IconoCheck } from "../../iconos";
 import { CampoArea, CampoDinero, CampoFichas, CampoLista, CampoTexto } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
 import { Plegable, Vacio } from "../../ui/piezas";
+import { CampoZonas } from "../[id]/campo-zonas";
 import { agregarCliente } from "../acciones";
 import "./nuevo.css";
 
@@ -88,7 +88,10 @@ function Campos({ clientes, escrito, alListo, alCerrar }: { clientes: { id: stri
               ]}
             />
             <CampoLista nombre="tipo" etiqueta="Qué tipo" opciones={TIPOS} vacia="Cualquiera" />
-            <CampoZonas />
+            <fieldset className="u-campo u-clientes-nuevo-zonas">
+              <legend className="u-campo-nombre">Zonas</legend>
+              <CampoZonas valor={[]} />
+            </fieldset>
             <CampoDinero nombre="presupuesto" nombreMoneda="moneda" etiqueta="Hasta cuánto puede pagar" marcador="250.000" />
             <CampoTexto nombre="cuartos" etiqueta="Cuartos" modo="numeric" marcador="3" ayuda={`De 1 a ${MAXIMO_CUARTOS}.`} />
           </div>
@@ -135,67 +138,6 @@ function Listo({ aviso, ir, otro, alCerrar }: { aviso: string; ir: string; otro:
           </>
         }
       />
-    </div>
-  );
-}
-
-/** Varias zonas: cada una queda como una ficha que se quita. Lo que se deje escrito sin elegir también se manda. */
-function CampoZonas() {
-  const id = useId();
-  const [zonas, setZonas] = useState<string[]>([]);
-  const caja = useRef<HTMLInputElement>(null);
-  const poner = (escrito: string) => {
-    const nuevas = escrito.split(",").map(normalizarZona).filter(Boolean);
-    setZonas((antes) => [...new Set([...antes, ...nuevas])].slice(0, MAXIMO_ZONAS));
-    if (caja.current) caja.current.value = "";
-  };
-  return (
-    <div className="u-campo">
-      <label htmlFor={id} className="u-campo-nombre">
-        Zonas
-      </label>
-      {zonas.length > 0 && (
-        <span className="u-fichas-todas">
-          {zonas.map((z) => (
-            <button key={z} type="button" className="u-clientes-zona" onClick={() => (setZonas((antes) => antes.filter((x) => x !== z)), caja.current?.focus())}>
-              {z}
-              <IconoCerrar tamano={15} />
-              <span className="u-oculto">Quitar</span>
-              <input type="hidden" name="zonas" value={z} />
-            </button>
-          ))}
-        </span>
-      )}
-      <input
-        ref={caja}
-        id={id}
-        name="zonas"
-        type="text"
-        className="u-entrada"
-        list={`${id}-lista`}
-        autoComplete="off"
-        placeholder={zonas.length ? "Otra zona" : "Escazú"}
-        disabled={zonas.length >= MAXIMO_ZONAS}
-        aria-describedby={`${id}-ayuda`}
-        onChange={(e) => {
-          // Al elegirla de la lista (Safari no dice cómo cambió), o con una coma, ya queda puesta.
-          const como = (e.nativeEvent as InputEvent).inputType;
-          if (e.target.value.includes(",") || !como || como === "insertReplacementText") poner(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || !e.currentTarget.value.trim()) return;
-          e.preventDefault();
-          poner(e.currentTarget.value);
-        }}
-      />
-      <p className="u-campo-ayuda" id={`${id}-ayuda`}>
-        {zonas.length >= MAXIMO_ZONAS ? `Son las ${MAXIMO_ZONAS} que caben.` : "Escribe una y elígela. Pueden ser varias."}
-      </p>
-      <datalist id={`${id}-lista`}>
-        {ZONAS_CONOCIDAS.map((z) => (
-          <option key={z} value={z} />
-        ))}
-      </datalist>
     </div>
   );
 }

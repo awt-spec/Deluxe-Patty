@@ -6,7 +6,7 @@ import { haceRato } from "@/lib/panel/atencion-reglas";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
 import type { Tarjeta as Espera } from "@/lib/panel/pendientes";
 import { aFormulario, esSeguro } from "@/lib/panel/resultado";
-import { altoDeCaja, desdeCual, hechosDe, RENGLONES_DE_AVISO } from "@/lib/panel/revisar-reglas";
+import { altoDeCaja, desdeCual, hechosDe, RENGLONES_DE_AVISO, type Escritos } from "@/lib/panel/revisar-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
@@ -58,7 +58,7 @@ export function Atender({
   /** Otro cliente se llama igual: el teléfono va a la vista. */
   repetido: boolean;
   /** Lo que ella lleva escrito, por respuesta (o por chat, si le escribe ella). */
-  escritos: Record<string, string>;
+  escritos: Escritos;
   alEscribir: (clave: string, texto: string) => void;
   /** Se fue a su WhatsApp o a llamar, y falta saber si ya le contestó. */
   salio: boolean;

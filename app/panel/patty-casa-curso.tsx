@@ -3,9 +3,6 @@
 import type { CasaEnCurso } from "@/lib/panel/patty-conversaciones";
 import { IconoCasa } from "./iconos";
 
-/** Corto, para que quepa en un renglón con sus botones: qué escribir ahora lo dice la caja. */
-const enQueVa = (casa: CasaEnCurso) => (casa.conTexto?.paso === "modo" ? "¿Cómo dejo el texto?" : "Casa nueva");
-
 /**
  * El aviso fijo de la casa que se está cargando, sobre la caja de escribir. Mientras está activa, lo que se escribe es de la casa;
  * en pausa (se preguntó otra cosa, o se está en otra conversación) espera aquí a que se toque «Seguir».
@@ -39,7 +36,7 @@ export function AvisoCasa({
     <section className="u-patty-casa" aria-label="La casa que estás cargando">
       <span className="u-patty-casa-dice">
         <IconoCasa tamano={18} />
-        {activa ? enQueVa(casa) : "Tienes una casa a medias"}
+        {activa ? "Casa nueva" : "Tienes una casa a medias"}
       </span>
       <span className="u-patty-casa-botones">
         {activa ? (

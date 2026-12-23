@@ -33,7 +33,8 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const grafo = useRef<{ nodos: Nodo[]; aristas: Arista[] }>({ nodos: [], aristas: [] });
   const arrastre = useRef<{ id: string | null; movio: boolean; px: number; py: number } | null>(null);
   const punteros = useRef(new Map<number, { x: number; y: number }>());
-  const animando = useRef(false);
+  /** El cuadro pedido, o 0 si está quieto. */
+  const animando = useRef(0);
   /** El ancho del lienzo entre su alto: el mapa se acomoda a esa forma. Hasta medirlo, la de una computadora. */
   const forma = useRef(1.9);
   // Mientras nadie mueva ni acerque el mapa, la vista se ajusta sola al grafo y al tamaño del lienzo.
@@ -51,20 +52,27 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
       ajustarRef.current();
       return;
     }
-    animando.current = true;
     let vueltas = 0;
     const cuadro = () => {
       const energia = paso(grafo.current.nodos, grafo.current.aristas, arrastre.current?.id ?? null, forma.current);
       setCuadro((c) => c + 1);
       vueltas++;
-      if ((energia > 0.5 || arrastre.current?.id) && vueltas < 600) requestAnimationFrame(cuadro);
+      if ((energia > 0.5 || arrastre.current?.id) && vueltas < 600) animando.current = requestAnimationFrame(cuadro);
       else {
-        animando.current = false;
+        animando.current = 0;
         ajustarRef.current();
       }
     };
-    requestAnimationFrame(cuadro);
+    animando.current = requestAnimationFrame(cuadro);
   }, [telefono]);
+  // Al pasar al teléfono o salir de la pantalla, lo que venía moviéndose se detiene.
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(animando.current);
+      animando.current = 0;
+    },
+    [animar],
+  );
 
   // Rearma el grafo al prender, apagar, abrir o recoger una fuente, conservando dónde quedó cada nodo.
   useMemo(() => {
@@ -169,7 +177,8 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
     const r = svg.current?.getBoundingClientRect();
     if (!r?.width || !r.height) return;
     // Al cambiar de tamaño se rearma y vuelve aquí.
-    if (r.width < ANCHO_TELEFONO !== telefono) return setTelefono(!telefono);
+    const angosto = r.width < ANCHO_TELEFONO;
+    if (angosto !== telefono) return setTelefono(angosto);
     const f = r.width / r.height;
     if (!telefono && Math.abs(f - forma.current) > 0.1) {
       forma.current = f;

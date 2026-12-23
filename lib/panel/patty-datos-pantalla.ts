@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { anunciosDe, textoDeAnuncio, type DatosAnuncios } from "../anuncios/datos";
-import { precioDe } from "../anuncios/pantalla";
+import { direccionDe, precioDe } from "../anuncios/pantalla";
 import type { Casa } from "../crm/casas";
 import { monedaDe, montoExacto } from "../crm/dinero";
 import { NOMBRE_ETAPA, telefonoBonito, type Etapa } from "../crm/perfil";
@@ -79,12 +79,14 @@ async function deUnAnuncio(db: SupabaseClient, corredor: Corredor, id: string, a
   if (!a || !texto) return null;
   const { es, en, sugerencias, falta } = texto;
   const precio = a.casa && precioDe(a.casa);
+  const publicado = direccionDe(a);
   return [
     "Este anuncio de Encuentra24:",
     lineaDeAnuncio(a),
+    publicado ? `Se lee en ${publicado}` : "",
     a.clientes.length ? `Escribieron: ${nombres(a.clientes.map((c) => ({ nombre: `${c.nombre ?? telefonoBonito(c.telefono)} (${NOMBRE_ETAPA[c.etapa as Etapa]})` })), 10)}.` : "",
     a.casa ? `Es de la casa ${a.casa.titulo} (${a.casa.codigo}), en ${a.casa.operacion}${precio ? ` por ${precio}` : ", sin precio"}.` : "",
-    es ? `Título: ${es.titulo}\nDescripción: ${es.descripcion.slice(0, 3000)}` : "",
+    es ? `Título: ${es.titulo}\nDescripción: ${es.descripcion.slice(0, 3000)}` : falta.length ? "" : "Su texto no está guardado aquí.",
     es && en ? "También tiene su texto en inglés." : "",
     sugerencias.length ? `Lo que le sugeriste al escribirlo: ${sugerencias.join(" ")}` : "",
     falta.length ? `Antes de publicarlo: ${falta.map((f) => f.texto).join(" ")}` : "",

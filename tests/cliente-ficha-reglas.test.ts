@@ -4,7 +4,7 @@ import { comparar } from "@/app/panel/clientes/[id]/reglas/comparar";
 import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/panel/clientes/[id]/reglas/filas";
 import { filtrar } from "@/app/panel/clientes/[id]/opciones";
 import { cuandoOfrecio, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
-import { comoLlego, despuesDePerderse, faltaSaber, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
+import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
 import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "@/app/panel/clientes/[id]/reglas/visitas";
 import { etiquetaHorario } from "@/lib/agenda/formato";
@@ -284,6 +284,12 @@ describe("resumen", () => {
     expect(comoLlego("anuncio", false).corto).toBe("Encuentra24");
     expect(comoLlego("whatsapp", vinoDelSitio([{ texto: "Pidió la visita desde el sitio web" }])).frase).toBe("Llegó desde tu sitio web");
     expect(comoLlego("referido", true).corto).toBe("Recomendado");
+  });
+
+  it("el interés siempre dice por qué, también el de quien no ha hecho nada", () => {
+    expect(interesEn({ puntos: 80, nivel: "caliente", razones: ["Ofertó"] })).toEqual({ nombre: "Caliente", tono: "verde", razones: ["Ofertó"] });
+    expect(interesEn({ puntos: 10, nivel: "frio", razones: [] })).toMatchObject({ nombre: "Frío", razones: ["Todavía no ha escrito ni ha visto casas"] });
+    expect(interesEn(null)).toBeNull();
   });
 
   it("junta lo que quiere en una frase y dice qué falta saber", () => {

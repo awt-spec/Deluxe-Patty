@@ -3,6 +3,8 @@
 
 /* En fila y no en rejilla: dentro de una celda, lo que se queda arriba al bajar (la cabecera, las pestañas) no se queda. */
 .u-cliente {
+  /* Lo que ocupa el nombre de cada dato, a la izquierda. */
+  --rotulo: 68px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -395,7 +397,7 @@ a.u-cliente-contacto-dato:hover {
 }
 .u-cliente-dato-cabeza {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) auto;
+  grid-template-columns: var(--rotulo) minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   min-height: 40px;
@@ -472,7 +474,7 @@ a.u-cliente-contacto-dato:hover {
 }
 .u-cliente-quien-dato {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-columns: var(--rotulo) minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
   padding: 7px var(--u-tarjeta-relleno);
@@ -495,8 +497,11 @@ a.u-cliente-contacto-dato:hover {
   font-weight: 400;
 }
 /* Dentro de un texto, un enlace es parte de él. */
-.u-cliente :is(.u-cliente-quien-que, .u-cliente-abajo, .u-dato-valor, .u-cliente-renglon) > .u-enlace {
+.u-cliente :is(.u-cliente-quien-que, .u-cliente-abajo, .u-dato-valor) > .u-enlace {
   display: inline;
+  font-size: inherit;
+}
+.u-cliente-renglon > .u-enlace {
   font-size: inherit;
 }
 
@@ -614,6 +619,7 @@ a.u-cliente-contacto-dato:hover {
 
 @media (max-width: 899px) {
   .u-cliente {
+    --rotulo: 76px;
     gap: var(--u-hueco);
   }
   .u-cliente-tarjetas,
@@ -639,9 +645,9 @@ a.u-cliente-contacto-dato:hover {
     grid-area: volver;
     display: grid;
     place-items: center;
-    width: 40px;
+    width: 44px;
     height: 48px;
-    margin-left: -10px;
+    margin-left: -14px;
     color: var(--u-verde-fuerte);
   }
   .u-cliente-cabeza > .u-cliente-chips {
@@ -718,8 +724,18 @@ a.u-cliente-contacto-dato:hover {
   }
   .u-cliente-antes-renglon {
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: var(--rotulo) minmax(0, 1fr);
     gap: 10px;
+  }
+  .u-cliente-antes-renglon .u-cliente-abajo {
+    font-size: inherit;
+  }
+  /* Es un repaso: lo entero está en la Historia y en las notas. */
+  .u-cliente-antes-que {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
   /* El menú de un paso se abre dentro de la tarjeta, no fuera de la pantalla. */
@@ -755,10 +771,20 @@ a.u-cliente-contacto-dato:hover {
   .u-cliente-zona {
     min-height: 44px;
   }
+  /* Se tocan sin apuntar: 44 px de alto, sin separar los renglones. */
   .u-cliente-casa-titulo,
   .u-cliente-visita-cuando {
-    display: inline-block;
-    padding-block: 4px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -7px;
+  }
+  .u-cliente-quien-dato {
+    padding-block: 11px;
+  }
+  .u-cliente :is(.u-cliente-quien-que, .u-dato-valor) > .u-enlace {
+    display: inline-flex;
+    margin-block: -11px;
   }
 
   /* Lo de abajo se abre hacia arriba. */
@@ -774,6 +800,7 @@ a.u-cliente-contacto-dato:hover {
   }
   .u-cliente > .u-acciones-fijas .u-boton {
     gap: 5px;
+    min-width: 44px;
     padding-inline: 8px;
   }
 }

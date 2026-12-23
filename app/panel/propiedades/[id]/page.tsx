@@ -5,6 +5,7 @@ import { MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso } from "@/lib/anuncios/
 import { VentanasAnuncios } from "../../anuncios/ventanas";
 import { Aviso } from "../../aviso";
 import { Columna, Pagina, Rejilla } from "../../ui/piezas";
+import { PreguntaUbicacion } from "../pregunta-ubicacion";
 import { Anuncio } from "./anuncio";
 import { armarFicha } from "./armar";
 import { Preguntas, TraidaDeAnuncio, VieneDelSitio } from "./avisos";
@@ -21,7 +22,6 @@ import { leerFicha, sitioDeLaCasa } from "./leer";
 import { Pestanas, Seccion } from "./pestanas";
 import { Promocion } from "./promocion";
 import { QueSigue } from "./sigue";
-import { DondeQueda } from "./ubicacion";
 import { Historia, Visitas } from "./visitas";
 import "../../anuncios/anuncios.css";
 import "./casa.css";
@@ -61,7 +61,7 @@ export default async function CasaDelPanel({ params, searchParams }: Props) {
           <Encabezado />
           <Aviso texto={aviso} />
           <VieneDelSitio />
-          <DondeQueda />
+          {f.porUbicar && <PreguntaUbicacion casa={f.porUbicar} nombre={f.asistente} volverA="ficha" />}
           <TraidaDeAnuncio />
           <CifrasDeCasa />
           <QueSigue />

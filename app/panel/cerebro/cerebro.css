@@ -338,6 +338,9 @@
   display: grid;
   gap: 14px;
 }
+.u-hoja .u-cerebro-editar {
+  padding: 18px 20px 24px;
+}
 .u-cerebro-ideas {
   display: flex;
   flex-wrap: wrap;

@@ -53,13 +53,13 @@ function DelSitio() {
       {mandaElSitio ? (
         <>
           <b>{EXPLICACION_DEL_SITIO.titulo}</b>
-          <p>{EXPLICACION_DEL_SITIO.seCambiaAlla}</p>
-          <p>{EXPLICACION_DEL_SITIO.seCambiaAqui}</p>
+          <p className="u-casa-texto">{EXPLICACION_DEL_SITIO.seCambiaAlla}</p>
+          <p className="u-casa-texto">{EXPLICACION_DEL_SITIO.seCambiaAqui}</p>
         </>
       ) : (
-        <p>Esta casa llegó de tu sitio web, pero hoy no manda sobre sus datos: los puedes cambiar aquí.</p>
+        <p className="u-casa-texto">Esta casa llegó de tu sitio web, pero hoy no manda sobre sus datos: los puedes cambiar aquí.</p>
       )}
-      {sitio?.nota && <p>{sitio.nota}</p>}
+      {sitio?.nota && <p className="u-casa-texto">{sitio.nota}</p>}
     </Nota>
   );
 }

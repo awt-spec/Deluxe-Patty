@@ -9,7 +9,8 @@ import { CampoElegir } from "../../ui/elegir";
 import { Nota } from "../../ui/piezas";
 import "./elegir.css";
 
-const A_LA_VISTA = 3;
+/** A un toque: al elegir la primera vez, pocas; al cambiarla hay una hoja entera para eso. */
+const [AL_ELEGIR, AL_CAMBIAR] = [3, 6];
 
 /** La casa de una visita: las que le sirven a ese cliente, a un toque; todas, buscando. */
 export function ElegirCasa({
@@ -18,6 +19,7 @@ export function ElegirCasa({
   valor,
   alCambiar,
   sinEtiqueta = false,
+  cambiando = false,
 }: {
   casas: CasaParaElegir[];
   /** Para quién es, si ya se sabe: `nombre` como se le dice ("Laura"). */
@@ -26,11 +28,16 @@ export function ElegirCasa({
   alCambiar: (id: string) => void;
   /** Cuando el título de la tarjeta ya lo pregunta. */
   sinEtiqueta?: boolean;
+  /** Ya tenía una: las otras salen a la vista aunque haya una elegida y, si le sirven pocas, también las demás. */
+  cambiando?: boolean;
 }) {
-  const sugeridas = useMemo(() => casasPara(cliente, casas).leSirven.slice(0, A_LA_VISTA), [cliente, casas]);
+  const { leSirven, lasDemas } = useMemo(() => casasPara(cliente, casas), [cliente, casas]);
   const opciones = useMemo(() => opcionesDeCasa(cliente, casas), [cliente, casas]);
   const elegida = casas.find((c) => c.id === valor) ?? null;
   const aviso = elegida && avisoDeCasa(elegida.estado);
+  const otras = (de: CasaParaElegir[], cuantas: number) => de.filter((c) => c.id !== valor).slice(0, cuantas);
+  const suyas = cambiando ? otras(leSirven, AL_CAMBIAR) : elegida ? [] : leSirven.slice(0, AL_ELEGIR);
+  const demas = cambiando ? otras(lasDemas, AL_CAMBIAR - suyas.length) : [];
   return (
     <div className="u-visita-elegir">
       <CampoElegir
@@ -45,20 +52,25 @@ export function ElegirCasa({
         ayuda={elegida ? opciones.find((o) => o.valor === elegida.id)?.detalle : "Si todavía no sabes cuál, déjalo vacío."}
       />
       {aviso && <Nota tono={elegida.estado === "reservada" ? "ambar" : "rojo"}>{aviso}</Nota>}
-      {!elegida && sugeridas.length > 0 && (
-        <div className="u-visita-sugeridas" role="group" aria-label={`Le sirven a ${cliente!.nombre}`}>
-          <p className="u-visita-sugeridas-titulo">Le sirven a {cliente!.nombre}</p>
-          {sugeridas.map((c) => (
-            <button key={c.id} type="button" className="u-visita-sugerida" onClick={() => alCambiar(c.id)}>
-              <span className="u-visita-sugerida-foto">{c.foto ? <Miniatura src={c.foto} ancho={120} /> : <IconoCasa tamano={20} />}</span>
-              <span className="u-visita-sugerida-texto">
-                <span className="u-visita-sugerida-nombre">{c.titulo}</span>
-                <span className="u-suave">{[c.estado === "reservada" ? "Reservada" : null, c.zona ?? c.canton, c.precio ? precioEnTexto(Number(c.precio), c.moneda, c.operacion) : null].filter(Boolean).join(" · ")}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {suyas.length > 0 && <AUnToque titulo={`Le sirven a ${cliente!.nombre}`} casas={suyas} alElegir={alCambiar} />}
+      {demas.length > 0 && <AUnToque titulo={suyas.length ? "Las demás" : "Tus otras casas"} casas={demas} alElegir={alCambiar} />}
+    </div>
+  );
+}
+
+function AUnToque({ titulo, casas, alElegir }: { titulo: string; casas: CasaParaElegir[]; alElegir: (id: string) => void }) {
+  return (
+    <div className="u-visita-sugeridas" role="group" aria-label={titulo}>
+      <p className="u-visita-sugeridas-titulo">{titulo}</p>
+      {casas.map((c) => (
+        <button key={c.id} type="button" className="u-visita-sugerida" onClick={() => alElegir(c.id)}>
+          <span className="u-visita-sugerida-foto">{c.foto ? <Miniatura src={c.foto} ancho={120} /> : <IconoCasa tamano={20} />}</span>
+          <span className="u-visita-sugerida-texto">
+            <span className="u-visita-sugerida-nombre">{c.titulo}</span>
+            <span className="u-suave">{[c.estado === "reservada" ? "Reservada" : null, c.zona ?? c.canton, c.precio ? precioEnTexto(Number(c.precio), c.moneda, c.operacion) : null].filter(Boolean).join(" · ")}</span>
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

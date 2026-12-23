@@ -50,7 +50,7 @@ export function GuiaCalendario({ enlace, https, este }: { enlace: string; https:
   const enIphone = aparato === "iphone";
   return (
     <Tarjeta titulo="¿Dónde quieres verlas?" apoyo="Se agrega una sola vez: lo que agendes, muevas o canceles después cambia solo allá." className="u-horario-2">
-      <div className="u-horario-bloque" data-ancho="todo">
+      <div className="u-horario-bloque u-horario-guia" data-ancho="todo">
         <div className="u-horario-aparatos" role="group" aria-label="Dónde quieres ver tus visitas">
           {(Object.keys(APARATOS) as Aparato[]).map((a) => (
             <button key={a} type="button" className="u-horario-opcion" aria-pressed={aparato === a} onClick={() => setAparato(a)} data-patty={`calendario-${a}`}>

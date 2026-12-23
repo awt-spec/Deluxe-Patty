@@ -42,9 +42,9 @@ export function ConBotones({ oculto, zona, dias, elegido, alElegir, encima }: { 
         <legend className="u-campo-nombre">{elegido.varios ? "Desde qué día" : "Qué día"}</legend>
         <div className="u-horario-tira">
           {dias.map((d) => (
-            <button key={d.fecha} type="button" className="u-horario-opcion" aria-pressed={d.fecha === elegido.fecha} aria-label={nombreDe(d.fecha) ?? d.corto} onClick={() => poner({ fecha: d.fecha })}>
-              <small>{d.corto}</small>
-              <strong>{d.numero}</strong>
+            <button key={d.fecha} type="button" className="u-horario-opcion" aria-pressed={d.fecha === elegido.fecha} onClick={() => poner({ fecha: d.fecha })}>
+              <small>{d.corto}</small> <strong>{d.numero}</strong>
+              <span className="u-oculto">{nombreDe(d.fecha)?.replace(/^\D+\d+/, "")}</span>
             </button>
           ))}
         </div>

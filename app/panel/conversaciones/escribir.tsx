@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { conPunto } from "@/lib/agenda/formato";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { ACEPTA_ADJUNTOS } from "@/lib/panel/adjuntos-chat";
@@ -75,6 +75,13 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
   const hay = conArchivos || texto.trim().length > 0;
   const falta = LIMITES.mensajeCliente - texto.length;
   const problema = fallaVoz ?? adjuntos.problema;
+
+  // Con mala señal se puede empezar a escribir antes de que la página termine de cargar: eso también cuenta.
+  const tomarLoEscrito = useEffectEvent(() => {
+    const escrito = caja.current?.value ?? "";
+    if (escrito && escrito !== texto) ponerTexto((antes) => (antes.endsWith(escrito) ? antes : antes ? devolver(antes, escrito) : escrito));
+  });
+  useEffect(() => tomarLoEscrito(), []);
 
   // Crece con lo escrito. Donde el navegador ya lo hace solo (`field-sizing`), no hace falta.
   useLayoutEffect(() => {

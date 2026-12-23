@@ -15,7 +15,7 @@ import { sesionConCorredor } from "@/lib/panel/sesion";
 import { hayTurnoPorMinuto } from "@/lib/panel/turno-ia";
 import { leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
 import { conversarCasaTexto } from "@/lib/propiedades/casa-texto";
-import { MAX_PEGADO, enlaceDeEncuentra24, entenderCasa, entenderPegado, lineasLimpias, preguntaLimpia, sinContestar } from "@/lib/propiedades/contar-casa";
+import { MAX_PEGADO, diceAlgo, enlaceDeEncuentra24, entenderCasa, entenderPegado, lineasLimpias, numeroLimpio, preguntaLimpia, sinContestar } from "@/lib/propiedades/contar-casa";
 import { MAX_MENSAJES_FICHA, conversarFicha } from "@/lib/propiedades/conversar";
 import {
   SI_ES_EL_PRECIO,
@@ -224,7 +224,7 @@ async function entender<T extends object>(corredor: Corredor, donde: string, con
 }
 
 /** Un turno de la conversación: solo dice qué datos entendió. Qué se anota, qué se contesta y qué se pregunta lo decide contar-casa.ts. */
-export async function contarCasa(p: { lineas: unknown; casa: unknown; pregunta: unknown }): Promise<Entendido<{ ficha: CasaEditable }>> {
+export async function contarCasa(p: { lineas: unknown; casa: unknown; pregunta: unknown; /** El que se dijo suelto y espera saber de qué es: la IA lo ve en la conversación. */ numero?: unknown }): Promise<Entendido<{ ficha: CasaEditable }>> {
   const { corredor } = await sesionConCorredor();
   const lineas = lineasLimpias(p?.lineas, MAX_MENSAJES_FICHA);
   const dicho = sinContestar(lineas);
@@ -237,7 +237,7 @@ export async function contarCasa(p: { lineas: unknown; casa: unknown; pregunta: 
       const r = await conversarFicha(cerebro, corredor, lineas, casa);
       return { consumo: r.consumo, sale: { ficha: r.ficha } };
     },
-    () => ({ ficha: entenderCasa(dicho, casa, preguntaLimpia(p.pregunta)) }),
+    () => ({ ficha: entenderCasa(dicho, casa, preguntaLimpia(p.pregunta), numeroLimpio(p.numero)) }),
   );
 }
 
@@ -245,7 +245,7 @@ export async function contarCasa(p: { lineas: unknown; casa: unknown; pregunta: 
 export async function leerTextoPegado(p: { texto: unknown; modo: unknown; casa: unknown }): Promise<Entendido<{ ficha: CasaEditable; duda: string | null }>> {
   const { corredor } = await sesionConCorredor();
   const texto = typeof p?.texto === "string" ? p.texto.trim().slice(0, MAX_PEGADO) : "";
-  if (texto.length < 20) return { ok: false, motivo: "Pega el texto completo de la casa: con eso no alcanza." };
+  if (texto.length < 20 || !diceAlgo(texto)) return { ok: false, motivo: "Pega el texto completo de la casa: con eso no alcanza." };
   const casa = comoFicha((p.casa ?? {}) as CasaEditable);
   return entender<{ ficha: CasaEditable; duda: string | null }>(
     corredor,

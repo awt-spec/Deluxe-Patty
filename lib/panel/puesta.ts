@@ -159,6 +159,7 @@ export interface Revisadas {
   /** Respuestas que el corredor aprobó tal cual (mensajes.estado_borrador = 'aprobado'). */
   aprobadas: number;
   corregidas: number;
+  /** Las que no quiso mandar. */
   descartadas: number;
 }
 
@@ -236,8 +237,11 @@ const respuestasDelMes = (supabase: SupabaseClient, corredorId: string, ahora: D
 
 /** Cuenta las respuestas revisadas de los últimos 30 días con la sesión del corredor. */
 export async function revisadas(supabase: SupabaseClient, corredorId: string, ahora = new Date(), zona = COSTA_RICA): Promise<Revisadas> {
-  const contar = async (estado: string) => {
-    const { count, error } = await respuestasDelMes(supabase, corredorId, ahora, zona).eq("estado_borrador", estado);
+  const contar = async (estado: "aprobado" | "corregido" | "descartado") => {
+    const suyas = respuestasDelMes(supabase, corredorId, ahora, zona).eq("estado_borrador", estado);
+    // Si el cliente vuelve a escribir, la que esperaba se retira sola y lleva `wa_message_id` (lib/asistente/contexto.ts): el
+    // corredor nunca la juzgó.
+    const { count, error } = await (estado === "descartado" ? suyas.is("wa_message_id", null) : suyas);
     if (error) throw new ErrorDatos("contar_revisadas", error.code, "no se pudieron contar las respuestas revisadas");
     return count ?? 0;
   };
@@ -262,17 +266,15 @@ export async function veredictoSola(
   }
 }
 
-/** Lo demás de «¿Lista para contestar sola?»: lo que espera en Revisar, lo que contestó sola en 30 días y lo último que se le corrigió. */
+/** Lo demás de «¿Lista para contestar sola?»: lo que contestó sola en 30 días y lo último que se le corrigió. */
 export async function datosSola(supabase: SupabaseClient, corredorId: string, ahora = new Date(), zona = COSTA_RICA) {
-  const [espera, solas, correcciones] = await Promise.all([
-    supabase.from("mensajes").select("id", { count: "exact", head: true }).eq("corredor_id", corredorId).eq("estado_borrador", "pendiente"),
+  const [solas, correcciones] = await Promise.all([
     respuestasDelMes(supabase, corredorId, ahora, zona).is("estado_borrador", null),
     supabase.from("correcciones").select("id, original, corregido").eq("corredor_id", corredorId).order("created_at", { ascending: false }).limit(3),
   ]);
-  const error = espera.error ?? solas.error ?? correcciones.error;
+  const error = solas.error ?? correcciones.error;
   if (error) throw new ErrorDatos("leer_contesta_sola", error.code, "no se pudo leer cómo contesta");
   return {
-    pendientes: espera.count ?? 0,
     solas: solas.count ?? 0,
     correcciones: (correcciones.data ?? []) as { id: string; original: string; corregido: string }[],
   };

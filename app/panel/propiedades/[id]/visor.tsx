@@ -255,7 +255,7 @@ function ConIA({ foto, alSalir }: { foto: Foto; alSalir: (url: string) => void }
     if (porQueNo) return <p className="u-suave">{porQueNo}</p>;
     if (ia.enCurso.includes(foto.url))
       return (
-        <p role="status">
+        <p className="u-casa-texto" role="status">
           <b>Haciendo la imagen…</b> Tarda cerca de un minuto. Puedes cerrar la foto y seguir: te aviso cuando esté.
         </p>
       );
@@ -289,7 +289,7 @@ function ConIA({ foto, alSalir }: { foto: Foto; alSalir: (url: string) => void }
           </>
         )}
         {que === "quitar_objetos" && <CampoTexto nombre="que" etiqueta="¿Qué le quito?" marcador="El carro rojo y los cables" maximo={120} obligatorio />}
-        <p>
+        <p className="u-casa-texto">
           <b>¿Hacerlo?</b> {QUE_HACE[que].texto} Tarda cerca de un minuto y tu original no se toca.
           {que !== "mejorar" && " Al publicarla, di que es ilustrativa."}
           {que !== "mejorar" && llena && ` Se guardan ${f.topeIlustrativas} por foto: sale la más vieja.`}

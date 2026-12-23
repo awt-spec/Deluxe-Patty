@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import type { EstadoEnergia } from "@/lib/ia/energia";
 import type { DelServidor } from "@/lib/panel/extension-instalar";
 import { Aviso } from "../aviso";
-import { IconoCerrar, IconoDesplegar, IconoPantalla, IconoPersonas } from "../iconos";
+import { IconoCerrar, IconoPantalla, IconoPersonas } from "../iconos";
 import { suavidad } from "../redes/navegador";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { Cabecera, Rejilla } from "../ui/piezas";
@@ -112,14 +112,7 @@ export function PantallaDuenos({
             apoyo={["Casas de otros que podrías representar", cifras.porEscribir > 0 && `${cifras.porEscribir} por escribirles`].filter(Boolean).join(" · ")}
             acciones={
               <>
-                <Menu
-                  boton={
-                    <>
-                      Más <IconoDesplegar tamano={16} />
-                    </>
-                  }
-                  etiqueta="Más de dueños directos"
-                >
+                <Menu boton="Más" etiqueta="Más de dueños directos">
                   <OpcionMenu href={`${RUTA}/corredores`} Icono={IconoPersonas} detalle="Sus anuncios no salen en la búsqueda">
                     Corredores conocidos
                   </OpcionMenu>

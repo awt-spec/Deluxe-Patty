@@ -150,7 +150,7 @@ function Informe({ casa }: { casa: string }) {
           <b>Antes de mandarlo</b>
           <ul className="u-casa-antes">
             {informe.antes.map((a) => (
-              <li key={a}>{a}</li>
+              <li key={a} className="u-casa-texto">{a}</li>
             ))}
           </ul>
         </Nota>

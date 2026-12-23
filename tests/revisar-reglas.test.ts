@@ -3,7 +3,7 @@ import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
 import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
 import type { Chat } from "@/lib/panel/chat";
 import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
-import { abrirEnFila, altoDeCaja, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, altoDeCaja, casasDeRevisar, conEscrito, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -235,6 +235,12 @@ describe("lo guardado en la pestaña", () => {
     expect(textosPorChat(bueno)).toEqual(bueno);
     expect(textosPorChat({})).toEqual({});
     for (const malo of [null, [], "x", { "<b>": "x" }, { "0a1b": 3 }, { "0a1b": "x".repeat(10_001) }]) expect(textosPorChat(malo)).toBeNull();
+  });
+  it("lo último que escribió va al final y solo quedan los 50 más recientes", () => {
+    expect(Object.entries(conEscrito({ a: "Hola", b: "Buenas" }, "a", "Hola, Laura"))).toEqual([["b", "Buenas"], ["a", "Hola, Laura"]]);
+    const muchos = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`c${i}`, "x"]));
+    const van = Object.keys(conEscrito(muchos, "nuevo", "x"));
+    expect([van.length, van[0], van.at(-1)]).toEqual([50, "c1", "nuevo"]);
   });
   it("solo códigos: cualquier otra cosa se descarta", () => {
     const par = parDe("6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");

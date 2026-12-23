@@ -15,6 +15,7 @@ import {
   entenderCasa,
   esDeEncuentra24,
   hayAlgo,
+  numeroPendiente,
   opcionesDe,
   preguntar,
   sinContestar,
@@ -25,7 +26,7 @@ import {
 
 const ultima = (a: Alta) => a.lineas.at(-1)!.texto;
 /** Un turno completo sin IA: lo corto lo resuelve el código y lo demás se entiende con reglas (como en la demostración). */
-const decir = (a: Alta, texto: string): Alta => contestar(a, texto) ?? anotar(preguntar(a, texto), entenderCasa(texto, a.casa, a.pregunta), texto);
+const decir = (a: Alta, texto: string): Alta => contestar(a, texto) ?? anotar(preguntar(a, texto), entenderCasa(texto, a.casa, a.pregunta, numeroPendiente(a)), texto);
 const tocarLa = (a: Alta, texto: string): Alta => {
   const o = opcionesDe(a).find((x) => x.texto === texto);
   if (!o) throw new Error(`No está «${texto}»: ${opcionesDe(a).map((x) => x.texto).join(" | ")}`);
@@ -274,6 +275,149 @@ describe("la conversación", () => {
     expect(soloEnlace("mira https://a.com")).toBeNull();
     expect(esDeEncuentra24("https://www.encuentra24.com/x")).toBe(true);
     expect(esDeEncuentra24("https://encuentra24.com.malo.com/x")).toBe(false);
+  });
+});
+
+describe("«¿Qué más la hace especial?»: solo lo que la describe queda como descripción", () => {
+  const QUE_MAS = "¿Qué más la hace especial? La vista, los acabados, el condominio…";
+  const contada = () => decir(altaVacia(), "Vendo casa en Escazú, 3 cuartos, 2 baños y medio, 220 m² de construcción, con piscina, en $450 mil");
+  /** Sin descripción ni terreno, que es lo que no se puede suponer. */
+  const comoIba = (a: Alta) => expect([a.casa.descripcion ?? null, a.casa.m2_terreno ?? null]).toEqual([null, null]);
+
+  it("«400» no se anota: pregunta de qué es y ofrece el terreno, que es lo único que falta", () => {
+    const a = contada();
+    expect(ultima(a)).toContain(QUE_MAS);
+    const b = contestar(a, "400")!;
+    expect(ultima(b)).toBe("¿400 de qué? ¿Metros de terreno, cuota de mantenimiento…?");
+    comoIba(b);
+    expect(opcionesDe(b).map((o) => o.texto)).toEqual(["Son m² de terreno", "Olvídalo"]);
+
+    const c = tocarLa(b, "Son m² de terreno");
+    expect(c.casa).toMatchObject({ m2_terreno: 400, m2_construccion: 220 });
+    expect(c.casa.descripcion ?? null).toBeNull();
+    // Lo que se le había preguntado sigue en pie.
+    expect(ultima(c)).toBe(`Anoté: 400 m² de terreno. ${QUE_MAS}`);
+    expect(ultima(tocarLa(b, "Olvídalo"))).toBe(QUE_MAS);
+    expect(tocarLa(b, "Olvídalo").casa).toEqual(a.casa);
+  });
+
+  it("también vale decirlo: el terreno, la cuota u olvídalo", () => {
+    const b = contestar(contada(), "400")!;
+    for (const t of ["terreno", "son de terreno", "metros del lote", "m2 de terreno"]) expect(contestar(b, t)!.casa.m2_terreno, t).toBe(400);
+    expect(contestar(b, "de construcción")!.casa.m2_construccion).toBe(400);
+    expect(ultima(contestar(b, "metros")!)).toBe("¿400 m² de qué? ¿De terreno…?");
+    expect(contestar(contestar(b, "metros")!, "de terreno")!.casa.m2_terreno).toBe(400);
+    for (const t of ["olvídalo", "nada", "me equivoqué", "no sé"]) expect(contestar(b, t)!, t).toMatchObject({ duda: null, casa: b.casa });
+    expect(ultima(contestar(b, "eso es todo")!)).toBe("Revísala y guárdala.");
+    // Lo que no tiene campo lo entiende la IA, que ve la conversación; sin IA queda dicho con sus palabras.
+    expect(contestar(b, "la cuota de mantenimiento")).toBeNull();
+    expect(decir(b, "la cuota de mantenimiento").casa).toMatchObject({ descripcion: "Cuota de mantenimiento: 400.", precio: 450000 });
+    expect(decir(contestar(contada(), "2")!, "parqueos techados").casa.descripcion).toBe("2 parqueos techados.");
+    // Si contesta otra cosa, el número no se le pega; y lo que era («el teléfono del dueño») no se publica.
+    const otra = decir(b, "tiene vista al valle");
+    expect(otra.casa.amenidades).toEqual(["piscina", "vista"]);
+    comoIba(otra);
+    const telefono = contestar(contada(), "8888-8888")!;
+    expect(ultima(telefono)).toBe("¿8888-8888 de qué?");
+    comoIba(decir(telefono, "es el teléfono del dueño"));
+  });
+
+  it("con su moneda se pregunta igual: la cuota no se confunde con el precio", () => {
+    const b = contestar(contada(), "$400")!;
+    expect(ultima(b)).toBe("¿$400 de qué? ¿Cuota de mantenimiento…?");
+    expect(decir(b, "la cuota").casa).toMatchObject({ precio: 450000, operacion: "venta", descripcion: "Cuota: $400." });
+    expect(ultima(contestar(contestar(contada(), "400")!, "dólares")!)).toBe("¿400 dólares de qué? ¿Cuota de mantenimiento…?");
+    expect(decir(contestar(contada(), "400")!, "es lo que se paga de condominio al mes").casa).toMatchObject({ precio: 450000, operacion: "venta" });
+    // Si lo que falta es el precio, sí lo contesta.
+    expect(decir(altaVacia(), "450 mil").casa).toMatchObject({ precio: 450000, moneda: "USD" });
+    // «Al mes» de la cuota no la pone en alquiler; el de la renta, sí.
+    expect(entenderCasa("Apartamento en Escazú, cuota de mantenimiento $400 al mes", {}).operacion ?? null).toBeNull();
+    expect(entenderCasa("Apartamento en Escazú, $1.400 al mes", {})).toMatchObject({ operacion: "alquiler", precio: 1400 });
+  });
+
+  it("un número que no contesta lo que se preguntó también se pregunta, con lo que falta", () => {
+    const a = decir(altaVacia(), "Casa en venta en Escazú, $450.000");
+    expect(a.pregunta).toBe("habitaciones");
+    const b = contestar(a, "400")!;
+    expect(opcionesDe(b).map((o) => o.texto)).toEqual(["Son m² de construcción", "Son m² de terreno", "Olvídalo"]);
+    expect(ultima(tocarLa(b, "Son m² de construcción"))).toBe("Anoté: 400 m² de construcción. ¿Cuántos cuartos tiene?");
+    expect(contestar(a, "3")!.casa.habitaciones).toBe(3);
+    // Al empezar y cuando ya no se pregunta nada, igual.
+    expect(ultima(contestar(altaVacia(), "400")!)).toContain("¿400 de qué?");
+    expect(ultima(contestar(tocarLa(contada(), "Eso es todo"), "400 m2")!)).toBe("¿400 m² de qué? ¿De terreno…?");
+    // Uno parecido al precio que ya tiene puede ser el precio nuevo; se pregunta y no se cambia solo.
+    const p = contestar(contada(), "430.000")!;
+    expect(p.casa.precio).toBe(450000);
+    expect(tocarLa(p, "Es el precio").casa).toMatchObject({ precio: 430000, moneda: "USD" });
+    expect(contestar(p, "es el precio")!.casa.precio).toBe(430000);
+  });
+
+  it("lo que contesta a una pregunta de la IA («¿son 3 cuartos o 4?») le llega a ella", () => {
+    const a = contada();
+    const b: Alta = { ...a, lineas: [...a.lineas, { autor: "asistente", texto: "El texto dice 3 cuartos y también 4. ¿Cuántos son?" }] };
+    expect(contestar(b, "4")).toBeNull();
+    expect(contestar(b, "sí")).toBeNull();
+  });
+
+  it("sin ninguna palabra tampoco se anota, ni aunque lo devuelva la IA", () => {
+    for (const t of ["👍", "???", "- -"]) {
+      const a = contestar(contada(), t)!;
+      expect(a.casa.descripcion ?? null, t).toBeNull();
+      expect(ultima(a), t).toBe(`Ahí no encontré un dato nuevo. ${QUE_MAS}`);
+    }
+    const lados = contestar(contada(), "20x30")!;
+    expect(ultima(lados)).toBe("¿20x30 de qué?");
+    expect(lados.casa.m2_terreno ?? null).toBeNull();
+    expect(anotar(contada(), { descripcion: "400" }, "mide 400").casa.descripcion ?? null).toBeNull();
+  });
+
+  it("«no», «ok» o «listo» es que ya terminó", () => {
+    for (const t of ["no", "ok", "Listo.", "nada", "no, gracias", "así está bien", "guárdala"]) {
+      const a = contestar(contada(), t)!;
+      expect(ultima(a), t).toBe("Revísala y guárdala.");
+      expect(a.casa.descripcion ?? null, t).toBeNull();
+    }
+    // Con otra pregunta, «no» no se salta nada: «¿Son $450.000?» sigue sin anotarse.
+    const duda = decir(decir(altaVacia(), "Casa en venta en Escazú"), "450");
+    expect(contestar(duda, "no")).toBeNull();
+  });
+
+  it("un dato con su campo, una corrección o una pregunta no son la descripción", () => {
+    const soloElDato: [string, Partial<Alta["casa"]>][] = [
+      ["400 metros de terreno", { m2_terreno: 400 }],
+      ["no, el precio es 430 mil", { precio: 430000 }],
+      ["queda en Lindora", { zona: "Lindora" }],
+      ["ya no tiene piscina", { amenidades: [] }],
+      ["¿qué más necesitas?", {}],
+    ];
+    for (const [t, dato] of soloElDato) {
+      const { casa } = decir(contada(), t);
+      expect(casa, t).toMatchObject(dato);
+      expect(casa.descripcion ?? null, t).toBeNull();
+    }
+    expect(decir(contada(), "400 dólares de cuota de mantenimiento").casa).toMatchObject({ precio: 450000, descripcion: "400 dólares de cuota de mantenimiento" });
+    expect(decir(contada(), "tiene vista al valle y 400 de terreno").casa).toMatchObject({ m2_terreno: 400, descripcion: "Tiene vista al valle y 400 de terreno" });
+  });
+
+  it("los lados de un lote no son sus metros cuadrados, y «vendo la casa» corrige lo que decía", () => {
+    expect(entenderCasa("lote de 20 x 30 metros en Atenas", {}).m2_terreno ?? null).toBeNull();
+    expect(entenderCasa("lote de 20 por 30 metros, 600 m2", {}).m2_terreno).toBe(600);
+    expect(entenderCasa("vendo la casa de 3 cuartos", { tipo: "lote" })).toMatchObject({ tipo: "casa", habitaciones: 3 });
+    expect(entenderCasa("el terreno es el lote 4", { tipo: "casa" }).tipo).toBe("casa");
+  });
+
+  it("corregir el terreno en la ficha también contesta de qué era", () => {
+    const b = contestar(contada(), "400")!;
+    expect(corregir(b, { m2_terreno: 400 })).toMatchObject({ duda: null, casa: { m2_terreno: 400 } });
+    expect(ultima(corregir(b, { m2_terreno: 400 }))).toBe(`Anoté: 400 m² de terreno. ${QUE_MAS}`);
+    expect(corregir(b, { titulo: "La de la esquina" }).duda).toEqual({ campo: "numero", escrito: "400" });
+  });
+
+  it("la duda sigue al recargar, si no viene dañada", () => {
+    const b = contestar(contada(), "400")!;
+    const guardada = JSON.parse(altaParaGuardar(b)) as Record<string, unknown>;
+    expect(altaGuardada(guardada)!.duda).toEqual({ campo: "numero", escrito: "400" });
+    expect(altaGuardada({ ...guardada, duda: { campo: "numero", escrito: "<b>400</b>" } })!.duda).toBeNull();
   });
 });
 

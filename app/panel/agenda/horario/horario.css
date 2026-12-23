@@ -234,16 +234,32 @@
   margin: 0;
 }
 
-/* --- En mi calendario --- */
+/* --- En mi calendario: el dibujo va al lado de los pasos solo si a los dos les queda lugar --- */
+.u-horario-guia {
+  container: guia / inline-size;
+}
 .u-horario-aparatos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.u-horario-aparatos > :last-child {
+  grid-column: 1 / -1;
 }
 .u-horario-como {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
   gap: 24px;
+}
+@container guia (min-width: 480px) {
+  .u-horario-aparatos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .u-horario-aparatos > :last-child {
+    grid-column: auto;
+  }
+  .u-horario-como {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+  }
 }
 .u-horario-pasos {
   display: grid;
@@ -333,15 +349,8 @@
   .u-horario-rato .u-entrada::-webkit-calendar-picker-indicator {
     display: none;
   }
-  .u-horario-proximo-dia,
-  .u-horario-como {
+  .u-horario-proximo-dia {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .u-horario-aparatos > .u-horario-opcion:last-child {
-    grid-column: 1 / -1;
-  }
-  .u-horario-aparatos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .u-horario-juntos > .u-boton {
     flex: 1 1 auto;

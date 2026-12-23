@@ -47,7 +47,13 @@
 .u-clientes-filtros,
 .u-clientes-filtros-todos {
   display: flex;
+}
+.u-clientes-filtros {
   min-width: 0;
+}
+/* No se encoge: así el último filtro no queda pegado al borde. */
+.u-clientes-filtros-todos {
+  flex: none;
 }
 /* Lo que se desliza guarda también lo que es solo para quien oye la pantalla: si no, eso ensancha la página. */
 .u-clientes-filtros,

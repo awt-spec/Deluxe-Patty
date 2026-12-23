@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
-import { abrirEnFila, listaDeCodigos, textosPorChat } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, conEscrito, listaDeCodigos, textosPorChat, type Escritos } from "@/lib/panel/revisar-reglas";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoDesplegar, IconoFlecha } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
@@ -19,7 +19,7 @@ import { Sobre } from "./sobre";
 // Por revisar: quiénes esperan y, de uno en uno, lo que hay que contestarles. Al resolver a una persona se abre la que sigue sin recargar;
 // lo que se deja a medio escribir se queda, aunque se pase a otra o se cierre la pestaña.
 
-const NADA_ESCRITO: Record<string, string> = {};
+const NADA_ESCRITO: Escritos = {};
 const NADIE: string[] = [];
 
 export function PorRevisar({
@@ -178,7 +178,7 @@ export function PorRevisar({
               asistente={asistente}
               repetido={repetidos.includes(t.cliente.id)}
               escritos={escritos}
-              alEscribir={(clave, texto) => setEscritos((e) => Object.fromEntries([...Object.entries(e).filter(([c]) => c !== clave), [clave, texto]].slice(-50)))}
+              alEscribir={(clave, texto) => setEscritos((e) => conEscrito(e, clave, texto))}
               salio={salieron.includes(t.id)}
               alSalir={(si) => setSalieron((s) => [...s.filter((x) => x !== t.id), ...(si ? [t.id] : [])].slice(-50))}
               acciones={accionesDe(t)}

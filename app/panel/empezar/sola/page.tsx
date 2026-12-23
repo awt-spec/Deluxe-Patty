@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { respuestasPorAprobar } from "@/lib/panel/ajustes-espera";
 import { nombreDeTema, TONO_VEREDICTO } from "@/lib/panel/ajustes-reglas";
 import { rutaAjustes } from "@/lib/panel/ajustes-secciones";
 import { datosSola, rutaPuesta, veredictoSola } from "@/lib/panel/puesta";
@@ -22,9 +23,10 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
   const sola = corredor.respuesta_automatica;
   const temas = corredor.reglas_escalamiento ?? [];
   const ahora = new Date();
-  const [v, d] = await Promise.all([
+  const [v, d, pendientes] = await Promise.all([
     veredictoSola(supabase, corredor.id, asistente, ahora, corredor.zona_horaria),
     datosSola(supabase, corredor.id, ahora, corredor.zona_horaria),
+    respuestasPorAprobar(supabase, corredor),
   ]);
   const barras = v && [
     ...(sola || d.solas ? [{ clave: "sola", nombre: "Contestó sola", valor: d.solas, color: "var(--u-azul)" }] : []),
@@ -72,8 +74,8 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
               <details data-patty="sola-ayuda">
                 <summary className="u-enlace">¿De dónde salen estas cifras?</summary>
                 <p className="u-suave u-empezar-ayuda">
-                  «Aprobaste» son las que mandaste tal cual desde Revisar; «Corregiste», las que cambiaste antes de mandar. Se cuentan una por una, sin las
-                  que no le llegaron al cliente.
+                  «Aprobaste» son las que mandaste tal cual desde Revisar; «Corregiste», las que cambiaste antes de mandar. No cuentan las que no le
+                  llegaron al cliente ni las que {asistente} cambió por otra porque el cliente volvió a escribir.
                 </p>
               </details>
             </Tarjeta>
@@ -102,7 +104,7 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
           </Columna>
           <Columna>
             <Tarjeta titulo="Quién manda las respuestas" dataPatty="sola-paso-encender">
-              <InterruptorSola lugar="sola" activa={sola} asistente={asistente} temas={temas} veredicto={v} pendientes={d.pendientes} />
+              <InterruptorSola lugar="sola" activa={sola} asistente={asistente} temas={temas} veredicto={v} pendientes={pendientes} />
             </Tarjeta>
             {d.correcciones.length > 0 && (
               <Tarjeta titulo="Lo último que le corregiste" accion={<Enlace href="/panel/cerebro?ver=contesta#correcciones">Verlas todas</Enlace>} sinRelleno>

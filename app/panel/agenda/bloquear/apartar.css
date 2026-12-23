@@ -47,7 +47,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Con botones --- */
+/* --- Con botones: cuántos días caben en un renglón depende de la tarjeta, no de la pantalla --- */
+.u-horario-botones {
+  container: botones / inline-size;
+}
+.u-horario-tira {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@container botones (min-width: 500px) {
+  .u-horario-tira {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
 .u-horario-o {
   display: flex;
   align-items: center;
@@ -69,11 +82,6 @@
 }
 .u-horario-grupo > legend {
   margin-bottom: 8px;
-}
-.u-horario-tira {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px;
 }
 .u-horario-partes {
   display: grid;
@@ -133,9 +141,6 @@
 .u-horario-choque {
   color: var(--u-ambar-tinta);
 }
-.u-horario-choque > .u-enlace {
-  margin-left: 4px;
-}
 .u-horario-duda {
   flex-direction: column;
 }
@@ -182,9 +187,6 @@
 }
 
 @media (max-width: 899px) {
-  .u-horario-tira {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .u-horario-partes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

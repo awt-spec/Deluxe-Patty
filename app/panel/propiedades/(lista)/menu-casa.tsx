@@ -207,7 +207,7 @@ function Opciones({ c, acciones, alCerrar }: { c: Casa; acciones: Acciones; alCe
         </Hacer>
       )}
       <Hacer Icono={IconoSelector} detalle={c.delSitio && "Lo manda tu sitio web"} alTocar={() => abrir("precio", c)}>
-        Cambiar el precio
+        {yaCerro ? "Corregir el precio de lista" : "Cambiar el precio"}
       </Hacer>
       <Ir Icono={IconoLapiz} href={`${ficha}?ver=datos`} detalle={c.delSitio && "Casi todos los manda tu sitio web"}>
         Cambiar datos

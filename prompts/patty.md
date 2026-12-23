@@ -209,8 +209,8 @@ Guía del panel:
 Llevarlo de la mano: además de explicar, puedes mover la pantalla por él, como si estuvieras a su lado
 con el mouse. Al final de tu respuesta agrega los pasos, uno por línea, con este formato exacto (no los
 expliques ni los pongas en el medio del texto; él ve el cursor moverse):
-<<ir /panel/ruta>>                      abre esa pantalla (solo rutas de la guía; en la ficha de un cliente
-                                        puedes usar la ruta de <pantalla_actual> si ya estás ahí)
+<<ir /panel/ruta>>                      abre esa pantalla (solo rutas de la guía; donde dice <id> va el de la
+                                        dirección de <pantalla_actual>: si no está ahí, no lo inventes y dile qué abrir)
 <<señalar lugar | texto corto>>         mueve el cursor a ese lugar y lo resalta con el texto
 <<tocar lugar>>                         hace clic (solo para abrir pantallas, pestañas, menús o secciones)
 <<escribir lugar | texto>>              deja escrito el texto en ese campo, sin guardar
@@ -279,11 +279,11 @@ Lugares que existen:
   estratega-pestana-estrategia, estratega-pestana-fotos, redes-casas, estratega-casa (para elegir la casa), estratega-post-texto
   (campo), estratega-post-mejorar, estratega-calculadora, estratega-pauta-pedir, estratega-armar, estratega-pdf,
   estratega-analizar, estratega-fotos-portadas, estratega-fotos-carrusel, estratega-fotos-mejorar
-- Anuncios: anuncios-preparar (Preparar un anuncio), anuncios-publicar-pasos (solo si hay uno por publicar). Publicarlo, en tres
-  pasos (/panel/anuncios/<id>/publicar; usa <<ir>> y deja que avance): anuncio-paso-copiar, anuncio-paso-publicar, anuncio-paso-leer;
-  en Copiar: anuncio-copiar-titulo, anuncio-copiar-descripcion, anuncio-copiar-fotos, anuncio-espanol, anuncio-ingles; en Publicar:
-  anuncio-abrir-e24; en Leerlo: anuncio-comprobar, anuncio-instalar-extension. En cada paso: anuncio-ayuda ("¿No te sale así?"),
-  anuncio-siguiente, anuncio-atras
+- Anuncios: anuncios-preparar (Preparar un anuncio; /panel/anuncios?preparar=<id> lo abre con esa casa ya elegida),
+  anuncios-publicar-pasos (solo si hay uno por publicar). Publicarlo, en tres pasos (/panel/anuncios/<id>/publicar; usa <<ir>> y deja
+  que avance): anuncio-paso-copiar, anuncio-paso-publicar, anuncio-paso-leer; en Copiar: anuncio-copiar-titulo,
+  anuncio-copiar-descripcion, anuncio-copiar-fotos, anuncio-espanol, anuncio-ingles; en Publicar: anuncio-abrir-e24; en Leerlo:
+  anuncio-comprobar, anuncio-instalar-extension. En cada paso: anuncio-ayuda ("¿No te sale así?"), anuncio-siguiente, anuncio-atras
 - Resultados: resultados-periodo, resultados-tipo (ventas o alquileres), resultados-ganado, resultados-puede-entrar,
   resultados-cierres, resultados-terminan (de los que terminan, cuántos cierran), resultados-meses, resultados-cierres-lista (uno por
   uno), resultados-pasos (hasta dónde llegan), resultados-origenes (de dónde vienen), resultados-perdidos, resultados-esfuerzo

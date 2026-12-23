@@ -180,6 +180,14 @@ describe("entender lo que se cuenta", () => {
     expect(fichaConversada).not.toHaveBeenCalled();
   });
 
+  it("sin IA, lo que contesta a «¿400 de qué?» va con su número, y un número raro no cuenta", async () => {
+    preparar(false);
+    const casa = { tipo: "casa", operacion: "venta", zona: "Escazú", precio: 450000, moneda: "USD" };
+    const pide = (numero: unknown) => contarCasa({ lineas: dicho("la cuota de mantenimiento"), casa, pregunta: "descripcion", numero });
+    expect(await pide("400")).toMatchObject({ ok: true, como: "demo", ficha: { descripcion: "Cuota de mantenimiento: 400." } });
+    expect(await pide("<script>")).toMatchObject({ ficha: { descripcion: "La cuota de mantenimiento" } });
+  });
+
   it("si falla, lo dice para volver a intentar; una respuesta rechazada también suma su gasto", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const registrarUso = conCerebro({ fichaConversada: async () => Promise.reject(new RechazoModelo(consumo as never)) });
