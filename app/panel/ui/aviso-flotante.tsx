@@ -1,6 +1,6 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Resultado } from "@/lib/panel/resultado";
 import { IconoCerrar, IconoCheck } from "../iconos";
@@ -24,6 +24,7 @@ const DURA = { bien: 6000, mal: 14000, deshacer: 12000 };
 export function AvisosFlotantes() {
   const [aviso, setAviso] = useState<(Aviso & { n: number }) | null>(null);
   const [trabajando, setTrabajando] = useState(false);
+  const router = useRouter();
   const cuenta = useRef(0);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -59,6 +60,8 @@ export function AvisosFlotantes() {
     setTrabajando(true);
     try {
       const r = await aviso.deshacer();
+      // Lo que se deshizo podía ser justo la página en que está (una casa recién creada): lo lleva de vuelta.
+      if (r?.ok && r.ir) router.push(r.ir);
       avisar(r && !r.ok ? { texto: r.error, tono: "mal" } : { texto: r?.aviso ?? "Listo, quedó como estaba." });
     } catch (e) {
       unstable_rethrow(e);
