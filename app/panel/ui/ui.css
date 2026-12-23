@@ -2354,8 +2354,26 @@
     font-weight: 650;
     color: var(--u-tinta-2);
   }
-  .u-tareas-mas > .u-lista {
+  .u-tareas-mas > .u-lista,
+  .u-tareas-plegado > .u-lista {
     border-top: 1px solid var(--u-borde);
+  }
+  .u-tareas-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding-right: var(--u-tarjeta-relleno);
+    cursor: pointer;
+  }
+  .u-tareas-cabeza::-webkit-details-marker {
+    display: none;
+  }
+  .u-tareas-cabeza > .u-tareas-titulo {
+    padding-block: 0;
+  }
+  .u-tareas-plegado[open] > .u-tareas-cabeza > .u-plegable-flecha {
+    transform: rotate(180deg);
   }
   .u-tareas-ver {
     display: flex;
