@@ -49,6 +49,9 @@ const ESCRITOS = new Set(
 
 /** Los que se arman con una lista: dónde está el molde y con qué se llena. El molde tiene que seguir en su archivo. */
 const secciones = [...leer("app/panel/ui/secciones.tsx").matchAll(/ruta: "(\/panel[^"]*)"/g)].map((m) => m[1]!.split("/").pop()!);
+/** Los pasos de las guías que usan `AsistentePasos`, leídos de cada una. */
+const pasosDe = (archivo: string, id: string) => [...leer(archivo).matchAll(/^\s+id: "([a-z]+)",\s+nombre: /gm)].map((m) => `${id}-paso-${m[1]}`);
+const GUIAS = ["anuncio", "subir"];
 const ARMADOS: [archivo: string, molde: string, valores: readonly string[]][] = [
   ["app/panel/agenda/(vista)/pantalla.tsx", "agenda-vista-${v.id}", VISTAS.map((v) => v.id)],
   ["app/panel/agenda/calendario/guia.tsx", "calendario-${a}", ["iphone", "android", "computadora"]],
@@ -62,22 +65,26 @@ const ARMADOS: [archivo: string, molde: string, valores: readonly string[]][] = 
   ["app/panel/duenos/buscador.tsx", "duenos-${orden}", ["pausar", "seguir", "detener"]],
   ["app/panel/empezar/page.tsx", "empezar-paso-${r.paso}", PASOS_PUESTA],
   ["app/panel/mas/page.tsx", 'mas-${s.ruta.split("/").pop()}', secciones],
+  ["app/panel/pasos/asistente-pasos.tsx", "${id}-paso-${p.id}", [...pasosDe("app/panel/anuncios/[id]/publicar/page.tsx", "anuncio"), ...pasosDe("app/panel/propiedades/[id]/redes/subir/guia.tsx", "subir")]],
+  ...["ayuda", "atras", "siguiente", "guia", "empezar-de-nuevo"].map((x): [string, string, string[]] => ["app/panel/pasos/asistente-pasos.tsx", `\${id}-${x}`, GUIAS]),
   ["app/panel/propiedades/[id]/redes/panel-imagen.tsx", "redes-descargar-${f}", ["cuadrado", "historia"]],
   ["app/panel/propiedades/[id]/redes/pestanas-estudio.tsx", "redes-pestana-${p.id}", ["imagen", "video", "texto"]],
   ["app/panel/propiedades/[id]/redes/subir/guia.tsx", "subir-${d}", ["reels", "historias", "estado", "tiktok"]],
   ["app/panel/redes/page.tsx", "estratega-pestana-${p.id}", PARTES_REDES.map((p) => p.id)],
 ];
 
-const armados = new Set(ARMADOS.flatMap(([, molde, valores]) => valores.map((v) => molde.replace(/\$\{[^}]*\}/, v))));
+/** El molde ya lleno. Con dos huecos ("${id}-paso-${p.id}") el valor trae el lugar completo. */
+const llenar = (molde: string, valor: string) => molde.replace(/\$\{.*\}/, valor);
+const armados = new Set(ARMADOS.flatMap(([, molde, valores]) => valores.map((v) => llenar(molde, v))));
 
 /** Los que no hace falta señalar. Todo lugar nuevo va en el catálogo de prompts/patty.md o aquí. */
 const FUERA_DEL_CATALOGO = [
   // El marco de algo que ya tiene sus lugares.
-  ..."empezar-guia sola-guia sola-paso-como sola-paso-temas sola-paso-encender extension-paso".split(" "),
+  ..."empezar-guia sola-guia anuncio-guia subir-guia sola-paso-como sola-paso-temas sola-paso-encender extension-paso".split(" "),
   // Salen solos después de hacer algo: no hay a dónde ir a buscarlos.
   ..."aviso-flotante apartar-ia-manana estratega-post-resultado estratega-pauta-resultado estratega-estrategia-resultado estratega-fotos-resultado".split(" "),
   // Empezar de nuevo, volver o irse a otra pantalla: para eso está <<ir>>.
-  ..."empezar-empezar-de-nuevo inicio-puesta-luego extension-primera-vez extension-conectar-estado duenos-abrir-e24".split(" "),
+  ..."empezar-empezar-de-nuevo anuncio-empezar-de-nuevo subir-empezar-de-nuevo inicio-puesta-luego extension-primera-vez extension-conectar-estado duenos-abrir-e24".split(" "),
   ..."cerebro-empezar cerebro-cerrar-mapa probar-ir-ajustes probar-ver-cerebro pregunta-bloqueo-dimelo".split(" "),
   // Es decir que sí a gastar en la IA: eso lo decide la persona.
   "redes-chat-si",
@@ -106,10 +113,10 @@ describe("lo que la asistente sabe del panel (prompts/patty.md)", () => {
 
   it("y al revés: cada lugar de las pantallas está en el catálogo, o se dijo que no hace falta", () => {
     // Un pedazo de un molde ("copiar-titulo" de "anuncio-copiar-titulo") no es un lugar.
-    const pedazos = new Set(ARMADOS.flatMap(([, , valores]) => valores));
+    const pedazos = new Set(ARMADOS.flatMap(([, molde, valores]) => valores.filter((v) => llenar(molde, v) !== v)));
     const faltan = [...ESCRITOS, ...armados].filter((l) => !LUGARES.has(l) && !pedazos.has(l) && !FUERA_DEL_CATALOGO.includes(l));
     expect(faltan, "Ponlos en «Lugares que existen» de prompts/patty.md, o en FUERA_DEL_CATALOGO si no hace falta señalarlos").toEqual([]);
-    expect(FUERA_DEL_CATALOGO.filter((l) => !ESCRITOS.has(l) || LUGARES.has(l)), "Sobran en FUERA_DEL_CATALOGO").toEqual([]);
+    expect(FUERA_DEL_CATALOGO.filter((l) => (!ESCRITOS.has(l) && !armados.has(l)) || LUGARES.has(l)), "Sobran en FUERA_DEL_CATALOGO").toEqual([]);
   });
 
   it("donde dice «campo» se puede escribir: una lista o un botón solo se señalan", () => {

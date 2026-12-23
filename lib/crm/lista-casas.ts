@@ -1,12 +1,11 @@
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
-import { textoBanos } from "../formato";
+import { enLista, textoBanos } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
 import { ETIQUETA_ESTADO, ETIQUETA_TIPO } from "../panel/formularios";
 import { comparar, miles, paraBuscar } from "../panel/formato-panel";
 import { listaExcel, type CeldaExcel } from "../panel/lista-excel";
 import type { EstadoCasa } from "../sitio/casa-del-sitio";
 import { DIAS_FRIA, GRUPOS_CASAS, metrosDe, type Casa, type GrupoCasas, type TotalesCasas, type VisitaCorta } from "./casas";
-import { quienes } from "./casas-ciclo";
 import { cuandoEs, diasDesde, type Frase } from "./casas-reglas";
 import { montoClaro, porcentaje } from "./contable";
 import { hayMonto, monedaDe, sumar, type Moneda, type Montos } from "./dinero";
@@ -171,34 +170,35 @@ export function pasaFiltros(c: Casa, e: Pick<ElegidoCasas, "operacion" | "zona" 
 
 export const enAtencion = (c: Casa, atender: Atender, porUbicar: ReadonlySet<string>): boolean => POR_ATENDER.find((g) => g.id === atender)!.es(c, porUbicar);
 
-/** Qué tienen esas casas, en una línea corta: de quién es la oferta, cuántos anuncios se vencieron, qué es lo que más falta. */
+/** Qué tienen esas casas, en pocas palabras: cuántas ofertas esperan, cuántos anuncios se vencieron, qué es lo que más falta. */
 function pistaDe(id: Atender, suyas: Casa[]): string {
   switch (id) {
-    case "oferta":
-      return `De ${quienes([...new Set(suyas.flatMap((c) => c.ofertas.map((o) => o.cliente)))])}`;
+    case "oferta": {
+      const esperan = suyas.filter((c) => c.ofertas.some((o) => o.pendiente)).length;
+      return esperan ? `${esperan} por contestar` : "Ya contestadas";
+    }
     case "fria":
-      return `Más de ${DIAS_FRIA} días sin visitas`;
+      return `${DIAS_FRIA} días sin visitas`;
     case "anuncio": {
       const [vencidos, listos, pausados] = (["vencido", "preparado", "pausado"] as const).map((s) => suyas.filter((c) => c.anuncio.situacion === s).length) as [number, number, number];
       const sin = suyas.length - vencidos - listos - pausados;
       return [vencidos && plural(vencidos, "vencido", "vencidos"), sin && `${sin} sin anuncio`, listos && `${listos} por publicar`, pausados && plural(pausados, "pausado", "pausados")].filter(Boolean).slice(0, 2).join(" · ");
     }
-    case "falta":
+    case "falta": {
       // Lo que más se repite primero; a la par, en el orden de importancia de cada casa.
-      return opcionesDeFalta(suyas).slice(0, 2).join(", ");
+      const veces = new Map<string, number>();
+      for (const f of suyas.flatMap((c) => c.falta).map(queFalta)) veces.set(f, (veces.get(f) ?? 0) + 1);
+      return conMayuscula([...veces].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([f]) => f).join(" o "));
+    }
     case "reserva":
-      return "Anota quién la reservó";
+      return "Anota por quién";
     case "cierre":
-      return "Anota a quién y en cuánto";
+      return "Anota a quién";
     case "ubicacion":
-      return "El sitio no lo dice claro";
+      return "Contéstala aquí";
   }
 }
-function opcionesDeFalta(casas: Casa[]): string[] {
-  const veces = new Map<string, number>();
-  for (const f of casas.flatMap((c) => c.falta)) veces.set(f, (veces.get(f) ?? 0) + 1);
-  return [...veces].sort((a, b) => b[1] - a[1]).map(([f], i) => (i ? f.charAt(0).toLowerCase() + f.slice(1) : f));
-}
+const queFalta = (f: string) => (/fotos?/i.test(f) ? "fotos" : f.replace(/^(Sin|Faltan los) /, "").replace(/^Descripción.*/, "descripción"));
 
 export interface Pendiente {
   id: Atender;
@@ -245,7 +245,7 @@ export function clavesDeOrden(c: Casa): Record<string, string | number | null> {
     precio: clavePrecio(c),
     medidas: metrosDe(c),
     estado: ESTADO_VA.indexOf(c.estado),
-    dias: c.publicada.dias,
+    dias: diasDe(c)?.n ?? null,
     interesados: c.interesados.length || null,
     visitas: c.visitas.proxima ? Date.parse(c.visitas.proxima.inicio) : null,
     oferta: oferta ? claveDinero(oferta.monto, oferta.moneda, c.operacion === "alquiler") : null,
@@ -271,7 +271,7 @@ export function ordenarCasasPor(casas: Casa[], orden: OrdenCasas): Casa[] {
       // Del más bajo, pero todavía las ventas antes que las rentas y los dólares antes que los colones.
       return por((c) => (c.precio === null ? null : ((c.operacion === "alquiler" ? 2 : 0) + (c.moneda === "USD" ? 0 : 1)) * 1e12 + c.precio), "asc");
     case "dias":
-      return por((c) => c.publicada.dias, "desc");
+      return por((c) => diasDe(c)?.n ?? null, "desc");
     case "interesados":
       return por((c) => c.interesados.length || null, "desc");
     case "zona":
@@ -294,25 +294,37 @@ export const cuantasCasas = (n: number) => plural(n, "casa", "casas");
 export const precioDe = (c: Pick<Casa, "precio" | "moneda" | "operacion">): { monto: string; alMes: boolean } | null =>
   c.precio === null ? null : { monto: montoClaro(c.precio, c.moneda), alMes: c.operacion === "alquiler" };
 
-/** Lo que se vive y lo que mide: dos renglones en la tabla, uno en la ficha. */
-export function medidasCortas(c: Pick<Casa, "tipo" | "habitaciones" | "banos" | "m2_construccion" | "m2_terreno">): { cuartos: string | null; metros: string | null } {
-  const cuartos = [c.habitaciones ? plural(c.habitaciones, "cuarto", "cuartos") : null, c.banos ? textoBanos(c.banos) : null].filter(Boolean).join(" · ");
+/** Un número y su palabra no se separan al partirse el renglón. */
+const juntos = (t: string) => t.replace(/ (?=cuarto|baño|m²)/g, "\u00a0");
+/** Lo que se vive y lo que mide: dos renglones en la tabla, uno en la ficha. `corta`, donde los baños ya no caben. */
+export function medidasCortas(c: Pick<Casa, "tipo" | "habitaciones" | "banos" | "m2_construccion" | "m2_terreno">): { cuartos: string | null; metros: string | null; corta: string | null } {
+  const habitaciones = c.habitaciones ? juntos(plural(c.habitaciones, "cuarto", "cuartos")) : null;
+  const banos = c.banos ? juntos(textoBanos(c.banos)) : null;
   // En un lote o una finca manda el terreno; en lo demás, lo construido. Si falta esa medida, sirve la otra y se dice cuál es.
   const deTerreno = ["lote", "finca"].includes(c.tipo) ? c.m2_terreno !== null : c.m2_construccion === null;
   const n = deTerreno ? c.m2_terreno : c.m2_construccion;
-  return { cuartos: cuartos || null, metros: n === null ? null : `${miles(n, Number.isInteger(n) ? 0 : 1)} m²${deTerreno ? " de terreno" : ""}` };
+  const metros = n === null ? null : juntos(`${miles(n, Number.isInteger(n) ? 0 : 1)} m²${deTerreno ? " de terreno" : ""}`);
+  const unir = (...partes: (string | null)[]) => partes.filter(Boolean).join(" · ") || null;
+  return { cuartos: unir(habitaciones, banos), metros, corta: unir(habitaciones ?? banos, metros) };
 }
 
+const dondeQueda = (c: Casa) => c.zona ?? c.canton ?? "Sin zona";
 /** "Escazú · 3 cuartos · 2½ baños · 210 m²". */
 export const datosEnUnaLinea = (c: Casa): string => {
   const { cuartos, metros } = medidasCortas(c);
-  return [c.zona ?? c.canton ?? "Sin zona", cuartos, metros].filter(Boolean).join(" · ");
+  return [dondeQueda(c), cuartos, metros].filter(Boolean).join(" · ");
 };
+/** "Escazú · 3 cuartos · 210 m²", para el renglón del teléfono. */
+export const datosCortos = (c: Casa): string => [dondeQueda(c), medidasCortas(c).corta].filter(Boolean).join(" · ");
 
-/** De dónde se cuentan los días: va siempre debajo de la cifra, porque no es «en venta desde». */
-export function deDondeLosDias(c: Casa): string {
-  if (c.publicada.fuente === "panel") return "en el panel";
-  return ["publicado", "por_vencer", "vencido"].includes(c.anuncio.situacion) ? "en Encuentra24" : "desde que se publicó";
+/**
+ * Cuántos días lleva y de dónde se cuentan, que va siempre al lado porque no es «en venta desde»: los del anuncio, los que tiene en el
+ * panel o, si ya cerró, los que tardó. null: se vendió y no se anotó cuándo.
+ */
+export function diasDe(c: Casa): { n: number; de: string } | null {
+  if (cerrada(c)) return c.cierre && { n: c.cierre.dias, de: "en cerrar" };
+  if (c.publicada.fuente === "panel") return { n: c.publicada.dias, de: "en el panel" };
+  return { n: c.publicada.dias, de: ["publicado", "por_vencer", "vencido"].includes(c.anuncio.situacion) ? "anunciada" : "desde que se publicó" };
 }
 
 export interface Hoy {
@@ -329,6 +341,13 @@ export const diaDe = (iso: string, zona: string): string => fechaIso(fechaLocal(
 
 const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** Más allá de mañana, la fecha corta: «lunes 28 de diciembre, 10:00 a. m.» no cabe en una columna. */
+function cuandoCorto(v: VisitaCorta, x: Hoy): string {
+  const { dias, texto } = cuandoEs(v, x);
+  if (dias <= 1) return sinPartirHora(texto);
+  return `${fechaChica(diaDe(v.inicio, x.zona), x.hoy)}, ${sinPartirHora(texto.slice(texto.lastIndexOf(",") + 2))}`;
+}
+
 export interface VisitaEnLista {
   texto: string;
   /** Con quién, y cuántas más. */
@@ -336,30 +355,35 @@ export interface VisitaEnLista {
   tono: "ambar" | "morado" | null;
   visita: string | null;
 }
-/** La que falta anotar, la que viene o la última que se hizo; null si nadie la ha visto. */
-export function visitaDe(c: Casa, x: Hoy): VisitaEnLista | null {
+/** La que viene y la que falta anotar o, si no hay, la última que se hizo. Vacío si nadie la ha visto. */
+export function visitasDe(c: Casa, x: Hoy): VisitaEnLista[] {
   const { proxima, ultima, porAnotar, sinAnotar, vienen, hechas } = c.visitas;
-  const corta = (v: VisitaCorta) => {
-    const { dias, texto } = cuandoEs(v, x);
-    if (dias <= 1) return sinPartirHora(conMayuscula(texto));
-    // Más allá de mañana, la fecha corta: «lunes 28 de diciembre, 10:00 a. m.» no cabe en una columna.
-    const hora = texto.slice(texto.lastIndexOf(",") + 2);
-    return `${fechaChica(diaDe(v.inicio, x.zona), x.hoy)}, ${sinPartirHora(hora)}`;
-  };
+  const van: VisitaEnLista[] = [];
+  if (proxima) van.push({ texto: conMayuscula(cuandoCorto(proxima, x)), detalle: vienen > 1 ? `${proxima.cliente} y ${vienen - 1} más` : proxima.cliente, tono: "morado", visita: proxima.id });
   if (porAnotar) {
     const fue = haceDias(diasDesde(porAnotar.inicio, x));
-    return { texto: sinAnotar > 1 ? `Faltan ${sinAnotar} por anotar` : `Anota la de ${fue}`, detalle: sinAnotar > 1 ? `la última, ${fue}` : porAnotar.cliente, tono: "ambar", visita: porAnotar.id };
+    van.push({ texto: sinAnotar > 1 ? `Faltan ${sinAnotar} por anotar` : `Anota la de ${fue}`, detalle: sinAnotar > 1 ? `la última, ${fue}` : porAnotar.cliente, tono: "ambar", visita: porAnotar.id });
   }
-  if (proxima) return { texto: corta(proxima), detalle: vienen > 1 ? `${proxima.cliente} y ${vienen - 1} más` : proxima.cliente, tono: "morado", visita: proxima.id };
-  if (ultima) return { texto: plural(hechas, "hecha", "hechas"), detalle: `la última, ${haceDias(diasDesde(ultima.inicio, x))}`, tono: null, visita: null };
-  return null;
+  if (!van.length && ultima) van.push({ texto: plural(hechas, "hecha", "hechas"), detalle: `la última, ${haceDias(diasDesde(ultima.inicio, x))}`, tono: null, visita: null });
+  return van;
 }
 
 /** Quiénes la quieren y, si nadie, a cuántos les podría servir. */
-export function interesDe(c: Casa): { n: number; quienes: string | null; leSirve: number } {
+export function interesDe(c: Casa): { n: number; quienes: string | null; todos: string | null; leSirve: number } {
+  const nombres = c.interesados.map((x) => x.nombre);
   const leSirve = c.enOferta ? (c.sirve.sinProponer ?? 0) : 0;
-  return { n: c.interesados.length, quienes: c.interesados.length ? quienes(c.interesados.map((x) => x.nombre)) : null, leSirve };
+  if (!nombres.length) return { n: 0, quienes: null, todos: null, leSirve };
+  return { n: nombres.length, quienes: nombres.length > 2 ? `${nombres[0]} y ${nombres.length - 1} más` : enLista(nombres), todos: enLista(nombres), leSirve };
 }
+
+/** "Solo 4 fotos" y "2 cosas más": lo primero que le falta y cuánto queda. null si está completa. */
+export function faltaCorta(c: Casa): { primero: string; mas: string | null; todo: string } | null {
+  const [primero, ...mas] = c.falta;
+  if (!primero) return null;
+  return { primero: sinConsejo(primero), mas: mas.length ? `y ${plural(mas.length, "cosa", "cosas")} más` : null, todo: [primero, ...mas.map((f) => f.charAt(0).toLowerCase() + f.slice(1))].join(", ") };
+}
+/** "Solo 4 fotos (mejor 6 o más)": el consejo se da al completarla. */
+const sinConsejo = (t: string) => t.replace(/ \(mejor \d+ o más\)/, "");
 
 /** "12 % menos" al lado del monto. null si no se puede comparar. */
 export function contraLaLista(pctDelPrecio: number | null): string | null {
@@ -372,6 +396,13 @@ export function contraLaLista(pctDelPrecio: number | null): string | null {
 export function rebajaEnTexto(rebaja: number | null): string | null {
   if (rebaja === null) return null;
   return rebaja === 0 ? "el de lista" : `${porcentaje(Math.abs(rebaja))} ${rebaja > 0 ? "menos" : "más"}`;
+}
+
+/** Cómo va el anuncio, con la fecha corta para que quepa en su columna. */
+export function anuncioCorto({ anuncio }: Pick<Casa, "anuncio">, x: Hoy): string {
+  const { situacion, vence_en, texto } = anuncio;
+  if (!vence_en || (situacion !== "publicado" && situacion !== "vencido")) return texto;
+  return `${situacion === "vencido" && vence_en < x.hoy ? "Venció" : "Vence"} el ${fechaChica(vence_en, x.hoy)}`;
 }
 
 export const TONO_ANUNCIO = { publicado: "verde", por_vencer: "ambar", vencido: "rojo", pausado: "gris", preparado: "gris", solo_enlace: "verde", ninguno: "gris" } as const satisfies Record<Casa["anuncio"]["situacion"], string>;
@@ -416,8 +447,8 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
       linea: { texto: `A ${cierre.cliente}, el ${fechaChica(diaDe(cierre.fecha, x.zona), x.hoy)}`, tono: "azul" },
       numeros: [
         ...(enOtro ? [{ valor: porcentaje(Math.abs(cierre.rebaja!)), nombre: `${cierre.rebaja! > 0 ? "menos" : "más"} que la lista`, tel: null }] : []),
-        ...(cierre.comision ? [{ valor: montoClaro(cierre.comision, cierre.moneda), nombre: "de comisión", tel: `${montoClaro(cierre.comision, cierre.moneda)} de comisión` }] : []),
-        lleva(cierre.dias, "en cerrar", `en ${plural(cierre.dias, "día", "días")}`),
+        ...(cierre.comision ? [{ valor: montoClaro(cierre.comision, cierre.moneda), nombre: "de comisión", tel: `Comisión ${montoClaro(cierre.comision, cierre.moneda)}` }] : []),
+        lleva(cierre.dias, "en cerrar", plural(cierre.dias, "día", "días")),
       ],
     };
   }
@@ -431,18 +462,31 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
       numeros: [interesados, cuantos(visitas.hechas, "visita hecha", "visitas hechas"), ...(dias === null ? [] : [lleva(dias, "pausada", `${plural(dias, "día", "días")} pausada`)])],
     };
   }
-  const linea = c.situacion ?? { texto: c.publicada.texto, tono: "gris" as const };
-  // La de la oferta dice además cuánto es contra el precio.
-  const contra = linea.texto.startsWith("Oferta de ") ? contraLaLista(c.mejoresOfertas[0]?.pctDelPrecio ?? null) : null;
+  const dias = diasDe(c);
   return {
     ...comun,
-    linea: contra ? { ...linea, texto: linea.texto.replace(/( por contestar)?$/, ` (${contra})$1`) } : linea,
+    linea: lineaDe(c, x),
     numeros: [
       interesados,
       cuantos(visitas.hechas + visitas.vienen + visitas.sinAnotar, "visita", "visitas"),
-      lleva(c.publicada.dias, deDondeLosDias(c), plural(c.publicada.dias, "día", "días")),
+      ...(dias ? [lleva(dias.n, dias.de, plural(dias.n, "día", "días"))] : []),
     ],
   };
+}
+
+/** Lo que pasa con una en oferta, en un renglón: la misma situación de casas-reglas.ts, sin repetir lo que la ficha ya dice en otra parte. */
+function lineaDe(c: Casa, x: Hoy): Frase {
+  if (!c.situacion) return { texto: c.publicada.texto, tono: "gris" };
+  const { texto, tono } = c.situacion;
+  // Que está reservada lo dice la foto.
+  if (texto.startsWith("Reservada; ")) return { texto: conMayuscula(texto.slice(11)), tono };
+  if (texto.startsWith("Oferta de ")) {
+    const contra = contraLaLista(c.mejoresOfertas[0]?.pctDelPrecio ?? null);
+    return { texto: contra ? texto.replace(/( por contestar)?$/, ` (${contra})$1`) : texto, tono };
+  }
+  const { proxima } = c.visitas;
+  if (proxima && texto.startsWith("Visita el ")) return { texto: `Visita el ${cuandoCorto(proxima, x)}`, tono };
+  return { texto: sinConsejo(texto).replace(" más por completar", " más"), tono };
 }
 
 // ---- La cabecera y lo que suman

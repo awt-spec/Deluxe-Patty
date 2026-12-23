@@ -729,17 +729,36 @@
   .u-cerebro-mapa-todo > .u-cabecera {
     padding: 14px 14px 0;
   }
-  /* «Cerrar el mapa» al lado del título: el mapa empieza más arriba. */
+  /* «Cerrar» al lado del título: el mapa empieza más arriba. */
   .u-cerebro-mapa-todo .u-cabecera-texto {
     flex-basis: 150px;
   }
+  /* Los botones van debajo, al lado de la indicación: encima taparían los círculos. */
   .u-cerebro-mapa {
-    grid-template-rows: auto auto auto;
+    grid-template: auto auto auto / minmax(0, 1fr) auto;
+    align-items: center;
     margin-bottom: 14px;
     border-inline: 0;
     border-radius: 0;
   }
+  .u-cerebro-mapa-caja {
+    display: contents;
+  }
+  .u-cerebro-mapa-caja > .u-cerebro-mapa-lienzo {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .u-cerebro-mapa-caja > .u-cerebro-mapa-zoom {
+    grid-area: 3 / 2;
+    place-self: center end;
+    margin: 8px 14px 8px 0;
+  }
+  .u-cerebro-mapa-pie {
+    grid-area: 3 / 1;
+    padding: 0 12px 0 14px;
+    border-top: 0;
+  }
   .u-cerebro-mapa-filtros {
+    grid-column: 1 / -1;
     flex-wrap: nowrap;
     padding-block: 8px;
     overflow-x: auto;
@@ -751,7 +770,8 @@
     padding: 0 14px;
   }
   .u-cerebro-mapa-lienzo {
-    height: max(360px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 260px));
+    height: max(330px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 260px));
+    border-bottom: 1px solid var(--u-borde);
   }
   .u-cerebro-mapa-zoom > .u-boton {
     min-width: 44px;

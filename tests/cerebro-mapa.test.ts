@@ -12,6 +12,40 @@ const ramas: Rama[] = [
 ];
 const todas = new Set(ramas.map((r) => r.clave));
 
+describe("En el teléfono", () => {
+  const seis: Rama[] = [...ramas, { clave: "horario", nombre: "Horario", tono: "gris", hojas: hojas(7) }, { clave: "correcciones", nombre: "Correcciones", tono: "morado", hojas: hojas(5) }];
+  const de = new Set(seis.map((r) => r.clave));
+
+  it("se abre con todas las fuentes a la vista y sin sus elementos", () => {
+    for (const [ancho, alto] of [[390, 453], [360, 349], [430, 540]] as const) {
+      const m = armar(seis, "Patty", de, new Set(), new Map(), true);
+      expect(m.nodos.map((n) => n.tipo)).toEqual(["centro", ...seis.map(() => "rama")]);
+      const [l, v] = [limites(m.nodos), vistaInicial(m.nodos, ancho, alto)];
+      expect([l.x0 >= v.x, l.x1 <= v.x + v.w, l.y0 >= v.y, l.y1 <= v.y + v.h]).toEqual([true, true, true, true]);
+      expect(encimados(m.nodos)).toBe(0);
+    }
+  });
+
+  it("al abrir una salen todos sus elementos, no unos cuantos", () => {
+    const m = armar(seis, "Patty", de, new Set(["sabe"]), new Map(), true);
+    expect(m.nodos.filter((n) => n.tipo === "hoja")).toHaveLength(13);
+    expect(m.nodos.every((n) => !n.texto.startsWith("y "))).toBe(true);
+  });
+
+  it("al tocar una se ve entera, con sus nombres, y nada queda encima de nada", () => {
+    // Con todas las fuentes y con las que tendría una cuenta que empieza.
+    for (const fuentes of [seis, seis.slice(0, 5), seis.slice(0, 4), seis.slice(0, 3), seis.slice(0, 2), seis.slice(0, 1)]) {
+      for (const { clave } of fuentes) {
+        const m = armar(fuentes, "Patty", de, new Set([clave]), new Map(), true);
+        expect(encimados(m.nodos)).toBe(0);
+        const suyos = m.nodos.filter((n) => n.rama === clave);
+        const [l, v] = [limites(suyos), vistaInicial(m.nodos, 390, 453, clave)];
+        expect([clave, l.x0 >= v.x, l.x1 <= v.x + v.w, l.y0 >= v.y, l.y1 <= v.y + v.h]).toEqual([clave, true, true, true, true]);
+      }
+    }
+  });
+});
+
 describe("El nombre de cada círculo", () => {
   it("se corta en palabra entera: lo que se ve es parte de lo que se lee en voz alta", () => {
     expect(nombreCorto("Villa blanca con piscina en Lindora", 24)).toBe("Villa blanca con…");

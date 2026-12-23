@@ -189,7 +189,7 @@ export function Agendar({
             <span className="u-suave">{falta}</span>
           )}
         </p>
-        <BotonEnviar texto={conDudas ? boton : "Agendar"} pendiente="Agendando…" tipo="primario" />
+        <BotonEnviar texto={leAviso && !conDudas ? "Agendar y avisar" : boton} pendiente="Agendando…" tipo="primario" />
       </AccionesFijas>
     </Formulario>
   );

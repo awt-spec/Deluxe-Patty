@@ -199,7 +199,10 @@
   .u-visita-armar > .u-acciones-fijas {
     order: 2;
   }
-  .u-visita-armar > .u-acciones-fijas > .u-visita-armar-resumen {
-    flex: 1.3 1 0;
+  /* El botón, lo que pida su texto («Agendar y avisar»); lo demás es del día y la hora. */
+  .u-visita-armar > .u-acciones-fijas > .u-boton {
+    flex: none;
+    min-width: 128px;
+    padding-inline: 14px;
   }
 }

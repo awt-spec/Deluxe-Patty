@@ -114,7 +114,7 @@ export function FiltrosEnBarra({ e, ir, opciones }: PropsFiltros) {
           boton={
             <>
               <span className="u-corto">{precio ?? "Precio"}</span>
-              <IconoDesplegar tamano={15} />
+              <IconoDesplegar tamano={16} />
             </>
           }
         >
@@ -190,7 +190,7 @@ function Selectores({ e, ir, opciones, enBarra = false }: PropsFiltros & { enBar
         </Elegir>
       )}
       {(opciones.cuartos || e.cuartos !== null) && (
-        <Elegir etiqueta="Cuartos" todos={enBarra ? "Cuartos" : "Los que sean"} enBarra={enBarra} valor={String(e.cuartos ?? "")} alElegir={(v) => ir({ cuartos: v ? Number(v) : null })}>
+        <Elegir etiqueta="Cuartos" className="u-casas-cuartos" todos={enBarra ? "Cuartos" : "Los que sean"} enBarra={enBarra} valor={String(e.cuartos ?? "")} alElegir={(v) => ir({ cuartos: v ? Number(v) : null })}>
           {CUARTOS.map((n) => (
             <option key={n} value={n}>{`${n} ${n === "1" ? "cuarto" : "cuartos"} o más`}</option>
           ))}
@@ -206,10 +206,26 @@ function conElegida(opciones: Opcion[], elegida: string): { lista: Opcion[]; val
   return { lista: elegida && !suya ? [...opciones, { valor: elegida, n: 0 }] : opciones, valor: suya?.valor ?? elegida };
 }
 
-function Elegir({ etiqueta, todos, enBarra, valor, alElegir, children }: { etiqueta: string; todos: string; enBarra: boolean; valor: string; alElegir: (v: string) => void; children: React.ReactNode }) {
+function Elegir({
+  etiqueta,
+  todos,
+  enBarra,
+  valor,
+  alElegir,
+  className,
+  children,
+}: {
+  etiqueta: string;
+  todos: string;
+  enBarra: boolean;
+  valor: string;
+  alElegir: (v: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
   const lista = (
     <select
-      className={enBarra ? "u-entrada u-tabla-filtro" : "u-entrada"}
+      className={["u-entrada", enBarra && "u-tabla-filtro", className].filter(Boolean).join(" ")}
       aria-label={enBarra ? etiqueta : undefined}
       data-puesto={valor ? "si" : undefined}
       value={valor}

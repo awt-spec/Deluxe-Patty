@@ -128,4 +128,20 @@ describe("lo que hizo la asistente", () => {
     expect(d.tramo.hasta).toEqual(rangoDe("mes_pasado", AHORA, ZONA).hasta);
     expect(d.cuentas.primera).toMatchObject({ nuevos: 1, contestados: 1, sinRespuesta: [] });
   });
+
+  it("a quien le contestaron semanas después no lo da por callado", async () => {
+    const filas = t();
+    filas.mensajes = [
+      mensaje("a", "chat-Nadia", "2026-11-03T15:00:00Z"),
+      suya("b", "chat-Nadia", "2026-12-15T15:00:00Z"),
+      mensaje("c", "chat-Valeria", "2026-11-04T15:00:00Z"),
+      // Una respuesta que nunca salió no es una respuesta.
+      suya("d", "chat-Valeria", "2026-12-15T15:00:00Z", "descartado"),
+    ];
+    const { d, consultas } = await pedir("mes_pasado", "todos", filas);
+    expect(d.cuentas.primera).toMatchObject({ nuevos: 2, contestados: 1, sinRespuesta: ["Valeria"] });
+    // Lo que se mandó después del periodo no se le suma al periodo.
+    expect(d.cuentas).toMatchObject({ enviados: 0, recibidos: 2 });
+    expect(consultas.filter((c) => !c.filtros.includes(`corredor_id eq ${YO}`))).toEqual([]);
+  });
 });

@@ -82,6 +82,13 @@ const PANTALLAS: Fila[] = [
     donde: "la guía para publicar",
     pedir: ["¿Cuánto dura un anuncio?", "¿Cómo se llena el formulario solo?", "¿Qué foto va de primera?"],
   },
+  {
+    ruta: /^\/panel\/anuncios\/[^/]+/,
+    nombre: "Un anuncio",
+    donde: "este anuncio",
+    ficha: true,
+    pedir: ["¿Cómo mejoro este anuncio?", "¿Está trayendo buenos clientes?", "¿Qué le falta a la descripción?"],
+  },
   { ruta: /^\/panel\/anuncios/, nombre: "Anuncios", pedir: ["¿Qué anuncio trae más clientes?", "¿Cuáles vencen pronto?", "¿Cómo mejoro el que menos trae?"] },
   { ruta: /^\/panel\/negocio/, nombre: "Resultados", pedir: ["¿Por qué estoy perdiendo clientes?", "¿De dónde vienen los que cierran?", "¿Qué hago para cerrar más este mes?"] },
   { ruta: /^\/panel\/cerebro/, nombre: "Cerebro de IA", pedir: ["¿Qué te falta saber?", "¿Cómo te enseño algo?", "¿Qué haces si no sabes algo?"] },

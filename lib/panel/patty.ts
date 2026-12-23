@@ -275,7 +275,7 @@ export async function contextoPantalla(db: SupabaseClient, corredor: Corredor, r
       const { data: p } = await db.from("propiedades").select("codigo, titulo, estado, operacion, tipo, precio, moneda, zona, habitaciones, banos, descripcion").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
       if (p) lineas.push(`Casa: ${JSON.stringify(p).slice(0, 1500)}`);
     }
-    lineas.push(await datosDePantalla(db, corredor, camino, ahora));
+    lineas.push(await datosDePantalla(db, corredor, ruta, ahora));
   }
   return lineas.filter(Boolean).join("\n");
 }

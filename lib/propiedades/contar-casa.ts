@@ -474,9 +474,9 @@ const NOMBRA_TIPO: [RegExp, (typeof TIPOS)[number]][] = [
   [/\b(?:lote|terreno)\b/, "lote"],
 ];
 
-/** El tipo que se nombra primero; «con 500 de terreno» no la vuelve un lote. Uno ya dicho solo cambia si lo corrige («no, es un lote»). */
+/** El tipo que se nombra primero; «con 500 de terreno» no la vuelve un lote. Uno ya dicho solo cambia si lo dice de la propiedad («no, es un lote», «vendo casa»). */
 function tipoEn(plano: string, actual: string | null | undefined): (typeof TIPOS)[number] | null {
-  if (actual) return NOMBRA_TIPO.find(([re]) => new RegExp(`\\b(?:es|son) (?:una? )?${re.source.replace(/^\\b/, "")}`).test(plano))?.[1] ?? null;
+  if (actual) return NOMBRA_TIPO.find(([re]) => new RegExp(`\\b(?:es|son|vend[oe]|alquil[oa]) (?:una? |la |el |mi )?${re.source.replace(/^\\b/, "")}`).test(plano))?.[1] ?? null;
   const [primero] = NOMBRA_TIPO.flatMap(([re, tipo]) => (re.exec(plano) ? [{ tipo, donde: tipo === "lote" ? 10_000 + re.exec(plano)!.index : re.exec(plano)!.index }] : [])).sort((a, b) => a.donde - b.donde);
   return primero?.tipo ?? (ES_BODEGA.test(plano) ? "otro" : null);
 }

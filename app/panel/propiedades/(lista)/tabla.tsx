@@ -2,11 +2,13 @@
 
 import type { Casa } from "@/lib/crm/casas";
 import {
+  anuncioCorto,
   cerrada,
   clavesDeOrden,
   contraLaLista,
-  deDondeLosDias,
   diaDe,
+  diasDe,
+  faltaCorta,
   fechaChica,
   haceCuanto,
   interesDe,
@@ -18,7 +20,7 @@ import {
   rebajaEnTexto,
   rutaDelAnuncio,
   TONO_ESTADO,
-  visitaDe,
+  visitasDe,
   type Hoy,
   type VerCasas,
 } from "@/lib/crm/lista-casas";
@@ -102,11 +104,13 @@ function aFila(c: Casa, cuales: VerCasas, hoy: Hoy): FilaTabla {
     if (cuales === "pausadas")
       return {
         pausa: <PorQue c={c} />,
-        desde: c.pausa?.desde && (
+        desde: c.pausa?.desde ? (
           <span className="u-casas-linea">
             {fechaChica(c.pausa.desde, hoy.hoy)}
             <small>{haceCuanto(c.pausa.desde, hoy.hoy)}</small>
           </span>
+        ) : (
+          <span className="u-suave">Sin anotar</span>
         ),
         abierto: quedoAbierto(c) ?? <span className="u-suave">Nada</span>,
         reactivar: <VolverAOfrecer c={c} />,
@@ -118,11 +122,11 @@ function aFila(c: Casa, cuales: VerCasas, hoy: Hoy): FilaTabla {
           {medidas.cuartos && medidas.metros && <small>{medidas.metros}</small>}
         </span>
       ) : null,
-      estado: <Estado c={c} />,
+      estado: <Estado c={c} conQuien={cuales === "oferta"} />,
       dias: <Dias c={c} />,
       ...(cuales === "todas"
         ? { situacion: <span className="u-casas-situacion" data-tono={c.situacion?.tono}>{c.situacion?.texto ?? "No anotaste por qué está pausada"}</span> }
-        : { interesados: <Interesados c={c} />, visitas: <Visitas c={c} hoy={hoy} />, oferta: <MejorOferta c={c} />, anuncio: <Anuncio c={c} /> }),
+        : { interesados: <Interesados c={c} />, visitas: <Visitas c={c} hoy={hoy} />, oferta: <MejorOferta c={c} />, anuncio: <Anuncio c={c} hoy={hoy} /> }),
     };
   };
   return { id: c.id, href: fichaDe(c), celdas: { ...comunes, ...propias() }, orden: clavesDeOrden(c) };
@@ -146,11 +150,12 @@ function deCerrada(c: Casa, hoy: Hoy): Record<string, React.ReactNode> {
         <Anotar c={c} texto="Anotarlo" de="el precio" />
       ) : (
         <span className="u-casas-linea">
-          <Monto texto={montoClaro(cierre.precio, cierre.moneda)} alMes={c.operacion === "alquiler"} fuerte />
+          <Monto fuerte>{montoClaro(cierre.precio, cierre.moneda)}</Monto>
+          {c.operacion === "alquiler" && <small>al mes</small>}
           {rebaja && <small>{rebaja}</small>}
         </span>
       ),
-    comision: cierre.comision ? <Monto texto={montoClaro(cierre.comision, cierre.moneda)} alMes={false} /> : <Anotar c={c} texto="Anotarla" de="la comisión" />,
+    comision: cierre.comision ? <Monto>{montoClaro(cierre.comision, cierre.moneda)}</Monto> : <Anotar c={c} texto="Anotarla" de="la comisión" />,
     cerro: fechaChica(diaDe(cierre.fecha, hoy.zona), hoy.hoy),
     tardo: cierre.dias === 0 ? "El mismo día" : `${cierre.dias} ${cierre.dias === 1 ? "día" : "días"}`,
   };
@@ -160,18 +165,18 @@ function deCerrada(c: Casa, hoy: Hoy): Record<string, React.ReactNode> {
 
 /** Foto, título y dónde queda. Con menos espacio, sus medidas y su estado bajan aquí en vez de apretarse en su columna. */
 function LaCasa({ c }: { c: Casa }) {
-  const { cuartos, metros } = medidasCortas(c);
+  const { corta } = medidasCortas(c);
   return (
     <span className="u-tabla-principal">
       <FotoDeCasa c={c} ancho={160} />
       <span className="u-fila-texto">
         <EnlaceRapido href={fichaDe(c)} className="u-tabla-principal-enlace" title={c.titulo}>
-          <span className="u-corto">{c.titulo}</span>
+          <span className="u-casas-dos">{c.titulo}</span>
         </EnlaceRapido>
         <span className="u-fila-detalle">
           {c.codigo} · {c.zona ?? c.canton ?? "sin zona"}
         </span>
-        {(cuartos || metros) && <span className="u-fila-detalle u-casas-medidas-aqui">{[cuartos, metros].filter(Boolean).join(" · ")}</span>}
+        {corta && <span className="u-fila-detalle u-casas-medidas-aqui">{corta}</span>}
         {!c.enOferta || c.estado === "reservada" ? (
           <span className="u-casas-estado-aqui">
             <Chip tono={TONO_ESTADO[c.estado]}>{nombreEstado(c.estado)}</Chip>
@@ -182,14 +187,11 @@ function LaCasa({ c }: { c: Casa }) {
   );
 }
 
-function Monto({ texto, alMes, fuerte = false }: { texto: string; alMes: boolean; fuerte?: boolean }) {
-  return (
-    <span className="u-casas-monto" data-fuerte={fuerte ? "si" : undefined}>
-      {texto}
-      {alMes && <small> al mes</small>}
-    </span>
-  );
-}
+const Monto = ({ children, fuerte = false }: { children: string; fuerte?: boolean }) => (
+  <span className="u-casas-monto" data-fuerte={fuerte ? "si" : undefined}>
+    {children}
+  </span>
+);
 
 function Precio({ c }: { c: Casa }) {
   const { abrir } = useAccionesDeCasa();
@@ -206,17 +208,18 @@ function Precio({ c }: { c: Casa }) {
   }
   return (
     <span className="u-casas-linea">
-      <Monto {...precio} texto={precio.monto} fuerte={!cerrada(c)} />
-      {c.operacion === "venta" && !cerrada(c) && c.porM2.texto && <small title={c.porM2.comparacion?.texto}>{c.porM2.texto}</small>}
+      <Monto fuerte={!cerrada(c)}>{precio.monto}</Monto>
+      {precio.alMes && <small>al mes</small>}
+      {!precio.alMes && !cerrada(c) && c.porM2.texto && <small title={c.porM2.comparacion?.texto}>{c.porM2.texto}</small>}
     </span>
   );
 }
 
-function Estado({ c }: { c: Casa }) {
+function Estado({ c, conQuien }: { c: Casa; conQuien: boolean }) {
   return (
     <span className="u-casas-linea">
       <Chip tono={TONO_ESTADO[c.estado]}>{nombreEstado(c.estado)}</Chip>
-      {c.reserva?.cliente && (
+      {conQuien && c.reserva?.cliente && (
         <small className="u-corto" title={c.reserva.cliente}>
           {c.reserva.anotada ? "por" : "negocia"} {c.reserva.cliente}
         </small>
@@ -226,19 +229,23 @@ function Estado({ c }: { c: Casa }) {
 }
 
 function Dias({ c }: { c: Casa }) {
+  const dias = diasDe(c);
+  if (!dias) return <span className="u-suave">Sin anotar</span>;
   return (
-    <span className="u-casas-linea" title={c.publicada.texto}>
-      <span className={c.ritmo === "fria" ? "u-casas-ojo" : undefined}>{c.publicada.dias}</span>
-      <small>{deDondeLosDias(c)}</small>
+    <span className="u-casas-linea" title={cerrada(c) ? undefined : c.publicada.texto}>
+      <span className={c.ritmo === "fria" ? "u-casas-ojo" : undefined}>
+        {dias.n} {dias.n === 1 ? "día" : "días"}
+      </span>
+      <small>{dias.de}</small>
     </span>
   );
 }
 
 function Interesados({ c }: { c: Casa }) {
-  const { n, quienes, leSirve } = interesDe(c);
+  const { n, quienes, todos, leSirve } = interesDe(c);
   if (n > 0)
     return (
-      <EnlaceRapido href={`${fichaDe(c)}#interesados`} className="u-casas-celda" title={quienes ?? undefined}>
+      <EnlaceRapido href={`${fichaDe(c)}#interesados`} className="u-casas-celda" title={todos ?? undefined}>
         <span>{n}</span>
         <small className="u-casas-dos">{quienes}</small>
       </EnlaceRapido>
@@ -254,25 +261,30 @@ function Interesados({ c }: { c: Casa }) {
 }
 
 function Visitas({ c, hoy }: { c: Casa; hoy: Hoy }) {
-  const v = visitaDe(c, hoy);
-  if (!v) return <span className="u-suave">Sin visitas</span>;
-  const dentro = (
-    <>
-      <span className="u-casas-dos">{v.texto}</span>
-      {v.detalle && (
-        <small className="u-corto" title={v.detalle}>
-          {v.detalle}
-        </small>
-      )}
-    </>
-  );
-  return v.visita ? (
-    <EnlaceRapido href={`/panel/agenda/visita/${v.visita}`} className="u-casas-celda" data-tono={v.tono ?? undefined}>
-      {dentro}
-    </EnlaceRapido>
-  ) : (
-    <span className="u-casas-linea">{dentro}</span>
-  );
+  const visitas = visitasDe(c, hoy);
+  if (!visitas.length) return <span className="u-suave">Sin visitas</span>;
+  return visitas.map((v) => {
+    // Con dos en la celda, el nombre queda al pasar por encima: lo que importa es cuándo.
+    const dentro = (
+      <>
+        <span className="u-casas-dos">{v.texto}</span>
+        {v.detalle && visitas.length === 1 && (
+          <small className="u-corto" title={v.detalle}>
+            {v.detalle}
+          </small>
+        )}
+      </>
+    );
+    return v.visita ? (
+      <EnlaceRapido key={v.visita} href={`/panel/agenda/visita/${v.visita}`} className="u-casas-celda" data-tono={v.tono ?? undefined} title={v.detalle ?? undefined}>
+        {dentro}
+      </EnlaceRapido>
+    ) : (
+      <span key="ultima" className="u-casas-linea">
+        {dentro}
+      </span>
+    );
+  });
 }
 
 function MejorOferta({ c }: { c: Casa }) {
@@ -281,7 +293,7 @@ function MejorOferta({ c }: { c: Casa }) {
   const contra = contraLaLista(mejor.pctDelPrecio);
   return (
     <EnlaceRapido href={`/panel/clientes/${mejor.clienteId}`} className="u-casas-celda" title={`${mejor.cliente}: ${mejor.texto}`}>
-      <Monto texto={montoClaro(mejor.monto, mejor.moneda)} alMes={false} fuerte />
+      <Monto fuerte>{montoClaro(mejor.monto, mejor.moneda)}</Monto>
       {contra && <small>{contra}</small>}
       {enLaOtra && <small>y {montoClaro(enLaOtra.monto, enLaOtra.moneda)}</small>}
       {mejor.pendiente && <small className="u-casas-ojo">por contestar</small>}
@@ -291,31 +303,41 @@ function MejorOferta({ c }: { c: Casa }) {
 
 const ANUNCIO = { ninguno: "Prepararlo", vencido: "Renovarlo", preparado: "Publicarlo", pausado: "Verlo" } as const;
 
-function Anuncio({ c }: { c: Casa }) {
-  const { situacion, texto } = c.anuncio;
+function Anuncio({ c, hoy }: { c: Casa; hoy: Hoy }) {
+  const { situacion } = c.anuncio;
+  const dias = diasDe(c);
+  const dentro = (
+    <>
+      <span className="u-casas-dos">{anuncioCorto(c, hoy)}</span>
+      {situacion in ANUNCIO && <small className="u-casas-verde">{ANUNCIO[situacion as keyof typeof ANUNCIO]}</small>}
+      {dias && (
+        <small className="u-casas-dias-aqui">
+          {dias.n} {dias.n === 1 ? "día" : "días"} {dias.de}
+        </small>
+      )}
+    </>
+  );
   // Ya estaba publicada antes de llegar al panel: no hay anuncio propio que abrir.
   if (situacion === "solo_enlace")
     return (
       <a href={rutaDelAnuncio(c)} target="_blank" rel="noreferrer" className="u-casas-celda">
-        <span className="u-casas-dos">{texto}</span>
+        {dentro}
       </a>
     );
-  const toca = situacion in ANUNCIO ? ANUNCIO[situacion as keyof typeof ANUNCIO] : null;
   return (
     <EnlaceRapido href={rutaDelAnuncio(c)} className="u-casas-celda" data-tono={situacion === "vencido" ? "rojo" : situacion === "por_vencer" ? "ambar" : undefined}>
-      <span className="u-casas-dos">{texto}</span>
-      {toca && <small className="u-casas-verde">{toca}</small>}
+      {dentro}
     </EnlaceRapido>
   );
 }
 
 function Falta({ c }: { c: Casa }) {
-  const [primera] = c.falta;
-  if (!primera) return <span className="u-suave">{c.enOferta || c.estado === "inactiva" ? "Nada" : null}</span>;
-  const todo = c.falta.map((f, i) => (i ? f.charAt(0).toLowerCase() + f.slice(1) : f)).join(", ");
+  const falta = faltaCorta(c);
+  if (!falta) return <span className="u-suave">{c.enOferta || c.estado === "inactiva" ? "Nada" : null}</span>;
   return (
-    <EnlaceRapido href={`${fichaDe(c)}${/foto/i.test(primera) ? "?ver=fotos#fotos" : "?ver=datos"}`} className="u-casas-celda" title={todo}>
-      <span className="u-casas-dos">{todo}</span>
+    <EnlaceRapido href={`${fichaDe(c)}${/foto/i.test(falta.primero) ? "?ver=fotos#fotos" : "?ver=datos"}`} className="u-casas-celda" title={falta.todo}>
+      <span className="u-casas-dos">{falta.primero}</span>
+      {falta.mas && <small>{falta.mas}</small>}
     </EnlaceRapido>
   );
 }

@@ -118,6 +118,41 @@ describe("lo que se está viendo", () => {
     expect(t).not.toContain("Ajeno");
   });
 
+  describe("un anuncio abierto", () => {
+    const UNO = "70000000-0000-4000-8000-000000000001";
+    const AJENO = "70000000-0000-4000-8000-000000000002";
+    beforeEach(() => {
+      const texto_preparado = { es: { titulo: "Casa con jardín en Escazú", descripcion: "Patio grande y cochera." }, en: null, orden_fotos: [], sugerencias: ["Agrega una foto de la cocina."] };
+      db.tablas.anuncios_e24 = [
+        { ...anuncio(UNO, ID.deluxe, ID.casa, "Anuncio propio"), texto_preparado, propiedades: { id: ID.casa, estado: "activa", fotos: [] } },
+        { ...anuncio(AJENO, ID.otro, ID.casaAjena, "Anuncio Ajeno"), texto_preparado, propiedades: { id: ID.casaAjena, estado: "activa", fotos: [] } },
+      ];
+      Object.assign(db.tablas.contactos![0]!, { anuncio_id: UNO, etapa: "interesado", motivo_perdida: null });
+    });
+
+    it.each(["", "/publicar", "?ver=visitas"])("cómo va ese, a quién trajo y su texto, para poder mejorarlo (%s)", async (resto) => {
+      const t = await contexto(`/panel/anuncios/${UNO}${resto}`);
+      expect(t).toContain("Este anuncio de Encuentra24:\n- Anuncio propio: publicado; Vence en 2 días; 1 cliente escribió");
+      expect(t).toContain("Escribieron: Laura Ficticia (Interesado).");
+      expect(t).toContain("Es de la casa Casa Prueba A (DE-A), en venta por $450.000.");
+      expect(t).toContain("Título: Casa con jardín en Escazú\nDescripción: Patio grande y cochera.");
+      expect(t).toContain("Lo que le sugeriste al escribirlo: Agrega una foto de la cocina.");
+    });
+
+    it("uno sin publicar dice qué le falta", async () => {
+      Object.assign(db.tablas.anuncios_e24![0]!, { estado: "borrador", publicado_en: null, vence_en: null, url: null, texto_preparado: null });
+      const t = await contexto(`/panel/anuncios/${UNO}`);
+      expect(t).toContain("- Anuncio propio: sin publicar;");
+      expect(t).toContain("Antes de publicarlo: Falta preparar el título y la descripción.");
+      expect(t).not.toContain("Título: ");
+    });
+
+    it("del de otro corredor, o de uno que no existe, nada", async () => {
+      expect(await contexto(`/panel/anuncios/${AJENO}`)).toBe("Pantalla: Un anuncio.");
+      expect(await contexto(`/panel/anuncios/${ID.casa}`)).toBe("Pantalla: Un anuncio.");
+    });
+  });
+
   it("Dueños directos: cuántos hay en cada etapa y a cuál escribirle primero", async () => {
     const t = await contexto("/panel/duenos");
     expect(t).toContain("Dueños directos por etapa: Respondieron: 1.");

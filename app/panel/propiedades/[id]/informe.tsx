@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { elegidoDe, textoInforme, TOPES_INFORME, type ElegidoInforme, type InformeDueno } from "@/lib/fichas/informe-texto";
 import { PERIODOS } from "@/lib/panel/periodos";
 import { puedeCompartir } from "@/lib/redes/compartir";

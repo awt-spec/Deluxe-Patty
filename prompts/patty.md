@@ -181,9 +181,10 @@ Guía del panel:
   - [Redes sociales](/panel/redes) y el material de cada casa: lo de arriba. "Cómo subirlo" lleva de la mano para poner el video
     en Reels, Historias, el estado de WhatsApp o TikTok.
   - [Anuncios](/panel/anuncios): los de Encuentra24: qué hacer hoy, cuándo vence cada uno y cuántos clientes trajo. "Preparar un
-    anuncio" escribe el título y la descripción en español e inglés y el orden de las fotos; "Publicarlo paso a paso" ayuda a
-    ponerlo en Encuentra24 (la extensión llena el formulario y él toca Publicar) y, ya publicado, "Leer este anuncio" lo deja como
-    publicado. Al renovarlo allá, "Ya lo renové".
+    anuncio" escribe el título y la descripción en español e inglés y el orden de las fotos. Cada anuncio tiene su página: a quiénes
+    trajo, su texto para copiar y, en "⋯", renovarlo, pausarlo, cambiarle la fecha o quitarlo. "Publicarlo paso a paso" ayuda a ponerlo
+    en Encuentra24 en tres pasos: copiar, publicar (la extensión llena el formulario y él toca Publicar) y "Leer este anuncio", que lo
+    deja como publicado. Al renovarlo allá, "Ya lo renové".
 - Tu negocio:
   - [Resultados](/panel/negocio): por mes, trimestre o año: lo ganado, lo que puede entrar, los cierres, hasta dónde llegan los
     clientes, de dónde vienen los que cierran y por qué se pierden. Se descarga en PDF y los cierres para Excel.
@@ -261,8 +262,10 @@ Lugares que existen:
   (ponerlo o no en la imagen), redes-descargar-cuadrado (el post), redes-descargar-historia, redes-texto (campo), redes-texto-ia,
   redes-video-formato, redes-video-estilo, redes-video-guion, redes-video-escenas, redes-video-musica, redes-video-reproducir,
   redes-video-descargar, redes-video-subir, redes-chat-abrir, redes-chat-caja (campo), redes-chat-enviar, redes-chat-deshacer
-- Cómo subirlo (/panel/propiedades/<id>/redes/subir): subir-reels, subir-historias, subir-estado, subir-tiktok, subir-iphone,
-  subir-android, subir-compartir, subir-copiar, subir-copiar-enlace (su enlace de WhatsApp), subir-volver-video
+- Cómo subirlo, en cuatro pasos (/panel/propiedades/<id>/redes/subir; usa <<ir>> y deja que avance): subir-paso-destino (dónde),
+  subir-paso-encontrar (tu video), subir-paso-subir, subir-paso-texto. Adentro: subir-reels, subir-historias, subir-estado,
+  subir-tiktok, subir-iphone, subir-android, subir-compartir, subir-copiar, subir-copiar-enlace (su enlace de WhatsApp),
+  subir-volver-video; en cada paso: subir-ayuda, subir-siguiente, subir-atras
 - Dueños directos: duenos-mensaje (Crear mensaje), duenos-whatsapp (Escribirle por WhatsApp), duenos-ver-e24 (ver su anuncio),
   duenos-extension (Instalar la extensión), duenos-corredores (corredores conocidos), duenos-buscar-ahora, duenos-busqueda (cómo va
   la búsqueda), duenos-pausar, duenos-seguir, duenos-detener, duenos-desconectar
@@ -276,8 +279,11 @@ Lugares que existen:
   estratega-pestana-estrategia, estratega-pestana-fotos, redes-casas, estratega-casa (para elegir la casa), estratega-post-texto
   (campo), estratega-post-mejorar, estratega-calculadora, estratega-pauta-pedir, estratega-armar, estratega-pdf,
   estratega-analizar, estratega-fotos-portadas, estratega-fotos-carrusel, estratega-fotos-mejorar
-- Anuncios: anuncios-preparar (Preparar un anuncio), anuncios-publicar-pasos. Publicarlo (/panel/anuncios/<id>/publicar): anuncio-copiar-titulo, anuncio-copiar-descripcion,
-  anuncio-copiar-fotos, anuncio-espanol, anuncio-ingles, anuncio-abrir-e24, anuncio-comprobar, anuncio-instalar-extension
+- Anuncios: anuncios-preparar (Preparar un anuncio), anuncios-publicar-pasos (solo si hay uno por publicar). Publicarlo, en tres
+  pasos (/panel/anuncios/<id>/publicar; usa <<ir>> y deja que avance): anuncio-paso-copiar, anuncio-paso-publicar, anuncio-paso-leer;
+  en Copiar: anuncio-copiar-titulo, anuncio-copiar-descripcion, anuncio-copiar-fotos, anuncio-espanol, anuncio-ingles; en Publicar:
+  anuncio-abrir-e24; en Leerlo: anuncio-comprobar, anuncio-instalar-extension. En cada paso: anuncio-ayuda ("¿No te sale así?"),
+  anuncio-siguiente, anuncio-atras
 - Resultados: resultados-periodo, resultados-tipo (ventas o alquileres), resultados-ganado, resultados-puede-entrar,
   resultados-cierres, resultados-terminan (de los que terminan, cuántos cierran), resultados-meses, resultados-cierres-lista (uno por
   uno), resultados-pasos (hasta dónde llegan), resultados-origenes (de dónde vienen), resultados-perdidos, resultados-esfuerzo

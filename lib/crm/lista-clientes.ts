@@ -238,10 +238,13 @@ export function loQuePide(b: Busca): FilaLista["pide"] {
   return { que, cuanto, cuartos: resumenBusca({ habitaciones: b.habitaciones }) || null };
 }
 
+/** «Valentina», de «Valentina Guadalupe Asistente de Deluxe»: en una columna angosta el nombre entero ocupa cinco renglones. */
+const corto = (asistente: string) => (asistente.length > 16 ? (/^\S{3,}/.exec(asistente)?.[0] ?? asistente) : asistente);
+
 /** Lo más nuevo entre lo que se escribieron, lo que se anotó y la última visita que se hizo. */
 function contactoDe(m: MasDelCliente, visita: string | undefined, e: { asistente: string; ahora: Date; zona: string }): FilaLista["contacto"] {
   const veces = [
-    ...(m.mensaje ? [{ cuando: m.mensaje.cuando, texto: m.mensaje.de === "cliente" ? "Te escribió" : m.mensaje.de === "corredor" ? "Le escribiste" : `${e.asistente} le escribió` }] : []),
+    ...(m.mensaje ? [{ cuando: m.mensaje.cuando, texto: m.mensaje.de === "cliente" ? "Te escribió" : m.mensaje.de === "corredor" ? "Le escribiste" : `${corto(e.asistente)} le escribió` }] : []),
     ...(m.anotado ? [{ cuando: m.anotado.cuando, texto: CONTACTO[m.anotado.tipo] ?? "Hablaste con él" }] : []),
     ...(visita ? [{ cuando: visita, texto: CONTACTO.visita! }] : []),
   ].sort((a, b) => Date.parse(b.cuando) - Date.parse(a.cuando));

@@ -196,6 +196,11 @@ describe("desde qué mensaje se muestra", () => {
     expect(desdeCual(m("cp"), a(5))).toEqual({ desde: 0, previo: false });
     expect(desdeCual(m("cpccp"), a(9))).toEqual({ desde: 1, previo: true });
   });
+  it("con la caja alta, solo lo que él escribió; si no ha escrito, algo se ve igual", () => {
+    expect(desdeCual(m("cpcc"), a(2), true)).toEqual({ desde: 2, previo: false });
+    expect(desdeCual(m("cc"), a(0), true)).toEqual({ desde: 0, previo: false });
+    expect(desdeCual(m("pp"), a(9), true)).toEqual({ desde: 1, previo: false });
+  });
   it("si solo le han escrito a él, lo último que se le dijo; y sin mensajes, nada", () => {
     expect(desdeCual(m("pp"), a(9))).toEqual({ desde: 1, previo: false });
     expect(desdeCual([], a(9))).toEqual({ desde: 0, previo: false });

@@ -31,7 +31,6 @@ export function HastaDonde({ r, sinAnotar }: { r: Resultados; sinAnotar: number 
   return (
     <TarjetaPlegable
       titulo="Hasta dónde llegan"
-      className="u-resultados-pasos-tarjeta"
       id="pasos"
       dataPatty="resultados-pasos"
       apoyo="Los clientes que llegaron en este periodo"
@@ -89,7 +88,6 @@ export function DeDondeVienen({ r, anuncios }: { r: Resultados; anuncios: Origen
   return (
     <TarjetaPlegable
       titulo="De dónde vienen los que cierran"
-      className="u-resultados-origenes-tarjeta"
       id="origenes"
       dataPatty="resultados-origenes"
       apoyo="Lo que pasó en este periodo con los de cada lugar"
@@ -156,7 +154,6 @@ export function PorQueSePierden({ perdidos }: { perdidos: Resultados["perdidos"]
   return (
     <TarjetaPlegable
       titulo="Por qué se pierden"
-      className="u-resultados-perdidos-tarjeta"
       id="perdidos"
       dataPatty="resultados-perdidos"
       apoyo="Los que diste por perdidos en este periodo"
@@ -201,7 +198,6 @@ export function TiempoYEsfuerzo({ esfuerzo }: { esfuerzo: Resultados["esfuerzo"]
   return (
     <TarjetaPlegable
       titulo="Tiempo y esfuerzo"
-      className="u-resultados-esfuerzo-tarjeta"
       id="esfuerzo"
       dataPatty="resultados-esfuerzo"
       apoyo="Desde que llega un cliente hasta que cierra"

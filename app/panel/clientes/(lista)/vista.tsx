@@ -445,7 +445,10 @@ function MasOpciones({ children }: { children: React.ReactNode }) {
       ref={ref}
       className="u-menu u-clientes-mas"
       onClick={(ev) => {
-        if ((ev.target as HTMLElement).closest(".u-menu-opcion") && ref.current) ref.current.open = false;
+        // Al escoger algo se cierra, para que se vea la lista. Lo de elegir el orden se queda abierto.
+        if (!ref.current || !(ev.target as HTMLElement).closest(".u-menu-opcion, .u-segmento-opcion")) return;
+        ref.current.open = false;
+        ref.current.querySelector("summary")?.focus();
       }}
     >
       <summary className="u-boton" aria-label="Más opciones">

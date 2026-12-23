@@ -57,7 +57,7 @@ const COLONES: FilaCasa = { ...CASA, id: "k3", titulo: "Casa en Curridabat", cod
 const CASAS = [CASA, RENTA, COLONES];
 const nada: MasDelCliente = { email: null, notas: null, mensaje: null, anotado: null, escribio: null };
 
-const armar = (clientes: FilaCliente[], e: { visitas?: FilaVisita[]; chats?: FilaUltimo[]; mas?: Record<string, Partial<MasDelCliente>>; casas?: FilaCasa[] } = {}) => {
+const armar = (clientes: FilaCliente[], e: { visitas?: FilaVisita[]; chats?: FilaUltimo[]; mas?: Record<string, Partial<MasDelCliente>>; casas?: FilaCasa[]; asistente?: string } = {}) => {
   const casas = e.casas ?? CASAS;
   const visitas = e.visitas ?? [];
   return armarLista({
@@ -68,7 +68,7 @@ const armar = (clientes: FilaCliente[], e: { visitas?: FilaVisita[]; chats?: Fil
     enOferta: casas.filter((c) => c.estado === "activa").map((c) => ({ operacion: c.operacion, tipo: "casa", precio: Number(c.precio), moneda: c.moneda!, zona: c.zona, habitaciones: 3 })),
     ahora: AHORA,
     zona: ZONA,
-    asistente: "Patty",
+    asistente: e.asistente ?? "Patty",
   });
 };
 const una = (x: Partial<FilaCliente>, e?: Parameters<typeof armar>[1]) => armar([fila("1", x)], e)[0]!;
@@ -191,6 +191,8 @@ describe("lo que dice cada fila", () => {
     expect(con({ mensaje: { cuando: hace(0, 2), de: "cliente" } })).toMatchObject({ texto: "Te escribió", hace: "hace 2 h" });
     expect(con({ mensaje: { cuando: hace(3), de: "corredor" } })).toMatchObject({ texto: "Le escribiste", hace: "hace 3 días" });
     expect(con({ mensaje: { cuando: hace(3), de: "asistente" } })).toMatchObject({ texto: "Patty le escribió" });
+    // Un nombre larguísimo no cabe en su columna: basta el primero.
+    expect(una({}, { mas: { "1": { mensaje: { cuando: hace(3), de: "asistente" } } }, asistente: "Valentina Guadalupe de Deluxe" }).contacto).toMatchObject({ texto: "Valentina le escribió" });
     expect(con({ mensaje: { cuando: hace(3), de: "cliente" }, anotado: { cuando: hace(1), tipo: "llamada" } })).toMatchObject({ texto: "Llamaste", hace: "ayer" });
     // Cambiarlo de etapa no es hablar con él; una visita que se hizo, sí, y una que no, no.
     expect(una({ etapa_at: hace(0) }).contacto).toBeNull();

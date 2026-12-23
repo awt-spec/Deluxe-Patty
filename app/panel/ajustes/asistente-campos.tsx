@@ -63,7 +63,7 @@ export function FormularioTono({ tono, asistente, lugar = "ajustes" }: Comun & {
           <blockquote className="u-ajustes-burbuja">{ejemplo.muestra}</blockquote>
         </figure>
       )}
-      <div ref={caja} className="u-ajustes-caja" onInput={(e) => e.target instanceof HTMLTextAreaElement && cambia(e.target.value)}>
+      <div ref={caja} onInput={(e) => e.target instanceof HTMLTextAreaElement && cambia(e.target.value)}>
         <CampoArea
           nombre="tono"
           etiqueta={`Lo que le pides a ${asistente}`}

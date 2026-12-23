@@ -32,6 +32,7 @@ vi.mock("@/app/panel/ui/formulario", () => ({
 }));
 
 const { default: ApartarTiempo } = await import("@/app/panel/agenda/bloquear/page");
+const { guardarApartadosPanel } = await import("@/app/panel/agenda/bloquear/acciones");
 
 let db: BaseAgenda;
 beforeEach(() => {
@@ -87,6 +88,18 @@ describe("Apartar tiempo", () => {
     expect(await mandar.accion!(formulario({ texto: "   ", fecha: "2026-11-20", rato: "tarde" }))).toMatchObject({ ok: true });
     expect(entender).not.toHaveBeenCalled();
     expect(db.escrituras).toMatchObject([{ quien: "sesion", op: "insert", tabla: "bloqueos_agenda" }]);
+  });
+
+  it("lo que ya estaba apartado se dice y no se repite", async () => {
+    const renglon = (desde: string) => ({ desde, hasta: desde, rato: "tarde", hora_inicio: null, hora_fin: null, motivo: null });
+    const guardar = async (...dias: string[]) => {
+      const r = await guardarApartadosPanel(dias.map(renglon), []);
+      return r.ok && { texto: r.texto, nuevos: r.ids.length };
+    };
+    expect(await guardar("2026-11-24")).toEqual({ texto: "Aparté 1 rato.", nuevos: 1 });
+    expect(await guardar("2026-11-24")).toEqual({ texto: "Eso ya estaba apartado.", nuevos: 0 });
+    expect(await guardar("2026-11-24", "2026-11-25")).toEqual({ texto: "Aparté 1 rato. Uno ya estaba apartado.", nuevos: 1 });
+    expect(await guardar("2026-11-24", "2026-11-25", "2026-11-26")).toEqual({ texto: "Aparté 1 rato. 2 ya estaban apartados.", nuevos: 1 });
   });
 
   it("lo que se le dijo a la asistente en su chat llega ya entendido, sin guardarse; si el enlace no sirve, lo dice", async () => {

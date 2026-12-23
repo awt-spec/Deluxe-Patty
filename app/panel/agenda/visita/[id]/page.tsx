@@ -17,7 +17,7 @@ import { comoAvisar, comoSeLlama, momentoDe, primerNombre } from "@/lib/panel/vi
 import { IconoAlerta, IconoReloj } from "../../../iconos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, Columna, Enlace, Pagina, Rejilla, Tarjeta } from "../../../ui/piezas";
 import { ComoTeFue } from "../../como-te-fue";
-import { AnotarAlLlegar, ComoLlegar, ConfirmarVisita, MasDeLaVisita, NotaDeLaVisita, RecuperarVisita } from "../piezas";
+import { AnotarAlLlegar, CambiarCasa, ComoLlegar, ConfirmarVisita, MasDeLaVisita, NotaDeLaVisita, RecuperarVisita } from "../piezas";
 import { ComoSalio, ConQuien, Contactar, LoQueYaVio, LoUltimo, LoUltimoQuePaso, PlanB, QueCasa } from "./partes";
 import "../visita.css";
 
@@ -59,6 +59,17 @@ export default async function Visita({ params, searchParams }: { params: Promise
   const lugar = v.casa && destino(v.casa);
   const donde = v.casa?.zona ?? v.casa?.canton ?? "";
   const comoLlegar = (tipo?: "primario") => (lugar && (porVenir || esAhora) ? <ComoLlegar lugar={lugar} donde={donde} tipo={tipo} /> : null);
+  // Sin casa, o sin saber dónde queda, no hay camino que dar: lo que toca es decirlo.
+  const tipoDeIr = momento === "ir" ? "primario" : undefined;
+  const faltaLugar = !porVenir || lugar ? null : v.casa ? (
+    <BotonEnlace href={`/panel/propiedades/${v.casa.id}`} tipo={tipoDeIr}>
+      Poner la zona
+    </BotonEnlace>
+  ) : (
+    <CambiarCasa id={v.id} casa={null} cliente={{ busca: v.cliente.busca, interes: ficha.interes }} quien={quien} tipo={tipoDeIr}>
+      Elegir la casa
+    </CambiarCasa>
+  );
   const comoTeFue = <ComoTeFue visita={anotada} tipo="primario" />;
   // Con otra casa si esta ya la vio; con la misma si no llegó o se canceló, que es cuando toca buscarle otro día.
   const seHizo = v.estado === "realizada";
@@ -85,7 +96,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
               {momento === "confirmar" && <ConfirmarVisita id={v.id} {...avisarle("confirmar")} />}
               {momento === "anotar" && comoTeFue}
               {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
-              {comoLlegar(momento === "ir" ? "primario" : undefined)}
+              {comoLlegar(tipoDeIr) ?? (momento === "ir" && faltaLugar)}
               {!porVenir && momento !== "anotar" && agendarOtra}
             </span>
             {momento === "anotar" && <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla</BotonEnlace>}
@@ -133,7 +144,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
 
       <AccionesFijas etiqueta={`Para la visita de ${quien}`}>
         <Contactar v={v} />
-        {momento === "anotar" ? comoTeFue : (comoLlegar(momento === "ir" ? "primario" : undefined) ?? agendarOtra)}
+        {momento === "anotar" ? comoTeFue : (comoLlegar(tipoDeIr) ?? faltaLugar ?? agendarOtra)}
       </AccionesFijas>
     </Pagina>
   );

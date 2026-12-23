@@ -24,7 +24,7 @@ export function VistaMapa({ datos, asistente, temas }: { datos: Awaited<ReturnTy
         migas={[{ texto: NOMBRE_CEREBRO, href: "/panel/cerebro" }, { texto: "Enseñarle", href: "/panel/cerebro?ver=sabe" }, { texto: "Mapa" }]}
         acciones={
           <BotonEnlace href="/panel/cerebro?ver=sabe" dataPatty="cerebro-cerrar-mapa">
-            Cerrar el mapa
+            Cerrar<span className="u-solo-pc">&nbsp;el mapa</span>
           </BotonEnlace>
         }
       />

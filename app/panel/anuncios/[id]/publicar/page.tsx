@@ -204,8 +204,9 @@ export default async function Publicar({ params, searchParams }: { params: Promi
   ];
 
   const despues = estado === "borrador" ? null : DESPUES[estado];
-  // De una casa vendida o alquilada lo que toca es quitarlo.
-  const accion = despues?.accion && comoSeCerro(casa?.estado) ? "quitar" : despues?.accion;
+  // De una casa vendida o alquilada lo que toca es quitarlo, no volver a mostrarlo.
+  const cerrada = despues?.accion ? comoSeCerro(casa?.estado) : null;
+  const accion = cerrada ? "quitar" : despues?.accion;
   const vigente = { estado, vigencia: vigencia(a.vence_en, hoy) };
   const direccion = direccionDe(a);
   return (
@@ -237,7 +238,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
             titulo: estado === "activo" ? "Listo: tu anuncio está publicado" : "Este anuncio ya no está por publicar",
             contenido: (
               <>
-                <p>{despues?.texto}</p>
+                <p>{cerrada ? `Esta casa ya ${cerrada}: quita el anuncio de Encuentra24.` : despues?.texto}</p>
                 {accion && (
                   <p className="u-anuncios-despues">
                     {estado === "pausado" ? vigente.vigencia.texto : <Vence a={vigente} />}

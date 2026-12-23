@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { IconoDesplegar } from "../iconos";
 
 type Icono = (p: { tamano?: number }) => React.ReactNode;
 
@@ -30,6 +31,7 @@ export function Menu({
   children,
   dataPatty,
 }: {
+  /** Si es solo un texto, lleva su flechita. */
   boton: React.ReactNode;
   etiqueta: string;
   className?: string;
@@ -97,6 +99,7 @@ export function Menu({
         }}
       >
         {boton}
+        {typeof boton === "string" && <IconoDesplegar tamano={16} />}
       </button>
       {abierto && (
         <div

@@ -6,10 +6,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { acomodar, armar, DIBUJO, haciaLaDerecha, nombreCorto, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
+import { acomodar, ANCHO_TELEFONO, armar, DIBUJO, haciaLaDerecha, nombreCorto, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe: la asistente al centro y alrededor cada fuente de la que aprende con sus elementos. Se arrastran los
 // círculos, se mueve y se acerca (rueda, dos dedos, botones o teclado), se prenden o apagan fuentes y cada una se abre o se recoge.
+// En un lienzo angosto se ven solo las fuentes; al tocar una sale lo suyo en columna y la vista va ahí.
 
 /** Un decimal alcanza, y así el servidor y cualquier navegador escriben el mismo número. */
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -25,6 +26,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
   const [vista, setVista] = useState(VISTA_SIN_MEDIR);
   const [medido, setMedido] = useState(false);
+  const [telefono, setTelefono] = useState(false);
   const [, setCuadro] = useState(0);
   const [foco, setFoco] = useState<string | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -37,12 +39,14 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   // Mientras nadie mueva ni acerque el mapa, la vista se ajusta sola al grafo y al tamaño del lienzo.
   const auto = useRef(true);
   const ajustarRef = useRef<() => void>(() => {});
+  /** La última que se abrió: si no cabe todo, se ve esa. */
+  const ultima = useRef<string | null>(null);
 
   const animar = useCallback(() => {
-    if (animando.current) return;
-    // Con «reducir movimiento» se acomoda de una vez, sin verse mover.
-    if (!arrastre.current?.id && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      acomodar(grafo.current, forma.current);
+    if (animando.current || (telefono && arrastre.current?.id)) return;
+    // En el teléfono todo sale ya en su lugar; con «reducir movimiento» se acomoda de una vez, sin verse mover.
+    if (telefono || (!arrastre.current?.id && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      if (!telefono) acomodar(grafo.current, forma.current);
       setCuadro((c) => c + 1);
       ajustarRef.current();
       return;
@@ -60,15 +64,15 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
       }
     };
     requestAnimationFrame(cuadro);
-  }, []);
+  }, [telefono]);
 
   // Rearma el grafo al prender, apagar, abrir o recoger una fuente, conservando dónde quedó cada nodo.
   useMemo(() => {
     const previos = new Map(grafo.current.nodos.map((n) => [n.id, n]));
-    grafo.current = armar(ramas, asistente, new Set(ramas.map((r) => r.clave).filter((c) => !apagadas.has(c))), abiertas, previos);
+    grafo.current = armar(ramas, asistente, new Set(ramas.map((r) => r.clave).filter((c) => !apagadas.has(c))), abiertas, telefono ? undefined : previos, telefono);
     // La primera vez se acomoda antes de dibujar, para no ver el salto.
-    if (previos.size === 0) acomodar(grafo.current, forma.current);
-  }, [ramas, asistente, apagadas, abiertas]);
+    if (previos.size === 0 && !telefono) acomodar(grafo.current, forma.current);
+  }, [ramas, asistente, apagadas, abiertas, telefono]);
   useEffect(() => {
     animar();
   }, [apagadas, abiertas, animar]);
@@ -143,8 +147,14 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
 
   /** Una fuente se abre o se recoge; un elemento lleva a donde se cambia. */
   const abrir = (n: Nodo) => {
-    if (n.href) router.push(n.href);
-    else if (n.rama) setAbiertas((s) => con(s, n.rama!));
+    if (n.href) return router.push(n.href);
+    const rama = n.rama;
+    if (!rama) return;
+    const seAbre = !abiertas.has(rama);
+    ultima.current = seAbre ? rama : null;
+    // En el teléfono se ve una a la vez.
+    if (telefono) auto.current = true;
+    setAbiertas(telefono ? new Set(seAbre ? [rama] : []) : con(abiertas, rama));
   };
 
   const alSoltar = (e: React.PointerEvent, nodo?: Nodo) => {
@@ -158,12 +168,14 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const ajustar = () => {
     const r = svg.current?.getBoundingClientRect();
     if (!r?.width || !r.height) return;
+    // Al cambiar de tamaño se rearma y vuelve aquí.
+    if (r.width < ANCHO_TELEFONO !== telefono) return setTelefono(!telefono);
     const f = r.width / r.height;
-    if (Math.abs(f - forma.current) > 0.1) {
+    if (!telefono && Math.abs(f - forma.current) > 0.1) {
       forma.current = f;
       acomodar(grafo.current, f);
     }
-    setVista(vistaInicial(grafo.current.nodos, r.width, r.height));
+    setVista(vistaInicial(grafo.current.nodos, r.width, r.height, ultima.current));
     setMedido(true);
   };
   ajustarRef.current = () => {
@@ -181,6 +193,9 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const centrar = () => {
     for (const n of grafo.current.nodos) n.fijo = false;
     auto.current = true;
+    ultima.current = null;
+    // En el teléfono, de vuelta a todas las fuentes.
+    if (telefono) return setAbiertas(new Set());
     ajustar();
     animar();
   };
@@ -290,7 +305,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
                     <circle r={22} className="u-cerebro-mapa-toque" />
                     <circle r={DIBUJO.hoja} />
                     <text aria-hidden x={14 * lado} y={5} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
-                      {nombreCorto(n.texto, foco === n.id ? 80 : DIBUJO.letras)}
+                      {nombreCorto(n.texto, foco === n.id ? 80 : (n.letras ?? DIBUJO.letras))}
                     </text>
                   </>
                 ) : (
@@ -311,7 +326,9 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
           })}
         </svg>
       </div>
-      <p className="u-cerebro-mapa-pie">Arrastra para mover y acerca con la rueda o con dos dedos. Toca una fuente para abrirla, o un tema para ir a él.</p>
+      <p className="u-cerebro-mapa-pie">
+        <span className="u-solo-pc">Arrastra para mover y acerca con la rueda. </span>Toca una fuente para abrirla y un tema para ir a él.
+      </p>
     </div>
   );
 }

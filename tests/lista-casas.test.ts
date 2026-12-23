@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { totalesCasas } from "@/lib/crm/casas";
 import {
+  anuncioCorto,
   casasParaExcel,
   clavePrecio,
   contarAtencion,
   contraLaLista,
+  datosCortos,
   datosEnUnaLinea,
-  deDondeLosDias,
+  diasDe,
   direccionConCasas,
   enFicha,
   enPestana,
+  faltaCorta,
   hoyEn,
   interesDe,
   leerDireccionCasas,
@@ -25,7 +28,7 @@ import {
   SIN_FILTROS,
   sumarCasas,
   textoParaBuscar,
-  visitaDe,
+  visitasDe,
 } from "@/lib/crm/lista-casas";
 import { coincide } from "@/lib/panel/formato-panel";
 import { AHORA, ZONA, anuncio, armar, casa, cliente, dia, hace, una, visita } from "./casas-base";
@@ -33,6 +36,8 @@ import { AHORA, ZONA, anuncio, armar, casa, cliente, dia, hace, una, visita } fr
 const leer = (q: string) => leerDireccionCasas(new URLSearchParams(q));
 const x = hoyEn(AHORA, ZONA);
 const NADIE = new Set<string>();
+/** Los espacios que no se parten, como espacios. */
+const plano = <T,>(v: T): T => JSON.parse(JSON.stringify(v).replaceAll("\u00a0", " ")) as T;
 
 describe("lo que pide la dirección", () => {
   it("sin nada, las que están en oferta; al buscar, todas", () => {
@@ -147,6 +152,7 @@ describe("lo que pide atención", () => {
     });
     const cuenta = contarAtencion(casas, new Set(["k2"]));
     expect(Object.fromEntries(cuenta.map((g) => [g.id, g.n]))).toEqual({ oferta: 1, fria: 1, anuncio: 2, falta: 1, reserva: 1, cierre: 1, ubicacion: 1 });
+    expect(cuenta[0]!.pista).toBe("Ya contestadas");
     expect(contarAtencion([], NADIE)).toEqual([]);
   });
 
@@ -159,19 +165,27 @@ describe("lo que pide atención", () => {
         casa({ id: "k4", codigo: "P-004", estado: "vendida" }),
       ],
       clientes: [
-        cliente("c1", { nombre: "Ana Ruiz", propiedad_interes_id: "k1", oferta_monto: 460_000, etapa: "negociando" }),
+        // A una hay que contestarle hoy; la otra ya se movió.
+        cliente("c1", { nombre: "Ana Ruiz", propiedad_interes_id: "k1", oferta_monto: 460_000, etapa: "negociando", seguimiento_fecha: dia(0) }),
         cliente("c2", { nombre: "Luis Mora", propiedad_interes_id: "k3", oferta_monto: 450_000, etapa: "negociando" }),
       ],
       anuncios: [anuncio({ estado: "vencido", vence_en: dia(3) })],
     });
     expect(Object.fromEntries(contarAtencion(casas, new Set(["k2"])).map((g) => [g.id, g.pista]))).toEqual({
-      oferta: "De Ana Ruiz y Luis Mora",
-      fria: "Más de 30 días sin visitas",
+      oferta: "1 por contestar",
+      fria: "30 días sin visitas",
       anuncio: "1 vencido · 2 sin anuncio",
-      falta: "Sin fotos, sin precio",
-      cierre: "Anota a quién y en cuánto",
-      ubicacion: "El sitio no lo dice claro",
+      falta: "Fotos o precio",
+      cierre: "Anota a quién",
+      ubicacion: "Contéstala aquí",
     });
+  });
+
+  it("lo que falta se junta por cosa: pocas fotos y ninguna son lo mismo", () => {
+    const pista = (...casas: ReturnType<typeof casa>[]) => contarAtencion(armar({ casas }), NADIE).find((g) => g.id === "falta")?.pista;
+    expect(pista(casa({ fotos: 2, habitaciones: null }), casa({ id: "k2", codigo: "2", fotos: 0 }))).toBe("Fotos o cuartos");
+    expect(pista(casa({ zona: null }))).toBe("Zona");
+    expect(pista(casa())).toBeUndefined();
   });
 });
 
@@ -200,34 +214,57 @@ describe("en qué orden", () => {
 
 describe("lo que dice cada columna", () => {
   it("medidas: el terreno en un lote, lo construido en lo demás, con punto en los miles", () => {
-    expect(medidasCortas({ tipo: "casa", habitaciones: 1, banos: 1, m2_construccion: 1_250, m2_terreno: 5_000 })).toEqual({ cuartos: "1 cuarto · 1 baño", metros: "1.250 m²" });
-    expect(medidasCortas({ tipo: "lote", habitaciones: null, banos: null, m2_construccion: null, m2_terreno: 5_000 })).toEqual({ cuartos: null, metros: "5.000 m² de terreno" });
-    expect(medidasCortas({ tipo: "finca", habitaciones: 2, banos: 4.5, m2_construccion: 90, m2_terreno: null })).toEqual({ cuartos: "2 cuartos · 4½ baños", metros: "90 m²" });
-    expect(medidasCortas({ tipo: "casa", habitaciones: null, banos: null, m2_construccion: null, m2_terreno: 300 })).toEqual({ cuartos: null, metros: "300 m² de terreno" });
-    expect(medidasCortas({ tipo: "casa", habitaciones: null, banos: null, m2_construccion: null, m2_terreno: null })).toEqual({ cuartos: null, metros: null });
-    expect(datosEnUnaLinea(una({ casas: [casa({ zona: null, canton: null, habitaciones: null })] }))).toBe("Sin zona · 2½ baños · 250 m²");
+    const medidas = (c: Parameters<typeof medidasCortas>[0]) => plano(medidasCortas(c));
+    expect(medidas({ tipo: "casa", habitaciones: 1, banos: 1, m2_construccion: 1_250, m2_terreno: 5_000 })).toEqual({ cuartos: "1 cuarto · 1 baño", metros: "1.250 m²", corta: "1 cuarto · 1.250 m²" });
+    expect(medidas({ tipo: "lote", habitaciones: null, banos: null, m2_construccion: null, m2_terreno: 5_000 })).toEqual({ cuartos: null, metros: "5.000 m² de terreno", corta: "5.000 m² de terreno" });
+    expect(medidas({ tipo: "finca", habitaciones: 2, banos: 4.5, m2_construccion: 90, m2_terreno: null })).toEqual({ cuartos: "2 cuartos · 4½ baños", metros: "90 m²", corta: "2 cuartos · 90 m²" });
+    expect(medidas({ tipo: "local", habitaciones: null, banos: 1, m2_construccion: null, m2_terreno: 300 })).toEqual({ cuartos: "1 baño", metros: "300 m² de terreno", corta: "1 baño · 300 m² de terreno" });
+    expect(medidas({ tipo: "casa", habitaciones: null, banos: null, m2_construccion: null, m2_terreno: null })).toEqual({ cuartos: null, metros: null, corta: null });
   });
 
-  it("los días dicen de dónde se cuentan", () => {
-    expect(deDondeLosDias(una({}))).toBe("en el panel");
-    expect(deDondeLosDias(una({ anuncios: [anuncio()] }))).toBe("en Encuentra24");
-    expect(deDondeLosDias(una({ anuncios: [anuncio({ estado: "pausado" })] }))).toBe("desde que se publicó");
+  it("en una línea, un número y su palabra no se separan; en el teléfono, sin los baños", () => {
+    const c = una({ casas: [casa({ zona: null, canton: null })] });
+    expect(datosEnUnaLinea(c)).toBe("Sin zona · 3\u00a0cuartos · 2½\u00a0baños · 250\u00a0m²");
+    expect(datosCortos(c)).toBe("Sin zona · 3\u00a0cuartos · 250\u00a0m²");
   });
 
-  it("visitas: primero la que falta anotar, luego la que viene y luego la última", () => {
-    const con = (...v: ReturnType<typeof visita>[]) => visitaDe(una({ clientes: [cliente("c1", { nombre: "Ana Ruiz" })], visitas: v }), x);
-    expect(con()).toBeNull();
-    expect(con(visita("v1", "c1", -1, "confirmada"))).toMatchObject({ texto: "Mañana, 12:00\u00a0p.\u00a0m.", detalle: "Ana Ruiz", tono: "morado", visita: "v1" });
-    expect(con(visita("v1", "c1", -20, "agendada"))!.texto).toBe("12 ene 2027, 12:00\u00a0p.\u00a0m.");
-    expect(con(visita("v2", "c1", -3, "agendada"), visita("v1", "c1", -1, "agendada"))!.detalle).toBe("Ana Ruiz y 1 más");
-    expect(con(visita("v1", "c1", -1, "agendada"), visita("v0", "c1", 1, "agendada"))).toMatchObject({ texto: "Anota la de ayer", detalle: "Ana Ruiz", tono: "ambar", visita: "v0" });
-    expect(con(visita("v1", "c1", 12, "realizada"))).toMatchObject({ texto: "1 hecha", detalle: "la última, hace 12 días", tono: null });
+  it("los días dicen de dónde se cuentan, y los de una cerrada son los que tardó", () => {
+    expect(diasDe(una({}))).toEqual({ n: 100, de: "en el panel" });
+    expect(diasDe(una({ anuncios: [anuncio()] }))).toEqual({ n: 20, de: "anunciada" });
+    expect(diasDe(una({ anuncios: [anuncio({ estado: "pausado" })] }))!.de).toBe("desde que se publicó");
+    const vendida = { casas: [casa({ estado: "vendida" })] };
+    expect(diasDe(una({ ...vendida, anuncios: [anuncio()], clientes: [cliente("c1", { etapa: "cerrado", cierre_propiedad_id: "k1", cierre_at: hace(5) })] }))).toEqual({ n: 95, de: "en cerrar" });
+    expect(diasDe(una(vendida))).toBeNull();
+  });
+
+  it("visitas: la que viene, la que falta anotar o, si no, la última", () => {
+    const con = (...v: ReturnType<typeof visita>[]) => plano(visitasDe(una({ clientes: [cliente("c1", { nombre: "Ana Ruiz" })], visitas: v }), x));
+    expect(con()).toEqual([]);
+    expect(con(visita("v1", "c1", -1, "confirmada"))).toEqual([{ texto: "Mañana, 12:00 p. m.", detalle: "Ana Ruiz", tono: "morado", visita: "v1" }]);
+    expect(con(visita("v1", "c1", -20, "agendada"))[0]!.texto).toBe("12 ene 2027, 12:00 p. m.");
+    expect(con(visita("v2", "c1", -3, "agendada"), visita("v1", "c1", -1, "agendada"))[0]!.detalle).toBe("Ana Ruiz y 1 más");
+    // La de mañana no esconde que falta anotar la de ayer, ni al revés.
+    expect(con(visita("v1", "c1", -1, "agendada"), visita("v0", "c1", 1, "agendada"))).toMatchObject([
+      { texto: "Mañana, 12:00 p. m.", visita: "v1" },
+      { texto: "Anota la de ayer", detalle: "Ana Ruiz", tono: "ambar", visita: "v0" },
+    ]);
+    expect(con(visita("v1", "c1", 12, "realizada"))).toEqual([{ texto: "1 hecha", detalle: "la última, hace 12 días", tono: null, visita: null }]);
+  });
+
+  it("el anuncio con la fecha corta, y lo que falta sin el consejo", () => {
+    expect(anuncioCorto(una({ anuncios: [anuncio()] }), x)).toBe("Vence el 2 ene 2027");
+    expect(anuncioCorto(una({ anuncios: [anuncio({ estado: "vencido", vence_en: dia(3) })] }), x)).toBe("Venció el 20 dic");
+    expect(anuncioCorto(una({}), x)).toBe("Sin anuncio");
+    expect(faltaCorta(una({ casas: [casa({ fotos: 4, precio: null, zona: null })] }))).toEqual({ primero: "Solo 4 fotos", mas: "y 2 cosas más", todo: "Solo 4 fotos (mejor 6 o más), sin precio, sin zona" });
+    expect(faltaCorta(una({}))).toBeNull();
   });
 
   it("interesados: quiénes son; una vendida no le sirve a nadie", () => {
     const busca = { operacion: "venta", zonas: ["Escazú"], presupuesto_max: 600_000, moneda: "USD" } as const;
     const clientes = [cliente("c1", { nombre: "Ana", propiedad_interes_id: "k1" }), cliente("c2", { nombre: "Luis", busca: { ...busca, zonas: ["Escazú"] } })];
-    expect(interesDe(una({ clientes }))).toEqual({ n: 1, quienes: "Ana", leSirve: 1 });
+    expect(interesDe(una({ clientes }))).toEqual({ n: 1, quienes: "Ana", todos: "Ana", leSirve: 1 });
+    const muchos = ["Ana", "Eva", "Luis"].map((nombre, i) => cliente(`c${i}`, { nombre, propiedad_interes_id: "k1" }));
+    expect(interesDe(una({ clientes: muchos }))).toMatchObject({ n: 3, quienes: expect.stringMatching(/ y 2 más$/), todos: expect.stringMatching(/^\S+, \S+ y \S+$/) });
     expect(interesDe(una({ casas: [casa({ estado: "vendida" })], clientes })).leSirve).toBe(0);
   });
 
@@ -257,7 +294,7 @@ describe("la ficha de cada casa", () => {
       visitas: [visita("v1", "c1", 9, "realizada"), visita("v2", "c1", -9, "agendada")],
       anuncios: [anuncio()],
     });
-    expect(nums(c)).toEqual(["1 interesado", "2 visitas", "20 días en Encuentra24"]);
+    expect(nums(c)).toEqual(["1 interesado", "2 visitas", "20 días anunciada"]);
     expect(tel(c)).toBe("1 interesado · 2 visitas · 20 días");
     // La oferta se dice contra el precio.
     expect(enFicha(c, x).linea.texto).toMatch(/^Oferta de \$440\.000 \(12\u00a0% menos\)( por contestar)?$/);
@@ -272,12 +309,23 @@ describe("la ficha de cada casa", () => {
       });
     expect(enFicha(cerro(460_000), x)).toMatchObject({ precio: { monto: "$460.000", alMes: false }, lista: "$500.000", linea: { texto: "A Laura, el 18 dic" } });
     expect(nums(cerro(460_000))).toEqual(["8\u00a0% menos que la lista", "$23.000 de comisión", "95 días en cerrar"]);
-    expect(tel(cerro(460_000))).toBe("$23.000 de comisión · en 95 días");
+    expect(tel(cerro(460_000))).toBe("Comisión $23.000 · 95 días");
     // Al precio de lista no hace falta repetirlo.
     expect(enFicha(cerro(500_000), x).lista).toBeNull();
     expect(nums(cerro(null))).toEqual(["95 días en cerrar"]);
-    // Sin decir a quién se le vendió, la línea lo pide.
-    expect(enFicha(una({ casas: [casa({ estado: "vendida" })] }), x).linea).toMatchObject({ texto: "Falta anotar la venta", tono: "ambar" });
+    // Sin decir a quién se le vendió, la línea lo pide y no se inventan días.
+    const sinAnotar = una({ casas: [casa({ estado: "vendida" })] });
+    expect(enFicha(sinAnotar, x).linea).toMatchObject({ texto: "Falta anotar la venta", tono: "ambar" });
+    expect(nums(sinAnotar)).toEqual(["0 interesados", "0 visitas"]);
+  });
+
+  it("en un renglón: sin repetir lo que dice la foto ni dar consejos, y con la fecha corta", () => {
+    const linea = (e: Parameters<typeof una>[0]) => plano(enFicha(una(e), x).linea.texto);
+    const negocia = [cliente("c1", { nombre: "Marco Arce", etapa: "negociando", propiedad_interes_id: "k1" })];
+    expect(linea({ casas: [casa({ estado: "reservada" })], clientes: negocia })).toBe("Negocia Marco Arce");
+    expect(linea({ casas: [casa({ estado: "reservada" })] })).toBe("Reservada, sin anotar por quién");
+    expect(linea({ clientes: [cliente("c1")], visitas: [visita("v1", "c1", -5, "agendada")] })).toBe("Visita el 28 dic, 12:00 p. m.");
+    expect(linea({ casas: [casa({ fotos: 3, precio: null, created_at: hace(2) })] })).toBe("Solo 3 fotos y 1 cosa más");
   });
 
   it("pausada: por qué y desde cuándo; si no se anotó, lo dice", () => {

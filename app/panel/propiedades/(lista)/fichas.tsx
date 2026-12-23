@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Casa } from "@/lib/crm/casas";
-import { cerrada, datosEnUnaLinea, enFicha, nombreEstado, TONO_ESTADO, type Hoy } from "@/lib/crm/lista-casas";
+import { cerrada, datosCortos, datosEnUnaLinea, enFicha, nombreEstado, TONO_ESTADO, type Hoy } from "@/lib/crm/lista-casas";
 import { IconoCamara, IconoMas } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -53,12 +53,15 @@ function Ficha({ c, hoy }: { c: Casa; hoy: Hoy }) {
         <p className="u-casas-ficha-precio" data-sin={precio ? undefined : "si"}>
           {precio?.monto ?? `Sin precio${c.operacion === "alquiler" ? ", en alquiler" : ""}`}
           {precio?.alMes && <small> al mes</small>}
-          {lista && <small> · de lista {lista}</small>}
+          {lista && <small className="u-casas-ficha-lista">De lista {lista}</small>}
         </p>
         <EnlaceRapido href={`/panel/propiedades/${c.id}`} className="u-casas-ficha-titulo" title={c.titulo}>
           {c.titulo}
         </EnlaceRapido>
-        <p className="u-casas-ficha-datos">{datosEnUnaLinea(c)}</p>
+        <p className="u-casas-ficha-datos">
+          <span className="u-solo-pc">{datosEnUnaLinea(c)}</span>
+          <span className="u-solo-tel">{datosCortos(c)}</span>
+        </p>
         <p className="u-casas-ficha-linea" data-tono={linea.tono}>
           {linea.texto}
         </p>

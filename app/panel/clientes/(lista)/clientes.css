@@ -49,6 +49,12 @@
   display: flex;
   min-width: 0;
 }
+/* Lo que se desliza guarda también lo que es solo para quien oye la pantalla: si no, eso ensancha la página. */
+.u-clientes-filtros,
+.u-clientes-tablero,
+.u-clientes-columna-lista {
+  position: relative;
+}
 /* Hacia dónde hay más filtros (lo marca app/panel/tiras.tsx). */
 .u-clientes-filtros[data-desliza="derecha"] {
   mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
@@ -149,8 +155,13 @@
   padding: 6px 4px 0;
 }
 @media (max-width: 899px) {
+  /* Los clientes empiezan cuanto antes: menos aire entre el título, los filtros y el primero. */
   .u-clientes-cabecera {
     gap: 10px;
+    margin-block: -7px -4px;
+  }
+  .u-clientes-cuerpo {
+    gap: 9px;
   }
   .u-clientes-arriba {
     flex-wrap: nowrap;

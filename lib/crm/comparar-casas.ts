@@ -3,7 +3,7 @@ import { miles, paraBuscar } from "../panel/formato-panel";
 import { montoPorMetro, type Casa } from "./casas";
 import { montoClaro, porcentaje } from "./contable";
 import { monedaDe, type Moneda } from "./dinero";
-import { contraLaLista, interesDe, nombreEstado, precioDe, tipoDe, visitaDe, type Hoy } from "./lista-casas";
+import { cerrada, contraLaLista, diasDe, interesDe, nombreEstado, precioDe, tipoDe, visitasDe, type Hoy } from "./lista-casas";
 import { encaja, type Busca } from "./perfil";
 
 // Dos a cuatro casas lado a lado: qué pide cada una, cómo son, qué tiene una que las otras no y, si se compara para un cliente, qué
@@ -163,8 +163,14 @@ export function repartir(comodidades: string[][]): { solo: string[][]; algunas: 
 
 function comoVa(casas: Casa[], x: Hoy): Renglon[] {
   const renglones: Renglon[] = [
-    { nombre: "Estado", celdas: casas.map((c) => ({ texto: nombreEstado(c.estado), detalle: c.reserva?.cliente ? `por ${c.reserva.cliente}` : null })) },
-    { nombre: "Días", celdas: casas.map((c) => ({ texto: plural(c.publicada.dias, "día", "días"), detalle: c.publicada.texto })) },
+    { nombre: "Estado", celdas: casas.map((c) => ({ texto: nombreEstado(c.estado), detalle: c.reserva?.cliente ? `${c.reserva.anotada ? "por" : "negocia"} ${c.reserva.cliente}` : null })) },
+    {
+      nombre: "Días",
+      celdas: casas.map((c) => {
+        const dias = diasDe(c);
+        return { texto: dias && plural(dias.n, "día", "días"), detalle: cerrada(c) ? dias?.de : c.publicada.texto };
+      }),
+    },
     {
       nombre: "Interesados",
       celdas: casas.map((c) => {
@@ -175,8 +181,8 @@ function comoVa(casas: Casa[], x: Hoy): Renglon[] {
     {
       nombre: "Visitas",
       celdas: casas.map((c) => {
-        const v = visitaDe(c, x);
-        return { texto: v?.texto ?? "Sin visitas", detalle: v?.detalle };
+        const [v, porAnotar] = visitasDe(c, x);
+        return { texto: v?.texto ?? "Sin visitas", detalle: porAnotar?.texto ?? v?.detalle };
       }),
     },
     {

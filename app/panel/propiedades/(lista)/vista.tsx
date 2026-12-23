@@ -35,6 +35,7 @@ import { coincide } from "@/lib/panel/formato-panel";
 import { Aviso } from "../../aviso";
 import { IconoAgregar, IconoAjustes, IconoBuscar, IconoCasa, IconoCerrar, IconoCheck, IconoDesplegar, IconoDocumento, IconoTablero } from "../../iconos";
 import { Vacio } from "../../ui/piezas";
+import { Preguntar } from "../../ui/preguntar";
 import { PreguntaUbicacion } from "../pregunta-ubicacion";
 import type { CasaPorUbicar } from "../ubicacion";
 import { AccionesDeCasas } from "./acciones-casa";
@@ -152,7 +153,8 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
               }
               etiqueta="Más opciones"
             >
-              <a href={descargar} className="u-menu-opcion" download>
+              {/* Sin `download`: si no se puede armar, la respuesta dice por qué. */}
+              <a href={descargar} className="u-menu-opcion">
                 <IconoDocumento tamano={19} />
                 <span className="u-menu-texto">
                   Descargar la lista
@@ -183,9 +185,7 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
               <span className="u-casas-atender-numero">{p.n}</span>
               <span className="u-casas-atender-texto">
                 {p.nombre}
-                <small className="u-corto" title={p.pista}>
-                  {p.pista}
-                </small>
+                <small>{p.pista}</small>
               </span>
               {e.atender === p.id && (
                 <span className="u-casas-atender-quitar">
@@ -220,13 +220,17 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
               </a>
             ))}
           </nav>
-          <nav className="u-segmento" aria-label="Cómo verlas">
-            {(["fichas", "tabla"] as const).map((v) => (
-              <a key={v} className="u-segmento-opcion" aria-current={(v === "tabla") === enTabla ? "page" : undefined} {...enlace({ vista: v }, () => recordarVista(v))}>
-                {v === "tabla" ? "Tabla" : "Fichas"}
-              </a>
-            ))}
-          </nav>
+          <div className="u-casas-como">
+            {/* La tabla se ordena tocando sus títulos. */}
+            {!enTabla && <OrdenDeLasFichas className="u-casas-orden" aria-label="Ver primero" valor={e.orden} ir={ir} />}
+            <nav className="u-segmento" aria-label="Cómo verlas">
+              {(["fichas", "tabla"] as const).map((v) => (
+                <a key={v} className="u-segmento-opcion" aria-current={(v === "tabla") === enTabla ? "page" : undefined} {...enlace({ vista: v }, () => recordarVista(v))}>
+                  {v === "tabla" ? "Tabla" : "Fichas"}
+                </a>
+              ))}
+            </nav>
+          </div>
         </div>
         <div className="u-casas-filtros u-solo-pc">
           {buscador("Título, código, zona o cliente")}
@@ -236,7 +240,6 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
               Quitar filtros
             </button>
           )}
-          {!enTabla && <OrdenDeLasFichas className="u-tabla-filtro u-casas-orden" aria-label="Ver primero" valor={e.orden} ir={ir} />}
         </div>
         <span className="u-oculto" role="status">
           {cuantasCasas(elegidas.length)}
@@ -259,14 +262,17 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
       </div>
 
       <div className="u-casas-pie u-solo-tel">
-        <Link href={COMPARAR} className="u-boton">
+        <Link href={COMPARAR} className="u-boton" data-patty="casas-comparar">
           <IconoTablero tamano={18} />
           Comparar
         </Link>
-        <a href={descargar} className="u-boton" download>
+        <a href={descargar} className="u-boton">
           <IconoDocumento tamano={18} />
           Descargar
         </a>
+      </div>
+      <div className="u-casas-preguntar">
+        <Preguntar pregunta="¿Qué casa le ofrezco a quién?" />
       </div>
       <HojaFiltros abierta={filtrando} alCerrar={cerrarFiltros} e={e} ir={ir} opciones={opciones} cuantas={elegidas.length} puestos={puestos} alQuitar={alQuitar} />
     </>

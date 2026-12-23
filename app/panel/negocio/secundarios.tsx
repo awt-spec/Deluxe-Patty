@@ -63,7 +63,6 @@ export async function LoQueHizo({ supabase, corredor, base }: Pedido) {
   return (
     <TarjetaPlegable
       titulo={titulo}
-      className="u-resultados-asistente-tarjeta"
       id="asistente"
       dataPatty="resultados-asistente"
       apoyo={recortado ? "Los últimos 12 meses" : periodoEnPalabras(base.r.rango, base.zona, null)}
@@ -143,7 +142,6 @@ export async function CasasQueSeMueven({ supabase, corredor, base }: Pedido) {
   return (
     <TarjetaPlegable
       titulo={titulo}
-      className="u-resultados-casas-tarjeta"
       id="casas"
       dataPatty="resultados-casas"
       apoyo="Los últimos 30 días, sin importar el periodo"
@@ -191,7 +189,6 @@ export async function CasasConDuenos({ supabase, corredor }: Omit<Pedido, "base"
   return (
     <TarjetaPlegable
       titulo={titulo}
-      className="u-resultados-duenos-tarjeta"
       id="duenos"
       dataPatty="resultados-duenos"
       apoyo="Desde que empezaste a buscar dueños"

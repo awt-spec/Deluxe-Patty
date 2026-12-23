@@ -89,9 +89,6 @@ export function Atender({
     return lista ? acciones.aprobar(f) : escribir(f);
   });
 
-  const dichos = t.mensajes.filter((m) => !m.descartado);
-  // Lo último que se le dijo, si va delante de lo que escribió: donde hay poco sitio también se guarda (revisar.css).
-  const { desde, previo } = todo ? { desde: 0, previo: false } : desdeCual(dichos, t.desde);
   const hechos = hechosDe(t, zona);
   // Lo que conviene saber antes de escribirle.
   const aviso =
@@ -107,6 +104,10 @@ export function Atender({
         {ventana.abierta ? propuesta?.impedimento : ventana.dice}
       </Nota>
     ) : null;
+  const alto = altoDeCaja(lista, sugerida?.pasa ? 9 : aviso ? RENGLONES_DE_AVISO : 0);
+  const dichos = t.mensajes.filter((m) => !m.descartado);
+  // Lo último que se le dijo, si va delante de lo que escribió: donde hay poco sitio también se guarda (revisar.css).
+  const { desde, previo } = todo ? { desde: 0, previo: false } : desdeCual(dichos, t.desde, alto === "mucho");
   const llamar = telefonoE164(cliente.telefono);
   const chat = `/panel/conversaciones/${t.id}`;
   // Después del toque: si el enlace desaparece antes, algún navegador no lo abre.
@@ -185,7 +186,7 @@ export function Atender({
           <Mensajes mensajes={dichos.slice(desde)} cliente={cliente} asistente={asistente} zona={zona} ahora={ahora.toISOString()} compacta />
         </div>
 
-        <div className="u-revisar-pie" data-alto={salio ? undefined : altoDeCaja(lista, sugerida?.pasa ? 9 : aviso ? RENGLONES_DE_AVISO : 0)}>
+        <div className="u-revisar-pie" data-alto={salio ? undefined : alto}>
           {!salio && (
             <div className="u-revisar-responder">
               {aviso}

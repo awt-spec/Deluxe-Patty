@@ -172,15 +172,17 @@ export function resumenSobre(t: Pick<Chat, "recordatorio" | "casa" | "oferta" | 
 }
 
 /**
- * Desde qué mensaje se muestra: lo último que se le dijo (`previo`) y todo lo que escribió después; lo de antes queda a un toque. Lo
- * último que dijo el cliente sale siempre, aunque espere desde más tarde (la asistente le contestó «se lo paso» y ahí quedó).
+ * Desde qué mensaje se muestra: lo último que se le dijo (`previo`) y todo lo que escribió después; lo de antes queda a un toque, y
+ * `apretado` (la caja es alta) también lo que se le dijo. Lo último que dijo el cliente sale siempre, aunque espere desde más tarde (la
+ * asistente le contestó «se lo paso» y ahí quedó).
  */
-export function desdeCual(mensajes: Pick<MensajeChat, "cuando" | "autor">[], espera: string): { desde: number; previo: boolean } {
+export function desdeCual(mensajes: Pick<MensajeChat, "cuando" | "autor">[], espera: string, apretado = false): { desde: number; previo: boolean } {
   const o = (i: number) => (i < 0 ? mensajes.length : i);
   let suyo = o(mensajes.findLastIndex((m) => m.autor === "cliente"));
   while (mensajes[suyo - 1]?.autor === "cliente") suyo--;
   const primero = Math.min(suyo, o(mensajes.findIndex((m) => Date.parse(m.cuando) >= Date.parse(espera))));
-  return { desde: Math.max(0, primero - 1), previo: primero > 0 && primero < mensajes.length };
+  const previo = !apretado && primero > 0 && primero < mensajes.length;
+  return { desde: previo ? primero - 1 : Math.max(0, Math.min(primero, mensajes.length - 1)), previo };
 }
 
 /** Las letras que caben en un renglón de la caja en un teléfono de 360 px. */

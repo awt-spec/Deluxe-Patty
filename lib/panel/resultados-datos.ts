@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { armarResultados, type Tipo } from "../crm/resultados";
 import type { Corredor } from "../datos/tipos";
 import { todas } from "../datos/todas";
+import { enTandas } from "./bandeja";
 import { carteraDe } from "./cartera";
 import type { Periodo, Tramo } from "./periodos";
 import { cuentasDeLaAsistente, delTipo, listasDeResultados, loMasViejo, porAnuncio, type Base, type CuentasAsistente, type FilaDeAnuncio, type ListaDe, type MensajeCorto, type OrigenAnuncio } from "./resultados-reglas";
@@ -21,6 +22,7 @@ export interface DatosResultados {
 export async function resultadosDe(supabase: SupabaseClient, corredor: Corredor, { periodo, tipo, ahora }: { periodo: Periodo; tipo: Tipo; ahora: Date }): Promise<DatosResultados> {
   const zona = corredor.zona_horaria;
   const [cartera, ofertas, pidieron, escribieron, conAnuncio, anuncios] = await Promise.all([
+    // Sin `ahora`: así es la misma lectura que la del menú y la de las casas, y no se hace dos veces.
     carteraDe(supabase, corredor),
     // Quien ofreció cuenta como que negoció, aunque su oferta ya no esté anotada en la ficha.
     todas<{ contacto_id: string }>("resultados_ofertas", (desde, hasta) =>
@@ -57,6 +59,7 @@ const DIA = 24 * 60 * 60_000;
 const MAXIMO_DIAS = 366;
 /** Para ver la respuesta de quien escribió el último día del periodo. */
 const DIAS_DE_MAS = 7;
+const COLUMNAS_MENSAJE = "conversacion_id, direccion, autor, created_at, estado_borrador, estado_entrega";
 
 export interface DatosAsistente {
   cuentas: CuentasAsistente;
@@ -95,7 +98,7 @@ export async function asistenteDe(supabase: SupabaseClient, corredor: Corredor, 
       todas<MensajeCorto>("resultados_mensajes", (desde, hasta) =>
         supabase
           .from("mensajes")
-          .select("conversacion_id, direccion, autor, created_at, estado_borrador, estado_entrega")
+          .select(COLUMNAS_MENSAJE)
           .eq("corredor_id", corredor.id)
           .gte("created_at", p.desde.toISOString())
           .lt("created_at", p.hasta.toISOString())
@@ -108,12 +111,30 @@ export async function asistenteDe(supabase: SupabaseClient, corredor: Corredor, 
   const suyos = new Set(delTipo(base.clientes, base.casas, base.tipo, zona).map((c) => c.id));
   const deClientes = chats.filter((c) => suyos.has(c.contacto_id));
   const ids = new Set(deClientes.map((c) => c.id));
-  const cuentas = cuentasDeLaAsistente({
-    // Sin los del chat del propio corredor: ahí la asistente le habla a él.
-    mensajes: mensajes.flat().filter((m) => ids.has(m.conversacion_id)),
-    chats: deClientes.map((c) => ({ id: c.id, contacto_id: c.contacto_id, primero: c.mensajes?.[0]?.created_at ?? null })),
-    tramo,
-    zona,
-  });
-  return { cuentas, tramo, recortado };
+  // Sin los del chat del propio corredor: ahí la asistente le habla a él.
+  const leidos = mensajes.flat().filter((m) => ids.has(m.conversacion_id));
+  const contar = (cuales: MensajeCorto[]) =>
+    cuentasDeLaAsistente({ mensajes: cuales, chats: deClientes.map((c) => ({ id: c.id, contacto_id: c.contacto_id, primero: c.mensajes?.[0]?.created_at ?? null })), tramo, zona });
+  const cuentas = contar(leidos);
+
+  const callados = new Set(cuentas.primera.sinRespuesta);
+  if (!callados.size || fin >= ahora) return { cuentas, tramo, recortado };
+  // Antes de decir que a alguien nadie le contestó: puede que sí, semanas después.
+  const tarde = await Promise.all(
+    enTandas(deClientes.filter((c) => callados.has(c.contacto_id)).map((c) => c.id)).map((tanda) =>
+      todas<MensajeCorto>("resultados_respuestas_tarde", (desde, hasta) =>
+        supabase
+          .from("mensajes")
+          .select(COLUMNAS_MENSAJE)
+          .eq("corredor_id", corredor.id)
+          .eq("direccion", "saliente")
+          .in("conversacion_id", tanda)
+          .gte("created_at", fin.toISOString())
+          .order("created_at")
+          .order("id")
+          .range(desde, hasta),
+      ),
+    ),
+  );
+  return { cuentas: contar([...leidos, ...tarde.flat()]), tramo, recortado };
 }

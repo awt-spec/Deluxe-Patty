@@ -45,7 +45,8 @@ export function Mover({
   const mensaje = inicio && mensajeVisita("mover", { inicio, antes: new Date(visita.inicio), casa: visita.casa?.titulo ?? null, zona, quien: contacto });
   const conDudas = dia.alDia && !!dia.dia?.dudas.length && !dia.dia.problema;
   const [diaCorto, horaElegida] = inicio ? etiquetaCorta(inicio, zona).split(" · ") : [];
-  const boton = conDudas ? "Moverla igual" : avisar && como.puede ? "Moverla y avisarle" : "Moverla";
+  const leAviso = avisar && como.puede;
+  const boton = conDudas ? "Moverla igual" : leAviso ? "Moverla y avisarle" : "Moverla";
   return (
     <Formulario
       accion={async (f) => {
@@ -84,7 +85,7 @@ export function Mover({
             <span className="u-suave">Falta la hora</span>
           )}
         </p>
-        <BotonEnviar texto={conDudas ? boton : "Moverla"} pendiente="Moviendo…" tipo="primario" />
+        <BotonEnviar texto={leAviso && !conDudas ? "Mover y avisar" : boton} pendiente="Moviendo…" tipo="primario" />
       </AccionesFijas>
     </Formulario>
   );
