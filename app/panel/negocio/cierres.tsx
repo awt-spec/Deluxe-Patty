@@ -4,7 +4,7 @@ import { montoContable, porcentaje } from "@/lib/crm/contable";
 import { montoExacto, type Moneda } from "@/lib/crm/dinero";
 import type { FilaCierre, Resultados } from "@/lib/crm/resultados";
 import { paraBuscar } from "@/lib/panel/formato-panel";
-import { contraLoQuePide, cuantos, diaCorto, enlaceLista, fraseCierres, fraseMeses, monedasCon, nombreDe, NOMBRE_MONEDA, nombreOrigen, totalesDeCierres, type Base } from "@/lib/panel/resultados-reglas";
+import { contraLoQuePide, cuantos, diaCorto, enlaceLista, fraseCierres, fraseMeses, mayuscula, monedasCon, nombreDe, NOMBRE_MONEDA, nombreOrigen, totalesDeCierres, type Base } from "@/lib/panel/resultados-reglas";
 import { IconoCheck, IconoResumen } from "../iconos";
 import { BotonEnlace, Enlace, Tarjeta, Vacio } from "../ui/piezas";
 import { CeldaPrincipal, Tabla, type ColumnaTabla, type FilaTabla } from "../ui/tabla";
@@ -13,8 +13,6 @@ import { GraficaMeses, type MesDibujado } from "./meses";
 import { Conclusion } from "./piezas";
 
 // --- Comisiones por mes ------------------------------------------------------------------------------------------
-
-const enMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function ComisionesPorMes({ base: { r, tipo, zona } }: { base: Base }) {
   const total = { USD: 0, CRC: 0 };
@@ -28,7 +26,7 @@ export function ComisionesPorMes({ base: { r, tipo, zona } }: { base: Base }) {
     const anio = Number(m.clave.slice(0, 4));
     return {
       clave: m.clave,
-      nombre: `${enMayuscula(m.nombre)} de ${anio}`,
+      nombre: `${mayuscula(m.nombre)} de ${anio}`,
       corto: m.nombre.slice(0, 3),
       anio: i === 0 || m.nombre === "enero" ? anio : null,
       ganado: m.ganado,
@@ -72,7 +70,7 @@ function TablaMeses({ meses, monedas, total }: { meses: MesDibujado[]; monedas: 
           </th>
           {monedas.map((k) => (
             <th key={k} scope="col" className="u-resultados-tabla-titulo" data-lado="derecha">
-              {enMayuscula(NOMBRE_MONEDA[k])}
+              {mayuscula(NOMBRE_MONEDA[k])}
             </th>
           ))}
           <th scope="col" className="u-resultados-tabla-titulo" data-lado="derecha">
@@ -85,8 +83,11 @@ function TablaMeses({ meses, monedas, total }: { meses: MesDibujado[]; monedas: 
         {meses.toReversed().map((m) => (
           <tr key={m.clave}>
             <th scope="row" className="u-resultados-tabla-celda">
-              {m.nombre}
-              {m.enCurso && <span className="u-suave"> (en curso)</span>}
+              <span className="u-solo-pc">{m.nombre}</span>
+              <span className="u-solo-tel">
+                {mayuscula(m.corto)} {m.clave.slice(0, 4)}
+              </span>
+              {m.enCurso && <span className="u-suave"> En curso</span>}
             </th>
             {monedas.map((k) => (
               <td key={k} className="u-resultados-tabla-celda" data-lado="derecha">
@@ -124,9 +125,9 @@ const COLUMNAS: ColumnaTabla[] = [
   { clave: "cliente", titulo: "Cliente y casa", orden: "asc", ancho: "25%" },
   { clave: "comision", titulo: "Tu comisión", lado: "derecha", orden: "desc", tel: "arriba" },
   { clave: "fecha", titulo: "Cerró", orden: "desc" },
-  { clave: "lista", titulo: "Pedía", lado: "derecha", orden: "desc" },
-  { clave: "precio", titulo: "Cerró en", lado: "derecha", orden: "desc" },
-  { clave: "dias", titulo: "Tardó", lado: "derecha", orden: "asc" },
+  { clave: "lista", titulo: "Pedía", lado: "derecha", orden: "desc", tel: "no" },
+  { clave: "precio", titulo: "Precio final", lado: "derecha", orden: "desc" },
+  { clave: "dias", titulo: "Tardó", lado: "derecha", orden: "asc", tel: "no" },
   { clave: "origen", titulo: "De dónde vino", orden: "asc", tel: "no" },
 ];
 
@@ -149,7 +150,8 @@ function fila(f: FilaCierre, ahora: Date, zona: string): FilaTabla {
   const origen = nombreOrigen(c);
   const alMes = operacion === "alquiler" ? " al mes" : "";
   const monto = (n: number | null, falta: string) => (n === null ? <span className="u-suave">{falta}</span> : <span className="u-num">{montoExacto(n, moneda) + alMes}</span>);
-  const href = `/panel/clientes/${c.id}`;
+  // Directo a donde se corrige el cierre.
+  const href = `/panel/clientes/${c.id}#juego`;
   return {
     id: c.id,
     href,
@@ -268,9 +270,8 @@ function PieCierres({ r }: { r: Resultados }) {
         </tbody>
       </table>
       <Conclusion>{fraseCierres(filas)}</Conclusion>
-      <p>
-        «Pedía» es el precio que tiene la casa hoy: si lo cambiaste antes de cerrar, la diferencia no lo sabe. <Enlace href="/panel/clientes?etapa=cerrado">Ver los que cerraron en Clientes</Enlace>
-      </p>
+      <p>La diferencia se saca con el precio que la casa tiene hoy: si lo cambiaste antes de cerrar, no es exacta.</p>
+      <Enlace href="/panel/clientes?etapa=cerrado">Ver los que cerraron en Clientes</Enlace>
     </div>
   );
 }

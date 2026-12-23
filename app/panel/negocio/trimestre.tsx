@@ -1,10 +1,22 @@
 import type { CSSProperties } from "react";
+import type { Cliente } from "@/lib/crm/cartera";
 import { hayMonto, montoExacto, type Moneda } from "@/lib/crm/dinero";
 import type { Resultados, Trato } from "@/lib/crm/resultados";
-import { avisoDeCasa, dineroEnFrase, enlaceLista, fraseTrimestre, monedasCon, nombreDe, NOMBRE_MONEDA, textoOferta } from "@/lib/panel/resultados-reglas";
+import {
+  avisoDeCasa,
+  dineroEnFrase,
+  enlaceLista,
+  fraseTrimestre,
+  monedasCon,
+  nombreDe,
+  NOMBRE_MONEDA,
+  queHacerSinCasa,
+  sigueNegociando,
+  textoOferta,
+} from "@/lib/panel/resultados-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
-import { IconoPersonas, IconoTelefono } from "../iconos";
-import { BotonEnlace, Chip, Enlace, Tarjeta, Vacio } from "../ui/piezas";
+import { IconoAlerta, IconoPersonas, IconoTelefono } from "../iconos";
+import { BotonEnlace, Chip, Enlace, Nota, Tarjeta, Vacio } from "../ui/piezas";
 import { TarjetaPlegable } from "../ui/tarjeta-plegable";
 import { Conclusion } from "./piezas";
 
@@ -12,8 +24,9 @@ import { Conclusion } from "./piezas";
 // cierran.
 
 const VISTOS = 5;
+const VISTOS_SIN_CASA = 3;
 
-export function LoQuePuedeEntrar({ puedeEntrar: { tratos, todo, historia } }: { puedeEntrar: Resultados["puedeEntrar"] }) {
+export function LoQuePuedeEntrar({ puedeEntrar: { tratos, casaCerrada, todo, historia } }: { puedeEntrar: Resultados["puedeEntrar"] }) {
   return (
     <Tarjeta
       titulo="Lo que puede entrar"
@@ -46,12 +59,43 @@ export function LoQuePuedeEntrar({ puedeEntrar: { tratos, todo, historia } }: { 
             </li>
           )}
         </ul>
+      ) : casaCerrada.length ? (
+        <Vacio Icono={IconoPersonas} titulo="Hoy no hay nada por entrar">
+          Lo que negocian ya se vendió o se alquiló.
+        </Vacio>
       ) : (
         <Vacio Icono={IconoPersonas} titulo="Nadie está negociando hoy">
           Cuando un cliente haga una oferta, aquí ves cuánto te deja.
         </Vacio>
       )}
+      <SinCasa clientes={casaCerrada} />
     </Tarjeta>
+  );
+}
+
+/** Siguen negociando una casa que ya se vendió o se alquiló: no suman hasta que se diga en qué quedaron. */
+function SinCasa({ clientes }: { clientes: Cliente[] }) {
+  if (!clientes.length) return null;
+  return (
+    <div className="u-resultados-sin-casa">
+      <Nota tono="ambar" Icono={IconoAlerta}>
+        <ul className="u-resultados-sin-casa-quienes">
+          {clientes.slice(0, VISTOS_SIN_CASA).map((c) => (
+            <li key={c.id}>
+              <Enlace href={`/panel/clientes/${c.id}`}>
+                {nombreDe(c)} {sigueNegociando(c)}
+              </Enlace>
+            </li>
+          ))}
+          {clientes.length > VISTOS_SIN_CASA && (
+            <li>
+              <Enlace href={enlaceLista("casa-cerrada")}>Ver los {clientes.length}</Enlace>
+            </li>
+          )}
+        </ul>
+        <p>{queHacerSinCasa(clientes.length)}</p>
+      </Nota>
+    </div>
   );
 }
 
@@ -88,9 +132,9 @@ function UnTrato({ t }: { t: Trato }) {
 }
 
 const PARTES = [
-  { clave: "ganado", nombre: "Ganado", ayuda: "Comisiones de lo que ya cerró", color: "var(--u-paso-4)" },
-  { clave: "casiSeguro", nombre: "Casi seguro", ayuda: "Negocian una casa ya reservada", color: "var(--u-paso-2)" },
-  { clave: "negociando", nombre: "En negociación", ayuda: "Todavía no hay nada firme", color: "var(--u-paso-1)" },
+  { clave: "ganado", nombre: "Ganado", ayuda: "Lo que ya cerró", color: "var(--u-paso-4)" },
+  { clave: "casiSeguro", nombre: "Casi seguro", ayuda: "La casa ya está reservada", color: "var(--u-paso-2)" },
+  { clave: "negociando", nombre: "En negociación", ayuda: "Todavía nada firme", color: "var(--u-paso-1)" },
 ] as const;
 
 export function Trimestre({ trimestre: t, meses }: { trimestre: Resultados["trimestre"]; meses: string }) {

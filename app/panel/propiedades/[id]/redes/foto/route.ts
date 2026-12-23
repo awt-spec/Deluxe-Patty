@@ -33,7 +33,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
   }
 
-  const { data } = await supabase.from("propiedades").select("id, fotos").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("propiedades").select("id, fotos").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
+  if (error) return new NextResponse(null, { status: 503 });
   if (!data) return new NextResponse(null, { status: 404 });
   const pedida = req.nextUrl.searchParams.get("img");
   const opcion = opcionesDeFoto(fotosParaRedes((data.fotos ?? []) as Foto[], corredor, fotosPropias)).find((o) => o.url === pedida);

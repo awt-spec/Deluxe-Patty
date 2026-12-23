@@ -135,13 +135,17 @@ function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children
           {visibles.map(children)}
         </ul>
         {visibles.length < clientes.length && (
-          <button type="button" className="u-enlace u-revisar-mas" onClick={() => setTodos(true)}>
-            Ver los otros {clientes.length - visibles.length}
-          </button>
+          <div className="u-revisar-casa-mas">
+            <button type="button" className="u-enlace" onClick={() => setTodos(true)}>
+              Ver los otros {clientes.length - visibles.length}
+            </button>
+          </div>
         )}
-        <EnlaceRapido href={`/panel/propiedades/${casa.id}`} className="u-enlace u-revisar-mas u-solo-tel">
-          Ver la casa
-        </EnlaceRapido>
+        <div className="u-revisar-casa-mas u-solo-tel">
+          <EnlaceRapido href={`/panel/propiedades/${casa.id}`} className="u-enlace">
+            Ver la casa
+          </EnlaceRapido>
+        </div>
       </div>
     </li>
   );
@@ -194,16 +198,16 @@ function Cliente({
       <FotoRedonda nombre={c.nombre} telefono={c.telefono} />
       <div className="u-revisar-cliente-quien">
         <EnlaceRapido href={`/panel/clientes/${c.id}`} className="u-revisar-cliente-nombre">
-          {nombre}
+          <span className="u-revisar-dos-renglones">{nombre}</span>
         </EnlaceRapido>
         <ChipEtapa etapa={c.etapa} />
-        {c.nombre && (
-          <span className={`u-revisar-cliente-telefono${c.repetido ? "" : " u-solo-pc"}`}>
-            {telefonoBonito(c.telefono)}
-            {c.repetido && <span className="u-revisar-cliente-repetido">Tienes otro cliente con este nombre</span>}
-          </span>
-        )}
       </div>
+      {c.repetido && (
+        <div className="u-revisar-cliente-telefono">
+          {telefonoBonito(c.telefono)}
+          <span className="u-revisar-cliente-repetido">Hay otro cliente con este nombre</span>
+        </div>
+      )}
       {c.porque.length > 0 && (
         <ul className="u-revisar-porque" aria-label={`Por qué le sirve a ${corto}`}>
           {c.porque.map((p) => (

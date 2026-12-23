@@ -1128,12 +1128,15 @@
   height: 28px;
   color: inherit;
 }
+.u-patty-pie-dentro {
+  position: relative;
+}
 .u-patty-cajon {
   position: absolute;
   z-index: 4;
-  right: 12px;
-  bottom: calc(100% - 2px);
-  left: 12px;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
   max-height: min(62dvh, 520px);
   padding: 14px;
   overflow-y: auto;
@@ -1305,10 +1308,6 @@
 @container patty (min-width: 700px) {
   .u-patty-pie {
     padding: 0 28px 20px;
-  }
-  .u-patty-cajon {
-    right: 28px;
-    left: 28px;
   }
 }
 

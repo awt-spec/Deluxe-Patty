@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { NIVEL_INTERES, type FilaLista } from "@/lib/crm/lista-clientes";
+import { NIVEL_INTERES, sinPartirHora, type FilaLista } from "@/lib/crm/lista-clientes";
 import { ETAPAS, NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
 import { IconoChats, IconoMas, IconoTelefono } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -229,22 +229,33 @@ const COMO = { interes: null, visito: "La visitó", vera: "La va a ver" } as con
 function Casa({ f }: { f: FilaLista }) {
   const casa = f.cierre?.casa ?? f.casa;
   if (!casa) {
-    // Con poco espacio la columna de lo que busca no cabe: sale aquí mientras no haya una casa.
+    // Con poco espacio la columna de lo que busca no cabe: sale aquí mientras no haya una casa. Hasta cuánto puede pagar ya está al lado.
     if (!f.pide) return null;
     return (
       <span className="u-clientes-linea u-clientes-busca-aqui" title={f.busca ?? undefined}>
-        <span className="u-corto">Busca {f.pide.que}</span>
-        {f.pide.cuanto && <small className="u-corto">{f.pide.cuanto}</small>}
+        <span className="u-clientes-dos">Busca {f.pide.que}</span>
+        {f.pide.cuartos && <small className="u-corto">{f.pide.cuartos}</small>}
       </span>
     );
   }
   const suya = f.cierre ? null : f.casa;
   const otros = suya?.otros ?? [];
-  const detalle = suya && [f.valor?.de === "oferta" && "Ofreció", COMO[suya.como], otros.length > 0 && `${otros.length} más la ${otros.length === 1 ? "quiere" : "quieren"}`].filter(Boolean).join(" · ");
+  const ofrecio = suya && f.valor?.de === "oferta" && "Ofreció";
+  const detalle = suya && [COMO[suya.como], otros.length > 0 && `${otros.length} más la ${otros.length === 1 ? "quiere" : "quieren"}`].filter(Boolean).join(" · ");
   return (
     <span className="u-clientes-linea">
       <EnlaceCasa id={casa.id} titulo={casa.titulo} />
-      {suya?.aviso ? <small className="u-clientes-ojo">{suya.aviso}</small> : detalle && <small title={otros.length ? `También la quiere${otros.length === 1 ? "" : "n"}: ${otros.join(", ")}` : undefined}>{detalle}</small>}
+      {suya?.aviso ? (
+        <small className="u-clientes-ojo">{suya.aviso}</small>
+      ) : (
+        (ofrecio || detalle) && (
+          <small className="u-corto" title={otros.length ? `También la quiere${otros.length === 1 ? "" : "n"}: ${otros.join(", ")}` : undefined}>
+            {/* En una laptop no caben los dos: el monto en negrita ya dice que ofreció. */}
+            {ofrecio && <span className={detalle ? "u-clientes-ofrecio" : undefined}>{detalle ? `${ofrecio} · ` : ofrecio}</span>}
+            {detalle}
+          </small>
+        )
+      )}
     </span>
   );
 }
@@ -286,7 +297,7 @@ export function ProximoPaso({ f }: { f: FilaLista }) {
   const dentro = (
     <>
       <span className="u-clientes-paso-texto" title={f.paso.texto}>
-        {f.paso.texto}
+        {sinPartirHora(f.paso.texto)}
       </span>
       {f.paso.detalle && <small>{f.paso.detalle}</small>}
       <span className="u-oculto"> de {f.nombre}</span>
@@ -345,7 +356,8 @@ function EnTelefono({ f }: { f: FilaLista }) {
   const etapa = c.etapa as Etapa;
   const vale = cierre ? (cierre.precio ?? null) : c.activo ? (f.valor?.texto ?? null) : null;
   const alMes = cierre ? cierre.alMes : !!f.valor?.alMes;
-  const casa = cierre?.casa?.titulo ?? f.casa?.titulo ?? (f.pide && `Busca ${f.pide.que}`);
+  // Si la casa ya no está, eso va primero: el renglón se corta por el final.
+  const casa = cierre?.casa?.titulo ?? (f.casa ? [f.casa.aviso, f.casa.titulo].filter(Boolean).join(": ") : f.pide && `Busca ${f.pide.que}`);
   const linea = cierre
     ? { texto: cierre.comision ? `Ganaste ${cierre.comision}` : "Falta anotar tu comisión", detalle: cierre.fecha, tono: "gris" }
     : perdida

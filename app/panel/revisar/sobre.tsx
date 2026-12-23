@@ -28,11 +28,7 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
       titulo={`Sobre ${aQuien(cliente)}`}
       resumen={resumenSobre(t)}
       className="u-revisar-sobre"
-      accion={
-        <span className="u-solo-pc">
-          <Enlace href={`/panel/clientes/${cliente.id}`}>Ver su ficha</Enlace>
-        </span>
-      }
+      accion={<Enlace href={`/panel/clientes/${cliente.id}`}>Ver su ficha</Enlace>}
     >
       <Datos columnas={1}>
         {oferta && (
@@ -88,6 +84,7 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
         )}
         <Dato nombre="Teléfono">
           <span className="u-num">{telefonoBonito(cliente.telefono)}</span>
+          {t.ventana.abierta && <span className="u-revisar-sobre-menor">{t.ventana.dice}</span>}
         </Dato>
       </Datos>
     </TarjetaPlegable>

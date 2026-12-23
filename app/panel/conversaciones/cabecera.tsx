@@ -12,8 +12,9 @@ import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { ChipEtapa, FotoRedonda } from "../ui/piezas";
 import { useVolver } from "../ui/rastro";
+import { useAccion } from "../ui/usar-accion";
 import { archivar, deshacerChat, devolver, tomar } from "./acciones";
-import { BotonAccion, useAccion } from "./boton-accion";
+import { BotonAccion, conDuda } from "./boton-accion";
 import { EnlaceWhatsApp } from "./enlace-whatsapp";
 import { CAJA } from "./escribir";
 import { RUTA_CHATS } from "./lista-reglas";
@@ -45,12 +46,13 @@ export function Cabecera({
   const espera = quien.valor === "hablar" || !!chat.sinContestar;
   const agendar = `/panel/agenda/nueva?${new URLSearchParams({ cliente: cliente.id, ...(chat.casa && { casa: chat.casa.id }), conversacion: id })}`;
 
-  const tomarlo = useAccion(tomar, { alDeshacer: deshacerChat });
-  const devolverlo = useAccion(devolver, { alDeshacer: deshacerChat });
-  const archivarlo = useAccion(archivar, { alDeshacer: deshacerChat, alDudar });
+  const tomarlo = useAccion();
+  const devolverlo = useAccion();
+  const archivarlo = useAccion();
+  const conDeshacer = { alDeshacer: deshacerChat };
   // Se ve el cambio apenas toca, sin esperar al servidor.
-  const lleva = tomarlo.pendiente ? "tu" : devolverlo.pendiente || quien.valor === "sola" || quien.valor === "propone" ? "patty" : "tu";
-  const cambiando = tomarlo.pendiente || devolverlo.pendiente;
+  const lleva = tomarlo.ocupado ? "tu" : devolverlo.ocupado || quien.valor === "sola" || quien.valor === "propone" ? "patty" : "tu";
+  const cambiando = tomarlo.ocupado || devolverlo.ocupado;
 
   return (
     <header className="u-chat-cabeza">
@@ -78,13 +80,12 @@ export function Cabecera({
             <IconoTelefono tamano={20} />
           </a>
         )}
-        <EnlaceWhatsApp telefono={cliente.telefono} campo={CAJA} className="u-boton-icono u-chat-ancho" title="Abrir en tu WhatsApp">
+        <EnlaceWhatsApp telefono={cliente.telefono} campo={CAJA} className="u-boton-icono u-chat-desde-640" title="Abrir en tu WhatsApp">
           <IconoChats tamano={20} />
           <span className="u-oculto">Abrir el chat de {persona} en tu WhatsApp</span>
         </EnlaceWhatsApp>
-        <Link href={agendar} className="u-boton u-chat-ancho u-chat-agendar" data-tamano="chico">
-          <IconoAgenda tamano={18} />
-          Agendar
+        <Link href={agendar} className="u-boton-icono u-chat-desde-440" aria-label={`Agendarle una visita a ${persona}`} title="Agendar una visita">
+          <IconoAgenda tamano={20} />
         </Link>
         <button type="button" className="u-chat-patty" aria-label={`Pregúntale a ${asistente}`} title={`Pregúntale a ${asistente}`} data-patty="chat-preguntar" onClick={() => abrirPatty()}>
           <PattyDibujo estado="quieta" />
@@ -93,10 +94,12 @@ export function Cabecera({
           <IconoInfo tamano={20} />
         </button>
         <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más de ${persona}`} className="u-boton-icono">
-          <span className="u-chat-angosto">
+          <span className="u-chat-hasta-440">
             <OpcionMenu Icono={IconoAgenda} href={agendar}>
               Agendar una visita
             </OpcionMenu>
+          </span>
+          <span className="u-chat-hasta-640">
             <EnlaceWhatsApp telefono={cliente.telefono} campo={CAJA} className="u-menu-opcion">
               <IconoChats tamano={19} />
               <span className="u-menu-texto">Abrir en tu WhatsApp</span>
@@ -119,7 +122,7 @@ export function Cabecera({
             </OpcionMenu>
           )}
           {quien.valor !== "cerrado" && (
-            <OpcionMenu Icono={IconoDocumento} alTocar={() => archivarlo.correr({ conversacion: id })} detalle="Vuelve a la lista si te escribe">
+            <OpcionMenu Icono={IconoDocumento} alTocar={() => archivarlo.hacer(conDuda(archivar, alDudar), { conversacion: id }, conDeshacer)} detalle="Vuelve a la lista si te escribe">
               Archivar
             </OpcionMenu>
           )}
@@ -137,10 +140,10 @@ export function Cabecera({
           </BotonAccion>
         ) : (
           <div className="u-segmento" role="group" aria-label={`Quién le contesta a ${persona}`} aria-busy={cambiando}>
-            <button type="button" className="u-segmento-opcion" aria-pressed={lleva === "patty"} disabled={cambiando} onClick={() => lleva === "tu" && devolverlo.correr({ conversacion: id })}>
+            <button type="button" className="u-segmento-opcion" aria-pressed={lleva === "patty"} disabled={cambiando} onClick={() => lleva === "tu" && devolverlo.hacer(devolver, { conversacion: id }, conDeshacer)}>
               {asistente}
             </button>
-            <button type="button" className="u-segmento-opcion" aria-pressed={lleva === "tu"} disabled={cambiando} onClick={() => lleva === "patty" && tomarlo.correr({ conversacion: id })}>
+            <button type="button" className="u-segmento-opcion" aria-pressed={lleva === "tu"} disabled={cambiando} onClick={() => lleva === "patty" && tomarlo.hacer(tomar, { conversacion: id }, conDeshacer)}>
               Tú
             </button>
           </div>

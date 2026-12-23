@@ -76,6 +76,9 @@ export function resumenCorto(a: Pick<RendimientoAnuncio, "estado" | "escribieron
 const PORTADA_E24 = "https://www.encuentra24.com/costa-rica-es";
 export const direccionDe = (a: Pick<RendimientoAnuncio, "url">): string | null => (a.url?.startsWith("https://") && a.url !== PORTADA_E24 ? a.url : null);
 
+/** false: se descartó sin publicarse. La fecha manda: el de la demo se publicó y tampoco tiene dirección propia. */
+export const seLlegoAPublicar = (a: Pick<RendimientoAnuncio, "url" | "dias">): boolean => a.dias !== null || direccionDe(a) !== null;
+
 export type AccionAnuncio = "publicar" | "renovar" | "reactivar" | "pausar" | "fecha" | "preparar" | "abrir" | "quitar" | "descartar";
 type ParaActuar = Pick<RendimientoAnuncio, "estado" | "casa" | "url">;
 const enOferta = (casa: Pick<CasaDeAnuncio, "estado"> | null) => casa?.estado === "activa" || casa?.estado === "reservada";

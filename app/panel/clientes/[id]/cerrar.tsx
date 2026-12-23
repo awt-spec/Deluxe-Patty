@@ -4,14 +4,13 @@ import { useState } from "react";
 import { conPunto } from "@/lib/agenda/formato";
 import { etiquetaComision, previaComision } from "@/lib/crm/cierre";
 import { monedaDe } from "@/lib/crm/dinero";
-import { precio as textoPrecio } from "@/lib/formato";
 import { BotonEnviar } from "../../boton-enviar";
 import { CampoDinero, CampoTexto } from "../../ui/campos";
 import { Dialogo } from "../../ui/dialogo";
-import { CampoElegir, type OpcionElegir } from "../../ui/elegir";
+import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { cerrarVenta, deshacerCambio } from "../acciones";
-import { cierreActual, cuentaDelCierre, enLista, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type CasaParaCerrar, type DatosCierre } from "./cerrar-datos";
+import { cierreActual, cuentaDelCierre, enLista, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
 import { Cuenta } from "./cuenta";
 import { Pedido } from "./pedido";
 import "./cerrar.css";
@@ -75,15 +74,6 @@ export function CerrarVenta({
     </Dialogo>
   );
 }
-
-const opcionDe = (c: CasaParaCerrar): OpcionElegir => ({
-  valor: c.id,
-  nombre: c.titulo,
-  detalle: [c.aviso, c.precio && textoPrecio(c.precio, c.moneda), c.zona].filter(Boolean).join(" · "),
-  buscar: c.codigo,
-  grupo: c.suya ? "Le interesan o las visitó" : c.estado === "activa" || c.estado === "reservada" ? "Las demás" : "Ya no están en oferta",
-  ...(c.foto === undefined ? {} : { foto: c.foto }),
-});
 
 function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; salir: { texto: string; hacer: () => void } }) {
   const corrige = seCorrige(d);

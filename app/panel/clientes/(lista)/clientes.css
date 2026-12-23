@@ -49,6 +49,16 @@
   display: flex;
   min-width: 0;
 }
+/* Hacia dónde hay más filtros (lo marca app/panel/tiras.tsx). */
+.u-clientes-filtros[data-desliza="derecha"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+.u-clientes-filtros[data-desliza="izquierda"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+}
+.u-clientes-filtros[data-desliza="ambos"] {
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 44px), transparent);
+}
 .u-clientes-filtro,
 .u-clientes-llamar {
   display: inline-flex;
@@ -102,6 +112,18 @@
   .u-clientes-filtro[aria-current] > .u-clientes-filtro-numero {
     background: var(--u-verde-suave);
     color: inherit;
+  }
+  /* En una laptop con el menú abierto caben los nueve sin deslizar. */
+  @media (max-width: 1359px) {
+    .u-clientes-filtro {
+      gap: 4px;
+      padding-inline: 5px;
+      font-size: 13px;
+    }
+    .u-clientes-filtro-numero {
+      min-width: 18px;
+      padding-inline: 5px;
+    }
   }
   .u-clientes-cuerpo[data-vista="tabla"] {
     gap: 0;
@@ -179,15 +201,6 @@
   .u-clientes-filtros::-webkit-scrollbar {
     display: none;
   }
-  .u-clientes-filtros[data-desliza="derecha"] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
-  }
-  .u-clientes-filtros[data-desliza="izquierda"] {
-    mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
-  }
-  .u-clientes-filtros[data-desliza="ambos"] {
-    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 44px), transparent);
-  }
   .u-clientes-filtros-todos {
     gap: 8px;
   }
@@ -242,19 +255,24 @@
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
+/* Dos renglones: «Casa contemporánea…» sola no dice cuál es. */
 .u-clientes-casa {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   border-radius: 4px;
   color: var(--u-tinta);
+  line-height: 1.35;
 }
 .u-clientes-casa:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.u-clientes-linea > .u-clientes-ojo {
+.u-clientes-tabla .u-clientes-ojo,
+.u-clientes-tarjeta .u-clientes-ojo {
   color: var(--u-ambar-tinta);
   font-weight: 600;
 }
@@ -476,7 +494,7 @@
       display: none;
     }
     [data-cuales="activos"] .u-tabla-titulo:nth-child(1) {
-      width: 20.5%;
+      width: 21.5%;
     }
     .u-clientes-busca-aqui {
       display: grid;
@@ -492,7 +510,13 @@
     .u-clientes-contacto-aqui {
       display: inline;
     }
-    .u-clientes-datos:not(:last-child) {
+    /* «Patty le escribió hace 5…» no dice nada: que baje de renglón. */
+    [data-cuales="activos"] .u-fila-detalle {
+      white-space: normal;
+      text-wrap: balance;
+    }
+    .u-clientes-datos:not(:last-child),
+    .u-clientes-ofrecio {
       display: none;
     }
   }
@@ -573,6 +597,7 @@
 
 /* ---- Totales y vacíos ---- */
 .u-clientes-lista > .u-vacio {
+  align-content: center;
   min-height: 260px;
 }
 .u-clientes-totales {
@@ -659,6 +684,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+}
+.u-clientes-columna-lista:last-child {
+  grid-row: 2 / -1;
 }
 .u-clientes-columna-nadie {
   padding: 18px 12px;

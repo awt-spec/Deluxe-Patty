@@ -18,7 +18,7 @@ import { ComoTeFue } from "../agenda/como-te-fue";
 import { IconoAgenda, IconoAlerta, IconoCasa } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { EnlaceRapido } from "../ui/enlace-rapido";
-import { BotonEnlace, Chip, Dato, Datos, Enlace, Nota } from "../ui/piezas";
+import { BotonEnlace, Dato, Datos, Enlace, Nota } from "../ui/piezas";
 import { leerCartera, leerCasas, leerChat } from "./datos";
 import { Mandarsela, Notas, Recordarmelo, Recordatorio, YaLoHice } from "./ficha-piezas";
 
@@ -84,7 +84,7 @@ function CasaYDinero({ chat, cliente }: { chat: Chat; cliente: Cliente | null })
           href={`/panel/propiedades/${casa.id}`}
           detalle={[casa.precio !== null && precio(casa.precio, casa.moneda), casa.zona, ESTADO_CASA[casa.estado]].filter(Boolean).join(" · ")}
         >
-          {otros > 0 && cliente?.activo && <Chip tono="ambar">{otros === 1 ? "Otro cliente también la quiere" : `Otros ${otros} clientes también la quieren`}</Chip>}
+          {otros > 0 && cliente?.activo && <p className="u-chat-casa-aviso">{otros === 1 ? "Otro cliente también la quiere" : `Otros ${otros} clientes también la quieren`}</p>}
         </Casa>
       ) : (
         <p className="u-chat-parte-nada">No tiene una casa anotada.</p>
@@ -153,19 +153,23 @@ export async function Ficha({ id }: { id: string }) {
         <Parte titulo="Qué sigue">
           <p className="u-chat-sigue" data-tono={sigue.tono}>
             <span className="u-chat-sigue-texto">{sigue.texto}</span>
-            {sigue.detalle && <span className="u-chat-sigue-detalle">{sigue.detalle}</span>}
+            {/* Desde cuándo espera ya lo dice la lista, contado desde lo primero que quedó sin contestar. */}
+            {sigue.detalle && paso?.tipo !== "contestar" && <span className="u-chat-sigue-detalle">{sigue.detalle}</span>}
           </p>
-          <div className="u-chat-parte-botones">
-            {sinAnotar?.id && (
-              <ComoTeFue
-                visita={porAnotar({ id: sinAnotar.id, inicio: sinAnotar.inicio, estado: sinAnotar.estado as EstadoCita, cliente: chat.cliente, casa: casaVista ?? null }, zona)}
-                tipo="suave"
-                chico
-              />
-            )}
-            {paso?.tipo === "recordatorio" && <YaLoHice cliente={chat.cliente.id} />}
-            <Recordarmelo cliente={chat.cliente.id} yaTiene={!!recordatorio} />
-          </div>
+          {/* Contestarle se hace abajo, en la conversación. */}
+          {paso?.tipo !== "contestar" && (
+            <div className="u-chat-parte-botones">
+              {sinAnotar?.id && (
+                <ComoTeFue
+                  visita={porAnotar({ id: sinAnotar.id, inicio: sinAnotar.inicio, estado: sinAnotar.estado as EstadoCita, cliente: chat.cliente, casa: casaVista ?? null }, zona)}
+                  tipo="suave"
+                  chico
+                />
+              )}
+              {paso?.tipo === "recordatorio" && <YaLoHice cliente={chat.cliente.id} />}
+              {(paso?.tipo === "recordatorio" || !recordatorio) && <Recordarmelo cliente={chat.cliente.id} yaTiene={!!recordatorio} />}
+            </div>
+          )}
         </Parte>
       )}
       <Parte
@@ -207,9 +211,11 @@ export async function Ficha({ id }: { id: string }) {
       <Parte titulo="De dónde llegó">
         <p className="u-chat-parte-dato">{[origen ?? "No se sabe", cliente && `desde el ${fechaCortaEn(cliente.created_at, zona)}`].filter(Boolean).join(" · ")}</p>
       </Parte>
-      <BotonEnlace href={`/panel/clientes/${chat.cliente.id}`} ancho="todo">
-        Abrir la ficha de {persona}
-      </BotonEnlace>
+      <div className="u-chat-ficha-entera">
+        <BotonEnlace href={`/panel/clientes/${chat.cliente.id}`} ancho="todo">
+          Abrir la ficha de {persona}
+        </BotonEnlace>
+      </div>
     </div>
   );
 }

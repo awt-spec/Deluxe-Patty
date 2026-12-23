@@ -9,6 +9,26 @@
 .u-revisar-pestanas {
   min-width: 0;
 }
+.u-revisar-resumen > span + span::before {
+  content: " · ";
+}
+.u-revisar-resumen-enlace {
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+}
+.u-revisar-resumen-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Un nombre de 120 letras no se come la pantalla. */
+.u-revisar-dos-renglones {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 /* ---------- Por revisar: la fila a la izquierda y, al lado, la persona que se atiende ---------- */
 .u-revisar-respuestas {
@@ -125,12 +145,9 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
-.u-revisar-persona-enlace {
-  display: -webkit-box;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.u-revisar-persona-enlace,
+.u-revisar-cliente-nombre {
+  display: block;
 }
 .u-revisar-persona-enlace:hover {
   color: var(--u-verde-fuerte);
@@ -303,8 +320,40 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Lo de las casas ya lo dice su pestaña. */
+  .u-revisar-resumen > :nth-child(3) {
+    display: none;
+  }
   .u-revisar-persona-renglon {
     justify-content: space-between;
+  }
+  /* El nombre se toca con el dedo sin que la tarjeta crezca. */
+  .u-revisar-persona-enlace,
+  .u-revisar-cliente-nombre {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  /* Plegada, los datos de la casa van en un solo renglón; al abrirla se leen todos. */
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos {
+    display: block;
+    overflow: hidden;
+    margin-left: 0;
+    clip-path: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > * {
+    padding-left: 0;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > :first-child::before {
+    content: none;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > *::before {
+    content: " · ";
+    position: static;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-pie > :last-child {
+    display: none;
   }
   .u-revisar-antes {
     min-height: 44px;
@@ -447,21 +496,30 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* "$520.000 · Escazú · 3 cuartos": el punto va con el dato que sigue y no queda colgado al final del renglón. */
+/* "$520.000 · Escazú · 3 cuartos": un punto entre datos. El que cae al empezar un renglón queda en el margen, que no se ve. */
 .u-revisar-casa-datos,
 .u-revisar-casa-pie {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 5px;
+  margin-left: -13px;
+  clip-path: inset(0 0 0 13px);
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-2);
 }
 .u-revisar-casa-datos > strong {
   color: var(--u-tinta);
 }
-.u-revisar-casa-datos > * + *::before,
-.u-revisar-casa-pie > * + *::before {
-  content: "· ";
+.u-revisar-casa-datos > *,
+.u-revisar-casa-pie > * {
+  position: relative;
+  padding-left: 13px;
+}
+.u-revisar-casa-datos > *::before,
+.u-revisar-casa-pie > *::before {
+  content: "·";
+  position: absolute;
+  left: 4px;
+  font-weight: 400;
   color: var(--u-tinta-3);
 }
 .u-revisar-casa-cuantos {
@@ -486,9 +544,9 @@
 .u-revisar-casa[data-abierta] > .u-revisar-casa-gente {
   display: block;
 }
-.u-revisar-mas {
-  min-height: 44px;
-  margin-inline: var(--u-tarjeta-relleno) 0;
+.u-revisar-casa-mas {
+  padding: 8px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
 }
 
 .u-revisar-cliente {
@@ -497,12 +555,11 @@
   gap: 6px 12px;
   padding: 14px var(--u-tarjeta-relleno);
 }
-.u-revisar-cliente + .u-revisar-cliente,
-.u-revisar-clientes + .u-revisar-mas {
+.u-revisar-cliente + .u-revisar-cliente {
   border-top: 1px solid var(--u-borde);
 }
 .u-revisar-cliente > .u-foto-redonda {
-  grid-row: 1 / span 2;
+  grid-row: 1 / span 3;
 }
 .u-revisar-cliente > :not(.u-foto-redonda) {
   grid-column: 2;
@@ -631,28 +688,24 @@
   .u-revisar-casa-pie {
     flex-direction: column;
   }
-  .u-revisar-casa-pie > * + *::before {
-    content: none;
-  }
   .u-revisar-casa-gente,
   .u-revisar-casa[data-abierta] > .u-revisar-casa-gente {
     display: block;
     border-top: 0;
     border-left: 1px solid var(--u-borde);
   }
-  .u-revisar-mas {
-    min-height: 40px;
-  }
   .u-revisar-cliente {
     grid-template-columns: 36px minmax(0, 1fr) auto;
     gap: 3px 12px;
     padding: 12px 16px;
   }
-  .u-revisar-cliente > .u-revisar-porque {
+  .u-revisar-cliente > .u-revisar-porque,
+  .u-revisar-cliente > .u-revisar-cliente-telefono {
     grid-column: 2 / -1;
   }
   .u-revisar-cliente > .u-revisar-cliente-acciones {
     display: flex;
+    align-items: flex-start;
     grid-row: 1;
     grid-column: 3;
     gap: 6px;

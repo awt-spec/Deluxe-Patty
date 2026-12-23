@@ -77,7 +77,7 @@ function Campos({ clientes, escrito, alListo, alCerrar }: { clientes: { id: stri
           <CampoFichas
             nombre="operacion"
             etiqueta="¿Compra o alquila?"
-            valor=""
+            valor={[""]}
             opciones={[
               { valor: "venta", nombre: "Compra" },
               { valor: "alquiler", nombre: "Alquila" },

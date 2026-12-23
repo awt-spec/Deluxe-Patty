@@ -74,6 +74,7 @@
 
 /* ---- Mi día: los siete días con cuántas visitas tiene cada uno ---- */
 .u-agenda-tira {
+  container: agenda-tira / inline-size;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
@@ -113,6 +114,11 @@
   font-weight: 400;
   color: var(--u-tinta-3);
 }
+@container agenda-tira (max-width: 1040px) {
+  .u-agenda-tira-cuantas > span {
+    display: none;
+  }
+}
 .u-agenda-tira-dia[data-paso] > .u-agenda-tira-numero {
   color: var(--u-tinta-3);
 }
@@ -133,6 +139,9 @@
 .u-agenda-hechos > strong {
   font-weight: 700;
   color: var(--u-tinta);
+}
+.u-agenda-hechos > * {
+  display: inline-block;
 }
 .u-agenda-visitas {
   position: relative;
@@ -203,7 +212,8 @@
   gap: 7px;
   min-width: 0;
 }
-.u-agenda-quien {
+.u-agenda-quien,
+.u-agenda-como-va {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -612,6 +622,7 @@
   outline-offset: -2px;
 }
 .u-agenda-puesta {
+  z-index: 1;
   left: calc(100% / var(--carriles) * var(--carril));
   right: auto;
   width: calc(100% / var(--carriles));
@@ -621,12 +632,15 @@
 .u-agenda-trayecto {
   position: absolute;
   left: 4px;
-  right: 3px;
   bottom: 100%;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  border-radius: 5px 5px 0 0;
+  background: var(--u-superficie);
   font-size: var(--u-letra-mini);
   line-height: 17px;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--u-tinta-3);
 }
@@ -681,7 +695,6 @@
   border-color: transparent;
 }
 .u-agenda-ahora {
-  z-index: 2;
   border-top: 2px solid var(--u-tinta);
   pointer-events: none;
 }
@@ -773,9 +786,26 @@
 .u-agenda-del-dia .u-agenda-renglon {
   border-top: 1px solid var(--u-borde);
 }
-.u-agenda-renglon[data-apagada] .u-fila-hora,
-.u-agenda-renglon[data-apagada] .u-fila-titulo {
+.u-agenda-renglon > svg {
+  flex: none;
   color: var(--u-tinta-3);
+}
+.u-agenda-renglon[data-tono="gris"] .u-fila-hora,
+.u-agenda-renglon[data-tono="gris"] .u-fila-titulo {
+  color: var(--u-tinta-3);
+}
+.u-agenda-estado {
+  font-weight: 600;
+  color: var(--letra);
+}
+.u-agenda-estado::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--tono);
 }
 @container agenda-semana (min-width: 780px) {
   .u-agenda-cuadricula {
@@ -897,15 +927,12 @@
   width: 7px;
   height: 7px;
 }
-.u-agenda-calendario .u-agenda-mes-casilla:nth-last-child(7) > .u-agenda-mes-dia {
-  border-bottom-left-radius: calc(var(--u-radio) - 1px);
+.u-agenda-calendario > .u-agenda-leyenda {
+  padding: 10px 14px;
+  border-top: 1px solid var(--u-borde);
 }
-.u-agenda-calendario .u-agenda-mes-casilla:last-child > .u-agenda-mes-dia {
-  border-bottom-right-radius: calc(var(--u-radio) - 1px);
-}
-.u-agenda-mes-lista .u-agenda-renglon {
-  flex-wrap: wrap;
-  gap: 4px 12px;
+.u-agenda-mes-lista .u-tarjeta-cabeza .u-enlace {
+  white-space: nowrap;
 }
 @media (min-width: 900px) {
   .u-agenda-mes ~ .u-cifras {
@@ -927,7 +954,7 @@
 .u-agenda-pestanas .u-pestanas {
   border-bottom: 0;
 }
-.u-agenda-pestanas > .u-agenda-casas {
+.u-agenda-pestanas .u-agenda-casas {
   max-width: 280px;
   margin-bottom: 6px;
 }
@@ -1023,9 +1050,7 @@
     margin: 0 -10px 0 -6px;
   }
   .u-agenda-pie {
-    display: grid;
-    justify-items: start;
-    gap: 4px;
+    gap: 4px 8px;
   }
   .u-agenda-tira {
     gap: 2px;
@@ -1066,46 +1091,52 @@
   .u-agenda-pie {
     order: 5;
   }
+  /* La hora y el estado en una línea; el nombre, entero, en la suya. */
   .u-agenda-visita,
   .u-agenda-camino {
-    grid-template-columns: 74px 14px minmax(0, 1fr);
-    gap: 0 6px;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 3px 10px;
   }
   .u-agenda-visita {
-    padding-block: 9px 5px;
+    padding-block: 10px 6px;
   }
   .u-agenda-visita::before,
   .u-agenda-camino::before {
-    left: calc(var(--u-tarjeta-relleno) + 74px + 6px + 6px);
+    left: calc(var(--u-tarjeta-relleno) + 5px);
   }
   .u-agenda-visita::after {
-    top: 14px;
-    left: calc(var(--u-tarjeta-relleno) + 74px + 6px + 2px);
-    width: 10px;
-    height: 10px;
+    top: 17px;
+    left: var(--u-tarjeta-relleno);
   }
   .u-agenda-camino > svg {
-    width: 16px;
-    margin-left: -1px;
+    grid-column: 1;
+    width: 18px;
+    margin-left: -3px;
+  }
+  /* Lo que ya se manejó no ayuda en la calle. */
+  .u-agenda-camino[data-paso] {
+    display: none;
+  }
+  .u-agenda-cuando {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .u-agenda-cuando > .u-agenda-como-va {
+    margin-left: auto;
   }
   .u-agenda-visita-cuerpo {
+    grid-column: 2;
     gap: 2px;
   }
   .u-agenda-quien {
-    flex-wrap: nowrap;
-    justify-content: space-between;
     padding-right: 0;
   }
   .u-agenda-nombre {
-    min-width: 0;
     margin-block: -11px;
     padding-block: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .u-agenda-quien > .u-chip {
-    flex: none;
+    overflow-wrap: anywhere;
   }
   .u-agenda-donde {
     overflow: hidden;
@@ -1146,8 +1177,12 @@
     top: 3px;
     right: 3px;
   }
-  .u-agenda-mes-lista .u-agenda-renglon {
-    flex-wrap: nowrap;
+  .u-agenda-calendario > .u-agenda-leyenda {
+    gap: 2px 12px;
+    padding: 8px 12px;
+  }
+  .u-agenda-mes ~ .u-cifras > :first-child {
+    grid-column: 1 / -1;
   }
 
   .u-agenda-pestanas {
@@ -1158,12 +1193,35 @@
   .u-agenda-pestanas .u-pestanas {
     border-bottom: 1px solid var(--u-borde);
   }
-  .u-agenda-pestanas > .u-agenda-casas {
-    max-width: none;
-    margin-bottom: 0;
+  .u-agenda-de-casa {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+  }
+  /* Con una sola lista para elegir, la cuenta cabe a su lado. */
+  .u-agenda-todas .u-tabla-cuantos {
+    width: auto;
+    margin-left: auto;
+  }
+  .u-agenda-todas .u-tabla-barra {
+    padding-block: 8px;
   }
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
-    gap: 6px 14px;
+    gap: 4px 14px;
+    padding-block: 10px;
+  }
+  /* El estado va al lado del nombre; lo de abajo usa todo el ancho. */
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-fila > .u-tabla-celda:first-child {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-right: 0;
+  }
+  .u-agenda-todas .u-tabla-principal-enlace {
+    margin-right: 128px;
+  }
+  .u-agenda-fila > .u-fila-detalle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]::before {
     display: none;

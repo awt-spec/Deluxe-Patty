@@ -218,6 +218,19 @@ describe("el texto para WhatsApp", () => {
       ].join("\n"),
     );
   });
+  it("saluda con el trato y el nombre: el trato solo no es nadie", () => {
+    const i = informe({});
+    const hola = (dueno: string) => textoInforme(i, elegidoDe(i), dueno).split(" Le cuento")[0];
+    expect(hola("Doña Cecilia")).toBe("Hola, doña Cecilia.");
+    expect(hola("don Luis Fernando Mora")).toBe("Hola, don Luis.");
+    expect(hola("Sra. Rojas")).toBe("Hola, Sra. Rojas.");
+    expect(hola("Familia Rojas Mora")).toBe("Hola, familia Rojas.");
+    expect(hola("Dora Castro")).toBe("Hola, Dora.");
+    expect(hola("María de los Ángeles")).toBe("Hola, María.");
+    // Con el trato solo, o con el nombre de una empresa, mejor sin nombre.
+    expect(hola("Doña")).toBe("Hola.");
+    expect(hola("Inversiones Rojas S.A.")).toBe("Hola.");
+  });
   it("sin lo que ella quitó", () => {
     const otras = [450_000, 480_000, 520_000].map((precio, n) => casa({ id: `o${n}`, codigo: `O-${n}`, titulo: `Otra ${n}`, precio }));
     const i = informe({ ...COMPLETA, casas: [casa(), ...otras] });

@@ -1,7 +1,7 @@
 import { aUtc, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { FilaCliente } from "./cartera";
 import { comisionAlCorregir, comisionAlta, montoAlto, SIN_RECORDATORIO, validarCierre } from "./cierre";
-import { montoClaro, montoContable, porcentaje } from "./contable";
+import { montoClaro, porcentaje } from "./contable";
 import { comisionEstimada, monedaDe, type Moneda } from "./dinero";
 import { nombreDelDia } from "./seguimiento";
 
@@ -119,7 +119,7 @@ export function planearCierre(e: {
       cierre_at: cierreAt,
       ...(yaCerro ? {} : SIN_RECORDATORIO),
     },
-    historia: `${antes ? "Cierre corregido: " : ""}${operacion === "alquiler" ? "Alquiló" : "Cerró"}${casa ? ` ${casa.titulo}` : ""} en ${montoContable(precio, moneda)}${alMes} · comisión ${montoContable(comision, moneda)}${pct}${cambioDeDia && dia !== hoy ? ` · el ${nombreDelDia(dia, hoy)}` : ""}`,
+    historia: `${antes ? "Cierre corregido: " : ""}${operacion === "alquiler" ? "Alquiló" : "Cerró"}${casa ? ` ${casa.titulo}` : ""} en ${montoClaro(precio, moneda)}${alMes} · comisión ${montoClaro(comision, moneda)}${pct}${cambioDeDia && dia !== hoy ? ` · el ${nombreDelDia(dia, hoy)}` : ""}`,
     aviso: igual
       ? "Listo, el cierre ya estaba así."
       : `${antes ? "Listo, corregido: quedó" : "Felicidades: quedó"} en ${montoClaro(precio, moneda)}${alMes} y tu comisión es de ${montoClaro(comision, moneda)}.`,

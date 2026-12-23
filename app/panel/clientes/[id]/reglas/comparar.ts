@@ -1,14 +1,6 @@
-import { diasEntreFechas, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
-import { monedaDe } from "@/lib/crm/dinero";
-import type { Busca } from "@/lib/crm/perfil";
-import { porQueEncaja } from "@/lib/crm/propuestas";
-import { precioPorMetro } from "@/lib/propiedades/datos-casa";
-import { haceDias } from "@/lib/panel/atencion-reglas";
-import { casaParaReglas, precioDeCasa } from "./casas";
-import type { CasaCompleta } from "./filas";
-
 // Dos a cuatro casas lado a lado, para contárselas a un cliente por teléfono. Lo mejor de cada renglón se marca solo si de verdad se
-// puede comparar: precios en la misma moneda y del mismo tipo de negocio, y al menos dos casas con el dato. Puro.
+// puede comparar: precios en la misma moneda y del mismo tipo de negocio, y al menos dos casas con el dato. Puro; corre en el
+// navegador, al elegir cuáles.
 
 export const MINIMO = 2;
 export const MAXIMO = 4;
@@ -23,7 +15,7 @@ export interface FilaComparada {
   nombre: string;
   celdas: { texto: string | null; mejor: string | null }[];
 }
-/** Todo lo que se necesita para comparar en el navegador, sin volver a pedir nada. */
+/** Todo lo que se necesita para comparar, sin volver a pedir nada (`paraComparar`, en casas.ts). */
 export interface CasaParaComparar extends CasaComparada {
   precio: string | null;
   metro: string | null;
@@ -36,31 +28,6 @@ export interface CasaParaComparar extends CasaComparada {
   cumple: string[];
   /** Los mismos datos en número, para marcar el mejor. `negocio`: con quién se puede comparar su precio. */
   n: { negocio: string; precio: number; metro: number; cuartos: number; banos: number; construccion: number; terreno: number };
-}
-
-const numero = (v: number | string | null) => Number(v ?? 0) || 0;
-const metros = (v: number | null) => (numero(v) > 0 ? `${String(Math.round(numero(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} m²` : null);
-
-export function paraComparar(c: CasaCompleta, busca: Busca, ahora: Date, zona: string): CasaParaComparar {
-  const area = c.tipo === "lote" || c.tipo === "finca" ? numero(c.m2_terreno) : numero(c.m2_construccion);
-  const precio = numero(c.precio);
-  const dia = (d: Date) => fechaIso(fechaLocal(d, zona));
-  return {
-    id: c.id,
-    titulo: c.titulo.trim(),
-    codigo: c.codigo,
-    foto: c.foto,
-    precio: precioDeCasa(c),
-    metro: precioPorMetro({ ...c, precio: precio || null, moneda: monedaDe(c.moneda) }),
-    cuartos: c.habitaciones,
-    banos: c.banos === null ? null : String(c.banos).replace(".", ","),
-    construccion: metros(c.m2_construccion),
-    terreno: metros(c.m2_terreno),
-    zona: c.zona ?? c.canton,
-    entro: haceDias(diasEntreFechas(dia(new Date(c.created_at)), dia(ahora))),
-    cumple: porQueEncaja(busca, casaParaReglas(c)),
-    n: { negocio: `${c.operacion} ${monedaDe(c.moneda)}`, precio, metro: area > 0 ? precio / area : 0, cuartos: numero(c.habitaciones), banos: numero(c.banos), construccion: numero(c.m2_construccion), terreno: numero(c.m2_terreno) },
-  };
 }
 
 export function comparar(casas: CasaParaComparar[]): FilaComparada[] {

@@ -12,6 +12,7 @@ import {
   claveAnteriores,
   claveProbar,
   leerAnteriores,
+  leerPrueba,
   lineasDeTurno,
   serializarAnteriores,
   serializarPrueba,
@@ -53,6 +54,14 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
   const clave = claveProbar(corredorId);
   const claveAntes = claveAnteriores(corredorId);
 
+  // «Deshacer» y otra pestaña llegan un rato después: necesitan la prueba de ese momento.
+  const vigente = useRef({ prueba, ocupado });
+  useEffect(() => {
+    vigente.current = { prueba, ocupado };
+  });
+  /** La que llegó de otra pestaña ya está guardada: volver a guardarla las pondría a contestarse sin fin. */
+  const deOtraPestana = useRef<PruebaGuardada | null>(null);
+
   useEffect(() => {
     const hay = alAbrir(recordado(clave), recordado(claveAntes), Date.now());
     /* eslint-disable react-hooks/set-state-in-effect -- localStorage solo existe en el navegador: se lee ya montado para no desajustar la hidratación */
@@ -60,9 +69,11 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
     setAnteriores(hay.anteriores);
     setCargada(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-    // Otra pestaña guardó o borró una.
     const otraPestana = (e: StorageEvent) => {
       if (e.key === claveAntes) setAnteriores(leerAnteriores(e.newValue, Date.now()));
+      if (e.key !== clave || vigente.current.ocupado) return;
+      deOtraPestana.current = leerPrueba(e.newValue, Date.now()) ?? { ...PRUEBA_VACIA };
+      setPrueba(deOtraPestana.current);
     };
     window.addEventListener("storage", otraPestana);
     return () => window.removeEventListener("storage", otraPestana);
@@ -70,17 +81,11 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
 
   // A media respuesta no se guarda: al recargar quedaría una pregunta sin contestar.
   useEffect(() => {
-    if (cargada && !ocupado) recordar(clave, prueba.lineas.length ? serializarPrueba(prueba, Date.now()) : null);
+    if (cargada && !ocupado && prueba !== deOtraPestana.current) recordar(clave, prueba.lineas.length ? serializarPrueba(prueba, Date.now()) : null);
   }, [cargada, ocupado, clave, prueba]);
   useEffect(() => {
     if (cargada) recordar(claveAntes, anteriores.length ? serializarAnteriores(anteriores) : null);
   }, [cargada, claveAntes, anteriores]);
-
-  // «Deshacer» se toca un rato después de armar el aviso: necesita la prueba de ese momento.
-  const vigente = useRef({ prueba, ocupado });
-  useEffect(() => {
-    vigente.current = { prueba, ocupado };
-  });
 
   const casa = (id: string | null) => casas.find((c) => c.id === id) ?? null;
 

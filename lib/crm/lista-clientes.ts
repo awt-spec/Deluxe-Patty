@@ -6,7 +6,7 @@ import { porAnotar, type VisitaPorAnotar } from "../panel/como-te-fue";
 import { comparar, paraBuscar } from "../panel/formato-panel";
 import { listaExcel, type CeldaExcel } from "../panel/lista-excel";
 import { textoPaso, type TextoPaso } from "../panel/paso";
-import { estaSinPaso, fechaCierre, ganado, unoPorCasa, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Paso, type Valores } from "./cartera";
+import { casaYaCerrada, estaSinPaso, fechaCierre, ganado, unoPorCasa, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Paso, type Valores } from "./cartera";
 import { montoClaro } from "./contable";
 import { monedaDe, montoExacto, sumar, type Moneda, type Montos } from "./dinero";
 import { mesLocal } from "./ganado";
@@ -128,7 +128,7 @@ export interface FilaLista {
   enEtapa: string;
   busca: string | null;
   /** Lo mismo en dos renglones, sin mayúscula: "alquilar casa en Escazú" y "hasta $2.500 · 3 cuartos". */
-  pide: { que: string; cuanto: string | null } | null;
+  pide: { que: string; cuanto: string | null; cuartos: string | null } | null;
   /** `como`: es la que le interesa, la que visitó o la que va a ver. */
   casa: { id: string; titulo: string; codigo: string; como: "interes" | "visito" | "vera"; otros: string[]; aviso: string | null } | null;
   valor: ValorFila | null;
@@ -155,6 +155,7 @@ export interface ValorFila {
   /** Lo que ofreció es dinero de verdad; el precio de la casa y su presupuesto son una idea. El presupuesto no se suma. */
   de: "oferta" | "casa" | "presupuesto";
   alMes: boolean;
+  /** Lo que dejaría. null también si esa casa ya se vendió o se alquiló: ese negocio no puede dejar nada. */
   comision: string | null;
   /** Para ordenar: cada moneda en su grupo, y las rentas aparte. */
   orden: number;
@@ -187,6 +188,9 @@ export interface PerdidaFila {
   volvio: string | null;
 }
 
+/** La hora no se parte: en una columna angosta la «m.» de «9:00 a. m.» quedaba sola en otro renglón. */
+export const sinPartirHora = (t: string): string => t.replace(/(\d) ([ap])\. m\./g, "$1\u00a0$2.\u00a0m.");
+
 const ORIGEN: Record<string, string> = {
   referido: "Recomendado",
   whatsapp: "WhatsApp",
@@ -214,7 +218,7 @@ function valorDe(c: Cliente): ValorFila | null {
       texto: dinero(monto, moneda),
       de: Number(c.oferta_monto ?? 0) > 0 ? "oferta" : "casa",
       alMes,
-      comision: c.comision.monto > 0 ? montoClaro(c.comision.monto, c.comision.moneda) : null,
+      comision: c.comision.monto > 0 && !casaYaCerrada(c) ? montoClaro(c.comision.monto, c.comision.moneda) : null,
       orden: ordenDinero(monto, moneda, alMes),
     };
   }
@@ -230,7 +234,8 @@ export function loQuePide(b: Busca): FilaLista["pide"] {
   const hace = b.operacion === "alquiler" ? "alquilar" : b.operacion === "venta" && !b.tipo ? "comprar" : null;
   const que = [hace, b.tipo?.trim() || null, zonas].filter(Boolean).join(" ");
   const cuanto = resumenBusca({ presupuesto_max: b.presupuesto_max, moneda: b.moneda, habitaciones: b.habitaciones }) || null;
-  return que ? { que, cuanto } : cuanto ? { que: cuanto, cuanto: null } : null;
+  if (!que) return cuanto ? { que: cuanto, cuanto: null, cuartos: null } : null;
+  return { que, cuanto, cuartos: resumenBusca({ habitaciones: b.habitaciones }) || null };
 }
 
 /** Lo más nuevo entre lo que se escribieron, lo que se anotó y la última visita que se hizo. */
@@ -289,7 +294,8 @@ export function armarLista(d: DatosLista): FilaLista[] {
     const como = casa?.id === c.propiedad_interes_id ? "interes" : vista && Date.parse(vista.inicio) > ahora.getTime() ? "vera" : "visito";
     const cerroEn = fechaCierre(c);
     const lista: Omit<FilaLista, "texto" | "urgencia" | "filtros" | "faltas"> = {
-      c,
+      // Quiénes más quieren la casa ya va en `casa.otros`: con cientos de clientes, mandarlo dos veces pesa.
+      c: { ...c, compiten: [] },
       nombre: nombres.get(c.id)!,
       telefono: telefonoBonito(c.telefono),
       email: m.email,
@@ -463,10 +469,11 @@ export interface Totales extends Valores {
   comision: Montos;
 }
 
-/** Lo que valen los activos de esa lista: cada casa una vez y sin contar presupuestos. */
+/** Lo que valen los activos de esa lista, cada casa una vez y sin contar presupuestos. La comisión, igual que en Inicio: sin las casas
+ *  que ya se vendieron o se alquilaron. */
 export function totalesActivos(filas: FilaLista[]): Totales {
-  const unas = unoPorCasa(filas.filter((f) => f.c.activo).map((f) => f.c));
-  return { ...valoresDe(unas), comision: sumar(unas.map((c) => c.comision)) };
+  const activos = filas.filter((f) => f.c.activo).map((f) => f.c);
+  return { ...valoresDe(unoPorCasa(activos)), comision: sumar(unoPorCasa(activos.filter((c) => !casaYaCerrada(c))).map((c) => c.comision)) };
 }
 
 /** Lo que se vendió y lo que se ganó: con el precio final, no con el de lista. */
@@ -540,10 +547,10 @@ const COLUMNAS: { titulo: string; de: (f: FilaLista) => CeldaExcel | false; solo
   { titulo: "Etapa", de: (f) => NOMBRE_ETAPA[f.c.etapa as Etapa] },
   { titulo: "Interés", de: (f) => f.c.interes && [NIVEL_INTERES[f.c.interes.nivel], f.c.interes.razones.join(", ")].filter(Boolean).join(": ") },
   { titulo: "Qué busca", de: (f) => f.busca },
-  { titulo: "Casa", de: (f) => f.casa?.titulo },
+  { titulo: "Casa", de: (f) => f.casa && [f.casa.titulo, f.casa.aviso && `(${f.casa.aviso.toLowerCase()})`].filter(Boolean).join(" ") },
   { titulo: "Código", de: (f) => f.casa?.codigo },
   { titulo: "Lo que vale", de: (f) => vale(f) && numero(f.c.valor.monto) },
-  { titulo: "Tu comisión", de: (f) => vale(f) && f.c.comision.monto > 0 && numero(f.c.comision.monto) },
+  { titulo: "Tu comisión", de: (f) => f.c.activo && f.valor?.comision && numero(f.c.comision.monto) },
   { titulo: "Moneda", de: (f) => vale(f) && enPalabras(f.c.valor.moneda) },
   { titulo: "Cada mes", de: (f) => vale(f) && (f.valor?.alMes ? "Sí" : "No") },
   { titulo: "Último contacto", de: (f) => f.contacto && `${f.contacto.texto} ${f.contacto.hace}` },

@@ -17,6 +17,7 @@ import {
   publicadoHace,
   resumenAnuncios,
   resumenCorto,
+  seLlegoAPublicar,
   tramoSemanas,
   VISTAS,
   type VisitaDeAnuncio,
@@ -134,6 +135,14 @@ describe("lo que se lee de cada uno", () => {
   it("solo abre la dirección de un anuncio de verdad: la del que se descartó sin publicar es la portada", () => {
     expect(direccionDe(uno())).toBe("https://www.encuentra24.com/costa-rica-es/bienes-raices/1");
     for (const url of [null, "https://www.encuentra24.com/costa-rica-es", "javascript:alert(1)", "http://www.encuentra24.com/x"]) expect(direccionDe({ url })).toBeNull();
+  });
+
+  it("uno quitado dice si se llegó a publicar: con la portada pero con fecha, sí (los de la demo)", () => {
+    const portada = "https://www.encuentra24.com/costa-rica-es";
+    expect(seLlegoAPublicar(uno({ estado: "eliminado" }))).toBe(true);
+    expect(seLlegoAPublicar(uno({ estado: "eliminado", url: portada }))).toBe(true);
+    expect(seLlegoAPublicar(uno({ estado: "eliminado", publicado_en: null }))).toBe(true);
+    expect(seLlegoAPublicar(uno({ estado: "eliminado", url: portada, publicado_en: null }))).toBe(false);
   });
 
   it("los plazos de renovar dicen en qué fecha quedaría", () => {

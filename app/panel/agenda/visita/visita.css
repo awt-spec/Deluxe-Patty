@@ -154,6 +154,10 @@
 }
 
 /* Qué casa */
+/* «Cambiar la casa» no tiene caja: su texto termina donde termina la tarjeta. */
+.u-visita-casa > .u-tarjeta-cabeza > .u-boton {
+  margin-right: -11px;
+}
 .u-visita-casa-caja {
   display: grid;
   gap: 14px;
@@ -268,14 +272,23 @@
     top: auto;
     bottom: calc(100% + 6px);
   }
-  .u-visita > .u-acciones-fijas > .u-menu {
-    flex: 1 1 0;
+  /* Cada botón, lo que pide su palabra: en partes iguales «Cómo llegar» se salía del suyo. */
+  .u-visita > .u-acciones-fijas > * {
+    flex: 1 1 auto;
   }
   .u-visita > .u-acciones-fijas > .u-menu > .u-boton {
     width: 100%;
   }
   .u-visita > .u-acciones-fijas .u-boton {
+    gap: 5px;
     padding-inline: 8px;
-    white-space: nowrap;
+  }
+  .u-visita-casa > .u-tarjeta-cabeza > .u-boton {
+    margin-right: -13px;
+  }
+}
+@media (max-width: 380px) {
+  .u-visita > .u-acciones-fijas .u-boton > svg {
+    display: none;
   }
 }

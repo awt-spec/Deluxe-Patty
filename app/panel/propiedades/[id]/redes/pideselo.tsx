@@ -160,7 +160,7 @@ export function PideseloAPatty(p: PropsPideselo) {
           <div className="u-nota-texto">
             <strong className="u-estudio-chat-pregunta">{confirmar.pregunta}</strong>
             <span className="u-estudio-chat-detalle">{confirmar.detalle}</span>
-            <span className="u-campos-pie u-estudio-chat-botones">
+            <span className="u-campos-pie">
               <button type="button" className="u-boton" data-tipo="primario" data-tamano="chico" onClick={() => void trabajar("Sí, hazlo", confirmar.hacer)} data-patty="redes-chat-si">
                 Sí, hacerla
               </button>

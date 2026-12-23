@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarCartera, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../lib/crm/cartera";
+import { armarCartera, totalesCartera, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../lib/crm/cartera";
 import {
   armarLista,
   contar,
@@ -16,6 +16,7 @@ import {
   porMoneda,
   porQueLlamar,
   posiblesRepetidos,
+  sinPartirHora,
   totalesActivos,
   totalesCerrados,
   type Elegido,
@@ -213,6 +214,11 @@ describe("lo que dice cada fila", () => {
     expect(una({ seguimiento_fecha: "2026-12-23", seguimiento_nota: "Mandarle el plano" })).toMatchObject({ irAlPaso: null, paso: { texto: "Mandarle el plano", detalle: "hoy" } });
   });
 
+  it("la hora no se parte en dos renglones", () => {
+    expect(sinPartirHora("Visita mañana, 9:00 a. m.")).toBe("Visita mañana, 9:00\u00a0a.\u00a0m.");
+    expect(sinPartirHora("Llamar a. m. o en la tarde")).toBe("Llamar a. m. o en la tarde");
+  });
+
   it("la visita que ya pasó se anota ahí mismo, con «¿Cómo te fue?»", () => {
     expect(una({}, { visitas: [visita("1", hace(1))] }).porAnotar).toEqual({
       id: "v-1",
@@ -248,13 +254,13 @@ describe("lo que dice cada fila", () => {
 
 describe("lo que busca, en dos renglones", () => {
   it("de quien alquila se dice; comprar, solo si es lo único que se sabe", () => {
-    expect(loQuePide({ operacion: "alquiler", tipo: "casa", zonas: ["Escazú"], presupuesto_max: 2500, habitaciones: 3 })).toEqual({ que: "alquilar casa en Escazú", cuanto: "hasta $2.500 · 3 cuartos" });
-    expect(loQuePide({ operacion: "venta", tipo: "casa", zonas: ["Escazú", "Santa Ana"] })).toEqual({ que: "casa en Escazú, Santa Ana", cuanto: null });
-    expect(loQuePide({ operacion: "venta", zonas: ["Belén"] })).toEqual({ que: "comprar en Belén", cuanto: null });
-    expect(loQuePide({ zonas: ["Belén"] })).toEqual({ que: "en Belén", cuanto: null });
+    expect(loQuePide({ operacion: "alquiler", tipo: "casa", zonas: ["Escazú"], presupuesto_max: 2500, habitaciones: 3 })).toEqual({ que: "alquilar casa en Escazú", cuanto: "hasta $2.500 · 3 cuartos", cuartos: "3 cuartos" });
+    expect(loQuePide({ operacion: "venta", tipo: "casa", zonas: ["Escazú", "Santa Ana"] })).toEqual({ que: "casa en Escazú, Santa Ana", cuanto: null, cuartos: null });
+    expect(loQuePide({ operacion: "venta", zonas: ["Belén"] })).toEqual({ que: "comprar en Belén", cuanto: null, cuartos: null });
+    expect(loQuePide({ zonas: ["Belén"] })).toEqual({ que: "en Belén", cuanto: null, cuartos: null });
   });
   it("con solo el presupuesto, ese es el primer renglón; sin nada, nada", () => {
-    expect(loQuePide({ presupuesto_max: 90000000, moneda: "CRC" })).toEqual({ que: "hasta ₡90.000.000", cuanto: null });
+    expect(loQuePide({ presupuesto_max: 90000000, moneda: "CRC" })).toEqual({ que: "hasta ₡90.000.000", cuanto: null, cuartos: null });
     expect(loQuePide({})).toBeNull();
   });
 });
@@ -268,6 +274,18 @@ describe("cuánto suman", () => {
   it("una casa se cuenta una vez, las rentas van aparte y las monedas no se mezclan", () => {
     const f = armar([fila("1", { propiedad_interes_id: "k1" }), fila("2", { propiedad_interes_id: "k1", etapa: "negociando", oferta_monto: 480_000 }), fila("3", { propiedad_interes_id: "k2" }), fila("4", { propiedad_interes_id: "k3" }), fila("5", { etapa: "perdido", propiedad_interes_id: "k1" })]);
     expect(totalesActivos(f)).toEqual({ ventas: { USD: 480_000, CRC: 185_000_000 }, rentas: { USD: 2_800, CRC: 0 }, comision: { USD: 26_800, CRC: 9_250_000 } });
+  });
+
+  it("una casa que ya se vendió o se alquiló no deja comisión: ni en la fila, ni en el total, ni en el archivo", () => {
+    const casas: FilaCasa[] = [{ ...CASA, estado: "vendida" }, { ...RENTA, estado: "alquilada" }, COLONES];
+    const f = armar([fila("1", { propiedad_interes_id: "k1", etapa: "negociando", oferta_monto: 480_000 }), fila("2", { propiedad_interes_id: "k2" }), fila("3", { propiedad_interes_id: "k3", etapa: "negociando" })], { casas });
+    expect(totalesActivos(f).comision).toEqual({ USD: 0, CRC: 9_250_000 });
+    // Da lo mismo que Inicio: los que están negociando, cada casa una vez.
+    expect(totalesActivos(f.filter((x) => x.c.etapa === "negociando")).comision).toEqual(totalesCartera(f.map((x) => x.c)).comisionPosible);
+    const [vendida, alquilada, sigue] = ["1", "2", "3"].map((id) => f.find((x) => x.c.id === id)!);
+    expect([vendida!.casa?.aviso, alquilada!.casa?.aviso, sigue!.casa?.aviso]).toEqual(["Ya se vendió", "Ya se alquiló", null]);
+    expect([vendida!.valor?.comision, alquilada!.valor?.comision, sigue!.valor?.comision]).toEqual([null, null, "₡9.250.000"]);
+    expect(paraExcel([vendida!])).toContain("Casa en Escazú (ya se vendió);DP-1;480000;;Dólares");
   });
 
   it("los cerrados suman el precio final y la comisión", () => {

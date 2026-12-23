@@ -18,7 +18,7 @@ export interface DatosPdfInforme {
   corredor: string;
   /** Nombre del dueño, si se sabe. */
   dueno: string | null;
-  /** "miércoles 23 de diciembre". */
+  /** "miércoles 23 de diciembre de 2026". */
   fecha: string;
   /** Logo y portada ya listos para dibujar (lib/redes/foto-imagen.ts), o null. */
   logo: string | null;

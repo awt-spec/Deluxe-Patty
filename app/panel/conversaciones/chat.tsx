@@ -11,12 +11,13 @@ import { avisar } from "../ui/aviso-flotante";
 import { Dialogo } from "../ui/dialogo";
 import { Hoja } from "../ui/hoja";
 import { Vacio } from "../ui/piezas";
+import { useAccion } from "../ui/usar-accion";
 import { archivar, deshacerChat, escribir } from "./acciones";
 import { bajarArchivo, useAdjuntos } from "./adjuntos";
 import { useAhora } from "./ahora";
 import { useAlDia } from "./al-dia";
 import { Atendido } from "./atendido";
-import { useAccion } from "./boton-accion";
+import { conDuda } from "./boton-accion";
 import { Cabecera } from "./cabecera";
 import { Abajo } from "./caja";
 import { ContextoChat } from "./contexto";
@@ -96,13 +97,15 @@ type Duda = { texto: string; seguir: string; alSeguir: () => void } | null;
 
 function OtraVez({ m, chat, alDudar, alPoner }: { m: MensajeChat; chat: Chat; alDudar: (d: Duda) => void; /** Un archivo vuelve a la bandeja. */ alPoner: (archivo: File) => void }) {
   const [trayendo, setTrayendo] = useState(false);
-  const { correr, pendiente } = useAccion(escribir, {
-    alDudar: (d) => alDudar({ ...d, alSeguir: () => correr({ ...datos(), seguro: "si" }) }),
-  });
+  const { ocupado: mandando, hacer } = useAccion();
   const c = m.cuerpo;
   const texto = c.tipo === "texto" ? c.texto : c.tipo === "foto" || c.tipo === "pdf" ? (c.pie ?? "") : "";
   const archivo = (c.tipo === "foto" || c.tipo === "pdf") && c.url ? { url: c.url, nombre: (c.tipo === "pdf" && c.nombre) || (c.tipo === "pdf" ? "documento.pdf" : "foto.jpg") } : null;
-  const datos = () => ({ conversacion: chat.id, texto, envio: crypto.randomUUID() });
+  const mandar = (extra = {}) =>
+    hacer(
+      conDuda(escribir, (d) => alDudar({ ...d, alSeguir: () => mandar({ seguro: "si" }) })),
+      { conversacion: chat.id, texto, envio: crypto.randomUUID(), ...extra },
+    );
   if (!archivo && c.tipo !== "texto") return null;
   if (!chat.ventana.abierta)
     return archivo ? null : (
@@ -110,14 +113,14 @@ function OtraVez({ m, chat, alDudar, alPoner }: { m: MensajeChat; chat: Chat; al
         Mandarlo desde tu WhatsApp
       </EnlaceWhatsApp>
     );
-  const ocupado = pendiente || trayendo;
+  const ocupado = mandando || trayendo;
   return (
     <button
       type="button"
       className="u-enlace"
       disabled={ocupado}
       onClick={async () => {
-        if (!archivo) return correr(datos());
+        if (!archivo) return mandar();
         setTrayendo(true);
         const f = await bajarArchivo(archivo.url, archivo.nombre);
         setTrayendo(false);
@@ -208,7 +211,7 @@ export function ChatAbierto({
   const cerrarHoja = useCallback(() => setHoja(false), []);
   if (hoja && ancha) setHoja(false);
 
-  const archivarIgual = useAccion(archivar, { alDeshacer: deshacerChat });
+  const archivarlo = useAccion();
   const atender = (sigue: "patty" | "yo") => setVentana({ que: "atendido", sigue });
 
   const soltar = (e: DragEvent) => {
@@ -226,7 +229,7 @@ export function ChatAbierto({
           resumen={ancha ? columna : null}
           alResumen={() => (ancha ? ponerResumen(!columna) : setHoja(true))}
           atender={() => atender("patty")}
-          alDudar={(d) => setDuda({ ...d, alSeguir: () => archivarIgual.correr({ conversacion: id, seguro: "si" }) })}
+          alDudar={(d) => setDuda({ ...d, alSeguir: () => archivarlo.hacer(archivar, { conversacion: id, seguro: "si" }, { alDeshacer: deshacerChat }) })}
         />
         <div className="u-chat-medio">
           <div ref={caja} className="u-chat-rollo" role="region" aria-label={`Lo dicho con ${persona}`} tabIndex={0} onScroll={alMover}>

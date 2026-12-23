@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import { ANOTAR, TEXTO_MAXIMO } from "@/lib/crm/actividades";
+import { LIMITES } from "@/lib/panel/texto-libre";
+import { BotonEnviar } from "../../boton-enviar";
+import { CampoArea, CampoTexto } from "../../ui/campos";
+import { Formulario } from "../../ui/formulario";
+import { anotarActividad, deshacerCambio } from "../acciones";
+import { DIAS } from "./opciones";
+
+/**
+ * Anotar lo que pasó con un cliente. Con escribirlo y tocar Enter basta: queda como nota. Qué fue (una llamada, un mensaje…) y cuándo
+ * volver a hablarle se eligen si hace falta. La misma en la Historia y en la hoja del teléfono.
+ */
+export function Anotar({ cliente, recordatorio, enHoja = false, alListo }: { cliente: string; /** El que ya tiene: si no se elige otro día, se queda. */ recordatorio: { nota: string | null } | null; enHoja?: boolean; alListo?: () => void }) {
+  const [escrito, setEscrito] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [dias, setDias] = useState("");
+  const empezo = enHoja || !!escrito.trim() || !!tipo;
+  const listo = () => {
+    setEscrito("");
+    setTipo("");
+    setDias("");
+    alListo?.();
+  };
+  return (
+    <Formulario accion={anotarActividad} alDeshacer={deshacerCambio} alListo={listo} limpiar className="u-cliente-anotar" etiqueta="Anotar lo que pasó">
+      <input type="hidden" name="cliente" value={cliente} />
+      <input type="hidden" name="tipo" value={tipo} />
+      <div
+        className="u-cliente-anotar-texto"
+        data-hoja={enHoja ? "si" : undefined}
+        onChange={(e) => {
+          if (e.target instanceof HTMLTextAreaElement) setEscrito(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          // Enter anota; con Mayúsculas baja un renglón.
+          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !(e.target instanceof HTMLTextAreaElement)) return;
+          e.preventDefault();
+          if (escrito.trim() || tipo) e.target.form?.requestSubmit();
+        }}
+      >
+        <CampoArea nombre="texto" etiqueta="Cuéntalo en una frase" sinEtiqueta={!enHoja} renglones={enHoja ? 3 : 1} maximo={TEXTO_MAXIMO} marcador={enHoja ? "Quiere verla otra vez con la esposa" : "Escribe qué pasó y toca Enter"} />
+      </div>
+      <div className="u-cliente-anotar-pie">
+        <fieldset className="u-campo u-fichas">
+          <legend className={enHoja ? "u-campo-nombre" : "u-oculto"}>Qué hiciste</legend>
+          <span className="u-fichas-todas">
+            {ANOTAR.map((a) => (
+              <label key={a.tipo} className="u-ficha">
+                <input type="checkbox" className="u-ficha-marca" checked={tipo === a.tipo} onChange={() => setTipo(tipo === a.tipo ? "" : a.tipo)} />
+                <span className="u-ficha-texto">{a.nombre}</span>
+              </label>
+            ))}
+          </span>
+        </fieldset>
+        {empezo && (
+          <fieldset className="u-campo u-fichas">
+            <legend className="u-campo-nombre">¿Cuándo le vuelves a hablar?</legend>
+            <span className="u-fichas-todas">
+              {[{ valor: "", nombre: recordatorio ? "Dejar el que tiene" : "Sin recordatorio" }, ...DIAS].map((d) => (
+                <label key={d.valor} className="u-ficha">
+                  <input type="radio" name="siguiente" value={d.valor} className="u-ficha-marca" checked={dias === d.valor} onChange={() => setDias(d.valor)} />
+                  <span className="u-ficha-texto">{d.nombre}</span>
+                </label>
+              ))}
+            </span>
+          </fieldset>
+        )}
+        {empezo && dias && <CampoTexto nombre="siguiente_nota" etiqueta="Qué tienes que hacer" opcional valor={recordatorio?.nota ?? ""} maximo={LIMITES.nota} marcador="Mandarle los planos" />}
+        <BotonEnviar tipo="primario" texto="Anotar" pendiente="Anotando…" className="u-cliente-anotar-boton" />
+      </div>
+    </Formulario>
+  );
+}

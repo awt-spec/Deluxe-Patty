@@ -1,6 +1,6 @@
 import { textoLibre } from "../panel/texto-libre";
 import { cambiosDeEtapa } from "./cierre";
-import { montoClaro, montoContable } from "./contable";
+import { montoClaro } from "./contable";
 import { monedaDe } from "./dinero";
 import { ETAPAS, NOMBRE_ETAPA, type Etapa } from "./perfil";
 
@@ -56,8 +56,8 @@ function dudaDeRegresar(c: AntesDeEtapa, etapa: Etapa): Duda | null {
 function historiaDeAnular(c: AntesDeEtapa): string {
   const moneda = monedaDe(c.cierre_moneda);
   const partes = [
-    c.cierre_precio === null ? null : `era ${montoContable(Number(c.cierre_precio), moneda)}`,
-    c.cierre_comision === null ? null : `comisión ${montoContable(Number(c.cierre_comision), moneda)}`,
+    c.cierre_precio === null ? null : `era ${montoClaro(Number(c.cierre_precio), moneda)}`,
+    c.cierre_comision === null ? null : `comisión ${montoClaro(Number(c.cierre_comision), moneda)}`,
   ].filter(Boolean);
   return `Cierre anulado${partes.length ? `: ${partes.join(" · ")}` : ""}`;
 }

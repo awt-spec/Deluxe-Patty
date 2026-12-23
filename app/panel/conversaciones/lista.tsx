@@ -291,7 +291,8 @@ export function ListaDeChats({ chats, tope, ahora: iso, zona, asistente }: { cha
           )}
         </div>
         {!buscando && (
-          <div className="u-chat-filtros tira-desliza" role="group" aria-label="Cuáles se ven">
+          // `data-desliza` lo pone tiras.tsx por fuera de React, a veces antes de que esta parte termine de cargar.
+          <div className="u-chat-filtros tira-desliza" role="group" aria-label="Cuáles se ven" suppressHydrationWarning>
             {filtrosALaVista(cuantos, ver).map((f) => (
               <button key={f.valor} type="button" className="u-chat-filtro" aria-pressed={f.valor === ver} onClick={() => elegir(f.valor)}>
                 {f.nombre}

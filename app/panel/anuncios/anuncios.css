@@ -120,6 +120,10 @@
 .u-anuncios-menu {
   display: inline-flex;
 }
+/* Se acomoda a su propio ancho, no al de la ventana: el menú de la izquierda se abre y se cierra. */
+.u-anuncios-tabla > .u-tarjeta-cuerpo {
+  container: anuncios / inline-size;
+}
 @media (min-width: 900px) {
   .u-anuncios-tabla .u-tabla {
     table-layout: fixed;
@@ -128,20 +132,65 @@
     height: 70px;
     overflow-wrap: anywhere;
   }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(2) {
+    width: 142px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
+    width: 102px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
+    width: 88px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(5) {
+    width: 104px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+    width: 96px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
+    width: 178px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(8) {
+    width: 64px;
+  }
   /* Abajo de una lista larga no hay sitio: el menú de las últimas se abre hacia arriba. */
   .u-anuncios-tabla .u-tabla-fila:nth-child(n + 6):nth-last-child(-n + 3) .u-menu-caja {
     top: auto;
     bottom: calc(100% + 6px);
   }
 }
-/* Con menos ancho se esconde lo que también está en la página del anuncio. */
-@media (min-width: 900px) and (max-width: 1339px) {
+/* Con menos espacio se esconde, en este orden, lo que también está en la página del anuncio: negociando (lo dice el diagnóstico), la
+   casa, las visitas y los cierres. */
+@container anuncios (max-width: 1079px) {
   .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
     display: none;
   }
+  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda) {
+    padding-inline: 8px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(2) {
+    width: 132px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
+    width: 94px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
+    width: 80px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+    width: 84px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
+    width: 168px;
+  }
 }
-@media (min-width: 900px) and (max-width: 1179px) {
+@container anuncios (max-width: 909px) {
   .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(2) {
+    display: none;
+  }
+}
+@container anuncios (max-width: 759px) {
+  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(4), :nth-child(6)) {
     display: none;
   }
 }
@@ -258,7 +307,7 @@
   border-radius: 50%;
   background: var(--u-verde);
   color: #fff;
-  font-size: 12.5px;
+  font-size: var(--u-letra-mini);
 }
 
 /* ---- El texto para copiar ---- */

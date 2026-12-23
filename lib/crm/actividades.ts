@@ -29,6 +29,9 @@ export const NOMBRE_ACTIVIDAD: Record<TipoActividad, string> = {
 /** Lo que admite la base en un renglón de la Historia. */
 export const TEXTO_MAXIMO = 500;
 
+/** Un renglón de la Historia para mostrarlo: los de antes guardaban los montos con centavos ("$1.100.000,00"). */
+export const textoDeHistoria = (texto: string) => texto.replace(/,00(?!\d)/g, "");
+
 export async function anotar(
   db: SupabaseClient,
   corredorId: string,

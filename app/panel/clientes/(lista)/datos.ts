@@ -9,7 +9,7 @@ import { carteraDe } from "@/lib/panel/cartera";
 // que se escribieron y lo último que se anotó. Todo a la vez y todas las filas.
 
 /** Lo que la agenda anota sola con «visita» (agendada, movida, cancelada, no llegó) no es verse con él: eso sale de las visitas hechas. */
-const VISITA_DE_AGENDA = "^(la visita|visita|no lleg|fue a ver)";
+export const VISITA_DE_AGENDA = "^(la visita|visita|no lleg|fue a ver)";
 
 export async function datosDeLaLista(supabase: SupabaseClient, corredor: Corredor, ahora: Date): Promise<DatosLista> {
   type Ficha = { id: string; email: string | null; notas: string | null; actividades: { tipo: string; created_at: string }[] | null };

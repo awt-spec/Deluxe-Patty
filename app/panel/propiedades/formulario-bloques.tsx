@@ -69,17 +69,24 @@ const escribirEn = (campo: HTMLInputElement | HTMLTextAreaElement, valor: string
   campo.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-/** Mientras se teclea no se corrige: lo que se quiso escribir y las dudas salen al hacer una pausa o al salir del campo. */
+/**
+ * Mientras se teclea no se corrige: lo que se quiso escribir y las dudas salen al hacer una pausa. Nunca con un botón apretado: el
+ * renglón nuevo lo correría de lugar y el toque en «Guardar» se perdería.
+ */
 function useQuieto() {
   const [quieto, setQuieto] = useState(true);
   const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(reloj.current), []);
   const alTeclear = () => {
     setQuieto(false);
+    const mostrar = () => {
+      if (document.querySelector("button:active")) reloj.current = setTimeout(mostrar, 200);
+      else setQuieto(true);
+    };
     clearTimeout(reloj.current);
-    reloj.current = setTimeout(() => setQuieto(true), 700);
+    reloj.current = setTimeout(mostrar, 700);
   };
-  return { quieto, alTeclear, alSalir: () => setQuieto(true) };
+  return { quieto, alTeclear };
 }
 
 /** «¿Quisiste decir…?», con lo que quizá se quiso escribir para tocarlo. */
@@ -112,7 +119,7 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
   const guardado = textoDelCampo("precio", casa);
   const monedaGuardada = monedaDe(casa.moneda);
   const [escrito, setEscrito] = useState({ precio: guardado, moneda: monedaGuardada as string });
-  const { quieto, alTeclear, alSalir } = useQuieto();
+  const { quieto, alTeclear } = useQuieto();
 
   const campos = () => ({
     precio: caja.current?.querySelector<HTMLInputElement>('input[name="precio"]'),
@@ -141,7 +148,7 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
   const cambio = escrito.precio !== guardado || escrito.moneda !== monedaGuardada;
   const porMetro = p.tipo === "bien" ? precioPorMetro({ ...casa, operacion, precio: p.valor, moneda: p.moneda }) : null;
   return (
-    <div ref={caja} className="u-casanueva-precio" onInput={alEscribir} onBlur={alSalir}>
+    <div ref={caja} className="u-casanueva-precio" onInput={alEscribir}>
       <CampoDinero
         nombre="precio"
         nombreMoneda="moneda"
@@ -189,9 +196,8 @@ export function CampoZona({ casa, delSitio = false, alCambiar }: { casa: CasaEdi
   const [zona, setZona] = useState(guardada);
   const [lugar, setLugar] = useState({ valores: delaCasa, vez: 0 });
   const anterior = useRef(zonaPorNombre(guardada)?.nombre ?? null);
+  const { quieto, alTeclear } = useQuieto();
   useAlReponer(caja, () => setZona(caja.current?.querySelector<HTMLInputElement>('input[name="zona"]')?.value ?? ""), `${guardada} ${lugarEnTexto(delaCasa)}`);
-
-  const { quieto, alTeclear, alSalir } = useQuieto();
 
   const conocida = zonaPorNombre(zona);
   const desconocida = zona.trim().length > 2 && !enLaLista(zona);
@@ -209,7 +215,7 @@ export function CampoZona({ casa, delSitio = false, alCambiar }: { casa: CasaEdi
   };
   const donde = conocida ? lugarEnTexto(lugar.valores) : null;
   return (
-    <div ref={caja} className="u-casanueva-zona" onBlur={alSalir}>
+    <div ref={caja} className="u-casanueva-zona">
       <CampoTexto
         nombre="zona"
         etiqueta="Zona"
@@ -406,6 +412,8 @@ export function EditarBloque({
       className="u-casanueva-editar"
       onKeyDown={(e) => {
         if (e.key !== "Escape" || !alCancelar) return;
+        // Solo se cierra esto, no la hoja donde esté.
+        e.preventDefault();
         e.stopPropagation();
         cancelar();
       }}

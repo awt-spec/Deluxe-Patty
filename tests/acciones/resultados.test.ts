@@ -26,7 +26,7 @@ const bajar = (consulta = "") => GET(new NextRequest(`http://localhost/panel/neg
 let base: ReturnType<typeof baseFalsa>;
 const entrar = (opciones: Parameters<typeof baseFalsa>[1] = {}) => {
   base = baseFalsa(tablasConAjeno(), opciones);
-  estado.sesion = { supabase: base.supabase as unknown as SupabaseFalso, corredor, usuario: { id: "u1", email: "demo@ejemplo.test" } };
+  estado.sesion = { supabase: base.supabase as unknown as SupabaseFalso, corredor: { ...corredor }, usuario: { id: "u1", email: "demo@ejemplo.test" } };
 };
 
 beforeEach(() => {

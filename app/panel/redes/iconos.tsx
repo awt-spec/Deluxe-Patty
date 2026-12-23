@@ -44,6 +44,13 @@ export const IconoVideo = (p: Props) => (
   </Icono>
 );
 
+/** La raya que se corre entre el antes y el después. */
+export const IconoComparar = (p: Props) => (
+  <Icono {...p}>
+    <path d="m9 7-5 5 5 5M15 7l5 5-5 5" strokeWidth={2} />
+  </Icono>
+);
+
 export const IconoReproducir = (p: Props) => (
   <Icono {...p}>
     <path d="M8 5.2v13.6l10.6-6.8L8 5.2Z" fill="currentColor" />
@@ -107,10 +114,3 @@ export const IconoVarita = (p: Props) => (
   </Icono>
 );
 
-export const IconoMonedas = (p: Props) => (
-  <Icono {...p}>
-    <circle cx="9" cy="9.5" r="5.5" />
-    <path d="M16.6 9.2a5.5 5.5 0 1 1-6.3 8.6" />
-    <path d="M9 7v5M7.4 8.2h2.4a1 1 0 0 1 0 2H8a1 1 0 0 0 0 2h2.6" strokeWidth={1.3} />
-  </Icono>
-);

@@ -1,7 +1,7 @@
 import type { FilaCliente } from "./cartera";
 import { contextoDe, type CasaDelCierre } from "./cerrar";
 import { montoAlto, validarOfertaCon } from "./cierre";
-import { montoClaro, montoContable } from "./contable";
+import { montoClaro } from "./contable";
 import { monedaDe, type Moneda } from "./dinero";
 
 // La casa que le interesa a un cliente y lo que ofrece por ella: qué cambia, qué queda en la Historia y qué se le dice al corredor.
@@ -38,7 +38,7 @@ export function planearOferta(e: { cliente: Interesado; casa: CasaDelCierre | nu
   if (nueva && (nueva.monto !== tenia?.monto || nueva.moneda !== tenia.moneda)) {
     Object.assign(cambios, { oferta_monto: nueva.monto, oferta_moneda: nueva.moneda });
     duda = montoAlto(nueva.monto, nueva.moneda, contexto);
-    historia.push({ tipo: "oferta", texto: `Oferta de ${montoContable(nueva.monto, nueva.moneda)}${casa ? ` por ${casa.titulo}` : ""}` });
+    historia.push({ tipo: "oferta", texto: `Oferta de ${montoClaro(nueva.monto, nueva.moneda)}${casa ? ` por ${casa.titulo}` : ""}` });
     frases.push(`Anoté su oferta de ${montoClaro(nueva.monto, nueva.moneda)}${contexto.operacion === "alquiler" ? " al mes" : ""}.`);
     // Solo una oferta nueva lo mueve: si lo regresaron a mano, cambiarle la casa no lo vuelve a pasar.
     if (ANTES_DE_NEGOCIAR.includes(c.etapa)) {
@@ -48,7 +48,7 @@ export function planearOferta(e: { cliente: Interesado; casa: CasaDelCierre | nu
     }
   } else if (tenia && !nueva) {
     cambios.oferta_monto = null;
-    historia.push({ tipo: "nota", texto: `Se quitó su oferta de ${montoContable(tenia.monto, tenia.moneda)}` });
+    historia.push({ tipo: "nota", texto: `Se quitó su oferta de ${montoClaro(tenia.monto, tenia.moneda)}` });
     frases.push(`Quité su oferta de ${montoClaro(tenia.monto, tenia.moneda)}.`);
   } else if (tenia && otraCasa) {
     frases.push(`Su oferta de ${montoClaro(tenia.monto, tenia.moneda)} sigue anotada: cámbiala si era por otra casa.`);

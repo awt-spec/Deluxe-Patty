@@ -18,7 +18,7 @@ import { MINIMO_REVISADAS } from "./puesta";
 export const cuantos = (n: number, uno: string, varios: string) => `${miles(n)} ${n === 1 ? uno : varios}`;
 /** "a, b y c". */
 export const enLista = (partes: string[]) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)!}`);
-const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+export const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export const nombreDe = (c: { nombre: string | null; telefono: string }) => c.nombre?.trim() || telefonoBonito(c.telefono);
 
 // --- Dinero ------------------------------------------------------------------------------------------------------
@@ -137,6 +137,8 @@ export interface Base {
   tipo: Tipo;
   ahora: Date;
   zona: string;
+  /** El primer cliente o cierre que hay: desde cuándo es "Todo" y si el periodo anterior tenía algo que comparar. */
+  primero: string | null;
 }
 
 /** Los que entran en las cuentas de ese tipo: quien cerró, por la casa que cerró; los demás, por lo que buscan. */
@@ -157,8 +159,10 @@ const HASTA: Record<"llego" | "vio" | "negocio", { quedaron: string; lejos: stri
 };
 
 const textoComision = (f: FilaCierre) => (f.comision === null ? "Falta la comisión" : montoExacto(f.comision, f.moneda));
+/** Abre la ficha en el cierre, que es lo que se corrige desde estas listas. */
 const deCierre = (f: FilaCierre, ahora: Date, zona: string): Renglon => ({
   ...quien(f.cliente),
+  href: `${fichaDe(f.cliente)}#juego`,
   detalle: [diaCorto(f.fecha, ahora, zona), f.casa?.titulo ?? "Sin casa anotada"].join(" · "),
   derecha: textoComision(f),
 });
@@ -171,9 +175,14 @@ export function textoOferta(t: Trato): string {
   return [`Ofrece ${montoExacto(t.oferta, t.moneda)}${alMes}`, t.diferencia === null ? pide : contraLista(t.diferencia / 100)].filter(Boolean).join(" · ");
 }
 
-const CASA_CERRADA: Record<string, string> = { vendida: "Esa casa ya se vendió", alquilada: "Esa casa ya se alquiló", inactiva: "Esa casa está pausada" };
-/** Lo que hay que saber de la casa que negocia antes de contar con ese dinero. */
-export const avisoDeCasa = (t: Trato): string | null => CASA_CERRADA[t.casa?.estado ?? ""] ?? null;
+/** Lo que hay que saber de la casa que negocia antes de contar con ese dinero. (La que ya se vendió ni suma: ver `sigueNegociando`.) */
+export const avisoDeCasa = (t: Trato): string | null => (t.casa?.estado === "inactiva" ? "Esa casa está pausada" : null);
+
+const yaCerro = (c: Cliente) => (c.casa?.estado === "alquilada" ? "ya se alquiló" : "ya se vendió");
+/** De los de `casaCerrada`, después de su nombre: "sigue negociando Casa Los Laureles, que ya se vendió". */
+export const sigueNegociando = (c: Cliente) => `sigue negociando ${c.casa?.titulo ?? "una casa"}, que ${yaCerro(c)}`;
+/** Lo que falta hacer con ellos para que las cuentas digan la verdad. */
+export const queHacerSinCasa = (n: number) => `${n === 1 ? "No suma aquí. Abre su ficha" : "No suman aquí. Abre cada ficha"} y di si cerró, si se perdió o cuál otra casa quiere.`;
 
 /** Los que cuentan en la fila de su origen (o de su anuncio), con lo que hicieron en el periodo: por eso están en esa cuenta. */
 function losDelPeriodo({ r, clientes, casas, visitas, tipo, ahora, zona }: Base) {
@@ -252,6 +261,12 @@ export function listasDeResultados(b: Base): ListaDe[] {
       hayMonto(r.puedeEntrar.todo) ? `Tu comisión si cierran todos: ${dineroEnFrase(r.puedeEntrar.todo)}. Es de hoy y cuenta uno por casa.` : undefined,
     ),
     lista(
+      "casa-cerrada",
+      "Negocian una casa ya vendida o alquilada",
+      r.puedeEntrar.casaCerrada.map((c) => ({ ...quien(c), detalle: `${c.casa?.titulo ?? "Una casa"} · ${yaCerro(c)}` })),
+      queHacerSinCasa(r.puedeEntrar.casaCerrada.length),
+    ),
+    lista(
       "terminaron",
       `Terminaron: ${r.terminaron.cerraron} de ${r.terminaron.de} cerraron`,
       [...r.cierres.filas.map((f) => ({ cuando: f.fecha, renglon: { ...cierre(f), derecha: undefined, etapa: f.cliente.etapa } })), ...r.perdidos.clientes.map((c) => ({ cuando: c.etapa_at, renglon: { ...sePerdio(c), etapa: c.etapa } }))]
@@ -276,17 +291,33 @@ function cierresPorMes(clientes: Cliente[], casas: Map<string, FilaCasa>, meses:
 
 // --- Lo que dicen las cifras de arriba (en la pantalla y en el PDF) ------------------------------------------------
 
-/** Lo ganado contra los mismos días del periodo anterior, una comparación por moneda. */
-export const cambiosDeGanado = (r: Resultados, zona: string): CambioEntre[] => {
-  const { montos, antes } = r.ganado;
-  return antes ? MONEDAS.filter((k) => montos[k] || antes[k]).map((k) => cambioEntre(montos[k], antes[k], { dinero: k, contra: contraQue(r.rango, zona) })) : [];
-};
-export function cambioDeCierres(r: Resultados, zona: string): CambioEntre | null {
-  const { filas, antes } = r.cierres;
-  return antes === null || (!antes && !filas.length) ? null : cambioEntre(filas.length, antes, { contra: contraQue(r.rango, zona) });
+/** Si el periodo anterior es de antes del primer dato no hay con qué comparar: «$34.400 más que en 2025» sería contra nada. */
+export const seCompara = ({ r: { rango }, primero }: Base): boolean => !!rango.antes && !!primero && Date.parse(primero) < rango.antes.hasta.getTime();
+/** Cuándo fue lo de antes, para empezar un renglón: "1–23 nov", "En octubre", "A esta fecha en 2025". */
+export const cuandoAntes = (b: Base): string => mayuscula((contraQue(b.r.rango, b.zona) ?? "").replace(/^que /, ""));
+/** Lo ganado contra los mismos días del periodo anterior, un cambio por moneda. Contra qué, una sola vez: en el último. */
+export function cambiosDeGanado(b: Base): CambioEntre[] {
+  const { montos, antes } = b.r.ganado;
+  if (!antes || !seCompara(b)) return [];
+  const monedas = MONEDAS.filter((k) => montos[k] || antes[k]);
+  return monedas.map((k, i) => {
+    const cambio = cambioEntre(montos[k], antes[k], { dinero: k, contra: i === monedas.length - 1 ? contraQue(b.r.rango, b.zona) : undefined });
+    return monedas.length > 1 && cambio.tono === "igual" ? { ...cambio, texto: `${cambio.texto} en ${NOMBRE_MONEDA[k]}` } : cambio;
+  });
 }
-export const siCierran = (n: number) => (n === 0 ? "Nadie está negociando hoy" : n === 1 ? "Si cierra el que negocia hoy" : `Si cierran los ${n} que negocian hoy`);
-/** "Contra lo que pide la casa hoy": "3,38 % menos". */
+export function cambioDeCierres(b: Base): CambioEntre | null {
+  const { filas, antes } = b.r.cierres;
+  return antes === null || (!antes && !filas.length) || !seCompara(b) ? null : cambioEntre(filas.length, antes, { contra: contraQue(b.r.rango, b.zona) });
+}
+/** De qué depende lo que puede entrar. Cuenta negocios, no clientes: si dos quieren la misma casa es uno solo. */
+export function siCierran({ tratos: { length: n }, casaCerrada }: Resultados["puedeEntrar"]): string {
+  if (n) return n === 1 ? "Si cierra el único negocio abierto" : `Si cierran los ${n} negocios abiertos`;
+  return casaCerrada.length ? "Lo que negocian ya se vendió o se alquiló" : "Nadie está negociando hoy";
+}
+export function sePerdieron({ cerraron, de }: { cerraron: number; de: number }): string {
+  return de === cerraron ? "Ninguno se perdió" : cuantos(de - cerraron, "se perdió", "se perdieron");
+}
+/** Contra lo que pide la casa hoy: "3,38 % menos". */
 export const contraLoQuePide = (diferencia: number | null) => (diferencia === null ? null : diferencia === 0 ? "lo que pedía" : `${porcentaje(Math.abs(diferencia))} ${diferencia < 0 ? "menos" : "más"}`);
 
 // --- Encuentra24, anuncio por anuncio ----------------------------------------------------------------------------
@@ -333,7 +364,8 @@ export function porAnuncio(b: Base, anuncioDe: ReadonlyMap<string, string>, anun
       return { id, nombre: nombre(id), llegaron: suyos.filter((x) => x.llego).length, vieron: suyos.filter((x) => x.vio).length, cerraron: cerraron.length, ganado: ganado(cerraron) };
     })
     .sort((x, y) => Number(x.id === null) - Number(y.id === null) || y.cerraron - x.cerraron || y.llegaron - x.llegaron || x.nombre.localeCompare(y.nombre, "es"));
-  if (!filas.length) return { filas, listas: [] };
+  // Si de ninguno se sabe el anuncio, abrirlo por anuncio no diría nada.
+  if (!filas.some((f) => f.id)) return { filas, listas: [] };
   const claveDe = (f: OrigenAnuncio) => `anuncio-${f.id ?? "ninguno"}`;
   return {
     filas,

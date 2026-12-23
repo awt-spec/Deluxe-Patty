@@ -151,6 +151,12 @@ describe("lo que pasó en medio", () => {
       ["h3", "/panel/clientes/c1"],
     ]);
   });
+
+  it("los montos que se guardaron con centavos salen sin ellos", () => {
+    const historia: Chat["historia"] = [{ id: "h1", tipo: "oferta", texto: "Oferta de $1.100.000,00 por Casa en Escazú", autor: "corredor", cuando: "2026-12-20T15:00:00Z" }];
+    const [oferta] = marcasDe({ historia, proximaVisita: null, cliente: { id: "c1" } as Chat["cliente"] }, ZONA);
+    expect(oferta?.texto).toBe("Oferta de $1.100.000 por Casa en Escazú");
+  });
 });
 
 describe("lo que ya se trajo y lo que llega", () => {

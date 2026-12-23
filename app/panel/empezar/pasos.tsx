@@ -105,7 +105,7 @@ export const PASOS: Record<PasoPuesta, ContenidoPaso> = {
         <>
           <p>{asistente} solo ofrece visitas en estas horas y nunca encima de otra.</p>
           {dias.length > 0 && (
-            <ul className="u-ajustes-pares">
+            <ul className="u-ajustes-pares u-ajustes-horas">
               {dias.map((h) => (
                 <li key={h.dia} className="u-ajustes-fila-par">
                   <span>{h.dia}</span>

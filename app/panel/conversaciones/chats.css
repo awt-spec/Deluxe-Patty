@@ -61,7 +61,10 @@
     display: grid;
     flex: 1;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
     min-height: 0;
+    margin: 0;
     padding: 0;
   }
   .u-chat:has(.u-chat-abierto) {
@@ -156,15 +159,15 @@
 .u-chat-filtros {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 .u-chat-filtro {
   display: inline-flex;
   align-items: center;
   flex: none;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 11px;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 9px;
   border: 1px solid var(--u-borde-fuerte);
   border-radius: 999px;
   color: var(--u-tinta-2);
@@ -190,7 +193,9 @@
   color: inherit;
 }
 
+/* `relative`: el texto que solo oye el lector de pantalla se queda adentro y no alarga la página. */
 .u-chat-lista-rollo {
+  position: relative;
   min-width: 0;
 }
 .u-chat-lista-nota {
@@ -381,9 +386,27 @@
     font-size: 16px;
   }
   .u-chat-filtros {
-    flex-wrap: nowrap;
     margin: 0 -16px;
-    padding-left: 16px;
+    padding: 0 16px;
+  }
+  /* Tiras que se deslizan de lado; hacia dónde hay más lo dice app/panel/tiras.tsx. */
+  .u-chat-filtros,
+  .u-chat-rapidas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .u-chat-filtros[data-desliza="derecha"],
+  .u-chat-rapidas[data-desliza="derecha"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  }
+  .u-chat-filtros[data-desliza="izquierda"],
+  .u-chat-rapidas[data-desliza="izquierda"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+  }
+  .u-chat-filtros[data-desliza="ambos"],
+  .u-chat-rapidas[data-desliza="ambos"] {
+    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 48px), transparent);
   }
   .u-chat-filtro {
     min-height: 44px;
@@ -435,6 +458,7 @@
     flex: 1;
     align-content: safe center;
     justify-items: center;
+    position: relative;
     min-width: 0;
     padding: 28px;
     overflow-y: auto;
@@ -448,6 +472,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.u-chat-turnos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .u-chat-turno {
   display: grid;
@@ -529,6 +557,10 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  overflow: hidden;
+}
+.u-chat-cabeza-detalle > :first-child {
+  flex: none;
 }
 .u-chat-cabeza-telefono {
   overflow: hidden;
@@ -578,7 +610,7 @@
   gap: 6px 12px;
   min-width: 0;
   margin: 0 -10px -8px -16px;
-  padding: 6px 16px;
+  padding: 4px 16px;
   border-top: 1px solid var(--u-borde);
 }
 .u-chat-contesta > .u-segmento,
@@ -609,26 +641,33 @@
 .u-chat-contesta[data-quien="cerrado"] {
   background: var(--u-gris-suave);
 }
-/* Lo que no cabe arriba está en «Más». */
-.u-chat-ancho {
+/* Lo que no cabe arriba está en «Más»: primero sale WhatsApp y después Agendar. */
+.u-chat-desde-440,
+.u-chat-desde-640,
+.u-chat-cabeza-telefono {
   display: none;
 }
-.u-chat-agendar {
-  gap: 7px;
-  margin-right: 3px;
-}
-.u-chat-angosto {
+.u-chat-hasta-440,
+.u-chat-hasta-640 {
   display: grid;
 }
-@container chat (min-width: 470px) {
-  .u-chat-ancho {
+@container chat (min-width: 440px) {
+  .u-chat-desde-440 {
     display: inline-grid;
   }
-  .u-chat-agendar {
-    display: inline-flex;
-  }
-  .u-chat-angosto {
+  .u-chat-hasta-440 {
     display: none;
+  }
+}
+@container chat (min-width: 640px) {
+  .u-chat-desde-640 {
+    display: inline-grid;
+  }
+  .u-chat-hasta-640 {
+    display: none;
+  }
+  .u-chat-cabeza-telefono {
+    display: block;
   }
 }
 @container chat (min-width: 860px) {
@@ -1079,6 +1118,11 @@
   overflow-y: auto;
   field-sizing: content;
 }
+@media (min-width: 900px) and (max-height: 800px) {
+  .u-chat-abajo .u-chat-caja-texto {
+    min-height: calc(3 * 1.4em + 22px);
+  }
+}
 .u-chat-caja-cuenta {
   justify-self: end;
   color: var(--u-tinta-3);
@@ -1438,7 +1482,7 @@
   }
   .u-chat-rapidas {
     margin: 0 -10px;
-    padding-left: 10px;
+    padding: 0 10px;
   }
   .u-chat-rapida {
     min-height: 44px;
@@ -1494,6 +1538,7 @@
 }
 @media (min-width: 1280px) {
   .u-chat-resumen {
+    position: relative;
     display: block;
     flex: none;
     width: var(--resumen);
@@ -1529,7 +1574,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.u-chat-partes > * {
+.u-chat-partes > :not(.u-chat-parte) {
   margin: 14px 16px;
 }
 .u-chat-parte {
@@ -1537,7 +1582,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 9px;
   min-width: 0;
-  margin: 0;
   padding: 14px 16px;
   border-bottom: 1px solid var(--u-borde);
 }
@@ -1639,6 +1683,11 @@
 .u-chat-casa-detalle {
   color: var(--u-tinta-3);
   font-size: var(--u-letra-chica);
+}
+.u-chat-casa-aviso {
+  color: var(--u-ambar-tinta);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
 }
 .u-chat-casa-texto > .u-boton {
   margin-top: 4px;

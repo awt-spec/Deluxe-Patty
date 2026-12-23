@@ -214,6 +214,13 @@ describe("la conversación", () => {
     expect(a.casa.habitaciones).toBeNull();
   });
 
+  it("corregir en la ficha no se salta lo que estaba preguntando", () => {
+    const a = decir(altaVacia(), "Casa en venta en Escazú, 3 cuartos, $450.000");
+    expect(ultima(a)).toContain("¿Cuántos baños?");
+    expect(ultima(corregir(a, { precio: 430000, moneda: "USD" }))).toBe("Anoté: $430.000. ¿Cuántos baños?");
+    expect(ultima(corregir(a, { banos: 2.5 }))).toBe("Anoté: 2½ baños. ¿Cuántos metros de construcción?");
+  });
+
   it("corregir en la ficha avisa en la conversación y sigue con otra pregunta", () => {
     let a = decir(altaVacia(), "Casa en venta en Escazú");
     a = corregir(a, { precio: 45000, moneda: "USD" }, true);

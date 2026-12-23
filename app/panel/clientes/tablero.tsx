@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { NIVEL_INTERES, porMoneda, totalesActivos, totalesCerrados, type Elegido, type FilaLista } from "@/lib/crm/lista-clientes";
+import { NIVEL_INTERES, porMoneda, sinPartirHora, totalesActivos, totalesCerrados, type Elegido, type FilaLista } from "@/lib/crm/lista-clientes";
 import { AYUDA_ETAPA, ETAPAS, NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
 import { IconoMas } from "../iconos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
@@ -139,11 +139,12 @@ function Tarjeta({ f, lleva, alTomar, alSoltar }: { f: FilaLista; lleva: boolean
           </span>
         )
       )}
+      {f.casa?.aviso && <small className="u-clientes-ojo">{f.casa.aviso}</small>}
       {cierre?.comision && <span className="u-clientes-tarjeta-casa">Ganaste {cierre.comision}</span>}
       {!cierre && !perdida && f.paso && (
         <span className="u-clientes-tarjeta-paso" data-tono={f.paso.tono}>
           <span className="u-clientes-paso-texto" title={f.paso.texto}>
-            {f.paso.texto}
+            {sinPartirHora(f.paso.texto)}
           </span>
           {f.paso.detalle && <small>{f.paso.detalle}</small>}
         </span>

@@ -16,7 +16,7 @@ import { ListaHizo, ListaPreguntaron } from "./vista-lista";
 import { VistaMapa } from "./vista-mapa";
 import { VistaResumen } from "./vista-resumen";
 import { VistaSabe } from "./vista-sabe";
-import "./cerebro-nuevo.css";
+import "./cerebro.css";
 
 // Cerebro de IA: qué hizo la asistente (Resumen), lo que sabe (Enseñarle), cómo contesta y probarla (/panel/probar). Esta página
 // solo lee, con la sesión del corredor; `?ver=` elige la pestaña (lib/panel/cerebro-vistas.ts).

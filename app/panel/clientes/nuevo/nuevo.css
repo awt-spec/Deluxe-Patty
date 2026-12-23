@@ -41,6 +41,20 @@
   .u-clientes-zona {
     min-height: 44px;
   }
+  /* El botón siempre a mano: con el teléfono basta, lo demás se puede dejar. Sobre la barra en su pantalla; al pie en la hoja. */
+  .u-clientes-nuevo-pie {
+    position: sticky;
+    z-index: 5;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
+    padding: 8px;
+    border: 1px solid var(--u-borde);
+    border-radius: 16px;
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-hoja .u-clientes-nuevo-pie {
+    bottom: 8px;
+  }
   .u-clientes-nuevo-pie > .u-boton {
     flex: 1 1 auto;
   }

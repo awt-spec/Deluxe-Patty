@@ -58,7 +58,7 @@ export function ElegirCliente({
             {ultimos.map((c) => (
               <button key={c.id} type="button" className="u-visita-ultimo-cliente" onClick={() => alCambiar(c.id)}>
                 <FotoRedonda nombre={c.nombre} telefono={c.telefono} tamano="chico" />
-                <span className="u-corto">{comoSeLlama(c)}</span>
+                <span className="u-visita-ultimo-nombre">{comoSeLlama(c)}</span>
               </button>
             ))}
           </div>

@@ -237,14 +237,16 @@ export function ResumenDePrueba({ calificaciones, nota, alPonerNota }: { calific
     <section className="u-probar-resumen" aria-label="Cómo va la prueba" data-patty="probar-resumen">
       <p>{fraseResumen(r)}</p>
       {r.ensenadas > 0 && (
-        <p className="u-probar-ensenado">
-          {fraseEnsenadas(r.ensenadas)}
-          {enlaces.map((e) => (
-            <Enlace key={e.href} href={e.href} dataPatty="probar-ver-cerebro">
-              {e.texto}
-            </Enlace>
-          ))}
-        </p>
+        <>
+          <p>{fraseEnsenadas(r.ensenadas)}</p>
+          <p className="u-probar-ensenado">
+            {enlaces.map((e) => (
+              <Enlace key={e.href} href={e.href} dataPatty="probar-ver-cerebro">
+                {e.texto}
+              </Enlace>
+            ))}
+          </p>
+        </>
       )}
       <Estrellas nota={nota} alPonerNota={alPonerNota} />
     </section>

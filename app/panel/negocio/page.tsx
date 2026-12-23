@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { leerTipo, PERIODOS_RESULTADOS } from "@/lib/crm/resultados";
 import { leerPeriodo } from "@/lib/panel/periodos";
 import { resultadosDe } from "@/lib/panel/resultados-datos";
-import { periodoEnPalabras, trimestreEnPalabras } from "@/lib/panel/resultados-reglas";
+import { periodoEnPalabras, seCompara, trimestreEnPalabras } from "@/lib/panel/resultados-reglas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { IconoAgregar, IconoPersonas } from "../iconos";
 import { BotonEnlace, Cabecera, Pagina, Rejilla, Tarjeta, Vacio } from "../ui/piezas";
@@ -27,7 +27,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
   const [sp, { supabase, corredor }] = await Promise.all([searchParams, sesionConCorredor()]);
   const periodo = leerPeriodo(sp.periodo, PERIODOS_RESULTADOS);
   const tipo = leerTipo(sp.tipo);
-  const { base, listas, anuncios, primero } = await resultadosDe(supabase, corredor, { periodo, tipo, ahora: new Date() });
+  const { base, listas, anuncios } = await resultadosDe(supabase, corredor, { periodo, tipo, ahora: new Date() });
   const { r, ahora, zona } = base;
 
   if (!base.clientes.length) {
@@ -59,8 +59,8 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
         titulo="Resultados"
         apoyo={
           <>
-            {periodoEnPalabras(r.rango, zona, primero)}
-            {r.rango.contra && <span className="u-solo-pc u-resultados-contra">, contra {r.rango.contra}</span>}
+            {periodoEnPalabras(r.rango, zona, base.primero)}
+            {seCompara(base) && <span className="u-solo-pc u-resultados-contra">, contra {r.rango.contra}</span>}
           </>
         }
         acciones={<Descargas periodo={periodo} tipo={tipo} filtro={filtroEnDireccion(periodo, tipo)} cierres={r.cierres.filas.length} />}
@@ -81,11 +81,11 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
       <ComisionesPorMes base={base} />
       <Cierres base={base} />
 
-      <Rejilla className="u-resultados-porque">
+      <Rejilla igual className="u-resultados-porque">
         <HastaDonde r={r} sinAnotar={listas.find((l) => l.clave === "sin-anotar")?.total ?? 0} />
         <DeDondeVienen r={r} anuncios={anuncios} />
       </Rejilla>
-      <Rejilla columnas="3" className="u-resultados-porque">
+      <Rejilla columnas="3" igual className="u-resultados-porque">
         <PorQueSePierden perdidos={r.perdidos} />
         <TiempoYEsfuerzo esfuerzo={r.esfuerzo} />
         {/* Otro periodo es otra lectura: sin la clave, quedarían las cifras del anterior mientras llega. */}
@@ -93,7 +93,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
           <LoQueHizo {...pedido} />
         </Suspense>
       </Rejilla>
-      <Rejilla className="u-resultados-porque">
+      <Rejilla igual className="u-resultados-porque">
         <Suspense fallback={<Esperando titulo="Tus casas: las que se mueven y las quietas" />}>
           <CasasQueSeMueven {...pedido} />
         </Suspense>

@@ -44,7 +44,7 @@ interface Nueva {
   vista: string;
   estado: EstadoFoto;
 }
-const COMO_VA: Record<EstadoFoto, string> = { espera: "En espera", subiendo: "Subiendo…", lista: "Lista", ilegible: "No se pudo leer", fallo: "No subió" };
+const COMO_VA: Record<EstadoFoto, string> = { espera: "En espera", subiendo: "Subiendo…", lista: "Lista", ilegible: "No se leyó", fallo: "No subió" };
 
 /**
  * Agregar fotos a una casa: se eligen o se arrastran, cada una dice cómo va y la que falla se reintenta, sin salir de la pantalla.

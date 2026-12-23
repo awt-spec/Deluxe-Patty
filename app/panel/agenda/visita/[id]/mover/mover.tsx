@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { diaLargo, horaCorta } from "@/lib/agenda/formato";
+import { etiquetaCorta } from "@/lib/agenda/formato";
 import { mensajeVisita } from "@/lib/agenda/mensaje-visita";
 import { instanteLocal } from "@/lib/agenda/tiempo";
-import { mayuscula, type ComoAvisar } from "@/lib/panel/visita-reglas";
+import type { ComoAvisar } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../../../boton-enviar";
 import { Formulario } from "../../../../ui/formulario";
 import { AccionesFijas, Columna, Rejilla, Tarjeta } from "../../../../ui/piezas";
@@ -44,6 +44,7 @@ export function Mover({
   const inicio = instanteLocal(fecha, hora, zona);
   const mensaje = inicio && mensajeVisita("mover", { inicio, antes: new Date(visita.inicio), casa: visita.casa?.titulo ?? null, zona, quien: contacto });
   const conDudas = dia.alDia && !!dia.dia?.dudas.length && !dia.dia.problema;
+  const [diaCorto, horaElegida] = inicio ? etiquetaCorta(inicio, zona).split(" · ") : [];
   const boton = conDudas ? "Moverla igual" : avisar && como.puede ? "Moverla y avisarle" : "Moverla";
   return (
     <Formulario
@@ -76,11 +77,11 @@ export function Mover({
         <p className="u-visita-armar-resumen">
           {inicio ? (
             <>
-              <strong>{mayuscula(diaLargo(inicio, zona))}</strong>
-              <span className="u-suave">{horaCorta(inicio, zona)}</span>
+              <strong>{diaCorto}</strong>
+              <span className="u-suave">{horaElegida}</span>
             </>
           ) : (
-            <span className="u-suave">Falta la hora nueva</span>
+            <span className="u-suave">Falta la hora</span>
           )}
         </p>
         <BotonEnviar texto={conDudas ? boton : "Moverla"} pendiente="Moviendo…" tipo="primario" />

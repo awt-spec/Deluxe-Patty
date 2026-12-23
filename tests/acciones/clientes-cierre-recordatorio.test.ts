@@ -71,7 +71,7 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     const r = await cerrar({ precio: "372.000", moneda: "USD", comision: "" });
     expect(r).toMatchObject({ ok: true, aviso: "Felicidades: quedó en $372.000 y tu comisión es de $18.600. Quité su recordatorio." });
     expect(m.cliente()).toMatchObject({ ...CERRO, etapa_at: AHORA, cierre_at: AHORA, seguimiento_fecha: null, seguimiento_nota: null });
-    expect(m.historia()).toEqual(["Cerró Casa en Escazú en $372.000,00 · comisión $18.600,00"]);
+    expect(m.historia()).toEqual(["Cerró Casa en Escazú en $372.000 · comisión $18.600"]);
 
     expect(await deshacer(r)).toEqual({ ok: true, aviso: "Listo, quedó como estaba." });
     expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });
@@ -106,7 +106,7 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
       ok: true,
       aviso: "Felicidades: quedó en $2.700 al mes y tu comisión es de $2.700. La casa quedó como alquilada.",
     });
-    expect(m.historia()).toEqual(["Alquiló Apartamento en Lindora en $2.700,00 al mes · comisión $2.700,00"]);
+    expect(m.historia()).toEqual(["Alquiló Apartamento en Lindora en $2.700 al mes · comisión $2.700"]);
   });
 
   it("si la casa no se pudo marcar, la venta queda guardada y se dice", async () => {
@@ -185,7 +185,7 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     const r = await cerrar({ precio: "370.000", moneda: "USD", comision: "5" });
     expect(r).toMatchObject({ ok: true, aviso: "Listo, corregido: quedó en $370.000 y tu comisión es de $18.500." });
     expect(m.cliente()).toMatchObject({ cierre_precio: 370_000, cierre_comision: 18_500, cierre_at: CERRO.cierre_at, etapa_at: CERRO.etapa_at, cierre_propiedad_id: ID.casa, seguimiento_fecha: "2027-01-10" });
-    expect(m.historia()).toEqual(["Cierre corregido: Cerró Casa en Escazú en $370.000,00 · comisión $18.500,00 (5 %)"]);
+    expect(m.historia()).toEqual(["Cierre corregido: Cerró Casa en Escazú en $370.000 · comisión $18.500 (5 %)"]);
     const escritas = m.escrituras().length;
     expect(await cerrar({ precio: "370.000", moneda: "USD", comision: "5" })).toEqual({ ok: true, aviso: "Listo, el cierre ya estaba así." });
     expect(m.escrituras()).toHaveLength(escritas);
@@ -250,7 +250,7 @@ describe("la casa que le interesa y su oferta", () => {
     expect(r).toMatchObject({ ok: true, aviso: "Listo, le interesa «Apartamento en Lindora». Anoté su oferta de $2.500 al mes. Pasó a Negociando." });
     expect(m.cliente()).toMatchObject({ etapa: "negociando", etapa_at: AHORA, oferta_monto: 2_500, propiedad_interes_id: OTRA_CASA });
     // El texto de la oferta lo lee la ficha de la casa para saber por cuál fue.
-    expect(m.historia()).toEqual(["Oferta de $2.500,00 por Apartamento en Lindora", "Pasó a Negociando"]);
+    expect(m.historia()).toEqual(["Oferta de $2.500 por Apartamento en Lindora", "Pasó a Negociando"]);
     await deshacer(r);
     expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });
   });
@@ -290,7 +290,7 @@ describe("la casa que le interesa y su oferta", () => {
     expect(m.cliente()).toMatchObject({ ...OFRECIO, propiedad_interes_id: OTRA_CASA });
     expect(await oferta({ oferta: "" })).toMatchObject({ ok: true, aviso: "Quité su oferta de $360.000." });
     expect(m.cliente()).toMatchObject({ oferta_monto: null, propiedad_interes_id: OTRA_CASA, etapa: "negociando" });
-    expect(m.historia()).toEqual(["Se quitó su oferta de $360.000,00"]);
+    expect(m.historia()).toEqual(["Se quitó su oferta de $360.000"]);
   });
 
   it("cambiarle la casa a quien se regresó de etapa no lo vuelve a pasar a Negociando", async () => {

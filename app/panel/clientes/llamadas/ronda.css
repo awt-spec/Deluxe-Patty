@@ -1,0 +1,203 @@
+/* Llamar uno por uno: la tarjeta de a quién llamar y, al lado, la lista de la ronda. */
+@layer legado, u-base, u-kit;
+
+.u-clientes-llamada-quien {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px var(--u-tarjeta-relleno) 0;
+}
+.u-clientes-llamada-nombre {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.u-clientes-llamada-titulo {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.u-clientes-llamada-titulo:focus {
+  outline: none;
+}
+.u-clientes-llamada-titulo > a:hover,
+.u-clientes-llamada-casa:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-clientes-llamada-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-clientes-llamada-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px var(--u-tarjeta-relleno) 20px;
+}
+.u-clientes-llamada-parte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.u-clientes-llamada-rotulo {
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-clientes-llamada-motivos {
+  display: grid;
+  gap: 4px;
+}
+.u-clientes-llamada-motivos > li {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 600;
+}
+.u-clientes-llamada-motivos > li[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+.u-clientes-llamada-motivos > li[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-clientes-llamada-motivos > li > small {
+  margin-left: 8px;
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+}
+.u-clientes-llamada-mas {
+  display: block;
+  font-weight: 400;
+  color: var(--u-tinta-2);
+}
+.u-clientes-llamada-mas[data-ojo="si"] {
+  font-weight: 600;
+  color: var(--u-ambar-tinta);
+}
+.u-clientes-llamada-dichos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.u-clientes-llamada-dichos > li {
+  display: grid;
+  gap: 1px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+.u-clientes-llamada-dichos > li > small {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-clientes-llamada-dicho {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+}
+.u-clientes-llamada-pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px var(--u-tarjeta-relleno) 18px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-clientes-llamada-llamar,
+.u-clientes-llamada-respuestas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-clientes-llamada-fue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 10px;
+}
+.u-clientes-llamada-fue > .u-clientes-llamada-form {
+  width: 100%;
+  max-width: 560px;
+  padding-top: 6px;
+}
+.u-clientes-llamada-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+}
+.u-clientes-llamada-form > .u-campo {
+  width: 100%;
+}
+.u-clientes-llamada-pregunta {
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+/* ---- La lista de al lado ---- */
+.u-clientes-cola-uno {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+  text-align: left;
+}
+.u-clientes-cola-uno:hover {
+  background: var(--u-pasar);
+}
+.u-clientes-cola-uno[aria-current] {
+  background: var(--u-verde-suave);
+}
+.u-clientes-cola-estado {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--u-gris-suave);
+  color: var(--u-gris-tinta);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.u-clientes-cola-uno[aria-current] > .u-clientes-cola-estado {
+  background: var(--u-superficie);
+}
+.u-clientes-cola-estado[data-listo="si"] {
+  background: var(--u-verde);
+  color: #fff;
+}
+.u-clientes-cola-texto {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+}
+.u-clientes-cola-texto > small {
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+
+@media (max-width: 899px) {
+  .u-clientes-llamada-quien {
+    padding-top: 14px;
+  }
+  .u-clientes-llamada-llamar > .u-boton,
+  .u-clientes-llamada-respuestas > .u-boton {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+  .u-clientes-llamada-form > .u-boton {
+    width: 100%;
+  }
+}

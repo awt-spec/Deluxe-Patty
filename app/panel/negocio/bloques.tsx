@@ -48,7 +48,14 @@ export function HastaDonde({ r, sinAnotar }: { r: Resultados; sinAnotar: number 
                   <span className="u-barra-valor" data-cero={p.n === 0 ? "si" : undefined} style={{ width: `${(p.n / llegaron) * 100}%`, "--barra": `var(--u-paso-${i + 1})` } as CSSProperties} />
                 </span>
                 <span className="u-resultados-paso-cuantos">
-                  {p.n > 0 ? <Enlace href={enlaceLista(`paso-${p.paso}`)}>{i === 0 ? p.n : `${p.n} de ${llegaron}`}</Enlace> : `0 de ${llegaron}`}
+                  {p.n > 0 ? (
+                    <Enlace href={enlaceLista(`paso-${p.paso}`)}>
+                      {i === 0 ? p.n : `${p.n} de ${llegaron}`}
+                      <span className="u-oculto">: {p.nombre.toLowerCase()}</span>
+                    </Enlace>
+                  ) : (
+                    `0 de ${llegaron}`
+                  )}
                 </span>
                 <span className="u-resultados-paso-quedaron">{quedaron > 0 && <Enlace href={enlaceLista(`quedaron-${p.paso}`)}>{cuantos(quedaron, "no pasó de aquí", "no pasaron de aquí")}</Enlace>}</span>
               </li>
@@ -62,8 +69,11 @@ export function HastaDonde({ r, sinAnotar }: { r: Resultados; sinAnotar: number 
       )}
       <Conclusion>{frasePasos(pasos)}</Conclusion>
       {sinAnotar > 0 && (
-        <p className="u-suave">
-          Falta decir cómo salió <Enlace href={enlaceLista("sin-anotar")}>{cuantos(sinAnotar, "visita que ya pasó", "visitas que ya pasaron")}</Enlace>: hasta que lo anotes, aquí no cuenta.
+        <p className="u-resultados-pendiente">
+          <span className="u-suave">
+            {sinAnotar === 1 ? "Una visita ya pasó y no dice cómo salió: aquí no cuenta" : `${sinAnotar} visitas ya pasaron y no dicen cómo salieron: aquí no cuentan`} hasta que lo anotes.
+          </span>
+          <Enlace href={enlaceLista("sin-anotar")}>{sinAnotar === 1 ? "Verla" : "Ver cuáles"}</Enlace>
         </p>
       )}
     </TarjetaPlegable>
@@ -98,29 +108,26 @@ export function DeDondeVienen({ r, anuncios }: { r: Resultados; anuncios: Origen
             </tr>
           </thead>
           <tbody>
-            {origenes.map((o) => {
-              const porAnuncio = o.origen === "anuncio" && anuncios.length > 1;
-              return (
-                <tr key={o.origen} className="u-resultados-origen">
-                  <th scope="row" className="u-resultados-origen-nombre">
-                    <Enlace href={enlaceLista(porAnuncio ? "anuncios" : `origen-${o.origen}`)}>{o.nombre}</Enlace>
-                    {porAnuncio && <small className="u-suave">Ver por anuncio</small>}
-                  </th>
-                  <td className="u-resultados-origen-n" data-nombre="llegaron">
-                    {o.llegaron || "—"}
-                  </td>
-                  <td className="u-resultados-origen-n" data-nombre="vieron casa">
-                    {o.vieron || "—"}
-                  </td>
-                  <td className="u-resultados-origen-n" data-nombre="cerraron">
-                    {o.cerraron || "—"}
-                  </td>
-                  <td className="u-resultados-origen-comision">
-                    <Dinero de={o.ganado} />
-                  </td>
-                </tr>
-              );
-            })}
+            {origenes.map((o) => (
+              <tr key={o.origen} className="u-resultados-origen">
+                <th scope="row" className="u-resultados-origen-nombre">
+                  <Enlace href={enlaceLista(`origen-${o.origen}`)}>{o.nombre}</Enlace>
+                  {o.origen === "anuncio" && anuncios.some((a) => a.id) && <Enlace href={enlaceLista("anuncios")}>Ver por anuncio</Enlace>}
+                </th>
+                <td className="u-resultados-origen-n" data-nombre="llegaron">
+                  {o.llegaron || "—"}
+                </td>
+                <td className="u-resultados-origen-n" data-nombre="vieron casa">
+                  {o.vieron || "—"}
+                </td>
+                <td className="u-resultados-origen-n" data-nombre="cerraron">
+                  {o.cerraron || "—"}
+                </td>
+                <td className="u-resultados-origen-comision">
+                  <Dinero de={o.ganado} />
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       ) : (
@@ -218,6 +225,7 @@ export function TiempoYEsfuerzo({ esfuerzo }: { esfuerzo: Resultados["esfuerzo"]
                 {noLlegaron.n > 0 ? (
                   <Enlace href={enlaceLista("no-llegaron")}>
                     {noLlegaron.n} de {noLlegaron.de}
+                    <span className="u-oculto"> visitas</span>
                   </Enlace>
                 ) : (
                   `Ninguna de ${noLlegaron.de}`

@@ -30,7 +30,7 @@ import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { ComoTeFue } from "../como-te-fue";
 import { BotonConfirmar, MenuVisita } from "./acciones-visita";
 import { ConLoPuesto, ElegirCasa } from "./filtros";
-import { ChipVisita, opcionesDe, type PropsVista } from "./piezas";
+import { ChipVisita, dondeEs, opcionesDe, type PropsVista } from "./piezas";
 
 // Todas las visitas en una tabla: las que vienen, las que faltan por confirmar o por anotar, las que pasaron y las que se cancelaron.
 
@@ -88,14 +88,18 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
             }))}
           />
         </ConLoPuesto>
-        {casas.length > 0 && <ElegirCasa casas={casas} actual={casa?.id ?? null} />}
+        {casas.length > 0 && (
+          <span className="u-solo-pc">
+            <ElegirCasa casas={casas} actual={casa?.id ?? null} />
+          </span>
+        )}
       </div>
       <section className="u-tarjeta u-agenda-todas" aria-label={VER.find((v) => v.id === ver)!.nombre}>
         <Tabla
           key={[ver, casa?.id, pedido.mes, pedido.todo].join()}
           etiqueta="Visitas"
           unidad={["visita", "visitas"]}
-          buscar="Buscar por nombre, teléfono o código"
+          buscar="Nombre, teléfono, casa o código"
           sinResultados={suyas.length ? "Ninguna visita coincide con eso." : NADA[ver]}
           ordenInicial={{ clave: "cuando", direccion: vienen ? "asc" : "desc" }}
           filtros={[
@@ -103,7 +107,7 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
             ...(ver === "pasadas" ? [{ clave: "estado", todos: "Todos los resultados", opciones: SALIO }] : []),
           ]}
           columnas={columnas(vienen)}
-          filas={suyas.map((v) => fila(v, ahora, zona, hoy))}
+          filas={suyas.map((v) => fila(v, { ahora, zona, hoy, ver }))}
         />
         {hayAntes && (
           <div className="u-agenda-antes">
@@ -116,21 +120,28 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
           </div>
         )}
       </section>
+      {/* En el teléfono, al final: arriba le quitaría el sitio a la lista. */}
+      {casas.length > 0 && (
+        <div className="u-agenda-de-casa u-solo-tel">
+          <span>¿Cuántas veces la has enseñado?</span>
+          <ElegirCasa casas={casas} actual={casa?.id ?? null} />
+        </div>
+      )}
     </>
   );
 }
 
 const columnas = (vienen: boolean): ColumnaTabla[] => [
-  { clave: "cuando", titulo: "Día y hora", orden: vienen ? "asc" : "desc", ancho: "15%" },
-  { clave: "cliente", titulo: "Cliente", orden: "asc", tel: "no", ancho: "19%" },
-  { clave: "casa", titulo: "Casa", orden: "asc", tel: "no", ancho: "22%" },
+  { clave: "cuando", titulo: "Día y hora", orden: vienen ? "asc" : "desc", ancho: "13%" },
+  { clave: "cliente", titulo: "Cliente", orden: "asc", tel: "no", ancho: "16%" },
+  { clave: "casa", titulo: "Casa", orden: "asc", tel: "no" },
   { clave: "zona", titulo: "Zona", orden: "asc", tel: "no", ancho: "11%" },
-  { clave: "estado", titulo: "Estado", orden: "asc", tel: "arriba", ancho: "11%" },
-  { clave: "salio", titulo: vienen ? "Qué falta" : "Cómo salió", tel: "todo" },
+  { clave: "estado", titulo: "Estado", orden: "asc", tel: "arriba", ancho: "138px" },
+  { clave: "salio", titulo: vienen ? "Qué falta" : "Cómo salió", tel: "todo", ancho: vienen ? "178px" : "22%" },
   { clave: "mas", titulo: "", lado: "derecha", tel: "no", ancho: "64px" },
 ];
 
-function fila(v: VisitaAgenda, ahora: Date, zona: string, hoy: string): FilaTabla {
+function fila(v: VisitaAgenda, { ahora, zona, hoy, ver }: { ahora: Date; zona: string; hoy: string; ver: Ver }): FilaTabla {
   const nombre = nombreDe(v.cliente);
   const href = `/panel/agenda/visita/${v.id}`;
   const fecha = diaDe(v.inicio, zona);
@@ -154,7 +165,7 @@ function fila(v: VisitaAgenda, ahora: Date, zona: string, hoy: string): FilaTabl
           </EnlaceRapido>
           <span className="u-fila-detalle u-solo-pc">{hora(v.inicio, zona)}</span>
           <span className="u-fila-detalle u-solo-tel">{cuando}</span>
-          <span className="u-fila-detalle u-solo-tel">{v.casa ? [donde, v.casa.titulo].filter(Boolean).join(" · ") : "Sin casa todavía"}</span>
+          <span className="u-fila-detalle u-solo-tel">{dondeEs(v)}</span>
         </span>
       ),
       cliente: (
@@ -177,10 +188,19 @@ function fila(v: VisitaAgenda, ahora: Date, zona: string, hoy: string): FilaTabl
       salio: anotar ? (
         <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} tipo="suave" chico />
       ) : faltaConfirmar(v, ahora) ? (
-        <BotonConfirmar id={v.id} nombre={nombre} />
-      ) : activa(v.estado) ? null : (
-        v.comoFue && <span className="u-agenda-como-fue">{v.comoFue}</span>
-      ),
+        // En el teléfono, entre las próximas, un botón por fila las deja a la mitad: ahí se confirman en su pestaña.
+        <span className={ver === "sin_confirmar" ? undefined : "u-solo-pc"}>
+          <BotonConfirmar id={v.id} nombre={nombre} />
+        </span>
+      ) : v.comoFue && !activa(v.estado) ? (
+        <span className="u-agenda-como-fue">{v.comoFue}</span>
+      ) : v.estado === "realizada" ? (
+        <span className="u-solo-pc">
+          <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-enlace" etiqueta={`¿Qué le pareció? Visita con ${nombre}`}>
+            ¿Qué le pareció?
+          </ComoTeFue>
+        </span>
+      ) : null,
       mas: <MenuVisita v={opcionesDe(v, ahora, zona)} />,
     },
   };

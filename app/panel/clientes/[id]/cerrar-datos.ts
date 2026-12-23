@@ -8,7 +8,9 @@ import { monedaDe, type Moneda } from "@/lib/crm/dinero";
 import { nombreCorto } from "@/lib/crm/etapas";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
+import { precio as textoPrecio } from "@/lib/formato";
 import { miles } from "@/lib/panel/formato-panel";
+import type { OpcionElegir } from "../../ui/elegir";
 
 // Lo que necesita la ventana de cerrar una venta (cerrar.tsx), armado de la cartera (lib/panel/cartera.ts), y la cuenta que enseña
 // mientras se escribe, con las mismas reglas que el servidor. Puro: sirve en el servidor y en el navegador.
@@ -123,6 +125,16 @@ export function datosDelCierre(e: {
     quieren,
   };
 }
+
+/** Una casa en el campo de elegirla. */
+export const opcionDe = (c: CasaParaCerrar): OpcionElegir => ({
+  valor: c.id,
+  nombre: c.titulo,
+  detalle: [c.aviso, c.precio && textoPrecio(c.precio, c.moneda), c.zona].filter(Boolean).join(" · "),
+  buscar: c.codigo,
+  grupo: c.suya ? "Le interesan o las visitó" : enOferta(c.estado) ? "Las demás" : "Ya no están en oferta",
+  ...(c.foto === undefined ? {} : { foto: c.foto }),
+});
 
 /** Se corrige una venta ya anotada; si no, se está anotando. */
 export const seCorrige = (d: DatosCierre) => d.cierre !== null && d.cierre.precio !== null;

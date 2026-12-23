@@ -76,7 +76,7 @@ describe("resumen acumulado", () => {
     const a = acumularPlan(undefined, { ...NADA, correccion: { original: "a", corregido: "b" } });
     const b = acumularPlan(a, { ...NADA, conocimiento: { tema: "t", respuesta: "r" } });
     const c = acumularPlan(b, { ...NADA, duda: "d" });
-    expect(enlacesCerebro([c, a]).map((e) => e.texto)).toEqual(["Ver correcciones", "Ver lo que sabe", "Ver sus preguntas"]);
+    expect(enlacesCerebro([c, a]).map((e) => e.texto)).toEqual(["Correcciones", "Lo que sabe", "Sus preguntas"]);
     expect(enlacesCerebro([c]).map((e) => e.href)).toEqual(["/panel/cerebro?ver=contesta#correcciones", "/panel/cerebro?ver=sabe", "/panel/cerebro#preguntas"]);
     expect(enlacesCerebro([])).toEqual([]);
   });

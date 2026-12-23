@@ -1,40 +1,19 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
-import { useRef, useTransition, type ReactNode } from "react";
-import { aFormulario, type Resultado } from "@/lib/panel/resultado";
-import { avisar } from "../ui/aviso-flotante";
+import type { ReactNode } from "react";
+import type { Resultado } from "@/lib/panel/resultado";
+import { useAccion } from "../ui/usar-accion";
 
 type Accion = (f: FormData) => Promise<Resultado | void>;
 
-/**
- * Corre una acción sin formulario: una a la vez, con su aviso y su «Deshacer». `alDudar`: para la que puede contestar con una pregunta; se
- * vuelve a correr con los mismos datos y `seguro: "si"`.
- */
-export function useAccion(accion: Accion, { alDeshacer, alListo, alDudar }: { alDeshacer?: Accion; alListo?: () => void; alDudar?: (duda: { texto: string; seguir: string }) => void } = {}) {
-  const ocupado = useRef(false);
-  const [pendiente, empezar] = useTransition();
-  const correr = (datos: Record<string, string>) => {
-    if (ocupado.current) return;
-    if (navigator.onLine === false) return avisar({ texto: "No hay conexión. Vuelve a intentarlo.", tono: "mal" });
-    ocupado.current = true;
-    empezar(async () => {
-      try {
-        const r = await accion(aFormulario(datos));
-        if (r && !r.ok) return r.seguir && alDudar ? alDudar({ texto: r.error, seguir: r.seguir }) : avisar({ texto: r.error, tono: "mal" });
-        const vuelta = r?.deshacer;
-        if (r?.aviso) avisar({ texto: r.aviso, deshacer: vuelta && alDeshacer ? () => alDeshacer(aFormulario(vuelta)) : undefined });
-        alListo?.();
-      } catch (e) {
-        unstable_rethrow(e);
-        avisar({ texto: "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
-      } finally {
-        ocupado.current = false;
-      }
-    });
+/** Para una acción que puede contestar con una pregunta («Archivar igual»): la pregunta va a `alDudar` y no al aviso de abajo. */
+export const conDuda =
+  (accion: Accion, alDudar: (duda: { texto: string; seguir: string }) => void): Accion =>
+  async (f) => {
+    const r = await accion(f);
+    if (!r || r.ok || !r.seguir) return r;
+    alDudar({ texto: r.error, seguir: r.seguir });
   };
-  return { correr, pendiente };
-}
 
 /**
  * Un botón que hace algo por su cuenta. Cabe en cualquier parte, también dentro del formulario de otra acción. Es para lo que no pregunta
@@ -46,7 +25,7 @@ export function BotonAccion({
   alDeshacer,
   alListo,
   children,
-  pendiente: mientras,
+  pendiente,
   tipo,
   chico = false,
   className,
@@ -66,7 +45,7 @@ export function BotonAccion({
   etiqueta?: string;
   dataPatty?: string;
 }) {
-  const { correr, pendiente } = useAccion(accion, { alDeshacer, alListo });
+  const { ocupado, hacer } = useAccion();
   return (
     <button
       type="button"
@@ -75,11 +54,11 @@ export function BotonAccion({
       data-tamano={chico ? "chico" : undefined}
       data-patty={dataPatty}
       aria-label={etiqueta}
-      aria-busy={pendiente}
-      disabled={pendiente}
-      onClick={() => correr(datos)}
+      aria-busy={ocupado}
+      disabled={ocupado}
+      onClick={() => hacer(accion, datos, { alDeshacer, alListo })}
     >
-      {pendiente ? mientras : children}
+      {ocupado ? pendiente : children}
     </button>
   );
 }

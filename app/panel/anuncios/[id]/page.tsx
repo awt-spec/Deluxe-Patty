@@ -17,6 +17,7 @@ import {
   plazosDeRenovar,
   precioDe,
   publicadoHace,
+  seLlegoAPublicar,
   tramoSemanas,
   type VerClientes,
   type VisitaDeAnuncio,
@@ -130,6 +131,7 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
   const ruta = `/panel/anuncios/${a.id}`;
   const asistente = corredor.nombre_asistente?.trim() || "Patty";
   const url = direccionDe(a);
+  const publicado = seLlegoAPublicar(a);
   const cerrada = comoSeCerro(a.casa?.estado);
   const borrador = a.estado === "borrador";
   const quitado = a.estado === "eliminado";
@@ -145,7 +147,7 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
   const acciones = accionesDe(a);
   const anuncio = paraAbrir(a);
   const botones = quitado ? (
-    !cerrada && <BotonVolver anuncio={anuncio} estado={url ? (conSuFecha("activo", a.vence_en, hoy) as "activo" | "vencido") : "borrador"} />
+    !cerrada && <BotonVolver anuncio={anuncio} estado={publicado ? (conSuFecha("activo", a.vence_en, hoy) as "activo" | "vencido") : "borrador"} />
   ) : (
     <>
       {principal && <BotonAnuncio accion={principal} anuncio={anuncio} tipo="primario" />}
@@ -154,7 +156,7 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
     </>
   );
   const hechos: React.ReactNode[] = quitado
-    ? [url ? "Lo quitaste de tus anuncios" : "No se llegó a publicar"]
+    ? [publicado ? "Lo quitaste de tus anuncios" : "Lo descartaste sin publicarlo"]
     : borrador
       ? ["Todavía no está en Encuentra24"]
       : [publicadoHace(a.dias), a.estado === "pausado" ? a.vigencia.texto : <Vence key="vence" a={a} />].filter(Boolean);

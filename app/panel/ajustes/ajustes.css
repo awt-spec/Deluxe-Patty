@@ -342,6 +342,15 @@
   max-width: 60%;
   text-align: right;
 }
+/* Las horas no se parten a la mitad: si no caben al lado del día, bajan enteras. */
+.u-ajustes-horas > .u-ajustes-fila-par {
+  flex-wrap: wrap;
+}
+.u-ajustes-horas > .u-ajustes-fila-par > :last-child {
+  max-width: 100%;
+  margin-left: auto;
+  white-space: normal;
+}
 
 /* Dos cajas cortas, juntas también en el teléfono. */
 .u-ajustes-dos {
@@ -421,6 +430,10 @@
 .u-ajustes-zonas {
   display: grid;
   gap: 7px;
+}
+.u-ajustes-zonas .u-ficha-texto {
+  border-radius: 22px;
+  overflow-wrap: anywhere;
 }
 .u-ajustes-zonas .u-ficha-marca:checked + .u-ficha-texto::before {
   content: "✓";

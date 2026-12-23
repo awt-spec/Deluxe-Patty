@@ -1,19 +1,20 @@
+import { porcentaje } from "@/lib/crm/contable";
 import { hayMonto, montoExacto } from "@/lib/crm/dinero";
 import type { Resultados } from "@/lib/crm/resultados";
-import { cambioDeCierres, cambiosDeGanado, cuantos, dineroEnFrase, enlaceLista, lineasDeDinero, monedasCon, siCierran, type Base } from "@/lib/panel/resultados-reglas";
+import { cambioDeCierres, cambiosDeGanado, cuandoAntes, cuantos, dineroEnFrase, enlaceLista, lineasDeDinero, monedasCon, seCompara, sePerdieron, siCierran, type Base } from "@/lib/panel/resultados-reglas";
 import { IconoAlerta, IconoCheck, IconoPersonas, IconoReloj, IconoResumen } from "../iconos";
 import { Cambio, Cifra, Cifras, Enlace, Nota } from "../ui/piezas";
 
+/** Con menos que terminaron, un porcentaje dice más de lo que se sabe: queda «4 de 7». */
 const PARA_PORCENTAJE = 10;
 
 /** Las cuatro cifras de arriba. Cada una abre a los que cuenta. */
-export function CifrasResultados({ base: { r, zona } }: { base: Base }) {
-  const { ganado, puedeEntrar, cierres, terminaron } = r;
+export function CifrasResultados({ base }: { base: Base }) {
+  const { ganado, puedeEntrar, cierres, terminaron } = base.r;
   const { completo } = ganado;
   // La primera moneda va en su lugar de siempre y la otra debajo.
-  const cambios = cambiosDeGanado(r, zona);
-  const deAntes = terminaron.antes;
-  const pct = terminaron.de >= PARA_PORCENTAJE ? ` · ${Math.round((terminaron.cerraron / terminaron.de) * 100)}\u00a0%` : "";
+  const cambios = cambiosDeGanado(base);
+  const deAntes = seCompara(base) ? terminaron.antes : null;
 
   return (
     <Cifras etiqueta="Cómo te fue">
@@ -27,7 +28,7 @@ export function CifrasResultados({ base: { r, zona } }: { base: Base }) {
           <span className="u-resultados-notas">
             {cambios.slice(1).map((c) => (
               <span key={c.texto}>
-                <Cambio {...c} />
+                <Cambio {...c} /> {c.contra}
               </span>
             ))}
             {completo && hayMonto(completo.montos) && (
@@ -47,7 +48,7 @@ export function CifrasResultados({ base: { r, zona } }: { base: Base }) {
         href={puedeEntrar.tratos.length ? enlaceLista("negocian") : undefined}
         nota={
           <span className="u-resultados-notas">
-            <span>{siCierran(puedeEntrar.tratos.length)}</span>
+            <span>{siCierran(puedeEntrar)}</span>
             {hayMonto(puedeEntrar.casiSeguro) && <span>Casi seguro: {dineroEnFrase(puedeEntrar.casiSeguro)}</span>}
           </span>
         }
@@ -58,16 +59,18 @@ export function CifrasResultados({ base: { r, zona } }: { base: Base }) {
         Icono={IconoCheck}
         valor={cierres.filas.length}
         href={cierres.filas.length ? enlaceLista("vendido") : undefined}
-        cambio={cambioDeCierres(r, zona)}
+        cambio={cambioDeCierres(base)}
         nota={
-          <span className="u-resultados-notas">
-            {monedasCon(cierres.vendido).map((k, i) => (
-              <span key={k}>
-                {i === 0 ? "Vendiste" : "y"} {montoExacto(cierres.vendido[k], k)}
-              </span>
-            ))}
-            {cierres.alquileres > 0 && <span>{cuantos(cierres.alquileres, "alquiler", "alquileres")}</span>}
-          </span>
+          cierres.filas.length > 0 && (
+            <span className="u-resultados-notas">
+              {monedasCon(cierres.vendido).map((k, i) => (
+                <span key={k}>
+                  {i === 0 ? "Vendiste" : "y"} {montoExacto(cierres.vendido[k], k)}
+                </span>
+              ))}
+              {cierres.alquileres > 0 && <span>{cuantos(cierres.alquileres, "alquiler", "alquileres")}</span>}
+            </span>
+          )
         }
         dataPatty="resultados-cierres"
       />
@@ -79,13 +82,11 @@ export function CifrasResultados({ base: { r, zona } }: { base: Base }) {
         nota={
           terminaron.de ? (
             <span className="u-resultados-notas">
-              <span>
-                {cuantos(terminaron.de - terminaron.cerraron, "se perdió", "se perdieron")}
-                {pct}
-              </span>
+              <span>{sePerdieron(terminaron)}</span>
+              {terminaron.de >= PARA_PORCENTAJE && <span>Cierra el {porcentaje(Math.round((terminaron.cerraron / terminaron.de) * 100))}</span>}
               {!!deAntes?.de && (
                 <span>
-                  Antes: {deAntes.cerraron} de {deAntes.de}
+                  {cuandoAntes(base)}: {deAntes.cerraron} de {deAntes.de}
                 </span>
               )}
             </span>

@@ -142,7 +142,7 @@ export function FormularioTemas({ temas, asistente, lugar = "ajustes" }: Comun &
             agregar();
           }}
         >
-          <CampoTexto nombre="otro" etiqueta="Otro tema" marcador="Permisos de construcción" />
+          <CampoTexto nombre="otro" etiqueta="Otro tema" marcador="Uso de suelo" />
           <button type="button" className="u-boton" onClick={agregar}>
             Agregar
           </button>

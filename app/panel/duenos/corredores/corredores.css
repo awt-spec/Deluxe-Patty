@@ -1,0 +1,28 @@
+/* Corredores conocidos (/panel/duenos/corredores). */
+@layer legado, u-base, u-kit;
+
+.u-duenos-conocido-nombre {
+  font-weight: 600;
+  color: var(--u-tinta);
+}
+.u-duenos-conocido-detalle {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-duenos-conocido-cuando {
+  display: grid;
+  gap: 1px;
+}
+@media (max-width: 899px) {
+  /* Agregar va arriba, plegado; la lista, enseguida. */
+  .u-duenos-conocidos-partes > .u-columna {
+    display: contents;
+  }
+  .u-duenos-conocidos-agregar {
+    order: -1;
+  }
+  /* «Por su teléfono» ya dice qué es. */
+  .u-duenos-conocidos .u-tabla-celda[data-tel="todo"]::before {
+    display: none;
+  }
+}

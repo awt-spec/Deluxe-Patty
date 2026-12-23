@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { activa, faltaAnotar, faltaConfirmar } from "@/lib/agenda/estado-visita";
 import { horaConArticulo } from "@/lib/agenda/formato";
 import { destino, enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
@@ -16,7 +17,7 @@ import { BotonEnlace, ChipEtapa, Enlace, Tarjeta, Vacio } from "../../ui/piezas"
 import { ComoTeFue } from "../como-te-fue";
 import { BotonConfirmar } from "./acciones-visita";
 import { IconoCarro } from "./iconos";
-import { ChipVisita, type PropsVista } from "./piezas";
+import { ChipVisita, dondeEs, type PropsVista } from "./piezas";
 
 // La ruta del día: las visitas en orden, con el camino entre una y otra. Lo que ya pasó se ve más suave, con cómo salió.
 
@@ -43,9 +44,19 @@ export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: 
       sinRelleno
       titulo={
         <span className="u-agenda-hechos">
-          <strong>{cuantas}</strong>
-          {hechos.map((h) => (
-            <span key={h}> · {h}</span>
+          {/* El punto se queda con lo de antes: ningún renglón empieza por él. */}
+          <strong>
+            {cuantas}
+            {hechos.length > 0 && " ·"}
+          </strong>
+          {hechos.map((h, i) => (
+            <Fragment key={h}>
+              {" "}
+              <span>
+                {h}
+                {i < hechos.length - 1 && " ·"}
+              </span>
+            </Fragment>
           ))}
         </span>
       }
@@ -75,7 +86,7 @@ export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: 
             const ir = parada && camino(parada, corredor.zona_base ?? null, ahora);
             return [
               ir && (
-                <li key={`camino-${visita.id}`} className="u-agenda-camino" data-mal={ir.mal ? "si" : undefined}>
+                <li key={`camino-${visita.id}`} className="u-agenda-camino" data-mal={ir.mal ? "si" : undefined} data-paso={parada.traslado && !parada.salida ? "si" : undefined}>
                   <IconoCarro tamano={18} />
                   <span>{ir.texto}</span>
                   {ir.arreglo && <Enlace href={ir.arreglo.href}>{ir.arreglo.texto}</Enlace>}
@@ -115,6 +126,9 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
       <div className="u-agenda-cuando">
         <span className="u-agenda-hora">{hora(v.inicio, zona)}</span>
         <span className="u-agenda-dura">{parada?.vieneDeAyer ? "Desde ayer" : rato(Math.round((Date.parse(v.fin) - Date.parse(v.inicio)) / 60_000))}</span>
+        <span className="u-agenda-como-va u-solo-tel">
+          <ChipVisita v={v} ahora={ahora} />
+        </span>
       </div>
       <div className="u-agenda-visita-cuerpo">
         <div className="u-agenda-quien">
@@ -125,13 +139,13 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
           <EnlaceRapido href={`/panel/agenda/visita/${v.id}`} className="u-agenda-nombre u-solo-tel">
             {nombre}
           </EnlaceRapido>
-          <span className="u-solo-pc">
+          <span className="u-agenda-como-va u-solo-pc">
             <ChipEtapa etapa={v.cliente.etapa} />
+            <ChipVisita v={v} ahora={ahora} />
           </span>
-          <ChipVisita v={v} ahora={ahora} />
         </div>
 
-        <p className="u-agenda-donde u-solo-tel">{v.casa ? [zonaCasa, v.casa.titulo].filter(Boolean).join(" · ") : "Sin casa todavía"}</p>
+        <p className="u-agenda-donde u-solo-tel">{dondeEs(v)}</p>
         <div className="u-agenda-casa u-solo-pc">
           <span className="u-agenda-foto">{v.casa?.portada ? <Miniatura src={v.casa.portada} ancho={160} loading="lazy" /> : <IconoCasa tamano={22} />}</span>
           <span className="u-agenda-casa-texto">
@@ -155,8 +169,9 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
         )}
         {ya && <p className="u-agenda-dato u-solo-pc">{ya}</p>}
         {faltas > 0 && <p className="u-agenda-dato u-agenda-ojo u-solo-pc">{faltas === 1 ? "La última vez no llegó" : `Las últimas ${faltas} veces no llegó`}: confírmala antes de salir.</p>}
+        {/* De lo que ya pasó, en el teléfono basta con cómo fue. */}
         {v.notas && (
-          <p className="u-agenda-dato u-agenda-nota">
+          <p className={`u-agenda-dato u-agenda-nota${viene ? "" : " u-solo-pc"}`}>
             <b>Nota</b> {v.notas}
           </p>
         )}
@@ -184,17 +199,15 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
               <a href={`tel:${v.cliente.telefono}`} className="u-enlace" aria-label={`Llamar a ${nombre}`}>
                 Llamar
               </a>
-              <span className="u-solo-pc">
-                {v.chat ? (
-                  <EnlaceRapido href={`/panel/conversaciones/${v.chat}`} className="u-enlace" aria-label={`Escribirle a ${nombre}`}>
-                    Escribirle
-                  </EnlaceRapido>
-                ) : (
-                  <a href={enlaceWhatsApp(v.cliente.telefono)} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Escribirle a ${nombre} por WhatsApp`}>
-                    Escribirle
-                  </a>
-                )}
-              </span>
+              {v.chat ? (
+                <EnlaceRapido href={`/panel/conversaciones/${v.chat}`} className="u-enlace" aria-label={`Escribirle a ${nombre}`}>
+                  Escribirle
+                </EnlaceRapido>
+              ) : (
+                <a href={enlaceWhatsApp(v.cliente.telefono)} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Escribirle a ${nombre} por WhatsApp`}>
+                  Escribirle
+                </a>
+              )}
             </span>
           )}
         </div>

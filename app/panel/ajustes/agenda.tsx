@@ -64,7 +64,7 @@ export async function SeccionAgenda({ sesion: { supabase, corredor }, datos, aho
           {sinHorario ? (
             <Nota tono="ambar">No se pudo leer tu horario. Vuelve a abrir esta pantalla en un momento.</Nota>
           ) : horario.length ? (
-            <ul className="u-ajustes-pares">
+            <ul className="u-ajustes-pares u-ajustes-horas">
               {horario.map((h) => (
                 <li key={h.dia} className="u-ajustes-fila-par">
                   <span>{h.dia}</span>

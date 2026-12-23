@@ -179,7 +179,7 @@ export function FormularioBusqueda({ fichas, rango }: { fichas: FichaZona[]; ran
               agregar();
             }}
           >
-            <CampoTexto nombre="nueva" etiqueta="Agregar una zona" marcador="Un cantón: Curridabat" opciones={LISTA_ZONAS} alCambiar={() => setAviso(null)} />
+            <CampoTexto nombre="nueva" etiqueta="Agregar una zona" marcador="Curridabat" opciones={LISTA_ZONAS} alCambiar={() => setAviso(null)} />
             <button type="button" className="u-boton" onClick={agregar}>
               Agregar
             </button>

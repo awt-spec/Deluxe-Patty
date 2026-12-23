@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { montoExacto, type Moneda, type Montos } from "@/lib/crm/dinero";
-import { enlaceLista, montoCorto, NOMBRE_MONEDA } from "@/lib/panel/resultados-reglas";
+import { cuantos, enlaceLista, mayuscula, montoCorto, NOMBRE_MONEDA } from "@/lib/panel/resultados-reglas";
 
 export interface MesDibujado {
   /** "2026-12". */
@@ -22,19 +22,20 @@ export interface MesDibujado {
 const EN_TELEFONO = 6;
 const OTRA: Record<Moneda, Moneda> = { USD: "CRC", CRC: "USD" };
 const SIGNO: Record<Moneda, string> = { USD: "$", CRC: "₡" };
-const enMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const cuantosCierres = (n: number) => (n === 0 ? "Sin cierres" : n === 1 ? "1 cierre" : `${n} cierres`);
+const cuantosCierres = (n: number) => (n ? cuantos(n, "cierre", "cierres") : "Sin cierres");
 
 /** Una gráfica por moneda, una debajo de la otra: juntas, los colones aplastarían a los dólares. En el teléfono se elige cuál. */
 export function GraficaMeses({ meses, monedas }: { meses: MesDibujado[]; monedas: Moneda[] }) {
-  const [enTelefono, setEnTelefono] = useState(monedas[0]);
+  const [elegida, setElegida] = useState(monedas[0]);
+  // Al pasar de ventas a alquileres puede que en la que estaba elegida ya no haya nada.
+  const enTelefono = elegida && monedas.includes(elegida) ? elegida : monedas[0];
   return (
     <div className="u-resultados-meses">
       {monedas.length > 1 && (
         <div className="u-segmento u-solo-tel u-resultados-moneda" role="group" aria-label="Moneda">
           {monedas.map((k) => (
-            <button key={k} type="button" className="u-segmento-opcion" aria-pressed={k === enTelefono} onClick={() => setEnTelefono(k)}>
-              {enMayuscula(NOMBRE_MONEDA[k])}
+            <button key={k} type="button" className="u-segmento-opcion" aria-pressed={k === enTelefono} onClick={() => setElegida(k)}>
+              {mayuscula(NOMBRE_MONEDA[k])}
             </button>
           ))}
         </div>

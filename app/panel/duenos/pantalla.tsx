@@ -143,7 +143,7 @@ export function PantallaDuenos({
             <LoQuePiden piden={datos.piden} />
           ) : (
             <>
-              <Rejilla columnas="ancha" className="u-duenos-arriba">
+              <Rejilla columnas="ancha" igual className="u-duenos-arriba">
                 <HablarHoy hoy={datos.hoy} />
                 <LoQuePiden piden={datos.piden} />
               </Rejilla>

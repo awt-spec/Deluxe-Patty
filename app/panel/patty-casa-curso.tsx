@@ -82,7 +82,7 @@ export function AvisoCasa({
           </button>
         </span>
       )}
-      {fotosPerdidas > 0 && (
+      {activa && fotosPerdidas > 0 && (
         <span className="u-patty-casa-fila">
           {fotosPerdidas === 1 ? "La foto que mandaste ya no está" : `Las ${fotosPerdidas} fotos que mandaste ya no están`} en esta página: elígelas otra vez.
         </span>

@@ -311,8 +311,8 @@ export function acumularPlan(antes: PlanGuardado | undefined, ahora: PlanGuardad
 /** Enlaces del resumen: uno por tipo, mientras alguna respuesta tenga algo guardado de ese tipo. */
 export function enlacesCerebro(planes: PlanGuardado[]): { href: string; texto: string }[] {
   return [
-    planes.some((p) => p.correccion) && { href: "/panel/cerebro?ver=contesta#correcciones", texto: "Ver correcciones" },
-    planes.some((p) => p.conocimiento) && { href: "/panel/cerebro?ver=sabe", texto: "Ver lo que sabe" },
-    planes.some((p) => p.duda) && { href: "/panel/cerebro#preguntas", texto: "Ver sus preguntas" },
+    planes.some((p) => p.correccion) && { href: "/panel/cerebro?ver=contesta#correcciones", texto: "Correcciones" },
+    planes.some((p) => p.conocimiento) && { href: "/panel/cerebro?ver=sabe", texto: "Lo que sabe" },
+    planes.some((p) => p.duda) && { href: "/panel/cerebro#preguntas", texto: "Sus preguntas" },
   ].filter((e): e is { href: string; texto: string } => !!e);
 }

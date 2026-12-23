@@ -1,5 +1,6 @@
 import { etiquetaHorario, horaCorta } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
+import { textoDeHistoria } from "@/lib/crm/actividades";
 import { esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, tituloDeOferta } from "@/lib/crm/casas-historia";
 import { citar, cuerpoDe, resumenCuerpo } from "@/lib/panel/chat-reglas";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
@@ -37,8 +38,6 @@ type SinFecha = Omit<Hecho, "fecha">;
 
 const ms = (iso: string) => Date.parse(iso);
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-/** En la Historia se escribe con centavos; para leerlo, "$372.000". */
-const sinCentavos = (t: string) => t.replace(/,00(?!\d)/g, "");
 /** Lo que sigue a «Lo llamé: ». null si se tocó el botón y nada más. */
 const despuesDe = (texto: string, prefijo: RegExp) => mayuscula(texto.replace(prefijo, "").trim()) || null;
 /** "Casa en Escazú" de «Le propuse Casa en Escazú (P-001)». */
@@ -70,11 +69,12 @@ function deActividad(a: FilaActividad, x: { conVisitas: boolean; empezoAlguna: b
   if (a.tipo === "oferta") {
     const monto = montoDeOferta(texto);
     const casa = tituloDeOferta(texto);
-    return hecho("oferta", ["dinero"], monto ? `Ofreció ${monto}${casa ? ` por ${casa}` : ""}` : sinCentavos(texto));
+    return hecho("oferta", ["dinero"], monto ? `Ofreció ${monto}${casa ? ` por ${casa}` : ""}` : textoDeHistoria(texto));
   }
   if (a.tipo === "cierre") {
-    const [que = texto, ...resto] = sinCentavos(texto).split(" · ");
-    return hecho("cierre", ["dinero"], que, mayuscula(resto.join(" · ")) || null);
+    // El título de la casa también puede llevar un « · ».
+    const [que = texto, cuenta = ""] = textoDeHistoria(texto).split(/ · (?=comisión )/u);
+    return hecho("cierre", ["dinero"], que, mayuscula(cuenta) || null);
   }
   if (a.tipo === "etapa") {
     const [, etapa, motivo] = /^Pasó a ([^:]+?)(?:: (.+))?$/su.exec(texto) ?? [];
@@ -87,7 +87,7 @@ function deActividad(a: FilaActividad, x: { conVisitas: boolean; empezoAlguna: b
   if (a.tipo === "correo") return x.conCorreo && a.autor === "asistente" ? null : hecho("correo", ["mensajes"], ...enDos(texto));
 
   if (esComoFue(texto)) return x.empezoAlguna ? null : hecho("visita", ["anotado", "visitas"], "Cómo fue la visita", loQueAnoto(a));
-  if (texto.startsWith("Se quitó su oferta")) return hecho("oferta", ["dinero"], sinCentavos(texto));
+  if (texto.startsWith("Se quitó su oferta")) return hecho("oferta", ["dinero"], textoDeHistoria(texto));
   if (texto.startsWith("Hecho: ")) return hecho("hecho", ["anotado"], "Hecho", despuesDe(texto, /^Hecho: /u));
   if (texto.startsWith("Se unió con otro cliente")) return hecho("otro", [], "Se unió con otro cliente", mayuscula(texto.replace(/^Se unió con otro cliente\s*/u, "")) || null);
   if (texto.startsWith("Se pausó ")) return hecho("otro", [], ...enDos(texto.replace(/ \([^()]*\)/u, "")));
@@ -185,7 +185,7 @@ export function ofertasDe(actividades: FilaActividad[], ahora: Date, zona: strin
   return actividades
     .filter((a) => a.tipo === "oferta" && montoDeOferta(a.texto))
     .sort((a, b) => ms(b.created_at) - ms(a.created_at))
-    .filter((a, i, todas) => a.texto !== todas[i + 1]?.texto)
+    .filter((a, i, todas) => textoDeHistoria(a.texto) !== textoDeHistoria(todas[i + 1]?.texto ?? ""))
     .map((a) => ({ clave: a.id, monto: montoDeOferta(a.texto)!, casa: tituloDeOferta(a.texto), fecha: cuandoCorto(a.created_at, ahora, zona, (d) => `hoy, ${horaCorta(d, zona)}`) }));
 }
 

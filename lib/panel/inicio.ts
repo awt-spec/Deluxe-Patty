@@ -9,8 +9,9 @@ import { bandejaDe } from "./bandeja";
 import { repartirChats } from "./bandeja-reglas";
 import { carteraDe } from "./cartera";
 import { cifrasInicio, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "./inicio-reglas";
-import { propuestasDe } from "./propuestas";
+import { casasConClientes } from "./propuestas";
 import { datosPuesta, estadoPuesta } from "./puesta";
+import { casasDeRevisar } from "./revisar-reglas";
 
 const DIA = 24 * 60 * 60_000;
 const uno = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -30,11 +31,11 @@ export interface VisitaInicio {
 export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, ahora = new Date()) {
   const zona = corredor.zona_horaria || "America/Costa_Rica";
   const semana = new Date(ahora.getTime() - 7 * DIA).toISOString();
-  const [avisos, cartera, chats, propuestas, puesta, citas, mensajes, creadas, ofertas] = await Promise.all([
+  const [avisos, cartera, chats, paraClientes, puesta, citas, mensajes, creadas, ofertas] = await Promise.all([
     atencionDe(supabase, corredor),
     carteraDe(supabase, corredor),
     bandejaDe(supabase, corredor.id, { limite: 30, ahora }),
-    propuestasDe(supabase, createAdminClient(), corredor.id, ahora),
+    casasConClientes(supabase, createAdminClient(), corredor.id, ahora),
     datosPuesta(supabase, corredor).then(estadoPuesta),
     // De hoy a siete días: las de hoy se quedan a la vista aunque ya se hayan hecho.
     supabase
@@ -88,7 +89,8 @@ export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, 
     chats: repartirChats(chats).resto.slice(0, 5),
     hayChats: chats.length > 0,
     tratos: tratosAbiertos(cartera.clientes, cartera.casas, new Map((ofertas.data ?? []).map((o) => [o.contacto_id as string, o.created_at as string]))),
-    propuestas,
+    // Casas nuevas que le sirven a alguien, cada una una vez: las mismas de Revisar.
+    paraClientes: casasDeRevisar(paraClientes, ahora, zona),
     puesta,
     clientes: cartera.clientes,
     cifras: cifrasInicio(cartera.clientes, cartera.visitas, ahora, zona),

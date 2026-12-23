@@ -67,7 +67,7 @@ export function ChatPatty({
   const idMenu = useId();
 
   const conMensajes = turnos.length > 0;
-  const activa = casa && !casa.pausada && casa.conversacion === actual ? casa : null;
+  const activa = charla.casa.activa();
   const enLista = verLista && listo;
 
   const enfocar = useCallback((escribir = false) => {
@@ -236,12 +236,11 @@ export function ChatPatty({
     const suave: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     const mensaje = r.querySelector<HTMLElement>(`[data-turno="${ultimo.id}"]`);
     // Una respuesta más alta que la pantalla se lee desde el comienzo.
-    if (ultimo.autor === "asistente" && mensaje && mensaje.offsetHeight > r.clientHeight - 60) {
-      pegado.current = false;
-      return r.scrollTo({ top: r.scrollTop + mensaje.getBoundingClientRect().top - r.getBoundingClientRect().top - 14, behavior: suave });
-    }
-    pegado.current = true;
-    r.scrollTo({ top: r.scrollHeight, behavior: suave });
+    const desdeElComienzo = ultimo.autor === "asistente" && mensaje !== null && mensaje.offsetHeight > r.clientHeight - 60;
+    pegado.current = !desdeElComienzo;
+    const top = desdeElComienzo ? r.scrollTop + mensaje.getBoundingClientRect().top - r.getBoundingClientRect().top - 14 : r.scrollHeight;
+    // Sin devolverlo: en los navegadores nuevos es una promesa, y un efecto solo puede devolver cómo se deshace.
+    void r.scrollTo({ top, behavior: suave });
   }, [actual, enChat, ultimo]);
 
   useEffect(() => {
@@ -275,11 +274,15 @@ export function ChatPatty({
   // Al quitar lo que tenía el foco (una tarjeta que se cierra, un botón que ya no va) el foco se perdería fuera del chat.
   const adentro = useRef(false);
   useEffect(() => {
-    const alEntrar = (e: FocusEvent) => {
+    const mirar = (e: Event) => {
       adentro.current = raiz.current?.contains(e.target as Node) ?? false;
     };
-    document.addEventListener("focusin", alEntrar);
-    return () => document.removeEventListener("focusin", alEntrar);
+    document.addEventListener("focusin", mirar);
+    document.addEventListener("pointerdown", mirar);
+    return () => {
+      document.removeEventListener("focusin", mirar);
+      document.removeEventListener("pointerdown", mirar);
+    };
   }, []);
   useEffect(() => {
     if (visible && adentro.current && document.activeElement === document.body) enfocar();
@@ -330,7 +333,6 @@ export function ChatPatty({
             className={grande ? "u-boton-icono u-solo-tel" : "u-boton-icono"}
             aria-label={enLista ? "Volver a la conversación" : "Conversaciones anteriores"}
             title="Conversaciones anteriores"
-            aria-pressed={enLista}
             onClick={() => setVerLista(!enLista)}
           >
             <IconoReloj tamano={19} />

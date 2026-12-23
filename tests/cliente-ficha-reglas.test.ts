@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { casasDelCliente } from "@/app/panel/clientes/[id]/reglas/casas";
-import { comparar, paraComparar } from "@/app/panel/clientes/[id]/reglas/comparar";
+import { casasDelCliente, paraComparar } from "@/app/panel/clientes/[id]/reglas/casas";
+import { comparar } from "@/app/panel/clientes/[id]/reglas/comparar";
 import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/panel/clientes/[id]/reglas/filas";
 import { cuandoOfrecio, filtrar, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
 import { comoLlego, despuesDePerderse, faltaSaber, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
@@ -133,6 +133,24 @@ describe("Historia", () => {
       ["Le contestaste", "Le mandé la ubicación"],
       ["Llegó por WhatsApp", null],
     ]);
+  });
+
+  it("los montos se leen igual en los renglones de ahora que en los de antes, que llevaban centavos", () => {
+    const de = (centavos: string) => [
+      act("oferta", `Oferta de $1.100.000${centavos} por Casa · Escazú`, 2),
+      act("cierre", `Cerró Casa · Escazú en $1.150.000${centavos} · comisión $57.500${centavos} (5 %) · el viernes 18 de diciembre`, 3),
+      act("nota", `Se quitó su oferta de ₡172.000.000${centavos}`, 4),
+    ];
+    const leidos = (centavos: string) => historia({ actividades: de(centavos) }).slice(0, -1).map((h) => [h.titulo, h.detalle]);
+    expect(leidos("")).toEqual([
+      ["Ofreció $1.100.000 por Casa · Escazú", null],
+      ["Cerró Casa · Escazú en $1.150.000", "Comisión $57.500 (5 %) · el viernes 18 de diciembre"],
+      ["Se quitó su oferta de ₡172.000.000", null],
+    ]);
+    expect(leidos(",00")).toEqual(leidos(""));
+    // La misma oferta anotada antes y después del cambio cuenta una sola vez.
+    expect(ofertasDe([de("")[0]!, { ...de(",00")[0]!, created_at: hace(5) }], AHORA, ZONA)).toMatchObject([{ monto: "$1.100.000", casa: "Casa · Escazú" }]);
+    expect(historia({ actividades: [act("oferta", "Oferta de $950.000,50")] })[0]?.titulo).toBe("Ofreció $950.000,50");
   });
 
   it("un renglón por día de WhatsApp, con lo último que dijo él", () => {

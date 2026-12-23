@@ -76,11 +76,12 @@ describe("Agendar una visita", () => {
     expect(db.historia(ID.cliente)).toEqual(["Visita agendada a Casa en Escazú para el jueves 19 de noviembre, 10:00 a. m."]);
   });
 
-  it("F1: respeta al cliente elegido aunque esté perdido, sin moverlo de etapa", async () => {
+  it.each(["perdido", "cerrado"])("F1: respeta al cliente elegido aunque esté %s, sin moverlo de etapa", async (etapa) => {
+    db.de("contactos", PERDIDO)!.etapa = etapa;
     si(await agendar({ contacto: PERDIDO }));
     expect(visitaDe(PERDIDO)).toHaveLength(1);
     expect(visitaDe(ID.cliente)).toHaveLength(0);
-    expect(db.de("contactos", PERDIDO)).toMatchObject({ etapa: "perdido" });
+    expect(db.de("contactos", PERDIDO)).toMatchObject({ etapa });
   });
 
   it("F1: si no encuentra al cliente (o es de otro corredor) lo dice en su campo y no agenda a nadie", async () => {

@@ -55,18 +55,23 @@ export function ChipVisita({ v, ahora }: { v: VisitaAgenda; ahora: Date }) {
   );
 }
 
-/** Una visita en un renglón, para la lista de un día (Semana en el teléfono y Mes). Toda la fila la abre. */
+/** "Curridabat · Casa moderna cerca de Plaza del Sol" */
+export const dondeEs = (v: VisitaAgenda) => (v.casa ? [zonaDeCasa(v.casa), v.casa.titulo].filter(Boolean).join(" · ") : "Sin casa todavía");
+
+/** Una visita en un renglón, para la lista de un día (Semana en el teléfono y Mes). Toda la fila la abre; el nombre no comparte su línea. */
 export function RenglonVisita({ v, ahora, zona }: { v: VisitaAgenda; ahora: Date; zona: string }) {
-  const { tono } = estadoDeVisita(v, ahora);
+  const { tono, texto } = estadoDeVisita(v, ahora);
   return (
     <li className="u-lista-item">
-      <EnlaceRapido href={`/panel/agenda/visita/${v.id}`} className="u-fila u-agenda-renglon" data-apagada={tono === "gris" ? "si" : undefined}>
+      <EnlaceRapido href={`/panel/agenda/visita/${v.id}`} className="u-fila u-agenda-renglon" data-tono={tono}>
         <span className="u-fila-hora">{hora(v.inicio, zona)}</span>
         <span className="u-fila-texto">
           <span className="u-fila-titulo">{nombreDe(v.cliente)}</span>
-          <span className="u-fila-detalle">{(v.casa && [zonaDeCasa(v.casa), v.casa.titulo].filter(Boolean).join(" · ")) ?? "Sin casa todavía"}</span>
+          <span className="u-fila-detalle">
+            <span className="u-agenda-estado">{texto}</span> · {dondeEs(v)}
+          </span>
         </span>
-        <ChipVisita v={v} ahora={ahora} />
+        <IconoFlecha tamano={16} />
       </EnlaceRapido>
     </li>
   );
@@ -101,4 +106,25 @@ export function opcionesDe(v: VisitaAgenda, ahora: Date, zona: string): Opciones
     chat: v.chat,
     mover: enlaceMover(v.id),
   };
+}
+
+const COLORES = [
+  { tono: "verde", nombre: "Confirmada" },
+  { tono: "ambar", nombre: "Por confirmar" },
+  { tono: "morado", nombre: "Falta anotar" },
+  { tono: "rojo", nombre: "No llegó" },
+  { tono: "gris", nombre: "Se hizo o se canceló" },
+];
+
+/** Donde no cabe escribir el estado de cada visita (un bloque corto, un punto del mes) queda solo su color. */
+export function Leyenda() {
+  return (
+    <ul className="u-agenda-leyenda" aria-label="Qué dice cada color">
+      {COLORES.map((c) => (
+        <li key={c.tono} data-tono={c.tono}>
+          {c.nombre}
+        </li>
+      ))}
+    </ul>
+  );
 }

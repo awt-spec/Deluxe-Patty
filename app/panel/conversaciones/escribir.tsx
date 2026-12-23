@@ -137,7 +137,8 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
         </Nota>
       )}
       {ventana.abierta && !hay && !voz && (
-        <div className="u-chat-rapidas tira-desliza" role="group" aria-label="Respuestas rápidas">
+        // `data-desliza` lo pone tiras.tsx por fuera de React, a veces antes de que esta parte termine de cargar.
+        <div className="u-chat-rapidas tira-desliza" role="group" aria-label="Respuestas rápidas" suppressHydrationWarning>
           {RAPIDAS.map(([corta, larga]) => (
             <button
               key={corta}

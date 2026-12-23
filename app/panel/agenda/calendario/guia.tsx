@@ -50,7 +50,7 @@ function ElegirAparato({ aparato, elegir }: { aparato: Aparato; elegir: (a: Apar
   );
 }
 
-export function GuiaCalendario({ enlace, https, google }: { enlace: string; https: string; google: string | null }) {
+export function GuiaCalendario({ enlace, https }: { enlace: string; https: string }) {
   // El aparato se adivina en el navegador (en el servidor no se sabe); lo que la persona toque manda.
   const detectado = useSyncExternalStore(sinCambios, adivinar, () => null);
   const [elegido, setAparato] = useState<Aparato | null>(null);
@@ -60,12 +60,12 @@ export function GuiaCalendario({ enlace, https, google }: { enlace: string; http
   const enGoogle = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
 
   const botonIphone = (
-    <a href={webcal} className="boton primario pap-accion" data-patty="calendario-agregar">
+    <a href={webcal} className="u-boton u-horario-suelto" data-tipo="primario" data-patty="calendario-agregar">
       Agregar a mi calendario
     </a>
   );
   const botonGoogle = (
-    <a href={enGoogle} target="_blank" rel="noreferrer" className="boton primario pap-accion" data-patty="calendario-agregar">
+    <a href={enGoogle} target="_blank" rel="noreferrer" className="u-boton u-horario-suelto" data-tipo="primario" data-patty="calendario-agregar">
       Agregar a Google Calendar
     </a>
   );
@@ -87,11 +87,6 @@ export function GuiaCalendario({ enlace, https, google }: { enlace: string; http
             )}
           </p>
           <ElegirAparato aparato={aparato} elegir={setAparato} />
-          {google && (
-            <p className="pap-nota pap-nota-verde">
-              Ya conectaste Google ({google}): tus visitas ya van a tu Google Calendar. Si ese calendario está en tu teléfono, no hace falta esto.
-            </p>
-          )}
         </>
       ),
     },
@@ -141,7 +136,7 @@ export function GuiaCalendario({ enlace, https, google }: { enlace: string; http
               </>
             ),
         },
-        { p: "¿Alguien más puede verlo?", r: <>Solo quien tenga el enlace. No lo compartas; si lo compartiste sin querer, cámbialo abajo.</> },
+        { p: "¿Alguien más puede verlo?", r: <>Solo quien tenga el enlace. Si lo compartiste sin querer, cámbialo en «Quién puede verlas».</> },
       ],
     },
     {
@@ -171,7 +166,7 @@ export function GuiaCalendario({ enlace, https, google }: { enlace: string; http
       pasos={pasos}
       final={{
         titulo: "Listo: tus visitas en tu calendario",
-        contenido: <p>Cada visita que agende la asistente o que pongas tú aparece ahí. Si cancelas o mueves una en el panel, también cambia allá.</p>,
+        contenido: <p>Cada visita nueva aparece ahí, la agende quien la agende. Si cancelas o mueves una en el panel, también cambia allá.</p>,
       }}
     />
   );

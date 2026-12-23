@@ -156,7 +156,8 @@ describe("vender a un interesado", () => {
 
   it("Deshacer deja la casa, los clientes, la agenda y el anuncio como estaban", async () => {
     const antes = comoEsta(db);
-    const r = await sale(mandar(venderCasa, { ...A_MARCO, cancelar_visitas: "si", bajar_anuncio: "si", ofrecer_otra: "si", envio: ENVIO }));
+    const campos = { ...A_MARCO, cancelar_visitas: "si", bajar_anuncio: "si", ofrecer_otra: "si", envio: ENVIO };
+    const r = await sale(mandar(venderCasa, campos));
     expect(comoEsta(db)).not.toEqual(antes);
     expect((await sale(deshacer(r))).aviso).toBe("Listo, quedó como estaba.");
     expect(comoEsta(db)).toEqual(antes);
@@ -164,7 +165,7 @@ describe("vender a un interesado", () => {
     const foto = db.foto();
     expect((await sale(deshacer(r))).aviso).toBe("Listo, quedó como estaba.");
     expect(db.foto()).toBe(foto);
-    await sale(mandar(venderCasa, { ...A_MARCO, envio: ENVIO }));
+    await sale(mandar(venderCasa, campos));
     expect(db.casa(CASA).estado).toBe("vendida");
   });
 
@@ -492,9 +493,11 @@ describe("pausar y volver a ofrecer", () => {
     expect(await falla(mandar(pausarCasa, { id: CASA }))).toMatchObject({ campo: "motivo" });
     const duda = await falla(mandar(pausarCasa, { id: CASA, motivo: "arreglos" }));
     expect(duda.seguir).toBe("Pausarla igual");
-    expect(duda.error).toMatch(/3 visitas/);
+    // De la más cercana a la más lejana.
+    expect(duda.error).toBe("Tiene 3 visitas por venir: Marco Solís, Ana Mora y Luis Solano. Pausarla no las cancela.");
     const antes = comoEsta(db);
     const r = await sale(mandar(pausarCasa, { id: CASA, motivo: "arreglos", seguro: "si" }));
+    expect(r.aviso).toMatch(/Siguen en la agenda 3 visitas a esta casa: Marco Solís, Ana Mora y Luis Solano\./);
     expect(db.casa(CASA).estado).toBe("inactiva");
     expect(db.marcas).toEqual([claveMarca(ID.deluxe, CASA, "pausa.arreglos")]);
     expect(db.historia(ANA)).toEqual(["Se pausó Casa en Escazú (P-001): está en arreglos"]);
@@ -503,6 +506,12 @@ describe("pausar y volver a ofrecer", () => {
     expect(db.de("citas", VISITA.ana)!.estado).toBe("agendada");
     await sale(deshacer(r));
     expect(comoEsta(db)).toEqual(antes);
+  });
+
+  it("la visita que está pasando ahora ya no cuenta entre las que vienen", async () => {
+    vi.setSystemTime(new Date(Date.parse(String(db.de("citas", VISITA.marco)!.inicio)) + 10 * 60_000));
+    expect((await falla(mandar(pausarCasa, { id: CASA, motivo: "arreglos" }))).error).toBe("Tiene 2 visitas por venir: Ana Mora y Luis Solano. Pausarla no las cancela.");
+    expect((await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: ANA }))).aviso).toMatch(/Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano\./);
   });
 
   it("pausada otra vez: el mismo motivo no hace nada y otro lo cambia", async () => {
@@ -566,6 +575,16 @@ describe("cambiarle el precio", () => {
     expect((await sale(mandar(cambiarPrecio, { id: CASA, precio: "490000" }))).aviso).toBe("Listo, ya estaba así.");
     expect(db.foto()).toBe(foto);
   });
+});
+
+it("con la misma hoja abierta, un segundo cambio también se guarda; el doble toque, no", async () => {
+  await sale(mandar(cambiarPrecio, { id: CASA, precio: "480000", envio: ENVIO }));
+  expect((await sale(mandar(cambiarPrecio, { id: CASA, precio: "480000", envio: ENVIO }))).aviso).toBe("Listo, eso ya quedó hecho.");
+  await sale(mandar(cambiarPrecio, { id: CASA, precio: "470000", envio: ENVIO }));
+  expect(db.casa(CASA).precio).toBe(470_000);
+  await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: ANA, envio: ENVIO }));
+  await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: LUIS, envio: ENVIO }));
+  expect(db.historia(LUIS).at(-1)).toMatch(/Negociando|Reservó/);
 });
 
 describe("una casa que viene del sitio web", () => {

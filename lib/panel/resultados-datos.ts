@@ -16,8 +16,6 @@ export interface DatosResultados {
   listas: ListaDe[];
   /** La fila de Encuentra24, anuncio por anuncio. */
   anuncios: OrigenAnuncio[];
-  /** El primer cliente o cierre que hay, para decir desde cuándo es "Todo". */
-  primero: string | null;
 }
 
 export async function resultadosDe(supabase: SupabaseClient, corredor: Corredor, { periodo, tipo, ahora }: { periodo: Periodo; tipo: Tipo; ahora: Date }): Promise<DatosResultados> {
@@ -49,9 +47,9 @@ export async function resultadosDe(supabase: SupabaseClient, corredor: Corredor,
   const clientes = cartera.clientes.map((c) => (c.origen !== "anuncio" && delSitio.has(c.id) ? { ...c, origen: "sitio" } : c));
 
   const r = armarResultados({ clientes, casas: cartera.casas, visitas: cartera.visitas, ofertas, periodo, tipo, ahora, zona });
-  const base: Base = { r, clientes, casas: cartera.casas, visitas: cartera.visitas, tipo, ahora, zona };
+  const base: Base = { r, clientes, casas: cartera.casas, visitas: cartera.visitas, tipo, ahora, zona, primero: loMasViejo(clientes) };
   const deE24 = porAnuncio(base, new Map(conAnuncio.map((c) => [c.id, c.anuncio_id])), anuncios);
-  return { base, listas: [...listasDeResultados(base), ...deE24.listas], anuncios: deE24.filas, primero: loMasViejo(clientes) };
+  return { base, listas: [...listasDeResultados(base), ...deE24.listas], anuncios: deE24.filas };
 }
 
 const DIA = 24 * 60 * 60_000;

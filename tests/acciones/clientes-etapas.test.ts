@@ -98,7 +98,7 @@ describe("salir de Cerró", () => {
     const antes = { ...m.cliente() };
     const r = await cambiar({ etapa: "perdido", motivo: "Ya no está buscando", seguro: "si" });
     expect(m.cliente()).toMatchObject({ etapa: "perdido", motivo_perdida: "Ya no está buscando", cierre_precio: null, cierre_comision: null, cierre_at: null, cierre_propiedad_id: null, seguimiento_fecha: null });
-    expect(m.historia()).toEqual(["Cierre anulado: era $372.000,00 · comisión $18.600,00", "Pasó a Perdido: Ya no está buscando"]);
+    expect(m.historia()).toEqual(["Cierre anulado: era $372.000 · comisión $18.600", "Pasó a Perdido: Ya no está buscando"]);
 
     expect(await deshacer(r)).toEqual({ ok: true, aviso: "Listo, quedó como estaba." });
     expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });

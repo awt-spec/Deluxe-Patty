@@ -58,7 +58,7 @@ export function Contactar({ v }: { v: VisitaAgenda }) {
 
 // --- Con quién ------------------------------------------------------------------------------------
 
-export function ConQuien({ v, ficha, children }: Con & { /** Lo último que escribió, cuando llegue. */ children: React.ReactNode }) {
+export function ConQuien({ v, ficha, pregunta, children }: Con & { /** Para Patty. */ pregunta: string; /** Lo último que escribió, cuando llegue. */ children: React.ReactNode }) {
   const c = v.cliente;
   const quien = primerNombre(c);
   const suFicha = `/panel/clientes/${c.id}`;
@@ -69,7 +69,7 @@ export function ConQuien({ v, ficha, children }: Con & { /** Lo último que escr
   const porEsta = !!v.casa && ficha.interes === v.casa.id;
   const falta = oferta && porEsta && v.casa!.precio && v.casa!.moneda === c.oferta_moneda ? 100 - (oferta / Number(v.casa!.precio)) * 100 : null;
   return (
-    <Tarjeta titulo="Con quién" className="u-visita-quien" accion={<Enlace href={suFicha}>Ver su ficha</Enlace>} pie={<Preguntar pregunta="Prepárame para esta visita" />}>
+    <Tarjeta titulo="Con quién" className="u-visita-quien" accion={<Enlace href={suFicha}>Ver su ficha</Enlace>} pie={<Preguntar pregunta={pregunta} />}>
       <div className="u-visita-persona">
         <FotoRedonda nombre={c.nombre} telefono={c.telefono} tamano="grande" />
         <div className="u-visita-persona-texto">
@@ -91,7 +91,8 @@ export function ConQuien({ v, ficha, children }: Con & { /** Lo último que escr
               No lo ha dicho. <Enlace href={`${suFicha}#busca`}>Anotarlo</Enlace>
             </span>
           ) : (
-            mayuscula(resumenBusca(loDemas))
+            // «3 cuartos» no se parte en dos renglones.
+            mayuscula(resumenBusca(loDemas)).replace(/(\d) (?=\p{L})/gu, "$1\u00a0")
           )}
         </Dato>
         <Dato nombre="Puede pagar">

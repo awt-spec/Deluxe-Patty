@@ -9,7 +9,8 @@ import { IconoCasa, IconoReloj } from "../iconos";
 import { CampoArea, CampoTexto } from "../ui/campos";
 import { Formulario } from "../ui/formulario";
 import { Menu, OpcionMenu } from "../ui/menu";
-import { BotonAccion, useAccion } from "./boton-accion";
+import { useAccion } from "../ui/usar-accion";
+import { BotonAccion } from "./boton-accion";
 import { ContextoChat } from "./contexto";
 
 // Lo que se toca en el resumen del cliente.
@@ -45,13 +46,13 @@ export function YaLoHice({ cliente }: { cliente: string }) {
 
 /** Para otro día, de un toque. Si ya tenía un recordatorio, lo corre; si no, lo pone. */
 export function Recordarmelo({ cliente, yaTiene }: { cliente: string; yaTiene: boolean }) {
-  const { correr, pendiente } = useAccion(yaTiene ? posponerSeguimiento : guardarSeguimiento, { alDeshacer: deshacerCambio });
+  const { ocupado, hacer } = useAccion();
   return (
     <Menu
       boton={
         <>
           <IconoReloj tamano={17} />
-          {pendiente ? "Un momento…" : yaTiene ? "Dejarlo para después" : "Recordármelo"}
+          {ocupado ? "Un momento…" : yaTiene ? "Dejarlo para después" : "Recordármelo"}
         </>
       }
       etiqueta={yaTiene ? "Dejarlo para después" : "Recordármelo"}
@@ -59,7 +60,7 @@ export function Recordarmelo({ cliente, yaTiene }: { cliente: string; yaTiene: b
       lado="izquierda"
     >
       {DIAS_RECORDATORIO.map((d) => (
-        <OpcionMenu key={d} alTocar={() => correr({ cliente, dias: String(d) })}>
+        <OpcionMenu key={d} alTocar={() => hacer(yaTiene ? posponerSeguimiento : guardarSeguimiento, { cliente, dias: String(d) }, { alDeshacer: deshacerCambio })}>
           {DIA[d]}
         </OpcionMenu>
       ))}

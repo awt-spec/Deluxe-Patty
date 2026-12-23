@@ -22,7 +22,7 @@ export function Documento({ texto }: { texto: string }) {
           return (
             <dl key={i} className="u-redes-parejas">
               {b.filas.map(([nombre, ...resto], j) => (
-                <div key={j} className="u-redes-pareja">
+                <div key={j}>
                   <dt className="u-redes-pareja-nombre">
                     <Linea texto={nombre ?? ""} />
                   </dt>

@@ -26,7 +26,7 @@ import { marcaDeCasa, marcarCasa } from "@/lib/panel/marcas-de-casas";
 import { bien, mal, type Resultado } from "@/lib/panel/resultado";
 import { sellar } from "@/lib/panel/sello";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { claveEnvio, leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
+import { CAMPO_ENVIO, claveEnvio, leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
 import { cambiarVisita, type Vuelta as VueltaDeVisita } from "@/lib/panel/visitas";
 import type { EstadoCasa } from "@/lib/sitio/casa-del-sitio";
 import { cambiarEstadoDeCasa } from "@/lib/sitio/estado-portal";
@@ -101,6 +101,9 @@ export function falla(corredorId: string, operacion: string, error: { code?: str
 
 // --- La casa del formulario ------------------------------------------------------------------------------------------
 
+/** Con la misma hoja abierta, cambiar un dato y volver a mandarla es otro pedido, no un doble toque. */
+const loPedido = (f: FormData) => JSON.stringify([...f].filter(([k]) => k !== CAMPO_ENVIO).map(([k, v]) => [k, String(v)]));
+
 /**
  * La casa (`id`), comprobada con la sesión. Un toque, un envío: si este mismo formulario (`envio`) ya se mandó, contesta que quedó
  * hecho y no hace nada; si falla o hay que preguntar algo, lo suelta para que se pueda volver a mandar.
@@ -113,12 +116,12 @@ export async function conCasa(accion: string, f: FormData, hacer: (c: CasoCasa) 
     const detalle = await casaCompleta(supabase, corredor, id);
     if (!detalle) return mal(NO_ENCONTRE_CASA);
     const admin = createAdminClient();
-    const codigo = leerEnvio(f);
-    const turno = await reclamarEnvio(admin, accion, corredor.id, codigo, id);
+    const [codigo, pedido] = [leerEnvio(f), loPedido(f)];
+    const turno = await reclamarEnvio(admin, accion, corredor.id, codigo, pedido);
     if (!turno.primero) return bien("Listo, eso ya quedó hecho.");
     soltar = turno.soltar;
     const ahora = new Date();
-    const vuelta: VueltaCasa = { otros: [], visitas: [], avisados: [], anuncios: [], ...(codigo ? { envio: claveEnvio(accion, corredor.id, codigo, id) } : {}) };
+    const vuelta: VueltaCasa = { otros: [], visitas: [], avisados: [], anuncios: [], ...(codigo ? { envio: claveEnvio(accion, corredor.id, codigo, pedido) } : {}) };
     const r = await hacer({ supabase, admin, corredor, detalle, casa: detalle.casa, ahora, hoy: fechaIso(fechaLocal(ahora, corredor.zona_horaria)), vuelta });
     if (!r.ok) await soltar();
     return r;

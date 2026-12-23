@@ -3,8 +3,11 @@ import { PERIODOS_RESULTADOS, type FilaCierre } from "@/lib/crm/resultados";
 import { rangoDe, type Periodo } from "@/lib/panel/periodos";
 import {
   avisoDeCasa,
+  cambioDeCierres,
+  cambiosDeGanado,
   cierresParaExcel,
   contraQue,
+  cuandoAntes,
   cuentasDeLaAsistente,
   diaCorto,
   diasHastaCerrar,
@@ -29,6 +32,9 @@ import {
   periodoCorto,
   periodoEnPalabras,
   porAnuncio,
+  sePerdieron,
+  siCierran,
+  sigueNegociando,
   totalesDeCierres,
   trimestreEnPalabras,
   type ChatCorto,
@@ -52,6 +58,7 @@ describe("cada cifra abre justo a los que cuenta", () => {
         expect(n("cierres")).toBe(r.cierres.filas.length);
         expect(n("vendido")).toBe(r.cierres.filas.length);
         expect(n("negocian")).toBe(r.puedeEntrar.tratos.length);
+        expect(n("casa-cerrada")).toBe(r.puedeEntrar.casaCerrada.length);
         expect(n("terminaron")).toBe(r.terminaron.de);
         for (const p of r.pasos) {
           expect(n(`paso-${p.paso}`)).toBe(p.n);
@@ -100,16 +107,44 @@ describe("cada cifra abre justo a los que cuenta", () => {
     ]);
   });
 
-  it("si la casa que negocia ya se vendió o está pausada, el renglón lo dice", () => {
+  it("si la casa que negocia está pausada, el renglón lo dice", () => {
     const b = base("mes");
     const trato = b.r.puedeEntrar.tratos.find((t) => t.cliente.id === "Robert")!;
-    for (const [estado, dice] of [["vendida", "Esa casa ya se vendió"], ["alquilada", "Esa casa ya se alquiló"], ["inactiva", "Esa casa está pausada"], ["activa", null]] as const) {
+    for (const [estado, dice] of [["inactiva", "Esa casa está pausada"], ["activa", null]] as const) {
       const t = { ...trato, casa: { ...trato.casa!, estado } };
       expect(avisoDeCasa(t)).toBe(dice);
       const l = listasDeResultados({ ...b, r: { ...b.r, puedeEntrar: { ...b.r.puedeEntrar, tratos: [t] } } }).find((x) => x.clave === "negocian")!;
       expect(l.renglones[0]!.detalle).toBe(dice ? `Casa grande · ${dice}` : "Casa grande · Ofrece $1.100.000 · 12 % menos");
     }
     expect(avisoDeCasa({ ...trato, casa: null })).toBeNull();
+  });
+
+  it("quien negocia una casa que ya se vendió o se alquiló no suma: sale aparte, con lo que falta hacer", () => {
+    const irene = cliente("Irene", { etapa: "negociando", propiedad_interes_id: "vendida", oferta_monto: 380_000 });
+    const pedro = cliente("Pedro", { etapa: "negociando", busca: { operacion: "alquiler" }, propiedad_interes_id: "alquilada" });
+    const con = base("mes", "todos", [...CLIENTES, irene, pedro]);
+    const listas = listasDeResultados(con);
+    expect(quienes(listas, "negocian")).toEqual(["Andrea", "Robert", "Sofía"]);
+    expect(listas.find((l) => l.clave === "casa-cerrada")).toMatchObject({
+      total: 2,
+      apoyo: "No suman aquí. Abre cada ficha y di si cerró, si se perdió o cuál otra casa quiere.",
+      renglones: [
+        { titulo: "Irene", href: "/panel/clientes/Irene", detalle: "Casa vendida · ya se vendió" },
+        { titulo: "Pedro", href: "/panel/clientes/Pedro", detalle: "Casa alquilada · ya se alquiló" },
+      ],
+    });
+    expect(con.r.puedeEntrar.casaCerrada.map(sigueNegociando)).toEqual(["sigue negociando Casa vendida, que ya se vendió", "sigue negociando Casa alquilada, que ya se alquiló"]);
+    // Son tres los negocios que pueden cerrar, aunque negocien cinco.
+    expect(siCierran(con.r.puedeEntrar)).toBe("Si cierran los 3 negocios abiertos");
+    // Solo quedan ellos: nada por entrar, pero no es que nadie negocie.
+    const soloIrene = base("mes", "todos", [irene]);
+    expect(quienes(listasDeResultados(soloIrene), "casa-cerrada")).toEqual(["Irene"]);
+    expect(siCierran(soloIrene.r.puedeEntrar)).toBe("Lo que negocian ya se vendió o se alquiló");
+    expect(siCierran(base("mes", "todos", CLIENTES.filter((c) => c.etapa !== "negociando")).r.puedeEntrar)).toBe("Nadie está negociando hoy");
+  });
+
+  it("cuando nadie se perdió lo dice con palabras, no con un cero", () => {
+    expect([sePerdieron({ cerraron: 4, de: 4 }), sePerdieron({ cerraron: 1, de: 2 }), sePerdieron({ cerraron: 0, de: 3 })]).toEqual(["Ninguno se perdió", "1 se perdió", "3 se perdieron"]);
   });
 
   it("las visitas que pasaron y nadie anotó se cuentan aparte; las que vienen, no", () => {
@@ -162,8 +197,28 @@ describe("el periodo en palabras", () => {
   });
   it("contra qué se compara, corto y con el año solo donde hace falta", () => {
     expect(PERIODOS_RESULTADOS.map((p) => contraQue(rangoDe(p, AHORA, ZONA), ZONA))).toEqual(["que 1–23 nov", "que en octubre", "que 1 jul – 23 sep", "que a esta fecha en 2025", "que en 2024", undefined]);
+    expect((["mes", "mes_pasado", "anio"] as const).map((p) => cuandoAntes(base(p)))).toEqual(["1–23 nov", "En octubre", "A esta fecha en 2025"]);
     expect(trimestreEnPalabras(AHORA, ZONA)).toBe("Octubre, noviembre y diciembre");
     expect(trimestreEnPalabras(new Date("2027-01-01T03:00:00Z"), ZONA)).toBe("Octubre, noviembre y diciembre");
+  });
+  it("lo ganado se compara por moneda, y contra qué se dice una sola vez", () => {
+    // Del 1 de octubre al 23 de diciembre contra julio, agosto y septiembre, cuando cerró Carlos.
+    expect(cambiosDeGanado(base("trimestre")).map((c) => [c.texto, c.contra])).toEqual([
+      ["$2.800 menos", undefined],
+      ["₡4.800.000 más", "que 1 jul – 23 sep"],
+    ]);
+    // Con las dos iguales, "igual" a secas no diría de cuál moneda se habla.
+    const iguales = base("trimestre");
+    iguales.r.ganado.antes = { ...iguales.r.ganado.montos };
+    expect(cambiosDeGanado(iguales).map((c) => c.texto)).toEqual(["igual en dólares", "igual en colones"]);
+  });
+  it("no compara con un tiempo en que todavía no había nada guardado", () => {
+    expect(cambiosDeGanado(base("anio"))).toEqual([]);
+    expect(cambioDeCierres(base("anio"))).toBeNull();
+    expect(cambioDeCierres(base("mes_pasado"))).toMatchObject({ contra: "que en octubre" });
+    const conUnoViejo = base("anio", "todos", [...CLIENTES, cliente("Vieja", { created_at: "2025-03-01T18:00:00Z" })]);
+    expect(cambiosDeGanado(conUnoViejo).map((c) => c.contra)).toEqual([undefined, "que a esta fecha en 2025"]);
+    expect(cambioDeCierres(conUnoViejo)).toMatchObject({ texto: "4 más", contra: "que a esta fecha en 2025" });
   });
   it("lo más viejo que hay es el primer cliente o el primer cierre", () => {
     expect(loMasViejo(cartera())).toBe("2026-07-07T18:00:00Z");

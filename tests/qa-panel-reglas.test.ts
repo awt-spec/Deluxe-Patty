@@ -3,8 +3,8 @@ import { textoEco, textoLimpio } from "@/lib/agenda/apartar-ia";
 import { cambiosDeEtapa, validarOfertaCon } from "@/lib/crm/cierre";
 import { textoPromedioDias } from "@/lib/crm/textos-negocio";
 import { diaEn, fechaCortaEn } from "@/lib/formato";
+import { sinRatosLibres } from "@/lib/panel/agenda-vista";
 import { sinAviso } from "@/lib/panel/aviso-url";
-import { textoDiaVacio } from "@/lib/panel/movil";
 import { claveEnvio, leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
 import { supabaseFalso } from "./acciones/entorno";
 
@@ -120,11 +120,15 @@ describe("textos", () => {
     expect(textoPromedioDias(12)).toBe("días en promedio hasta cerrar");
     expect(textoPromedioDias(null)).toMatch(/sin cierres/);
   });
-  it("«Tu día» vacío dice por qué", () => {
-    expect(textoDiaVacio({ tieneHorario: false, esHoy: true, yaPaso: false })).toBe("No tienes visitas ni horario de visitas este día.");
-    expect(textoDiaVacio({ tieneHorario: true, esHoy: true, yaPaso: false })).toBe("Por hoy ya no quedan horas libres.");
-    expect(textoDiaVacio({ tieneHorario: true, esHoy: false, yaPaso: true })).toBe("Ese día no tuviste visitas.");
-    expect(textoDiaVacio({ tieneHorario: true, esHoy: false, yaPaso: false })).toBe("Ese día ya no quedan horas libres.");
+  // Antes siempre decía que no había horario, aunque lo hubiera y solo se hubiera pasado la hora o el día.
+  it("«Mi día» sin ratos libres dice por qué", () => {
+    const martes = [{ dia_semana: 2, hora_inicio: "08:00", hora_fin: "17:00" }];
+    const dice = (fecha: string, horarios = martes) => sinRatosLibres({ fecha, hoy: "2026-11-17", horarios, asistente: "Patty" });
+    expect(dice("2026-11-17", [])).toBe("No tienes días marcados: Patty no ofrece visitas.");
+    expect(dice("2026-11-17")).toBe("Hoy ya no queda tiempo para otra visita.");
+    expect(dice("2026-11-10")).toBe("Ese día ya pasó.");
+    expect(dice("2026-11-18")).toBe("Ese día no recibes visitas: Patty no las ofrece.");
+    expect(dice("2026-11-24")).toBe("Ese día ya está lleno.");
   });
   it("«Esto entendí» repite «<b>urgente</b>» tal cual; al modelo va limpio", () => {
     expect(textoEco("dentista <b>urgente</b>\u0007", 500)).toBe("dentista <b>urgente</b>");

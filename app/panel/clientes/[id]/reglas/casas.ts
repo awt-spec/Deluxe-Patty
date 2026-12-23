@@ -3,12 +3,13 @@ import type { Cliente } from "@/lib/crm/cartera";
 import { leerDeCasa } from "@/lib/crm/casas-historia";
 import { montoClaro } from "@/lib/crm/contable";
 import { monedaDe } from "@/lib/crm/dinero";
-import { encaja } from "@/lib/crm/perfil";
+import { encaja, type Busca } from "@/lib/crm/perfil";
 import { porQueEncaja, puntajeEncaje } from "@/lib/crm/propuestas";
 import { haceDias } from "@/lib/panel/atencion-reglas";
 import { contraLista, cuandoCorto } from "@/lib/panel/inicio-reglas";
 import { textoPaso } from "@/lib/panel/paso";
-import { precioEnTexto } from "@/lib/propiedades/datos-casa";
+import { precioEnTexto, precioPorMetro } from "@/lib/propiedades/datos-casa";
+import type { CasaParaComparar } from "./comparar";
 import type { CasaCompleta, FilaActividad, VisitaSuya } from "./filas";
 import { repartirVisitas } from "./visitas";
 
@@ -165,4 +166,30 @@ function enPalabrasLaOferta(c: { oferta_monto: number | string | null; oferta_mo
   const lista = Number(casa.precio ?? 0);
   const contra = lista > 0 && moneda === monedaDe(casa.moneda) ? contraLista((monto - lista) / lista) : null;
   return `Ofreció ${montoClaro(monto, moneda)}${contra ? ` (${contra})` : ""}${cuando ? ` ${cuando}` : ""}`;
+}
+
+const numero = (v: number | string | null) => Number(v ?? 0) || 0;
+const metros = (v: number | null) => (numero(v) > 0 ? `${String(Math.round(numero(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} m²` : null);
+
+/** Los datos de una casa para ponerla al lado de otras (comparar.ts). */
+export function paraComparar(c: CasaCompleta, busca: Busca, ahora: Date, zona: string): CasaParaComparar {
+  const area = c.tipo === "lote" || c.tipo === "finca" ? numero(c.m2_terreno) : numero(c.m2_construccion);
+  const precio = numero(c.precio);
+  const dia = (d: Date) => fechaIso(fechaLocal(d, zona));
+  return {
+    id: c.id,
+    titulo: c.titulo.trim(),
+    codigo: c.codigo,
+    foto: c.foto,
+    precio: precioDeCasa(c),
+    metro: precioPorMetro({ ...c, precio: precio || null, moneda: monedaDe(c.moneda) }),
+    cuartos: c.habitaciones,
+    banos: c.banos === null ? null : String(c.banos).replace(".", ","),
+    construccion: metros(c.m2_construccion),
+    terreno: metros(c.m2_terreno),
+    zona: c.zona ?? c.canton,
+    entro: haceDias(diasEntreFechas(dia(new Date(c.created_at)), dia(ahora))),
+    cumple: porQueEncaja(busca, casaParaReglas(c)),
+    n: { negocio: `${c.operacion} ${monedaDe(c.moneda)}`, precio, metro: area > 0 ? precio / area : 0, cuartos: numero(c.habitaciones), banos: numero(c.banos), construccion: numero(c.m2_construccion), terreno: numero(c.m2_terreno) },
+  };
 }

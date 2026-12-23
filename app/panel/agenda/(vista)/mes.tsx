@@ -6,7 +6,7 @@ import { hora } from "@/lib/panel/formato-panel";
 import { IconoAgregar, IconoCandado } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { BotonEnlace, Cifra, Cifras, Enlace, Lista, Rejilla, Tarjeta } from "../../ui/piezas";
-import { RenglonVisita, type PropsVista } from "./piezas";
+import { Leyenda, RenglonVisita, type PropsVista } from "./piezas";
 
 // El mes: un punto por visita, del color de su estado, y la lista del día que se toca. Las cifras son solo del mes elegido.
 
@@ -25,6 +25,7 @@ export async function VistaMes({ supabase, corredor, pedido, ahora, hoy }: Props
   const conDia = visitas.map((v) => ({ v, dia: diaDe(v.inicio, zona) }));
   const de = (fecha: string) => conDia.filter((x) => x.dia === fecha).map((x) => x.v);
   const delDia = de(pedido.fecha);
+  const anotadas = r.hechas + r.noLlegaron;
   const lista = (ver: "pasadas" | "canceladas" | "sin_anotar" | "sin_confirmar", estado?: "realizada" | "no_asistio") => enlaceAgenda({ vista: "lista", ver, mes, estado });
   return (
     <>
@@ -88,15 +89,16 @@ export async function VistaMes({ supabase, corredor, pedido, ahora, hoy }: Props
               );
             })}
           </ul>
+          <Leyenda />
         </section>
         <Tarjeta
           className="u-agenda-mes-lista"
-          titulo={tituloDeDia(pedido.fecha, hoy, zona)}
+          titulo={tituloDeDia(pedido.fecha, hoy, zona, false)}
           accion={<Enlace href={enlaceAgenda({ vista: "dia", fecha: pedido.fecha })}>Ver mi día</Enlace>}
           pie={
             pedido.fecha >= hoy ? (
               <BotonEnlace href={`/panel/agenda/nueva?fecha=${pedido.fecha}`} chico Icono={IconoAgregar}>
-                Agendar ese día
+                {pedido.fecha === hoy ? "Agendar hoy" : "Agendar ese día"}
               </BotonEnlace>
             ) : undefined
           }
@@ -115,7 +117,7 @@ export async function VistaMes({ supabase, corredor, pedido, ahora, hoy }: Props
       </Rejilla>
       <Cifras etiqueta={`Las visitas de ${nombreDeMes(mes)}`}>
         <Cifra etiqueta="Se hicieron" valor={r.hechas} nota={r.visitas ? `de ${cuantasVisitas(r.visitas)} del mes` : "Sin visitas este mes"} href={lista("pasadas", "realizada")} />
-        <Cifra etiqueta="No llegaron" valor={r.noLlegaron} nota={r.pctNoLlegaron === null ? undefined : `${r.pctNoLlegaron} % de las que ya pasaron`} href={lista("pasadas", "no_asistio")} />
+        <Cifra etiqueta="No llegaron" valor={r.noLlegaron} nota={r.pctNoLlegaron === null ? undefined : `${r.pctNoLlegaron} % de ${anotadas === 1 ? "1 anotada" : `${anotadas} anotadas`}`} href={lista("pasadas", "no_asistio")} />
         <Cifra etiqueta="Se cancelaron" valor={r.canceladas} nota="No cuentan en el total" href={lista("canceladas")} />
         <Cifra etiqueta="Sin anotar" valor={r.sinAnotar} tono={r.sinAnotar ? "ambar" : undefined} nota={r.sinAnotar ? "Di cómo salieron" : "Todo anotado"} href={lista("sin_anotar")} />
         <Cifra etiqueta="Sin confirmar" valor={r.porConfirmar} tono={r.porConfirmar ? "ambar" : undefined} nota={r.porConfirmar ? "Por venir" : "Nada pendiente"} href={lista("sin_confirmar")} />

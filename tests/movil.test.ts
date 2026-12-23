@@ -1,47 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   cambioBarra,
-  columnaInicialSemana,
   desplazamientoParaVer,
-  diaInicialMes,
-  puntosDelDia,
   resumenBusca,
   resumenPrecio,
   resumenCampos,
   resumenListo,
 } from "@/lib/panel/movil";
-
-const SEMANA = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"];
-
-describe("semana en el teléfono", () => {
-  it("abre con hoy como primera columna", () => {
-    expect(columnaInicialSemana(SEMANA, "2026-11-13")).toBe(4);
-    expect(columnaInicialSemana(SEMANA, "2026-11-09")).toBe(0);
-  });
-  it("si hoy no está en la semana, empieza en lunes", () => {
-    expect(columnaInicialSemana(SEMANA, "2026-11-20")).toBe(0);
-  });
-});
-
-describe("mes en el teléfono", () => {
-  it("hasta tres puntos y +N", () => {
-    expect(puntosDelDia(0)).toEqual({ puntos: 0, mas: 0 });
-    expect(puntosDelDia(2)).toEqual({ puntos: 2, mas: 0 });
-    expect(puntosDelDia(5)).toEqual({ puntos: 3, mas: 2 });
-  });
-  it("elige hoy en el mes de hoy", () => {
-    expect(diaInicialMes("2026-11", "2026-11-13", ["2026-11-16"])).toBe("2026-11-13");
-  });
-  it("en otro mes, el primer día con visitas o el 1", () => {
-    expect(diaInicialMes("2026-12", "2026-11-13", ["2026-12-09", "2026-12-03", "2026-11-30"])).toBe("2026-12-03");
-    expect(diaInicialMes("2026-12", "2026-11-13", [])).toBe("2026-12-01");
-  });
-  it("respeta el día pedido si es de ese mes", () => {
-    expect(diaInicialMes("2026-11", "2026-11-13", [], "2026-11-20")).toBe("2026-11-20");
-    expect(diaInicialMes("2026-11", "2026-11-13", [], "2026-12-20")).toBe("2026-11-13");
-    expect(diaInicialMes("2026-11", "2026-11-13", [], "mañana")).toBe("2026-11-13");
-  });
-});
 
 describe("barra que se esconde", () => {
   it("se oculta al bajar y vuelve al subir", () => {

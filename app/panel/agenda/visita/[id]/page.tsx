@@ -59,8 +59,13 @@ export default async function Visita({ params, searchParams }: { params: Promise
   const donde = v.casa?.zona ?? v.casa?.canton ?? "";
   const comoLlegar = (tipo?: "primario") => (lugar && (porVenir || esAhora) ? <ComoLlegar lugar={lugar} donde={donde} tipo={tipo} /> : null);
   const comoTeFue = <ComoTeFue visita={anotada} tipo="primario" />;
-  // Con otra casa si esta ya la vio; con la misma si no llegó o se canceló.
-  const otra = `/panel/agenda/nueva?cliente=${v.cliente.id}${v.casa && v.estado !== "realizada" ? `&casa=${v.casa.id}` : ""}`;
+  // Con otra casa si esta ya la vio; con la misma si no llegó o se canceló, que es cuando toca buscarle otro día.
+  const seHizo = v.estado === "realizada";
+  const agendarOtra = (
+    <BotonEnlace href={`/panel/agenda/nueva?cliente=${v.cliente.id}${v.casa && !seHizo ? `&casa=${v.casa.id}` : ""}`} tipo={seHizo || momento === "cancelada" ? undefined : "primario"}>
+      Agendar otra
+    </BotonEnlace>
+  );
 
   return (
     <Pagina className="u-visita">
@@ -72,7 +77,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
             {estado.texto}
           </Chip>
         }
-        apoyo={`${tituloDeDia(dia, hoy, zona)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)} (${duracionTexto(minutos)})`}
+        apoyo={`${tituloDeDia(dia, hoy, zona)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)} (${duracionTexto(minutos).replaceAll(" ", "\u00a0")})`}
         acciones={
           <>
             <span className="u-visita-principal u-solo-pc">
@@ -80,7 +85,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
               {momento === "anotar" && comoTeFue}
               {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
               {comoLlegar(momento === "ir" ? "primario" : undefined)}
-              {!porVenir && momento !== "anotar" && <BotonEnlace href={otra}>Agendar otra</BotonEnlace>}
+              {!porVenir && momento !== "anotar" && agendarOtra}
             </span>
             {momento === "anotar" && <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla</BotonEnlace>}
             {porVenir && <MasDeLaVisita id={v.id} minutos={minutos} cancelar={avisarle("cancelar")} />}
@@ -97,10 +102,10 @@ export default async function Visita({ params, searchParams }: { params: Promise
         <Columna>
           {(momento === "lista" || momento === "cancelada") && (
             <ComoSalio v={v}>
-              <ComoTeFue visita={anotada} />
+              <ComoTeFue visita={anotada}>{v.comoFue ? "Cambiar el resultado" : seHizo ? "Anotar qué le pareció" : "Anotar qué pasó"}</ComoTeFue>
             </ComoSalio>
           )}
-          <ConQuien v={v} ficha={ficha} zona={zona} ahora={ahora}>
+          <ConQuien v={v} ficha={ficha} zona={zona} ahora={ahora} pregunta={porVenir ? "Prepárame para esta visita" : `¿Qué le escribo ahora a ${quien}?`}>
             <Suspense fallback={<span className="u-hueso u-visita-hueso" />}>
               <LoUltimo v={v} preparacion={preparacion} zona={zona} ahora={ahora} />
             </Suspense>
@@ -127,7 +132,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
 
       <AccionesFijas etiqueta={`Para la visita de ${quien}`}>
         <Contactar v={v} />
-        {momento === "anotar" ? comoTeFue : (comoLlegar(momento === "ir" ? "primario" : undefined) ?? <BotonEnlace href={otra}>Agendar otra</BotonEnlace>)}
+        {momento === "anotar" ? comoTeFue : (comoLlegar(momento === "ir" ? "primario" : undefined) ?? agendarOtra)}
       </AccionesFijas>
     </Pagina>
   );
@@ -154,10 +159,12 @@ function Camino({
   /** Solo en el teléfono. */
   children: React.ReactNode;
 }) {
-  const va = parada && momentoDe(v, ahora) !== "anotar" ? camino(parada, base, ahora) : null;
+  const momento = momentoDe(v, ahora);
+  // A la que ya pasó nadie va: el camino sobra.
+  const va = parada && (momento === "confirmar" || momento === "ir") ? camino(parada, base, ahora) : null;
   const tarde = va?.mal && parada ? noDaTiempo(parada) : null;
   const faltas = plantones(v.antes);
-  const ojo = faltas > 0 && momentoDe(v, ahora) === "confirmar" ? (faltas === 1 ? "A la última visita no llegó: confírmala antes de salir." : `Las últimas ${faltas} veces no llegó: confírmala antes de salir.`) : null;
+  const ojo = faltas > 0 && momento === "confirmar" ? (faltas === 1 ? "A la última visita no llegó: confírmala antes de salir." : `Las últimas ${faltas} veces no llegó: confírmala antes de salir.`) : null;
   const deTelefono = [children].flat().some(Boolean);
   if (!va && !ojo && !esAhora && !deTelefono) return null;
   return (

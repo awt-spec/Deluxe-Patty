@@ -1,9 +1,10 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Fragment, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { ANCLA_CASAS, vistaDe } from "@/lib/panel/revisar-reglas";
-import { Cabecera, Enlace, Pagina, Pestanas } from "../ui/piezas";
+import { EnlaceRapido } from "../ui/enlace-rapido";
+import { Cabecera, Pagina, Pestanas } from "../ui/piezas";
 
 // Las dos partes de Revisar: quiénes esperan y las casas nuevas que le sirven a alguien. Se pasa de una a otra sin pedirle nada al
 // servidor, y lo que se llevaba a medias en cada una sigue ahí.
@@ -39,12 +40,21 @@ export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { 
     if (!pestana.hasAttribute("aria-current")) window.history.pushState(null, "", pestana.href);
   };
 
-  const hechos = resumen.map(({ texto, href }, i) => (
-    <Fragment key={texto}>
-      {i > 0 && " · "}
-      {href ? <Enlace href={href}>{texto}</Enlace> : texto}
-    </Fragment>
-  ));
+  const hechos = (
+    <span className="u-revisar-resumen">
+      {resumen.map(({ texto, href }) => (
+        <span key={texto}>
+          {href ? (
+            <EnlaceRapido href={href} className="u-revisar-resumen-enlace">
+              {texto}
+            </EnlaceRapido>
+          ) : (
+            texto
+          )}
+        </span>
+      ))}
+    </span>
+  );
 
   return (
     <Pagina className="u-revisar">

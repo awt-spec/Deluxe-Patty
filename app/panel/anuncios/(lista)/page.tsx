@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { anunciosDe } from "@/lib/anuncios/datos";
-import { accionesDe, casasParaPreparar, direccionDe, enVista, leerLista, leerVista, plazosDeRenovar, precioDe, publicadoHace, resumenAnuncios, resumenCorto, VISTAS, type AccionAnuncio, type ListaCifra } from "@/lib/anuncios/pantalla";
+import { accionesDe, casasParaPreparar, enVista, leerLista, leerVista, plazosDeRenovar, precioDe, publicadoHace, resumenAnuncios, resumenCorto, seLlegoAPublicar, VISTAS, type AccionAnuncio, type ListaCifra } from "@/lib/anuncios/pantalla";
 import { personasDeCifra } from "@/lib/anuncios/personas";
 import type { PendienteAnuncio } from "@/lib/anuncios/que-hacer";
 import type { RendimientoAnuncio } from "@/lib/anuncios/rendimiento";
@@ -47,15 +47,16 @@ const DE_LA_CIFRA: Record<ListaCifra, { titulo: string; paso: string }> = {
   cierres: { titulo: "Cerraron", paso: "Cerró" },
 };
 
+// Los anchos, y cuáles se esconden con menos espacio, van por su lugar en anuncios.css.
 const COLUMNAS: ColumnaTabla[] = [
   { clave: "anuncio", titulo: "Anuncio" },
-  { clave: "casa", titulo: "Casa y precio", ancho: "142px", tel: "no" },
-  { clave: "escribieron", titulo: "Escribieron", lado: "derecha", orden: "desc", ancho: "102px", tel: "no" },
-  { clave: "visitas", titulo: "Visitaron", lado: "derecha", orden: "desc", ancho: "88px", tel: "no" },
-  { clave: "negociando", titulo: "Negociando", lado: "derecha", orden: "desc", ancho: "104px", tel: "no" },
-  { clave: "cerraron", titulo: "Cerraron", lado: "derecha", orden: "desc", ancho: "96px", tel: "no" },
-  { clave: "vence", titulo: "Vence", orden: "asc", ancho: "178px", tel: "no" },
-  { clave: "mas", titulo: "Más", lado: "derecha", ancho: "64px", tel: "arriba" },
+  { clave: "casa", titulo: "Casa y precio", tel: "no" },
+  { clave: "escribieron", titulo: "Escribieron", lado: "derecha", orden: "desc", tel: "no" },
+  { clave: "visitas", titulo: "Visitaron", lado: "derecha", orden: "desc", tel: "no" },
+  { clave: "negociando", titulo: "Negociando", lado: "derecha", orden: "desc", tel: "no" },
+  { clave: "cerraron", titulo: "Cerraron", lado: "derecha", orden: "desc", tel: "no" },
+  { clave: "vence", titulo: "Vence", orden: "asc", tel: "no" },
+  { clave: "mas", titulo: "Más", lado: "derecha", tel: "arriba" },
 ];
 
 function Cuantos({ n, a, detalle }: { n: number; a: RendimientoAnuncio; detalle?: React.ReactNode }) {
@@ -334,7 +335,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
                   href={`/panel/anuncios/${a.id}`}
                   izquierda={<FotoCasa foto={a.casa?.portada ?? null} />}
                   titulo={a.nombre}
-                  detalle={direccionDe(a) ? [resumenCorto(a), a.cerraron > 0 && `${a.cerraron} ${plural(a.cerraron, "cerró", "cerraron")}`].filter(Boolean).join(" · ") : "No se llegó a publicar"}
+                  detalle={seLlegoAPublicar(a) ? [resumenCorto(a), a.cerraron > 0 && `${a.cerraron} ${plural(a.cerraron, "cerró", "cerraron")}`].filter(Boolean).join(" · ") : "No se llegó a publicar"}
                 />
               ))}
             </Lista>

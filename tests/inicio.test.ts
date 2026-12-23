@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { armarCartera, totalesCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
-import { cifrasInicio, contraLista, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
+import { aQuienes, cifrasInicio, contraLista, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
 import { hora } from "../lib/panel/formato-panel";
 
 const ZONA = "America/Costa_Rica";
@@ -131,5 +131,14 @@ describe("lo que se está negociando", () => {
       new Map(),
     );
     expect(lista.map((t) => t.cliente.id)).toEqual(["c3", "c1", "c0"]);
+  });
+});
+
+describe("a quiénes les sirve una casa", () => {
+  const c = (nombre: string | null) => ({ nombre, telefono: "+50688880001" });
+  it("uno con su nombre completo, dos con el primero, y de tres en adelante cuántos más", () => {
+    expect(aQuienes([c("Laura Vargas")])).toBe("Laura Vargas");
+    expect(aQuienes([c("Laura Vargas"), c(null)])).toBe("Laura y +506 8888 0001");
+    expect(aQuienes([c("Laura Vargas"), c("Marco Solís"), c("Ana"), c("Eva")])).toBe("Laura, Marco y 2 más");
   });
 });

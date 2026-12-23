@@ -25,7 +25,7 @@ describe("los datos de Resultados", () => {
     expect(d.base.r.pasos.map((p) => p.n)).toEqual(esperado.pasos.map((p) => p.n));
     expect(d.anuncios.map((a) => a.nombre)).toEqual(["Casa alquilada", "Casa grande con vista", "Sin saber por cuál anuncio"]);
     expect(d.listas.map((l) => l.clave)).toEqual(expect.arrayContaining(["cierres", "terminaron", "origen-anuncio", "anuncios", "anuncio-a1"]));
-    expect(d.primero).toBe("2026-07-07T18:00:00Z");
+    expect(d.base.primero).toBe("2026-07-07T18:00:00Z");
     expect(consultas.filter((c) => !c.filtros.includes(`corredor_id eq ${YO}`))).toEqual([]);
   });
 

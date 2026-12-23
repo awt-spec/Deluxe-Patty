@@ -300,6 +300,9 @@
   .u-casanueva-lineas {
     padding-bottom: 14px;
   }
+  .u-casanueva-opciones > .u-boton {
+    min-width: 44px;
+  }
   /* La caja de escribir queda a mano; con el teclado abierto baja con él (--nav-alto pasa a 0). */
   .u-casanueva-pie {
     position: sticky;
@@ -563,6 +566,9 @@
   .u-casanueva-quedo .u-casanueva-piezas {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  .u-casanueva-quedo .u-casanueva-pieza:not([data-campo="descripcion"]) {
+    grid-column: auto;
+  }
   .u-casanueva-quedo .u-casanueva-renglones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 28px;
@@ -600,7 +606,8 @@
     align-items: start;
     column-gap: 20px;
   }
-  .u-casanueva-llenar .u-casanueva-dos {
+  .u-casanueva-llenar .u-casanueva-dos,
+  .u-casanueva-quedo .u-casanueva-dos {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
   /* El motivo que no es de un campo (o «¿Seguro?») sale a la vista, no al final de la ficha. */

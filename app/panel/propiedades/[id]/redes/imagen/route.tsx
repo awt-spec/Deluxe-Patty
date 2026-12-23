@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Foto, Propiedad } from "@/lib/datos/tipos";
 import type { Marca } from "@/lib/fichas/marca";
 import { fotosPropias } from "@/lib/fotos/origen";
+import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { telefonoBonito } from "@/lib/crm/perfil";
@@ -16,7 +17,8 @@ import type { Formato } from "@/lib/redes/texto";
 
 export const maxDuration = 30;
 
-const EXPLICACION: Record<MotivoImagen | "sin_casa" | "sin_fotos", { estado: number; error: string }> = {
+const EXPLICACION: Record<MotivoImagen | "sin_datos" | "sin_casa" | "sin_fotos", { estado: number; error: string }> = {
+  sin_datos: { estado: 503, error: "No pude leer la casa. Prueba otra vez en un momento." },
   sin_casa: { estado: 404, error: "No encuentro esa casa entre las tuyas." },
   sin_fotos: { estado: 404, error: "Esta casa todavía no tiene fotos. Súbele una para armar la imagen." },
   no_se_pudo_bajar: { estado: 502, error: "No pude abrir la foto. Prueba otra vez en un momento o elige otra." },
@@ -35,12 +37,16 @@ function explicar(motivo: keyof typeof EXPLICACION) {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("propiedades")
     .select("id, codigo, titulo, operacion, tipo, precio, moneda, zona, canton, habitaciones, banos, m2_construccion, m2_terreno, fotos")
     .eq("corredor_id", corredor.id)
     .eq("id", id)
     .maybeSingle();
+  if (error) {
+    reportarFalla("error_imagen_redes", { corredorId: corredor.id, error: errorSeguro(new ErrorDatos("leer casa para redes", error.code, "")) });
+    return explicar("sin_datos");
+  }
   if (!data) return explicar("sin_casa");
   const p = data as Propiedad & { fotos: Foto[] };
   const opciones = opcionesDeFoto(fotosParaRedes(p.fotos ?? [], corredor, fotosPropias));

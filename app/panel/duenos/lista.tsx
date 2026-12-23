@@ -88,7 +88,7 @@ export function ListaDeDuenos({ embudo, lista, tablero, vuelta }: { embudo: Paso
                 key={`${lista}-${vuelta}`}
                 etiqueta={`Dueños: ${nombreLista(lista)}`}
                 unidad={["dueño", "dueños"]}
-                buscar="Buscar por casa, zona o dueño"
+                buscar="Buscar casa, zona o dueño"
                 sinResultados="No hay ningún dueño así."
                 porPagina={25}
                 filtros={filtrosPara(duenos)}
@@ -277,7 +277,7 @@ function Etapas({ embudo, lista, filtros, alFiltrar }: { embudo: PasoEmbudo[]; l
           <a key={e.clave} {...enlace(e)} className="u-duenos-etapa">
             <span className="u-duenos-etapa-nombre">{e.nombre}</span>
             <strong className="u-duenos-etapa-numero">{cuantos(e.clave)}</strong>
-            <span className="u-duenos-etapa-nota">{e.clave === "todos" ? "sin los descartados" : `${llegaron.get(e.clave) ?? 0} han llegado aquí`}</span>
+            <span className="u-duenos-etapa-nota">{e.clave === "todos" ? "Sin descartados" : `Llegaron ${llegaron.get(e.clave) ?? 0}`}</span>
           </a>
         ))}
       </nav>

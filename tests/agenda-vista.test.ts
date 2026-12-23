@@ -119,6 +119,8 @@ describe("Fechas para leer", () => {
     expect(tituloDeDia("2026-12-22", HOY, CR)).toBe("Ayer, martes 22 de diciembre");
     expect(tituloDeDia("2026-12-28", HOY, CR)).toBe("Lunes 28 de diciembre");
     expect(tituloDeDia("2027-01-04", HOY, CR)).toBe("Lunes 4 de enero de 2027");
+    // Donde el mes ya se ve arriba.
+    expect(["2026-12-23", "2026-12-26", "2027-01-04"].map((d) => tituloDeDia(d, HOY, CR, false))).toEqual(["Hoy, miércoles 23", "Sábado 26", "Lunes 4"]);
   });
   it("la semana, dentro de un mes, entre dos y entre dos años", () => {
     expect(tituloDeSemana(semanaDe(HOY), HOY)).toBe("Del 21 al 27 de diciembre");
@@ -176,8 +178,8 @@ describe("Una visita", () => {
     expect(como("cancelada", "2026-12-23T16:00")).toEqual({ tono: "gris", texto: "Cancelada" });
   });
   it("los datos de la casa en una línea; lo que no se sabe no va", () => {
-    expect(datosDeCasa(casa("Escazú")!)).toBe("Escazú · DP-000123 · $350.000 · 3 cuartos · 2½ baños");
-    expect(datosDeCasa({ ...casa(null, "Santa Ana")!, operacion: "alquiler", moneda: "CRC", precio: 850_000, habitaciones: 1, banos: null })).toBe("Santa Ana · DP-000123 · ₡850.000 al mes · 1 cuarto");
+    expect(datosDeCasa(casa("Escazú")!)).toBe("Escazú · DP-000123 · $350.000 · 3\u00a0cuartos · 2½\u00a0baños");
+    expect(datosDeCasa({ ...casa(null, "Santa Ana")!, operacion: "alquiler", moneda: "CRC", precio: 850_000, habitaciones: 1, banos: null })).toBe("Santa Ana · DP-000123 · ₡850.000\u00a0al\u00a0mes · 1\u00a0cuarto");
     expect(datosDeCasa({ ...casa(null)!, precio: null, habitaciones: 0, banos: 0 })).toBe("DP-000123");
   });
   const antes = (estado: EstadoCita, cuando: string, comoFue: string | null = null, titulo: string | null = "Villa en Lindora"): VisitaAnterior => ({ id: cuando, inicio: local(cuando).toISOString(), estado, casa: titulo, comoFue });
@@ -323,7 +325,7 @@ describe("La semana", () => {
   });
   it("cada día dice cuántas visitas, cuánto carro y si algo no da tiempo", () => {
     const apretado = ruta([visita("a", "2026-12-31T14:00", "Curridabat"), visita("b", "2026-12-31T15:15", "Escazú")], "2026-12-31");
-    expect(encabezadoDelDia(apretado, CR)).toMatchObject({ visitas: 2, noDa: true, carro: expect.stringMatching(/^\d.* de carro$/) });
+    expect(encabezadoDelDia(apretado, CR)).toMatchObject({ visitas: 2, noDa: true, carro: expect.stringMatching(/^\d+ (min|h)/) });
     expect(encabezadoDelDia(ruta([visita("a", "2026-12-24T10:00", "Escazú"), visita("b", "2026-12-24T14:00", null)], "2026-12-24"), CR).carro).toMatch(/^al menos /);
     expect(encabezadoDelDia(ruta([], "2026-12-26"), CR)).toEqual({ visitas: 0, carro: null, noDa: false });
   });

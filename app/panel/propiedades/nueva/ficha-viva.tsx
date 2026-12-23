@@ -46,6 +46,7 @@ export function FichaViva({ alta, codigo, alTocar, tocado = null, editor }: { al
   // Antes de empezar nada «falta»: lo importante se marca cuando ya hay algo.
   const empezada = hayAlgo(alta);
   const datos = new Map(datosDeLaCasa(casa).map((d) => [d.clave, d]));
+  const medidas = (["habitaciones", "banos", "m2_construccion", "m2_terreno"] as const).filter((m) => datos.has(m));
   const pieza = (clave: DatoCasa["clave"], extra: { detalle?: string | null; ancho?: boolean } = {}) => {
     const d = datos.get(clave);
     if (!d) return null;
@@ -84,7 +85,7 @@ export function FichaViva({ alta, codigo, alTocar, tocado = null, editor }: { al
         {abierto === "tipo" ? editor : [pieza("operacion"), pieza("tipo")]}
         {tocado === "zona" ? editor : pieza("zona", { ancho: tocado === "precio" })}
         {tocado === "precio" ? editor : pieza("precio", { detalle: precioPorMetro(casa), ancho: tocado === "zona" })}
-        {abierto === "medidas" ? editor : (["habitaciones", "banos", "m2_construccion", "m2_terreno"] as const).map((m) => pieza(m))}
+        {abierto === "medidas" ? editor : medidas.map((m, i) => pieza(m, { ancho: medidas.length % 2 === 1 && i === medidas.length - 1 }))}
         {abierto === "descripcion" ? editor : pieza("descripcion", { ancho: true })}
       </div>
       {abierto === "otros" && editor}

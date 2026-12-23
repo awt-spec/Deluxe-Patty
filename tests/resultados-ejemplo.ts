@@ -2,7 +2,7 @@ import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "
 import { armarResultados, type Tipo } from "@/lib/crm/resultados";
 import type { Corredor } from "@/lib/datos/tipos";
 import type { Periodo } from "@/lib/panel/periodos";
-import type { Base } from "@/lib/panel/resultados-reglas";
+import { loMasViejo, type Base } from "@/lib/panel/resultados-reglas";
 
 // Un negocio chico que se revisa a mano, para las pruebas de Resultados (reglas, datos e informe). Hoy es miércoles 23 de diciembre de
 // 2026, mediodía en Costa Rica. Nombres y teléfonos inventados.
@@ -94,6 +94,7 @@ export function base(periodo: Periodo, tipo: Tipo = "todos", clientes = CLIENTES
     tipo,
     ahora: AHORA,
     zona: ZONA,
+    primero: loMasViejo(suyos),
   };
 }
 

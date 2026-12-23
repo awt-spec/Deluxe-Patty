@@ -27,13 +27,16 @@ import {
   frasePerdidos,
   fraseTrimestre,
   lineasDeDinero,
+  mayuscula,
   monedasCon,
   montoCorto,
   nombreDe,
   NOMBRE_MONEDA,
   nombreOrigen,
   periodoEnPalabras,
+  sePerdieron,
   siCierran,
+  sigueNegociando,
   textoOferta,
   totalesDeCierres,
   trimestreEnPalabras,
@@ -52,7 +55,6 @@ const TINTA = "#1f2a30";
 const APOYO = "#5b6870";
 const BLANCO = "#ffffff";
 const SIN = "—";
-const enMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // --- Piezas -------------------------------------------------------------------------------------------------------
 
@@ -62,7 +64,7 @@ const Texto = (p: ComponentProps<typeof Text>) => <Text hyphenationPenalty={10_0
 /** `largo`: puede seguir en otra página. Las demás van enteras, con su título. */
 function Seccion({ tema, titulo, apoyo, largo, children }: { tema: Tema; titulo: string; apoyo?: string; largo?: boolean; children: ReactNode }) {
   const cabeza = (
-    <View minPresenceAhead={90} style={{ marginTop: 20, marginBottom: 9 }}>
+    <View minPresenceAhead={90} style={{ marginTop: 17, marginBottom: 9 }}>
       <Texto style={{ ...tema.serif, fontSize: 15, lineHeight: 1.25, color: tema.c.profundo }}>{titulo}</Texto>
       <View style={{ width: 32, height: 1.2, backgroundColor: tema.c.principal, marginTop: 5 }} />
       {apoyo && <Texto style={{ fontSize: 8.8, lineHeight: 1.4, color: APOYO, marginTop: 6 }}>{apoyo}</Texto>}
@@ -97,7 +99,8 @@ const LARGA = 8;
 const Nada = ({ children }: { children: string }) => <Texto style={{ fontSize: 9.5, lineHeight: 1.4, color: APOYO }}>{children}</Texto>;
 
 interface Columna {
-  titulo: string;
+  /** Sin títulos, la tabla sale sin encabezado. */
+  titulo?: string;
   /** % del ancho. */
   ancho: number;
   lado?: "right";
@@ -106,6 +109,7 @@ interface Columna {
 type Celda = string | { dato: string; abajo?: string | null };
 
 function Tabla({ tema, columnas, filas, total }: { tema: Tema; columnas: Columna[]; filas: Celda[][]; total?: Celda[] }) {
+  const larga = filas.length > LARGA;
   const celda = (j: number) => ({ width: `${columnas[j]!.ancho}%`, paddingVertical: 5, paddingHorizontal: 6 });
   const renglon = (f: Celda[], clave: string | number, estilo: { fondo: string; raya: number; peso?: number }) => (
     <View key={clave} wrap={false} style={{ flexDirection: "row", backgroundColor: estilo.fondo, borderTopWidth: estilo.raya, borderTopColor: tema.linea }}>
@@ -121,15 +125,17 @@ function Tabla({ tema, columnas, filas, total }: { tema: Tema; columnas: Columna
     </View>
   );
   return (
-    // Una tabla corta no se parte; una larga se parte entre filas y repite su cabecera.
-    <View wrap={filas.length > LARGA} style={{ borderRadius: 4, borderWidth: 0.75, borderColor: tema.linea }}>
-      <View fixed minPresenceAhead={30} style={{ flexDirection: "row", backgroundColor: tema.c.profundo }}>
-        {columnas.map((k, j) => (
-          <Texto key={k.titulo} style={{ ...celda(j), fontSize: 8, lineHeight: 1.3, fontWeight: 600, color: BLANCO, textAlign: k.lado ?? "left" }}>
-            {k.titulo}
-          </Texto>
-        ))}
-      </View>
+    // Una tabla corta no se parte; una larga se parte entre filas y repite su encabezado. Sin orillas: seguirían hasta el pie de la página.
+    <View wrap={larga} style={larga ? { borderBottomWidth: 0.75, borderBottomColor: tema.linea } : { borderRadius: 4, borderWidth: 0.75, borderColor: tema.linea }}>
+      {columnas[0]!.titulo && (
+        <View fixed minPresenceAhead={30} style={{ flexDirection: "row", backgroundColor: tema.c.profundo }}>
+          {columnas.map((k, j) => (
+            <Texto key={j} style={{ ...celda(j), fontSize: 8, lineHeight: 1.3, fontWeight: 600, color: BLANCO, textAlign: k.lado ?? "left" }}>
+              {k.titulo}
+            </Texto>
+          ))}
+        </View>
+      )}
       {filas.map((f, i) => renglon(f, i, { fondo: i % 2 ? tema.suave : BLANCO, raya: i ? 0.5 : 0 }))}
       {total && renglon(total, "total", { fondo: BLANCO, raya: 1, peso: 600 })}
     </View>
@@ -196,7 +202,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
   const letra = tipografiaDe(marca);
   const tema: Tema = { c, serif: { fontFamily: letra.titulo, fontWeight: letra.pesoTitulo }, suave: mezclar(mezclar(c.base, BLANCO, 0.5), c.soporte, 0.05), linea: mezclar(c.soporte, BLANCO, 0.6) };
   const solo = tipo === "ventas" ? " · Solo ventas" : tipo === "alquileres" ? " · Solo alquileres" : "";
-  const periodo = `${periodoEnPalabras(r.rango, zona, d.primero)}${solo}`;
+  const periodo = `${periodoEnPalabras(r.rango, zona, d.base.primero)}${solo}`;
   const firma = marca.firma ? `${marca.firma.nombre} · ${marca.firma.cargo}` : marca.nombre;
   const enBlanco = { ...c, base: BLANCO };
 
@@ -211,7 +217,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
   const tardo = [
     { que: "Días hasta cerrar una venta", dias: diasHastaCerrar(esfuerzo.dias.ventas) },
     { que: "Días hasta cerrar un alquiler", dias: diasHastaCerrar(esfuerzo.dias.alquileres) },
-  ].flatMap(({ que, dias }): Celda[][] => (dias ? [[que, { dato: dias.valor, abajo: dias.nota }]] : []));
+  ].flatMap(({ que, dias }): Celda[][] => (dias ? [[que, [dias.valor, dias.nota.charAt(0).toLowerCase() + dias.nota.slice(1)].join(" · ")]] : []));
   const deEsfuerzo: Celda[][] = [
     ...tardo,
     ...(esfuerzo.visitas.cierres ? [["Visitas de los que cerraron", `${cuantos(esfuerzo.visitas.hechas, "visita", "visitas")} en ${cuantos(esfuerzo.visitas.cierres, "cierre", "cierres")}`]] : []),
@@ -237,7 +243,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
               )}
               <Texto style={{ ...tema.serif, fontSize: 12.5, color: mezclar(c.principal, BLANCO, 0.25), marginLeft: logo ? 10 : 0 }}>{marca.nombre}</Texto>
             </View>
-            <Texto style={{ fontSize: 8.5, color: mezclar(BLANCO, c.profundo, 0.2) }}>{enMayuscula(diaLargo(ahora, zona))}</Texto>
+            <Texto style={{ fontSize: 8.5, color: mezclar(BLANCO, c.profundo, 0.2) }}>{mayuscula(diaLargo(ahora, zona))}</Texto>
           </View>
           <Texto style={{ ...tema.serif, fontSize: 25, lineHeight: 1.2, color: BLANCO, marginTop: 20 }}>Resultados</Texto>
           <View style={{ width: 48, height: 1.2, backgroundColor: c.principal, marginTop: 10, marginBottom: 8 }} />
@@ -247,15 +253,15 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
 
         <FilaCifras>
           {[
-            <Tarjeta key="ganado" tema={tema} etiqueta="Ganado" lineas={lineasDeDinero(ganado.montos)} notas={cambiosDeGanado(r, zona).map((x) => [x.texto, x.contra].filter(Boolean).join(" "))} />,
-            <Tarjeta key="entrar" tema={tema} etiqueta="Puede entrar" lineas={lineasDeDinero(puedeEntrar.todo)} notas={[siCierran(puedeEntrar.tratos.length)]} />,
-            <Tarjeta key="cierres" tema={tema} etiqueta="Cierres" lineas={[String(cierres.filas.length)]} notas={[comparado(cambioDeCierres(r, zona)), monedasCon(cierres.vendido).length > 0 && `Vendiste ${dineroEnFrase(cierres.vendido)}`]} />,
+            <Tarjeta key="ganado" tema={tema} etiqueta="Ganado" lineas={lineasDeDinero(ganado.montos)} notas={cambiosDeGanado(d.base).map(comparado)} />,
+            <Tarjeta key="entrar" tema={tema} etiqueta="Puede entrar" lineas={lineasDeDinero(puedeEntrar.todo)} notas={[siCierran(puedeEntrar)]} />,
+            <Tarjeta key="cierres" tema={tema} etiqueta="Cierres" lineas={[String(cierres.filas.length)]} notas={[comparado(cambioDeCierres(d.base)), monedasCon(cierres.vendido).length > 0 && `Vendiste ${dineroEnFrase(cierres.vendido)}`]} />,
             <Tarjeta
               key="terminan"
               tema={tema}
               etiqueta="De los que terminan, cierran"
               lineas={[terminaron.de ? `${terminaron.cerraron} de ${terminaron.de}` : SIN]}
-              notas={[terminaron.de ? cuantos(terminaron.de - terminaron.cerraron, "se perdió", "se perdieron") : "Nadie cerró ni se perdió"]}
+              notas={[terminaron.de ? sePerdieron(terminaron) : "Nadie cerró ni se perdió"]}
             />,
           ]}
         </FilaCifras>
@@ -268,8 +274,8 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
               columnas={[{ titulo: "Comisiones", ancho: 40 }, ...delTrimestre.map((k) => ({ titulo: `En ${NOMBRE_MONEDA[k]}`, ancho: anchoMoneda, lado: "right" as const }))]}
               filas={[
                 [{ dato: "Ganado", abajo: "De lo que ya cerró" }, ...parte(trimestre.ganado)],
-                [{ dato: "Casi seguro", abajo: "Negocian una casa ya reservada" }, ...parte(trimestre.casiSeguro)],
-                [{ dato: "En negociación", abajo: "Todavía no hay nada firme" }, ...parte(trimestre.negociando)],
+                [{ dato: "Casi seguro", abajo: "La casa ya está reservada" }, ...parte(trimestre.casiSeguro)],
+                [{ dato: "En negociación", abajo: "Todavía nada firme" }, ...parte(trimestre.negociando)],
               ]}
               total={["Si todo cierra", ...parte(trimestre.total)]}
             />
@@ -279,23 +285,30 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
           <Frase tema={tema}>{fraseTrimestre(trimestre)}</Frase>
         </Seccion>
 
-        {puedeEntrar.tratos.length > 0 && (
-          <Seccion tema={tema} titulo="Lo que puede entrar" apoyo="Los que negocian hoy. Cada casa se cuenta una vez." largo={puedeEntrar.tratos.length > LARGA}>
-            <Tabla
-              tema={tema}
-              columnas={[
-                { titulo: "Cliente", ancho: 26 },
-                { titulo: "Casa", ancho: 32 },
-                { titulo: "Oferta", ancho: 25 },
-                { titulo: "Tu comisión", ancho: 17, lado: "right" },
-              ]}
-              filas={puedeEntrar.tratos.map((t) => [
-                { dato: nombreDe(t.cliente), abajo: t.reservada ? "Casi seguro" : "En negociación" },
-                { dato: t.casa?.titulo ?? "Falta anotarla", abajo: avisoDeCasa(t) ?? t.casa?.zona },
-                textoOferta(t),
-                t.cliente.comision.monto > 0 ? montoExacto(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
-              ])}
-            />
+        {puedeEntrar.tratos.length + puedeEntrar.casaCerrada.length > 0 && (
+          <Seccion tema={tema} titulo="Lo que puede entrar" apoyo="Los que negocian hoy. Cada casa se cuenta una vez." largo={puedeEntrar.tratos.length + puedeEntrar.casaCerrada.length > LARGA}>
+            {puedeEntrar.tratos.length > 0 && (
+              <Tabla
+                tema={tema}
+                columnas={[
+                  { titulo: "Cliente", ancho: 26 },
+                  { titulo: "Casa", ancho: 30 },
+                  { titulo: "Oferta", ancho: 27 },
+                  { titulo: "Tu comisión", ancho: 17, lado: "right" },
+                ]}
+                filas={puedeEntrar.tratos.map((t) => [
+                  { dato: nombreDe(t.cliente), abajo: t.reservada ? "Casi seguro" : "En negociación" },
+                  { dato: t.casa?.titulo ?? "Falta anotarla", abajo: avisoDeCasa(t) ?? t.casa?.zona },
+                  textoOferta(t),
+                  t.cliente.comision.monto > 0 ? montoExacto(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
+                ])}
+              />
+            )}
+            {puedeEntrar.casaCerrada.map((c) => (
+              <Texto key={c.id} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
+                No suma: {nombreDe(c)} {sigueNegociando(c)}.
+              </Texto>
+            ))}
           </Seccion>
         )}
 
@@ -374,14 +387,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
 
         {deEsfuerzo.length > 0 && (
           <Seccion tema={tema} titulo="Tiempo y esfuerzo">
-            <Tabla
-              tema={tema}
-              columnas={[
-                { titulo: "Qué", ancho: 50 },
-                { titulo: "Cuánto", ancho: 50 },
-              ]}
-              filas={deEsfuerzo}
-            />
+            <Tabla tema={tema} columnas={[{ ancho: 45 }, { ancho: 55 }]} filas={deEsfuerzo} />
           </Seccion>
         )}
       </Page>
@@ -400,7 +406,7 @@ function Cierres({ tema, filas, dia }: { tema: Tema; filas: FilaCierre[]; dia: (
         { titulo: "Cerró", ancho: 12 },
         { titulo: "Cliente y casa", ancho: 29 },
         { titulo: "Pedía", ancho: 14, lado: "right" },
-        { titulo: "Cerró en", ancho: 14.5, lado: "right" },
+        { titulo: "Precio final", ancho: 14.5, lado: "right" },
         { titulo: "Tu comisión", ancho: 14.5, lado: "right" },
         { titulo: "De dónde vino", ancho: 16 },
       ]}

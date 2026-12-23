@@ -154,7 +154,7 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
 
 function Portadas({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }) {
   const portadas = [
-    { pieza: "post", nombre: "Para el feed", medida: "4:5", foto: resumen.portadaFeed },
+    { pieza: "post", nombre: "Para el post", medida: "4:5", foto: resumen.portadaFeed },
     { pieza: "historia", nombre: "Para historias y reels", medida: "9:16", foto: resumen.portadaHistoria },
   ] as const;
   return (

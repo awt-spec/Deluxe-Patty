@@ -1,30 +1,7 @@
-// Reglas puras de las pantallas del panel en el teléfono (< 900 px): dónde arranca la semana, los puntos del mes,
-// la barra que se esconde al bajar, el resumen de una sección plegada y cuánto mover la página para que se vea lo
-// que cambió encima de una hoja. Sin DOM: los componentes cliente las usan y las pruebas las cubren.
+// Reglas puras de las pantallas del panel en el teléfono (< 900 px): la barra que se esconde al bajar, el resumen de una
+// sección plegada y cuánto mover la página para que se vea lo que cambió encima de una hoja. Sin DOM: los componentes
+// cliente las usan y las pruebas las cubren. Las de la agenda están en agenda-vista.ts.
 import { leerCifra, monedaDe, montoExacto } from "../crm/dinero";
-
-/** Columna con la que abre la semana en el teléfono: la de hoy si está en la semana mostrada; si no, el lunes (0). */
-export function columnaInicialSemana(dias: string[], hoy: string): number {
-  const i = dias.indexOf(hoy);
-  return i < 0 ? 0 : i;
-}
-
-/** Puntos de un día en el mes: hasta `max` puntos y "+N" con el resto. */
-export function puntosDelDia(visitas: number, max = 3): { puntos: number; mas: number } {
-  const n = Math.max(0, Math.floor(visitas));
-  return { puntos: Math.min(n, max), mas: Math.max(0, n - max) };
-}
-
-/**
- * Día elegido al abrir el mes en el teléfono: el pedido (`?dia=`) si cae en ese mes; si no, hoy si el mes es el de
- * hoy; si no, el primer día del mes con visitas; si no, el 1. Fechas AAAA-MM-DD; `mes` es "AAAA-MM".
- */
-export function diaInicialMes(mes: string, hoy: string, conVisitas: string[], pedido?: string | null): string {
-  if (pedido && /^\d{4}-\d{2}-\d{2}$/.test(pedido) && pedido.startsWith(mes)) return pedido;
-  if (hoy.startsWith(mes)) return hoy;
-  const primero = [...conVisitas].filter((d) => d.startsWith(mes)).sort()[0];
-  return primero ?? `${mes}-01`;
-}
 
 /**
  * Barra que se esconde con el desplazamiento: al bajar más de `umbral` px se oculta, al subir se muestra, y cerca
@@ -79,15 +56,4 @@ export function desplazamientoParaVer(el: { top: number; alto: number }, arriba:
   if (el.top >= arriba && el.top + el.alto <= abajo) return 0;
   if (el.alto >= espacio) return Math.round(el.top - arriba);
   return Math.round(el.top - (arriba + (espacio - el.alto) / 2));
-}
-
-/**
- * Lo que dice "Tu día" cuando no hay nada que mostrar. Antes siempre decía que no había horario, aunque lo hubiera y
- * solo se hubiera pasado la hora (de noche, hoy) o el día estuviera todo apartado.
- */
-export function textoDiaVacio(d: { tieneHorario: boolean; esHoy: boolean; yaPaso: boolean }): string {
-  if (!d.tieneHorario) return "No tienes visitas ni horario de visitas este día.";
-  if (d.esHoy) return "Por hoy ya no quedan horas libres.";
-  if (d.yaPaso) return "Ese día no tuviste visitas.";
-  return "Ese día ya no quedan horas libres.";
 }

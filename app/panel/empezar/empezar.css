@@ -102,6 +102,7 @@
 }
 /* Un tema puede ser largo: se parte dentro de su etiqueta y no ensancha la página. */
 .u-empezar-temas .u-chip {
+  border-radius: 14px;
   white-space: normal;
   overflow-wrap: anywhere;
 }

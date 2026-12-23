@@ -386,6 +386,8 @@ export function corregir(a: Alta, cambios: CasaEditable, seguro = false): Alta {
     duda: a.duda && (a.duda.campo in cambios) ? null : a.duda,
     sueltos: Object.fromEntries(Object.entries(a.sueltos).filter(([k]) => !(k in cambios))),
     precioSeguro: seguro && "precio" in cambios ? (casa.precio ?? null) : casa.precio === a.precioSeguro ? a.precioSeguro : null,
+    // Lo que se le había preguntado sigue en pie: corregir otro dato no lo contesta.
+    preguntadas: a.pregunta && !yaSeSabe(a.pregunta, casa) ? a.preguntadas.filter((p) => p !== a.pregunta) : a.preguntadas,
   };
   // Si un mensaje espera respuesta, no se le habla encima.
   return a.lineas.length && !sinContestar(a.lineas) && !con.duda && Object.keys(cambios).length ? contestacion(con, a.casa) : con;

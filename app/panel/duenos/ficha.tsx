@@ -79,6 +79,10 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         </div>
       </div>
 
+      <Seccion titulo="Lo que dice el anuncio">
+        <TextoDelAnuncio d={d} />
+      </Seccion>
+
       <Seccion titulo="Sus datos">
         <Formulario accion={guardarDueno} alDeshacer={guardarDueno} className="u-campos" etiqueta="Datos del dueño">
           <input type="hidden" name="lead" value={d.id} />
@@ -93,10 +97,6 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         </Formulario>
       </Seccion>
 
-      <Seccion titulo="Mensajes para escribirle" id={mensajes}>
-        <MensajesDueno d={d} deUna={aMensajes} />
-      </Seccion>
-
       <Seccion titulo="Por qué creemos que es el dueño">
         <div className="u-duenos-seguro" data-tono={m.tono}>
           <p className="u-duenos-seguro-texto">
@@ -108,9 +108,16 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         <Razones d={d} />
       </Seccion>
 
-      <Seccion titulo="Lo que dice el anuncio">
-        <TextoDelAnuncio d={d} />
+      <Seccion titulo="Mensajes para escribirle" id={mensajes}>
+        <MensajesDueno d={d} deUna={aMensajes} />
       </Seccion>
+
+      {d.fotos[0] && (
+        <details className="u-duenos-plegado">
+          <summary className="u-duenos-plegado-titulo">Así se vería en tu Instagram</summary>
+          <InstagramDueno foto={d.fotos[0]} marca={marca} precio={precioDueno(d)} lugar={d.lugar} alquiler={d.operacion === "alquiler"} />
+        </details>
+      )}
 
       {d.buscan.length > 0 && (
         <Seccion titulo={d.buscan.length === 1 ? "Un cliente tuyo busca algo así" : `${d.buscan.length} clientes tuyos buscan algo así`}>
@@ -122,17 +129,10 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         </Seccion>
       )}
 
-      {d.fotos[0] && (
-        <details className="u-duenos-plegado">
-          <summary className="u-duenos-plegado-titulo">Así se vería en tu Instagram</summary>
-          <InstagramDueno foto={d.fotos[0]} marca={marca} precio={precioDueno(d)} lugar={d.lugar} alquiler={d.operacion === "alquiler"} />
-        </details>
-      )}
-
       <Seccion titulo="Cómo va">
         <Datos columnas={2}>
           <Dato nombre="Encontrado">{cuando(d.creadoAt, ahora, zona)}</Dato>
-          <Dato nombre={d.estado === "descartado" ? "Quitado de la lista" : `En «${nombreEtapa(d.estado)}» desde`}>{cuando(d.estadoAt, ahora, zona)}</Dato>
+          {d.estado !== "nuevo" && <Dato nombre={d.estado === "descartado" ? "Quitado de la lista" : `En «${nombreEtapa(d.estado)}» desde`}>{cuando(d.estadoAt, ahora, zona)}</Dato>}
           {d.estado === "descartado" && d.caida && <Dato nombre="Llegó hasta">{nombreEtapa(d.caida)}</Dato>}
           {d.casa && (
             <Dato nombre="En Mis casas">

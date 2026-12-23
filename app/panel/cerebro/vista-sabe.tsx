@@ -25,7 +25,7 @@ export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; 
     { Icono: IconoChats, titulo: "Tu tono y los temas que te pasa", detalle: "Cómo escribe y qué no contesta", href: "/panel/cerebro?ver=contesta" },
   ];
   return (
-    <Rejilla columnas="lateral" className="u-cerebro-ensenarle">
+    <Rejilla columnas="lateral">
       <Columna>
         <Plegable titulo="Enséñale algo" resumen="Lo usa desde ya" id="ensenar-tel" className="u-solo-tel">
           <EnsenarleAlgo ideas={ideas} asistente={asistente} lugar="tel" />

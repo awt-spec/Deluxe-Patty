@@ -3,7 +3,7 @@
 import { NextRequest } from "next/server";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, supabaseFalso } from "./entorno";
+import { ID, estado, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 vi.mock("next/navigation", () => import("./mocks/navegacion"));
 vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
@@ -96,6 +96,16 @@ describe("imagen para redes", () => {
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("image/png");
     esperarColor(await color(await r.arrayBuffer(), 540, 320), AZUL);
+  });
+
+  it("si la base no contesta no dice que la casa no es suya: pide intentarlo otra vez y avisa a soporte", async () => {
+    const lectura = { select: () => lectura, eq: () => lectura, maybeSingle: async () => ({ data: null, error: { code: "57014" } }) };
+    estado.sesion!.supabase.from = (() => lectura) as unknown as SupabaseFalso["from"];
+    const r = await pedir();
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ motivo: "sin_datos", error: "No pude leer la casa. Prueba otra vez en un momento." });
+    expect(vi.mocked(console.error).mock.calls.flat().join(" ")).toContain("error_imagen_redes");
+    expect(pedidos).toEqual([]);
   });
 
   it("una foto que el teléfono guardó de cabeza sale derecha", async () => {

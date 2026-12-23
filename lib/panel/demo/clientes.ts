@@ -1,5 +1,5 @@
 import type { TipoActividad } from "../../crm/actividades";
-import { montoContable } from "../../crm/contable";
+import { montoClaro } from "../../crm/contable";
 import type { Busca, Etapa, MOTIVOS_PERDIDA } from "../../crm/perfil";
 import { textoHistoria } from "../../crm/propuestas";
 import { cierresDemo, cuandoEs, visitasDemo, type VisitaDemo } from "./agenda";
@@ -34,12 +34,12 @@ export interface ClienteDemo {
 
 export const telefonoCliente = (n: number) => `+506880000${String(n).padStart(2, "0")}`;
 const titulo = (casa: number) => casaDemo(casa).titulo;
-const oferta = (monto: number, moneda: Moneda, casa: number) => `Oferta de ${montoContable(monto, moneda)} por ${titulo(casa)}`;
+const oferta = (monto: number, moneda: Moneda, casa: number) => `Oferta de ${montoClaro(monto, moneda)} por ${titulo(casa)}`;
 const propuesta = (casa: number) => textoHistoria({ titulo: titulo(casa), codigo: codigoCasa(casa) });
 const cerro = (casa: number, precio: number, comision: number, moneda: Moneda) =>
   casaDemo(casa).operacion === "alquiler"
-    ? `Alquiló ${titulo(casa)} en ${montoContable(precio, moneda)} al mes · comisión ${montoContable(comision, moneda)}`
-    : `Cerró ${titulo(casa)} en ${montoContable(precio, moneda)} · comisión ${montoContable(comision, moneda)}`;
+    ? `Alquiló ${titulo(casa)} en ${montoClaro(precio, moneda)} al mes · comisión ${montoClaro(comision, moneda)}`
+    : `Cerró ${titulo(casa)} en ${montoClaro(precio, moneda)} · comisión ${montoClaro(comision, moneda)}`;
 
 /** Los clientes en orden de número (1 = +506 8800 0001). */
 export function clientesDemo(r: Reloj): ClienteDemo[] {
@@ -60,7 +60,7 @@ export function clientesDemo(r: Reloj): ClienteDemo[] {
       nombre: "Robert Miller", email: "robert.miller@example.com", origen: "anuncio", anuncio: 1, etapa: "negociando", creado: r.a(-34, 14, 5), etapaDesde: r.a(-2, 15, 42),
       busca: { operacion: "venta", tipo: "casa", zonas: ["Escazú"], presupuesto_max: 1150000, moneda: "USD", habitaciones: 3 },
       notas: "Habla solo inglés. Compra de contado; se jubila y se muda con la esposa.", interes: 1, oferta: [1100000, "USD"],
-      seguimiento: [0, "Llamarlo por la oferta de $1.1M"],
+      seguimiento: [0, "Llamarlo por la oferta de $1.100.000"],
       historia: [
         [-9, 12.2, "llamada", "Lo llamé: a la esposa le encantó la terraza; están sacando cuentas"],
         [-2, 15.6, "oferta", oferta(1100000, "USD", 1)],

@@ -87,7 +87,7 @@ export function enlaceAgenda(p: Partial<Omit<Pedido, "fechaMala">> & { vista: Vi
 }
 
 /** Buscar otra hora para una visita. */
-export const enlaceMover = (visita: string) => `/panel/agenda/visita/${visita}`;
+export const enlaceMover = (visita: string) => `/panel/agenda/visita/${visita}/mover`;
 export const enlaceNueva = (cuando: Date, zona: string) => `/panel/agenda/nueva?fecha=${diaDe(cuando, zona)}&hora=${relojDe(cuando, zona)}`;
 
 // --- Fechas para leer ---------------------------------------------------------------------------------
@@ -106,9 +106,10 @@ export const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 export const diaCorto = (fecha: string) => `${DIAS_CORTOS[f(fecha).diaSemana]} ${f(fecha).dia}`;
 
-/** "Hoy, miércoles 23 de diciembre", "Mañana, …" o "Lunes 28 de diciembre"; con el año si no es el de hoy. */
-export function tituloDeDia(fecha: string, hoy: string, zona: string): string {
-  const dia = `${diaLargo(mediodia(fecha, zona), zona)}${fecha.slice(0, 4) === hoy.slice(0, 4) ? "" : ` de ${fecha.slice(0, 4)}`}`;
+/** "Hoy, miércoles 23 de diciembre", "Mañana, …" o "Lunes 28 de diciembre"; con el año si no es el de hoy. `conMes`: false si ya se ve arriba. */
+export function tituloDeDia(fecha: string, hoy: string, zona: string, conMes = true): string {
+  const largo = diaLargo(mediodia(fecha, zona), zona);
+  const dia = !conMes ? largo.replace(/ de .*$/, "") : fecha.slice(0, 4) === hoy.slice(0, 4) ? largo : `${largo} de ${fecha.slice(0, 4)}`;
   const cerca = { "-1": "Ayer", "0": "Hoy", "1": "Mañana" }[String(diasEntreFechas(hoy, fecha))];
   return cerca ? `${cerca}, ${dia}` : mayuscula(dia);
 }
@@ -197,9 +198,12 @@ export function datosDeCasa(casa: { codigo: string; precio: number | null; moned
   return [
     zonaDeCasa(casa),
     casa.codigo,
-    casa.precio === null ? null : `${precio(casa.precio, casa.moneda)}${casa.operacion === "alquiler" ? " al mes" : ""}`,
-    casa.habitaciones ? cuantas(casa.habitaciones, "cuarto", "cuartos") : null,
-    casa.banos ? textoBanos(casa.banos) : null,
+    // Al pasar de renglón, «3 cuartos» no se parte.
+    ...[
+      casa.precio === null ? null : `${precio(casa.precio, casa.moneda)}${casa.operacion === "alquiler" ? " al mes" : ""}`,
+      casa.habitaciones ? cuantas(casa.habitaciones, "cuarto", "cuartos") : null,
+      casa.banos ? textoBanos(casa.banos) : null,
+    ].map((dato) => dato?.replaceAll(" ", "\u00a0")),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -423,10 +427,10 @@ export function marcaDeHora(minutos: number): string {
   return `${h % 12 || 12} ${h < 12 ? "a. m." : "p. m."}`;
 }
 
-/** Lo que dice cada día de la semana: cuántas visitas, cuánto carro y si algo no da tiempo. */
+/** Lo que dice cada día de la semana: cuántas visitas, cuánto rato de carro y si algo no da tiempo. */
 export function encabezadoDelDia(ruta: RutaAgenda, zona: string): { visitas: number; carro: string | null; noDa: boolean } {
   const { carro } = ruta;
-  return { visitas: visitasDe(ruta, zona), carro: carro ? `${carro.completo ? "" : "al menos "}${rato(carro.minutos)} de carro` : null, noDa: ruta.tarde.length > 0 };
+  return { visitas: visitasDe(ruta, zona), carro: carro ? `${carro.completo ? "" : "al menos "}${rato(carro.minutos)}` : null, noDa: ruta.tarde.length > 0 };
 }
 
 // --- Todas --------------------------------------------------------------------------------------------

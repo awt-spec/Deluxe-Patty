@@ -49,6 +49,7 @@
   background: var(--u-superficie);
   font-size: var(--u-letra);
   font-weight: 550;
+  text-align: center;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -62,6 +63,7 @@
 }
 .u-visita-mas-dias {
   justify-self: start;
+  margin-left: -11px;
 }
 .u-visita-otra {
   min-width: 0;
@@ -97,6 +99,15 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+/* En el teléfono hay poco ancho: el nombre pasa a dos renglones antes que cortarse. */
+.u-visita-ultimo-nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .u-visita-ultimo-cliente:hover {
   border-color: var(--u-verde);
@@ -175,6 +186,9 @@
   }
 }
 @media (max-width: 899px) {
+  .u-visita-mas-dias {
+    margin-left: -13px;
+  }
   .u-visita-armar-dos,
   .u-visita-armar-dos > .u-columna {
     display: contents;

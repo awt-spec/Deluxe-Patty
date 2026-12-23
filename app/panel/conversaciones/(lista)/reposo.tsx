@@ -37,9 +37,9 @@ export function Reposo({ chats, ahora, zona, asistente }: { chats: ChatEnLista[]
           </div>
         }
       >
-        <ul>
+        <ul className="u-chat-turnos">
           {esperan.slice(0, CUANTOS).map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="u-chat-turnos-uno">
               <EnlaceRapido href={direccionDeChat(c.id)} className="u-chat-turno" scroll={false}>
                 <FotoRedonda nombre={c.contacto.nombre} telefono={c.contacto.telefono} />
                 <span className="u-chat-turno-texto">

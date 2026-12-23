@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { diaLargo, duracionTexto, horaCorta } from "@/lib/agenda/formato";
+import { duracionTexto, etiquetaCorta } from "@/lib/agenda/formato";
 import { mensajeVisita } from "@/lib/agenda/mensaje-visita";
 import { instanteLocal } from "@/lib/agenda/tiempo";
 import { normalizarTelefono } from "@/lib/panel/formularios";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import { comoAvisar, mayuscula, primerNombre, queDecir, type CasaParaElegir, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
+import { comoAvisar, primerNombre, queDecir, type CasaParaElegir, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { CampoArea, CampoFichas } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
@@ -82,7 +82,9 @@ export function Agendar({
   // Lo que se iba a preguntar al guardar ya está a la vista: un toque alcanza.
   const conDudas = dia_.alDia && !!dia_.dia?.dudas.length && !dia_.dia.problema;
   const boton = conDudas ? "Agendar igual" : leAviso ? "Agendar y avisarle" : "Agendar";
-  const falta = [!elegido && !quien && "con quién", !inicio && "la hora"].filter(Boolean).join(" y ");
+  // En la barra del teléfono cabe poco: solo lo primero que falta y el día corto, para que nunca se corte.
+  const falta = !elegido && !quien ? "Falta con quién" : "Falta la hora";
+  const [diaCorto, horaElegida] = inicio ? etiquetaCorta(inicio, zona).split(" · ") : [];
 
   const alElegirCliente = (id: string) => {
     setCliente(id);
@@ -169,15 +171,15 @@ export function Agendar({
       </Rejilla>
       <AccionesFijas etiqueta="Agendar">
         <p className="u-visita-armar-resumen">
-          {falta ? (
-            <span className="u-suave">Falta {falta}</span>
-          ) : (
+          {inicio && quien ? (
             <>
-              <strong>{mayuscula(diaLargo(inicio!, zona))}</strong>
+              <strong>{diaCorto}</strong>
               <span className="u-suave">
-                {horaCorta(inicio!, zona)} · {duracionTexto(minutos)}
+                {horaElegida} · {duracionTexto(minutos)}
               </span>
             </>
+          ) : (
+            <span className="u-suave">{falta}</span>
           )}
         </p>
         <BotonEnviar texto={conDudas ? boton : "Agendar"} pendiente="Agendando…" tipo="primario" />

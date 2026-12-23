@@ -389,6 +389,9 @@
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
+.u-duenos-celda > .u-duenos-abajo {
+  white-space: nowrap;
+}
 .u-duenos-desde[data-quieto="si"] {
   color: var(--u-ambar-tinta);
   font-weight: 600;
@@ -855,15 +858,37 @@
     bottom: calc(100% + 6px);
   }
 }
+@media (min-width: 1280px) {
+  /* Los filtros, en un solo renglón: si aparece «Quitar filtros», se angostan y la tabla no se mueve. */
+  .u-duenos-tabla .u-tabla-barra {
+    flex-wrap: nowrap;
+  }
+  .u-duenos-tabla .u-tabla-buscar {
+    flex-basis: 140px;
+    min-width: 140px;
+  }
+  .u-duenos-tabla .u-tabla-filtro {
+    flex-shrink: 1;
+    min-width: 84px;
+    /* Del ancho de lo elegido, no de su opción más larga: lo que sobra es para buscar. */
+    field-sizing: content;
+  }
+  .u-duenos-tabla .u-tabla-barra > .u-enlace {
+    flex: none;
+  }
+}
 @media (min-width: 900px) and (max-width: 1399px) {
-  .u-duenos-tabla :is(.u-tabla-celda, .u-tabla-titulo) {
-    padding-inline: 8px;
+  .u-duenos-tabla :is(.u-tabla-celda, .u-tabla-titulo):not(:first-child) {
+    padding-left: 8px;
+  }
+  .u-duenos-tabla :is(.u-tabla-celda, .u-tabla-titulo):not(:last-child) {
+    padding-right: 8px;
   }
   .u-duenos-tabla .u-tabla-principal {
     gap: 10px;
   }
   .u-duenos-tabla .u-tabla-titulo:nth-child(2) {
-    width: 124px;
+    width: 128px;
   }
   .u-duenos-tabla .u-tabla-titulo:nth-child(3) {
     width: 132px;
@@ -875,7 +900,7 @@
     width: 164px;
   }
   .u-duenos-tabla .u-tabla-titulo:nth-child(7) {
-    width: 58px;
+    width: 64px;
   }
 }
 @media (min-width: 900px) and (max-width: 1279px) {
@@ -1020,8 +1045,8 @@
     display: none;
   }
   .u-duenos-tabla .u-duenos-foto {
-    width: 72px;
-    height: 72px;
+    width: 64px;
+    height: 64px;
   }
   .u-duenos-titulo {
     -webkit-line-clamp: 1;

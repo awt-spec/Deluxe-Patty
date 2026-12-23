@@ -4,12 +4,11 @@ import { destino, enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
 import { fechaIso, fechaLocal, sumarDias } from "@/lib/agenda/tiempo";
 import { hayMonto, montoExacto } from "@/lib/crm/dinero";
 import { totalesCartera } from "@/lib/crm/cartera";
-import { ETAPAS, NOMBRE_ETAPA, resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
-import { precio } from "@/lib/formato";
+import { ETAPAS, NOMBRE_ETAPA, telefonoBonito } from "@/lib/crm/perfil";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { datosInicio, type VisitaInicio } from "@/lib/panel/inicio";
-import { cuandoCorto, partesDinero, saludo } from "@/lib/panel/inicio-reglas";
+import { aQuienes, cuandoCorto, partesDinero, saludo } from "@/lib/panel/inicio-reglas";
 import { PASOS_PUESTA } from "@/lib/panel/puesta";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { ComoTeFue } from "../agenda/como-te-fue";
@@ -94,7 +93,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const { ganado, negociando, nuevos, visitas } = d.cifras;
 
   // Sin negociaciones ni casas que proponer, la columna de la izquierda queda corta: ahí van los chats.
-  const chatsAlaIzquierda = !d.tratos.length && !d.propuestas.length;
+  const chatsAlaIzquierda = !d.tratos.length && !d.paraClientes.length;
   const chats = (d.chats.length > 0 || !d.hayChats) && (
     <Tarjeta
       titulo={d.hayChats ? "Otros chats recientes" : "Chats"}
@@ -189,27 +188,25 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </TarjetaPlegable>
           )}
 
-          {d.propuestas.length > 0 && (
+          {d.paraClientes.length > 0 && (
             <Tarjeta
               titulo="Casas para tus clientes"
               className="u-inicio-casas"
-              numero={d.propuestas.length}
+              numero={d.paraClientes.length}
               apoyo="Casas nuevas que calzan con lo que alguien busca."
-              accion={<Enlace href="/panel/revisar#casas-para-clientes">Ver todas</Enlace>}
+              accion={<Enlace href="/panel/revisar?ver=casas">Ver todas</Enlace>}
               sinRelleno
               dataPatty="casas-para-clientes"
             >
               <Lista>
-                {d.propuestas.slice(0, CASAS_A_LA_VISTA).map((p) => (
+                {d.paraClientes.slice(0, CASAS_A_LA_VISTA).map(({ casa, precio, clientes }) => (
                   <Fila
-                    key={`${p.cliente.id}-${p.casa.id}`}
-                    href="/panel/revisar#casas-para-clientes"
-                    izquierda={
-                      <span className="u-inicio-casa-foto">{p.casa.foto ? <Miniatura src={p.casa.foto} ancho={120} loading="lazy" /> : <IconoCasa tamano={22} />}</span>
-                    }
-                    titulo={p.casa.titulo}
-                    detalle={["Para " + nombre(p.cliente), resumenBusca(p.cliente.busca ?? {})].filter(Boolean).join(" · ")}
-                    derecha={p.casa.precio ? <span className="u-num">{precio(Number(p.casa.precio), p.casa.moneda)}</span> : undefined}
+                    key={casa.id}
+                    href="/panel/revisar?ver=casas"
+                    izquierda={<span className="u-inicio-casa-foto">{casa.foto ? <Miniatura src={casa.foto} ancho={120} loading="lazy" /> : <IconoCasa tamano={22} />}</span>}
+                    titulo={casa.titulo}
+                    detalle={`Le sirve a ${aQuienes(clientes)}`}
+                    derecha={<span className="u-num">{precio}</span>}
                   />
                 ))}
               </Lista>

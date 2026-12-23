@@ -26,7 +26,7 @@ import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { Lista } from "../../ui/piezas";
 import { RayaDeAhora } from "./acciones-visita";
 import { IconoCarro } from "./iconos";
-import { asistenteDe, RenglonVisita, SinHorario, type PropsVista } from "./piezas";
+import { asistenteDe, Leyenda, RenglonVisita, SinHorario, type PropsVista } from "./piezas";
 
 // La semana. Donde caben siete columnas, una cuadrícula con las horas; donde no (el teléfono), una lista por día. Los dos dicen lo mismo
 // y la hoja de estilos muestra el que cabe.
@@ -57,7 +57,9 @@ export async function VistaSemana({ supabase, corredor, pedido, ahora, hoy }: Pr
           ))}
         </div>
       </section>
-      <Leyenda />
+      <div className="u-solo-pc">
+        <Leyenda />
+      </div>
     </>
   );
 }
@@ -108,6 +110,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
             {carro && (
               <span className="u-agenda-encabezado-carro">
                 <IconoCarro tamano={14} /> {carro}
+                <span className="u-oculto"> de carro</span>
               </span>
             )}
             {noDa && (
@@ -178,7 +181,8 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
               <div key={t.visita.id} className="u-agenda-puesta" style={{ ...minutos(t.desde, t.hasta), "--carril": t.carril, "--carriles": t.carriles } as CSSProperties}>
                 {traslado && t.carriles === 1 && t.desde - previo >= 17 && (
                   <span className="u-agenda-trayecto" data-mal={traslado.tarde > 0 ? "si" : undefined} title={`${traslado.minutos} min desde ${traslado.desde}`}>
-                    {traslado.minutos} min desde {traslado.desde}
+                    <IconoCarro tamano={13} /> {traslado.minutos} min
+                    <span className="u-oculto"> de carro desde {traslado.desde}</span>
                   </span>
                 )}
                 <Bloque v={t.visita} ahora={ahora} zona={zona} alto={altoDe(t.hasta - t.desde)} tarde={traslado?.tarde} />
@@ -223,12 +227,12 @@ function PorDia({ d, hoy, ahora, zona }: { d: DiaDeSemana; hoy: string; ahora: D
   const suyas = [...d.trozos.map((t) => t.visita), ...d.aparte].filter((v) => !d.ruta.paradas.some((p) => p.visita.id === v.id && p.vieneDeAyer)).sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
   const zonas = [...new Set(suyas.filter((v) => v.estado !== "cancelada").flatMap((v) => (v.casa ? (zonaDeCasa(v.casa) ?? []) : [])))];
   const libre = cuantoLibre(d.ruta.huecos);
-  const dia = tituloDeDia(d.fecha, hoy, zona);
+  const dia = tituloDeDia(d.fecha, hoy, zona, false);
   return (
     <section className="u-agenda-del-dia" data-paso={d.fecha < hoy ? "si" : undefined} aria-label={dia}>
       <div className="u-agenda-del-dia-cabeza">
         <EnlaceRapido href={enlaceAgenda({ vista: "dia", fecha: d.fecha })} className="u-agenda-del-dia-nombre">
-          <strong>{dia.replace(/ de [a-z]+( de \d+)?$/, "")}</strong>
+          <strong>{dia}</strong>
           <span className="u-suave">{visitas === 0 ? "Sin visitas" : [visitas === 1 ? "1 visita" : `${visitas} visitas`, zonas.join(", ")].filter(Boolean).join(" · ")}</span>
         </EnlaceRapido>
         {libre && (
@@ -262,23 +266,3 @@ function PorDia({ d, hoy, ahora, zona }: { d: DiaDeSemana; hoy: string; ahora: D
 
 /** 780 → "1 p. m.", 810 → "1:30 p. m." */
 const marcaExacta = (min: number) => (min % 60 ? marcaDeHora(min - (min % 60)).replace(" ", `:${String(min % 60).padStart(2, "0")} `) : marcaDeHora(min));
-
-const COLORES = [
-  { tono: "verde", nombre: "Confirmada" },
-  { tono: "ambar", nombre: "Por confirmar" },
-  { tono: "morado", nombre: "Falta anotar" },
-  { tono: "rojo", nombre: "No llegó" },
-  { tono: "gris", nombre: "Se hizo o se canceló" },
-];
-
-function Leyenda() {
-  return (
-    <ul className="u-agenda-leyenda" aria-label="Qué dice cada color">
-      {COLORES.map((c) => (
-        <li key={c.tono} data-tono={c.tono}>
-          {c.nombre}
-        </li>
-      ))}
-    </ul>
-  );
-}
