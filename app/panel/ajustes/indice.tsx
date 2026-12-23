@@ -11,7 +11,7 @@ import type { PropsSeccion } from "./datos";
 
 interface Renglon {
   Icono: Icono;
-  valor: string;
+  valor: React.ReactNode;
   /** Algo que revisar: va con dibujo y no solo con color. */
   revisar?: boolean;
   /** Lo que la guía de la asistente señala dentro de esa sección. Mientras no esté abierta, señala su renglón. */
@@ -22,15 +22,18 @@ export async function Indice({ sesion: { corredor, usuario }, datos, abierta, en
   const d = await datos;
   const asistente = corredor.nombre_asistente ?? "Patty";
   const zonas = d.busqueda?.zonas;
+  const { buscador } = d.conexiones;
+  const revisarBuscador = buscador.tono === "ambar";
+  const [buzon, servidor] = (usuario.email ?? "").split("@");
   const renglones: Record<VistaAjustes, Renglon> = {
-    resumen: { Icono: IconoTablero, valor: d.porRevisar ? `${d.porRevisar} ${d.porRevisar === 1 ? "cosa por revisar" : "cosas por revisar"}` : "Todo en orden", revisar: d.porRevisar > 0, lugares: ["google"] },
+    resumen: { Icono: IconoTablero, valor: d.porRevisar ? `${d.porRevisar} ${d.porRevisar === 1 ? "cosa por revisar" : "cosas por revisar"}` : "Nada por revisar", revisar: d.porRevisar > 0, lugares: ["google"] },
     asistente: { Icono: IconoAsistente, valor: d.conexiones.modo.estado, revisar: d.conexiones.modo.tono === "ambar", lugares: ["nombre", "respuesta-automatica", "ir-sola", "tono", "temas"] },
     negocio: { Icono: IconoResumen, valor: `Comisión del ${comisionTexto(Number(corredor.comision_pct ?? 5))} %`, lugares: ["comision"] },
     agenda: { Icono: IconoAgenda, valor: `Plan a las ${horaPlanTexto(horaEnQueLlega(corredor.hora_plan_dia))}`, lugares: ["hora-plan"] },
     duenos: {
       Icono: IconoLlave,
-      valor: !zonas ? "No se pudo leer" : !zonas.length ? "Sin zonas" : zonas.length > 3 ? `${zonas.length} zonas` : zonasTexto(zonas),
-      revisar: d.conexiones.buscador.tono === "ambar",
+      valor: revisarBuscador ? buscador.estado : !zonas ? "No se pudo leer" : !zonas.length ? "Sin zonas" : zonas.length > 3 ? `${zonas.length} zonas` : zonasTexto(zonas),
+      revisar: revisarBuscador,
       lugares: ["busqueda", "zonas"],
     },
     consumo: {
@@ -39,7 +42,18 @@ export async function Indice({ sesion: { corredor, usuario }, datos, abierta, en
       revisar: d.mensajes !== undefined && d.mensajes >= corredor.aviso_mensajes_mes,
       lugares: [],
     },
-    cuenta: { Icono: IconoCandado, valor: usuario.email ?? "", lugares: [] },
+    cuenta: {
+      Icono: IconoCandado,
+      // Si el correo no cabe en un renglón, se parte en la arroba.
+      valor: (
+        <span>
+          {buzon}
+          <wbr />
+          {servidor && `@${servidor}`}
+        </span>
+      ),
+      lugares: [],
+    },
   };
   return (
     <nav className="u-ajustes-indice" aria-label="Secciones de Ajustes">

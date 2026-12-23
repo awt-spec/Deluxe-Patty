@@ -2,11 +2,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Franja } from "../agenda/disponibilidad";
 import { COMO_FUE } from "../agenda/estado-visita";
-import { etiquetaHorario } from "../agenda/formato";
+import { loContado } from "../agenda/lo-contado";
 import { rutaDelDia, type Parada, type RutaDelDia } from "../agenda/ruta";
 import { aUtc, fechaDeIso, fechaIso, fechaLocal, semanaDe, sumarDias } from "../agenda/tiempo";
 import type { TipoActividad } from "../crm/actividades";
-import { tituloDeVisita } from "../crm/casas-historia";
 import type { Moneda } from "../crm/dinero";
 import type { Busca, Etapa } from "../crm/perfil";
 import { todas } from "../datos/todas";
@@ -81,8 +80,6 @@ export interface Renglon {
 const DIA = 24 * 60 * 60_000;
 /** Más viejas que esto ya no son "por hacer": se ven en la lista de visitas. */
 const DIAS_POR_ANOTAR = 30;
-/** Más separados que esto, dos renglones de la Historia no se anotaron juntos. */
-const JUNTOS_MS = 60_000;
 
 // --- Leer visitas ---------------------------------------------------------------------------------
 
@@ -105,12 +102,13 @@ interface Fila extends Omit<VisitaAgenda, "cliente" | "casa" | "chat" | "comoFue
 }
 
 const HISTORIA = ", historia:actividades(tipo, texto, autor, created_at)";
-// De las fotos solo la primera: enteras, un mes de visitas pesa un megabyte. Siempre se guardan en su orden (ordenarFotos).
+// De las fotos solo la primera: enteras, un mes de visitas pesa un megabyte. Siempre se guardan en su orden (ordenarFotos). No puede ir
+// de última: antes de «)» la base lee `->0` como una llave llamada "0" y la portada sale vacía.
 const columnas = (historia = "") =>
   `id, inicio, fin, estado, notas, conversacion_id,
    contactos(id, nombre, telefono, etapa, busca, notas, oferta_monto, oferta_moneda, conversaciones(id),
      visitas:citas(id, inicio, estado, propiedades(titulo)), comentarios:actividades(texto, created_at), renglones:actividades(texto, created_at)${historia}),
-   propiedades(id, codigo, titulo, operacion, precio, moneda, habitaciones, banos, zona, canton, estado, portada:fotos->0)`.replace(/\s+/g, " ");
+   propiedades(portada:fotos->0, id, codigo, titulo, operacion, precio, moneda, habitaciones, banos, zona, canton, estado)`.replace(/\s+/g, " ");
 
 const citas = (supabase: SupabaseClient, corredor: Corredor, historia?: string) =>
   supabase
@@ -122,32 +120,9 @@ const citas = (supabase: SupabaseClient, corredor: Corredor, historia?: string) 
     .order("updated_at", { referencedTable: "contactos.conversaciones", ascending: false })
     .limit(1, { referencedTable: "contactos.conversaciones" });
 
-const elMasNuevo = <T>(filas: T[], cuando: (f: T) => string) => [...filas].sort((a, b) => Date.parse(cuando(b)) - Date.parse(cuando(a)));
-
-/**
- * De cuál visita habla un comentario, que en la Historia no lo dice: de la que nombra el renglón que se anotó con él («Fue a ver la
- * casa…», por su fecha o por su casa) y, si no hay renglón, de la última que ya había empezado.
- */
-function deCual(comentario: Anotado, visitas: OtraVisita[], renglones: Anotado[], zona: string): OtraVisita | undefined {
-  const t = Date.parse(comentario.created_at);
-  const junto = elMasNuevo(renglones, (r) => r.created_at).find((r) => Date.parse(r.created_at) <= t);
-  const renglon = junto && t - Date.parse(junto.created_at) <= JUNTOS_MS ? junto.texto : null;
-  const porFecha = renglon ? visitas.find((v) => renglon.includes(etiquetaHorario(new Date(v.inicio), zona))) : undefined;
-  if (porFecha) return porFecha;
-  const seCancelo = renglon?.endsWith(" cancelada") ?? false;
-  const empezadas = elMasNuevo(visitas, (v) => v.inicio).filter((v) => Date.parse(v.inicio) <= t && (v.estado === "cancelada") === seCancelo);
-  const titulo = renglon && tituloDeVisita(renglon);
-  return (renglon ? empezadas.find((v) => (v.propiedades?.titulo ?? null) === titulo) : undefined) ?? empezadas[0];
-}
-
 function aVisita({ conversacion_id, contactos, propiedades, ...v }: Fila, corredor: Corredor): VisitaAgenda {
   const { conversaciones, visitas, comentarios, renglones, historia: _, busca, ...cliente } = contactos;
-  // Del más viejo al más nuevo: si se contó dos veces de la misma, queda lo último.
-  const dicho = new Map(
-    elMasNuevo(comentarios, (x) => x.created_at)
-      .reverse()
-      .map((x) => [deCual(x, visitas, renglones, corredor.zona_horaria)?.id, x.texto.slice(COMO_FUE.length)]),
-  );
+  const dicho = loContado(visitas.map((o) => ({ ...o, titulo: o.propiedades?.titulo ?? null })), renglones, comentarios, corredor.zona_horaria);
   // En la demo las fotos no son de su carpeta (igual que en sus casas y sus anuncios).
   const [foto] = propiedades?.portada ? (corredor.activo === false ? [propiedades.portada] : fotosPropias([propiedades.portada], corredor.id)) : [];
   return {
@@ -156,8 +131,9 @@ function aVisita({ conversacion_id, contactos, propiedades, ...v }: Fila, corred
     casa: propiedades && { ...propiedades, portada: foto ? (foto.mejorada_url ?? foto.url) : null },
     chat: conversaciones[0]?.id ?? conversacion_id,
     comoFue: dicho.get(v.id) ?? null,
-    antes: elMasNuevo(visitas, (o) => o.inicio)
+    antes: visitas
       .filter((o) => Date.parse(o.inicio) < Date.parse(v.inicio))
+      .sort((a, b) => Date.parse(b.inicio) - Date.parse(a.inicio))
       .map((o) => ({ id: o.id, inicio: o.inicio, estado: o.estado, casa: o.propiedades?.titulo ?? null, comoFue: dicho.get(o.id) ?? null })),
   };
 }

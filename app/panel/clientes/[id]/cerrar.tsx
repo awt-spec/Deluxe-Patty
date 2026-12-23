@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { conPunto } from "@/lib/agenda/formato";
 import { etiquetaComision, previaComision } from "@/lib/crm/cierre";
 import { monedaDe } from "@/lib/crm/dinero";
@@ -13,6 +13,7 @@ import { Formulario } from "../../ui/formulario";
 import { cerrarVenta, deshacerCambio } from "../acciones";
 import { cierreActual, cuentaDelCierre, enLista, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type CasaParaCerrar, type DatosCierre } from "./cerrar-datos";
 import { Cuenta } from "./cuenta";
+import { Pedido } from "./pedido";
 import "./cerrar.css";
 
 /**
@@ -64,58 +65,14 @@ export function CerrarVenta({
   );
   return (
     <Dialogo abierto={abierta} alCerrar={alCerrar} titulo={(datos ? seCorrige(datos) : corrige) ? `Cambiar el cierre de ${nombre}` : `${nombre} cerró`} ancho="grande">
-      {datos ? formulario(datos) : <Pedidos cliente={cliente} alLlegar={(d) => setCorrige(seCorrige(d))} pintar={formulario} />}
+      {datos ? (
+        formulario(datos)
+      ) : (
+        <Pedido<DatosCierre> key={cliente} url={`/panel/clientes/${encodeURIComponent(cliente)}/para-cerrar`} alLlegar={(d) => setCorrige(seCorrige(d))}>
+          {formulario}
+        </Pedido>
+      )}
     </Dialogo>
-  );
-}
-
-function Pedidos({ cliente, alLlegar, pintar }: { cliente: string; alLlegar: (d: DatosCierre) => void; pintar: (d: DatosCierre) => React.ReactNode }) {
-  const [datos, setDatos] = useState<DatosCierre | null>(null);
-  const [fallo, setFallo] = useState(false);
-  const [intento, setIntento] = useState(0);
-  useEffect(() => {
-    const corte = new AbortController();
-    const pedir = async () => {
-      try {
-        const r = await fetch(`/panel/clientes/${encodeURIComponent(cliente)}/para-cerrar`, { cache: "no-store", signal: corte.signal });
-        // Con la sesión vencida el servidor manda a la entrada: eso llega bien, pero no es lo que se pidió.
-        if (!r.ok || r.redirected) throw new Error(String(r.status));
-        const d = (await r.json()) as DatosCierre;
-        if (corte.signal.aborted) return;
-        setDatos(d);
-        alLlegar(d);
-      } catch {
-        if (!corte.signal.aborted) setFallo(true);
-      }
-    };
-    void pedir();
-    return () => corte.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `alLlegar` es otra en cada dibujo: no hay que volver a pedirlos por eso
-  }, [cliente, intento]);
-
-  if (datos) return pintar(datos);
-  if (!fallo) {
-    return (
-      <p className="u-cliente-cerrar-espera" role="status">
-        Un momento…
-      </p>
-    );
-  }
-  return (
-    <div className="u-nota" data-tono="rojo" role="alert">
-      <span>No pude traer sus datos. Revisa tu conexión.</span>
-      <button
-        type="button"
-        className="u-boton"
-        data-tamano="chico"
-        onClick={() => {
-          setFallo(false);
-          setIntento((n) => n + 1);
-        }}
-      >
-        Volver a intentarlo
-      </button>
-    </div>
   );
 }
 

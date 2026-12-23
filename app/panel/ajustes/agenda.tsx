@@ -4,7 +4,7 @@ import { horaEnQueLlega, horaPlanTexto } from "@/lib/panel/ajustes-reglas";
 import { hora } from "@/lib/panel/formato-panel";
 import { resumenHorario } from "../cerebro/resumen";
 import { BotonEnlace, Columna, Dato, Datos, Nota, Tarjeta } from "../ui/piezas";
-import type { PropsSeccion } from "./datos";
+import { fallo, type PropsSeccion } from "./datos";
 import { FormularioHoraPlan } from "./formularios";
 import { horarioJunto } from "./horario";
 
@@ -18,6 +18,8 @@ export async function SeccionAgenda({ sesion: { supabase, corredor }, datos, aho
     supabase.from("planes_dia").select("fecha, contenido, enviado_at").eq("corredor_id", corredor.id).order("fecha", { ascending: false }).limit(1),
     supabase.from("horarios_visitas").select("dia_semana, hora_inicio, hora_fin").eq("corredor_id", corredor.id).limit(100),
   ]);
+  const sinPlan = fallo("plan", corredor.id, planes.error);
+  const sinHorario = fallo("horario", corredor.id, franjas.error);
   const plan = planes.data?.[0] as { fecha: string; contenido: string; enviado_at: string | null } | undefined;
   const horario = horarioJunto(resumenHorario((franjas.data ?? []) as { dia_semana: number; hora_inicio: string; hora_fin: string }[]));
   const delPlan = plan ? fechaDeIso(plan.fecha) : null;
@@ -28,15 +30,15 @@ export async function SeccionAgenda({ sesion: { supabase, corredor }, datos, aho
       <Columna>
         <Tarjeta titulo="Plan del día" apoyo="Tus visitas con la hora de salida, a quién llamar y lo que espera tu respuesta.">
           <FormularioHoraPlan hora={corredor.hora_plan_dia} />
-          {planes.error && <Nota tono="ambar">No se pudo leer el último plan. Vuelve a abrir esta pantalla en un momento.</Nota>}
+          {sinPlan && <Nota tono="ambar">No se pudo leer el último plan. Vuelve a abrir esta pantalla en un momento.</Nota>}
           {plan && delPlan ? (
             <details className="u-ajustes-plan">
               <summary className="u-enlace">Ver el de {esDeHoy ? "hoy" : diaLargo(aUtc(delPlan, 12 * 60, zona), zona)}</summary>
               <div className="u-ajustes-plan-texto">{conNegrita(plan.contenido)}</div>
-              <p className="u-suave u-chico">{plan.enviado_at ? `Te llegó a las ${hora(plan.enviado_at, zona)}` : corredor.activo === false ? "En la demostración no sale por WhatsApp." : "Todavía no te llegó completo: escríbele «plan» a tu asistente por WhatsApp."}</p>
+              <p className="u-suave u-chico">{plan.enviado_at ? `Te llegó a las ${hora(plan.enviado_at, zona)}` : corredor.activo === false ? "En la demostración no sale por WhatsApp." : `Todavía no te llegó completo: escríbele «plan» a ${corredor.nombre_asistente ?? "Patty"} por WhatsApp.`}</p>
             </details>
           ) : (
-            !planes.error && <p className="u-suave u-chico">Todavía no hay ninguno: el primero llega a las {horaPlanTexto(horaEnQueLlega(corredor.hora_plan_dia))}</p>
+            !sinPlan && <p className="u-suave u-chico">Todavía no hay ninguno: el primero llega a las {horaPlanTexto(horaEnQueLlega(corredor.hora_plan_dia))}</p>
           )}
         </Tarjeta>
         <Tarjeta
@@ -59,7 +61,7 @@ export async function SeccionAgenda({ sesion: { supabase, corredor }, datos, aho
             </BotonEnlace>
           }
         >
-          {franjas.error ? (
+          {sinHorario ? (
             <Nota tono="ambar">No se pudo leer tu horario. Vuelve a abrir esta pantalla en un momento.</Nota>
           ) : horario.length ? (
             <ul className="u-ajustes-pares">

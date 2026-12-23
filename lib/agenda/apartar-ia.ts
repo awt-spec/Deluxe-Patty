@@ -1,4 +1,4 @@
-import { describirQuitar, diasMencionados, entenderBloqueo, FRANJA_QUITAR, horasEnManana, leerPedido, NO_ES_AGENDA, PARTES, type HoraSupuesta, type Lectura, type Parte, type PedidoBloqueo } from "./bloquear";
+import { diasMencionados, entenderBloqueo, FRANJA_QUITAR, horasEnManana, leerPedido, NO_ES_AGENDA, PARTES, type HoraSupuesta, type Lectura, type Parte, type PedidoBloqueo } from "./bloquear";
 import { hayCuando, leerFrase, pedazos, type Frase } from "./cuando";
 import { aUtc, fechaIso, fechaLocal, minutosLocales, sumarDias, type FechaLocal } from "./tiempo";
 
@@ -27,7 +27,9 @@ export interface OperacionApartarCruda {
   hora_supuesta?: HoraSupuesta | null;
   /** El corredor ya dijo el periodo (tocó «¿Era de la mañana?»): no se supone ni se duda de la madrugada. */
   periodo_confirmado?: boolean;
-  /** La leyó el código, no la IA: al abrirla desde un enlace no se vuelve a leer la frase («mañana» sería otro día). */
+  /** Quitar «lo de las 3»: el que empieza a esa hora, dure lo que dure. */
+  puntual?: boolean;
+  /** El código leyó con esto la frase entera: al abrirla desde un enlace no se vuelve a leer («mañana» ya sería otro día). */
   leida?: boolean;
 }
 
@@ -57,6 +59,8 @@ export interface RangoQuitar {
   inicio: string;
   fin: string;
   texto: string;
+  /** «Lo de las 3»: el que empieza a esa hora, dure lo que dure. */
+  puntual?: true;
 }
 
 export interface Duda {
@@ -272,6 +276,7 @@ export function revisarOperaciones(crudas: unknown, ctx: { ahora: Date; zona: st
     const f = leerFrase(ctx.texto);
     if (f.por === "orden" && !f.contraria && !f.cuandoAntes) soloPidio = f.accion;
   }
+  const entera = lista.some((c) => c?.leida);
   const vistos = new Set<string>();
   let recortado = false;
   const poner = (a: Apartado) => {
@@ -285,7 +290,7 @@ export function revisarOperaciones(crudas: unknown, ctx: { ahora: Date; zona: st
   };
   /** Un día suelto que no es ninguno de los que dijo: se pregunta. */
   const esOtroDia = (d: FechaLocal) => {
-    if (!nombrados || nombrados.some((n) => n.es(d))) return false;
+    if (entera || !nombrados || nombrados.some((n) => n.es(d))) return false;
     out.dudas.push({
       pregunta: `Dijiste ${nombrados.map((n) => n.nombre).join(" o ")}, pero el ${d.dia} de ${MES[d.mes - 1]} es ${DIA[d.diaSemana]}. ¿Qué día es?`,
       opciones: nombrados.map((n) => `El ${fechaTexto(n.fecha)}`).slice(0, 3),
@@ -300,6 +305,14 @@ export function revisarOperaciones(crudas: unknown, ctx: { ahora: Date; zona: st
       opciones: [`A las ${reloj(inicio)} de la mañana`, `A las ${reloj(inicio)} de la tarde`],
     });
     return true;
+  };
+  /** «Todos los viernes hasta…»: qué días de la semana y hasta cuándo. null si no se entiende. */
+  const repeticion = (r: NonNullable<OperacionApartarCruda["repetir"]>, desde: FechaLocal) => {
+    const dias = (Array.isArray(r.dias_semana) ? r.dias_semana : []).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7).map((n) => n % 7);
+    const fin = fechaDeIso(r.hasta);
+    if (dias.length && fin && diasEntre(desde, fin) >= 0) return { dias, fin };
+    nota("No entendí hasta cuándo se repite; esa parte no la tomé.");
+    return null;
   };
   /** ¿Ese rato de hoy ya terminó? */
   const yaPaso = (f: FechaLocal, finMin: number) => fechaIso(f) === fechaIso(hoy) && finMin <= ahoraMin;
@@ -324,24 +337,29 @@ export function revisarOperaciones(crudas: unknown, ctx: { ahora: Date; zona: st
       continue;
     }
     if (c.tipo === "quitar") {
-      if (diasEntre(hoy, hasta) < 0) {
-        nota(`Lo del ${fechaTexto(hasta)} ya pasó: no hay nada que quitar.`);
+      const r = c.repetir && typeof c.repetir === "object" ? repeticion(c.repetir, desde) : undefined;
+      if (r === null) continue;
+      const ultimo = r?.fin ?? hasta;
+      if (diasEntre(hoy, ultimo) < 0) {
+        nota(`Lo del ${fechaTexto(ultimo)} ya pasó: no hay nada que quitar.`);
         continue;
       }
       const d = diasEntre(hoy, desde) < 0 ? hoy : desde;
-      const h = diasEntre(d, hasta) > DIAS_REPETIR ? sumarDias(d, DIAS_REPETIR) : hasta;
-      if (!c.leida && diasEntre(d, h) === 0 && esOtroDia(d)) continue;
-      if (c.rato && c.rato !== "todo") {
-        // «Quita lo del viernes en la tarde»: la mañana sigue apartada.
-        const [a, b] = c.rato === "horas" ? [minutosHora(c.hora_inicio), minutosHora(c.hora_fin)] : [FRANJA_QUITAR[c.rato]?.desde ?? null, FRANJA_QUITAR[c.rato]?.hasta ?? null];
+      const h = diasEntre(d, ultimo) > DIAS_REPETIR ? sumarDias(d, DIAS_REPETIR) : ultimo;
+      if (!r && diasEntre(d, h) === 0 && esOtroDia(d)) continue;
+      const enParte = c.rato && c.rato !== "todo" ? c.rato : null;
+      if (enParte || r) {
+        // «Quita lo del viernes en la tarde»: la mañana sigue apartada. «Lo de los viernes»: el sábado de en medio también.
+        const [a, b] = !enParte ? [0, 24 * 60] : enParte === "horas" ? [minutosHora(c.hora_inicio), minutosHora(c.hora_fin)] : [FRANJA_QUITAR[enParte]?.desde ?? null, FRANJA_QUITAR[enParte]?.hasta ?? null];
         if (a === null || b === null || b <= a) {
           nota(`No entendí qué horas quitar del ${fechaTexto(d)}; ahí no quité nada.`);
           continue;
         }
-        if (c.rato === "horas" && esMadrugada(c, a, d)) continue;
-        const rato = c.rato === "horas" ? ` (${rangoHorasTexto(a, b)})` : ` ${PARTES[c.rato].nombre}`;
+        if (enParte === "horas" && esMadrugada(c, a, d)) continue;
+        const rato = !enParte ? "" : enParte === "horas" ? ` (${rangoHorasTexto(a, b)})` : ` ${PARTES[enParte].nombre}`;
         for (let x = d; diasEntre(x, h) >= 0 && out.quitar.length < MAX_APARTADOS; x = sumarDias(x, 1)) {
-          out.quitar.push({ desde: fechaIso(x), hasta: fechaIso(x), inicio: aUtc(x, a, zona).toISOString(), fin: aUtc(x, b, zona).toISOString(), texto: `${cap(fechaTexto(x))}${rato}` });
+          if (r && !r.dias.includes(x.diaSemana)) continue;
+          out.quitar.push({ desde: fechaIso(x), hasta: fechaIso(x), inicio: aUtc(x, a, zona).toISOString(), fin: aUtc(x, b, zona).toISOString(), texto: `${cap(fechaTexto(x))}${rato}`, ...(c.puntual && enParte === "horas" ? { puntual: true as const } : {}) });
         }
         continue;
       }
@@ -383,20 +401,16 @@ export function revisarOperaciones(crudas: unknown, ctx: { ahora: Date; zona: st
     }
     const marcas = (x: Apartado): Apartado => ({ ...x, ...(supuesta ? { hora_supuesta: supuesta } : {}), ...(c.periodo_confirmado && horas ? { hora_confirmada: true } : {}) });
     const motivo = textoLimpio(c.motivo, 60) || null;
-    const r = c.repetir;
-    if (r && typeof r === "object") {
-      const dias = (Array.isArray(r.dias_semana) ? r.dias_semana : []).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7).map((n) => n % 7);
-      let fin = fechaDeIso(r.hasta);
-      if (!dias.length || !fin || diasEntre(desde, fin) < 0) {
-        nota("No entendí hasta cuándo se repite; esa parte no la tomé.");
-        continue;
-      }
+    if (c.repetir && typeof c.repetir === "object") {
+      const r = repeticion(c.repetir, desde);
+      if (!r) continue;
+      let { fin } = r;
       if (diasEntre(hoy, fin) > DIAS_REPETIR) {
         fin = limiteRepetir;
         nota(`Lo que se repite lo aparté hasta el ${fechaTexto(fin)} (máximo ${DIAS_REPETIR} días).`);
       }
       for (let d = diasEntre(hoy, desde) < 0 ? hoy : desde; diasEntre(d, fin) >= 0; d = sumarDias(d, 1)) {
-        if (!dias.includes(d.diaSemana)) continue;
+        if (!r.dias.includes(d.diaSemana)) continue;
         if (yaPaso(d, horas ? horas[1] : rato === "horas" ? 24 * 60 : PARTES[rato as Parte].hasta)) continue;
         poner(marcas(armar(d, d, rato, horas, motivo, zona)));
       }
@@ -427,7 +441,7 @@ export function revisarOperaciones(crudas: unknown, ctx: { ahora: Date; zona: st
     }
   }
   // Guardar la mitad sin decirlo es lo mismo que no apartar la otra: se le avisa qué quedó por fuera.
-  if (out.apartados.length + out.quitar.length > 0 && !out.dudas.length && !out.notas.length) {
+  if (!entera && out.apartados.length + out.quitar.length > 0 && !out.dudas.length && !out.notas.length) {
     for (const d of diasMencionados(ctx.texto, ahora, zona)) {
       const f = fechaIso(d);
       if (![...out.apartados, ...out.quitar].some((x) => x.desde <= f && x.hasta >= f)) nota(`No tomé lo del ${fechaTexto(d)}: dímelo aparte.`);
@@ -467,9 +481,19 @@ export function operacionDeLectura(l: Lectura): OperacionApartarCruda {
     hora_inicio: p.tramo && !p.tramoParte ? hhmmIso(p.tramo.desde) : null,
     hora_fin: p.tramo && !p.tramoParte ? hhmmIso(Math.min(p.tramo.hasta, 23 * 60 + 45)) : null,
     // El código ya resolvió si era de la mañana o de la tarde.
-    ...(p.tramo && !p.tramoParte ? { periodo_confirmado: true } : {}),
+    ...(p.tramo && !p.tramoParte ? { periodo_confirmado: true, ...(p.puntual ? { puntual: true } : {}) } : {}),
     leida: true,
   };
+}
+
+/**
+ * ¿Ese rato apartado cabe entero en lo que pidió quitar? Lo que dura más se queda: por «quita lo de mañana» no se van las
+ * vacaciones, que ahí le caería una visita. Lo que ya empezó cuenta desde ahora.
+ */
+export function cabeEnLoPedido(b: { inicio: Date | string; fin: Date | string }, q: { inicio: Date | string; fin: Date | string; puntual?: boolean }, ahora: Date): boolean {
+  const ms = (x: Date | string) => new Date(x).getTime();
+  if (q.puntual) return ms(b.inicio) === ms(q.inicio);
+  return Math.max(ms(b.inicio), ahora.getTime()) >= ms(q.inicio) && ms(b.fin) <= ms(q.fin);
 }
 
 // --- ¿Es de la agenda propia? ------------------------------------------------------------------------------------
@@ -569,13 +593,15 @@ export function contextoFechas(ahora: Date, zona: string, horarios: { dia_semana
 /**
  * Demo: lo entiende el código, sin gastar. Primero la frase entera; si no, por pedazos ("… y el viernes …"), donde el que
  * no dice qué hacer o qué día sigue con lo del anterior ("quita lo del viernes y lo del lunes", "el martes de 2 a 4 y de
- * 5 a 6"). "La otra semana" es de lunes a domingo.
+ * 5 a 6"). "La otra semana" es de lunes a domingo. Si pide quitar y algo quedó sin leer, pregunta: en "mañana ya puedo,
+ * menos de 2 a 4" lo que falta es justo lo que sigue ocupado.
  */
 export function interpretarApartadoDemo(texto: string, ahora: Date, zona: string): OperacionApartarCruda[] {
   const entera = leerPedido(texto, ahora, zona);
   if (entera) return [operacionDeLectura(entera)];
   const ops: OperacionApartarCruda[] = [];
   let quitando = false;
+  let sinLeer = false;
   let dia = "";
   for (const pedazo of pedazos(texto)) {
     const f = leerFrase(pedazo);
@@ -586,7 +612,10 @@ export function interpretarApartadoDemo(texto: string, ahora: Date, zona: string
       ops.push({ tipo: "apartar", desde: fechaIso(lunes), hasta: fechaIso(sumarDias(lunes, 6)), rato: "todo" });
       continue;
     }
-    if (!hayCuando(f) || f.raro) continue;
+    if (!hayCuando(f) || f.raro) {
+      sinLeer ||= f.raro || f.otraCosa || f.sobran.length > 0;
+      continue;
+    }
     const conDia = f.dia || f.semana ? pedazo : `${dia} ${pedazo}`;
     const l = leerPedido(f.accion ? conDia : `${quitando ? "quita" : "aparta"} ${conDia}`, ahora, zona);
     if (l?.accion === "quitar" && l.pedido.quitarDesde) dia = `el ${fechaTexto(l.pedido.quitarDesde)}`;
@@ -595,7 +624,11 @@ export function interpretarApartadoDemo(texto: string, ahora: Date, zona: string
     if (leido) {
       dia = `el ${fechaTexto(leido.dia)}`;
       ops.push(operacionDeCodigo(leido));
-    } else if (l) ops.push(operacionDeLectura(l));
+    } else if (l) ops.push({ ...operacionDeLectura(l), leida: false }); // es solo este pedazo
+    else sinLeer = true;
+  }
+  if (sinLeer && ops.some((o) => o.tipo === "quitar")) {
+    return [{ tipo: "duda", pregunta: "No entendí todo y no quiero quitar de más. ¿Qué día y qué horas quito? Por ejemplo, «quita lo del viernes en la tarde».", opciones: [] }];
   }
   if (!ops.length) {
     ops.push({ tipo: "duda", pregunta: "En la demostración entiendo frases como «el martes de 2 a 4 y el viernes todo el día». ¿Me lo dices así?", opciones: [] });

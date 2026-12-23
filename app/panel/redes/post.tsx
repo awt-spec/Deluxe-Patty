@@ -41,10 +41,11 @@ function Post({ casa, corredorId, zona }: { casa: CasaElegida | null; corredorId
   const [texto, setTexto] = useState(() => escritoAntes(claveEscrito));
   const [lista, setLista] = useState(() => leerAlmacen(almacenLocal(), clave, postsGuardados) ?? []);
   const [cual, setCual] = useState(0);
+  // Lo que el servidor corrigió y aquí no se veía: la ficha cambió después de abrir la pantalla.
   const [corregido, setCorregido] = useState<string[]>([]);
   const { trabajando, error, aviso, pedir } = usePedido();
   const conFicha = useMemo(() => (casa ? corregirConFicha(texto, casa) : null), [texto, casa]);
-  const distinto = conFicha ? [...conFicha.corregidas, ...conFicha.quedan] : [];
+  const avisadas = conFicha ? [...conFicha.corregidas, ...conFicha.quedan].map(fraseDiferencia) : [];
 
   const escribir = (t: string) => {
     setTexto(t);
@@ -63,7 +64,7 @@ function Post({ casa, corredorId, zona }: { casa: CasaElegida | null; corredorId
         const nueva = sumarPost(lista, { fecha: new Date().toISOString(), original: texto, versiones: r.post.versiones, fuerte: r.post.fuerte, mejorar: r.post.mejorar, demo: r.demo });
         setLista(nueva);
         setCual(0);
-        setCorregido(r.corregido);
+        setCorregido(r.corregido.filter((c) => !avisadas.includes(c)));
         guardarEnNavegador(almacenLocal(), clave, nueva);
       },
     );
@@ -72,6 +73,7 @@ function Post({ casa, corredorId, zona }: { casa: CasaElegida | null; corredorId
   return (
     <Rejilla columnas="2">
       <Tarjeta
+        className="u-redes-fija"
         titulo="Tu publicación"
         accion={
           <span className="u-num u-suave u-chico">
@@ -90,10 +92,10 @@ function Post({ casa, corredorId, zona }: { casa: CasaElegida | null; corredorId
           aria-busy={trabajando}
           data-patty="estratega-post-texto"
         />
-        {casa && conFicha && distinto.length > 0 && (
+        {casa && conFicha && avisadas.length > 0 && (
           <Nota tono="ambar" Icono={IconoAlerta} rol="status">
             <span className="u-redes-renglones">
-              <span>{distinto.map(fraseDiferencia).join(" ")} Las versiones salen con lo de la ficha.</span>
+              <span>{avisadas.join(" ")} Las versiones salen con lo de la ficha.</span>
               <span className="u-campos-pie">
                 {conFicha.corregidas.length > 0 && (
                   <button type="button" className="u-boton" data-tamano="chico" onClick={() => escribir(conFicha.texto)}>
@@ -121,7 +123,7 @@ function Post({ casa, corredorId, zona }: { casa: CasaElegida | null; corredorId
             </button>
           )}
         </div>
-        <p className="u-campo-ayuda">{casa ? "Uso los datos de la ficha y nunca invento cifras." : "Si eliges la casa, uso los datos de su ficha. Nunca invento cifras."}</p>
+        <p className="u-campo-ayuda">{casa ? "Uso los datos de la ficha y nunca invento cifras." : "Uso lo que dice tu texto y nunca invento cifras."}</p>
       </Tarjeta>
 
       {visto ? (
@@ -176,7 +178,7 @@ function Resultado({ post, corregido, aviso, children }: { post: PostGuardado; c
             </h3>
             <p className="u-redes-texto">{v.texto}</p>
             <span className="u-campos-pie">
-              <BotonCopiar texto={v.texto} chico etiqueta={`Copiar la versión ${i + 1}`} />
+              <BotonCopiar texto={v.texto} chico etiqueta={`Copiar el texto de la versión ${i + 1}`} />
               {puede && <BotonCompartir que={v.texto} chico alternativa="Usa «Copiar el texto»." etiqueta={`Compartir la versión ${i + 1}`} />}
             </span>
           </li>

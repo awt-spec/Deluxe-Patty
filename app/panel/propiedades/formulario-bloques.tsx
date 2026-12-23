@@ -12,6 +12,7 @@ import {
   NOMBRE_BLOQUE,
   NOMBRE_MEDIDA,
   comodidadesDe,
+  enLaLista,
   estadosPara,
   lugarEnTexto,
   medidasALaVista,
@@ -22,6 +23,7 @@ import {
   repartirComodidades,
   textoDelCampo,
   tituloSolo,
+  zonasQueQuizas,
   type Bloque,
   type CampoCasa,
   type CasaEditable,
@@ -60,10 +62,41 @@ function useAlReponer(caja: React.RefObject<HTMLElement | null>, leer: () => voi
   }, [caja, guardado]);
 }
 
+/** Escribe en un campo como si se hubiera tecleado (con el valor del navegador, para que React se entere). */
 const escribirEn = (campo: HTMLInputElement | HTMLTextAreaElement, valor: string) => {
-  campo.value = valor;
+  const clase = campo instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+  Object.getOwnPropertyDescriptor(clase.prototype, "value")?.set?.call(campo, valor);
   campo.dispatchEvent(new Event("input", { bubbles: true }));
 };
+
+/** Mientras se teclea no se corrige: lo que se quiso escribir y las dudas salen al hacer una pausa o al salir del campo. */
+function useQuieto() {
+  const [quieto, setQuieto] = useState(true);
+  const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(reloj.current), []);
+  const alTeclear = () => {
+    setQuieto(false);
+    clearTimeout(reloj.current);
+    reloj.current = setTimeout(() => setQuieto(true), 700);
+  };
+  return { quieto, alTeclear, alSalir: () => setQuieto(true) };
+}
+
+/** «¿Quisiste decir…?», con lo que quizá se quiso escribir para tocarlo. */
+function QuizasQuiso({ pregunta = "¿Quisiste decir…?", opciones, alElegir }: { pregunta?: string; opciones: { valor: string; nombre: string }[]; alElegir: (valor: string) => void }) {
+  return (
+    <>
+      <p className="u-casanueva-dice">{pregunta}</p>
+      <span className="u-casanueva-sugeridas">
+        {opciones.map((o) => (
+          <button key={o.valor} type="button" className="u-boton" data-tamano="chico" onClick={() => alElegir(o.valor)}>
+            {o.nombre}
+          </button>
+        ))}
+      </span>
+    </>
+  );
+}
 
 /** Vuelve a poner en sus campos lo que se había escrito y todavía no se podía guardar (un precio a medias). */
 export function reponerEscrito(form: HTMLFormElement | null | undefined, escrito: Escrito) {
@@ -79,9 +112,7 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
   const guardado = textoDelCampo("precio", casa);
   const monedaGuardada = monedaDe(casa.moneda);
   const [escrito, setEscrito] = useState({ precio: guardado, moneda: monedaGuardada as string });
-  // Mientras se teclea no se corrige: lo que se quiso escribir y las dudas salen al hacer una pausa.
-  const [quieto, setQuieto] = useState(true);
-  const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { quieto, alTeclear, alSalir } = useQuieto();
 
   const campos = () => ({
     precio: caja.current?.querySelector<HTMLInputElement>('input[name="precio"]'),
@@ -92,7 +123,6 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
     if (precio && moneda) setEscrito({ precio: precio.value, moneda: moneda.value });
   };
   useAlReponer(caja, leer, `${guardado} ${monedaGuardada}`);
-  useEffect(() => () => clearTimeout(reloj.current), []);
 
   const alEscribir = (e: React.FormEvent) => {
     const { precio, moneda } = campos();
@@ -104,22 +134,14 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
       else moneda.value = dicha;
     }
     leer();
-    setQuieto(false);
-    clearTimeout(reloj.current);
-    reloj.current = setTimeout(() => setQuieto(true), 700);
-  };
-  const poner = (valor: number) => {
-    const { precio } = campos();
-    if (!precio) return;
-    escribirEn(precio, textoDelCampo("precio", { precio: valor }));
-    precio.focus();
+    alTeclear();
   };
 
   const p = precioEscrito(escrito.precio, escrito.moneda, operacion, casa.id ? { precio: casa.precio ?? null, moneda: casa.moneda ?? null } : null);
   const cambio = escrito.precio !== guardado || escrito.moneda !== monedaGuardada;
   const porMetro = p.tipo === "bien" ? precioPorMetro({ ...casa, operacion, precio: p.valor, moneda: p.moneda }) : null;
   return (
-    <div ref={caja} className="u-casanueva-precio" onInput={alEscribir} onBlur={() => setQuieto(true)}>
+    <div ref={caja} className="u-casanueva-precio" onInput={alEscribir} onBlur={alSalir}>
       <CampoDinero
         nombre="precio"
         nombreMoneda="moneda"
@@ -130,7 +152,7 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
       />
       <div className="u-casanueva-asi" aria-live="polite" data-tono={p.tipo === "duda" && quieto ? "duda" : undefined}>
         {p.tipo === "bien" && (cambio || porMetro) && (
-          <p>
+          <p className="u-casanueva-dice">
             {cambio && (
               <>
                 Así quedará: <strong className="u-num">{p.texto}</strong>
@@ -140,18 +162,17 @@ export function CampoPrecio({ casa, operacion = casa.operacion }: { casa: CasaEd
             {porMetro}
           </p>
         )}
-        {p.tipo === "duda" && quieto && <p>{p.motivo}</p>}
+        {p.tipo === "duda" && quieto && <p className="u-casanueva-dice">{p.motivo}</p>}
         {p.tipo === "mal" && quieto && p.sugerencias.length > 0 && (
-          <>
-            <p>¿Quisiste decir…?</p>
-            <span className="u-casanueva-sugeridas">
-              {p.sugerencias.map((v) => (
-                <button key={v} type="button" className="u-boton" data-tamano="chico" onClick={() => poner(v)}>
-                  {precioEnTexto(v, p.moneda, operacion)}
-                </button>
-              ))}
-            </span>
-          </>
+          <QuizasQuiso
+            opciones={p.sugerencias.map((v) => ({ valor: textoDelCampo("precio", { precio: v }), nombre: precioEnTexto(v, p.moneda, operacion) }))}
+            alElegir={(valor) => {
+              const { precio } = campos();
+              if (!precio) return;
+              escribirEn(precio, valor);
+              precio.focus();
+            }}
+          />
         )}
       </div>
     </div>
@@ -170,10 +191,14 @@ export function CampoZona({ casa, delSitio = false, alCambiar }: { casa: CasaEdi
   const anterior = useRef(zonaPorNombre(guardada)?.nombre ?? null);
   useAlReponer(caja, () => setZona(caja.current?.querySelector<HTMLInputElement>('input[name="zona"]')?.value ?? ""), `${guardada} ${lugarEnTexto(delaCasa)}`);
 
+  const { quieto, alTeclear, alSalir } = useQuieto();
+
   const conocida = zonaPorNombre(zona);
-  const desconocida = zona.trim().length > 2 && !conocida;
+  const desconocida = zona.trim().length > 2 && !enLaLista(zona);
+  const quizas = desconocida && quieto ? zonasQueQuizas(zona) : [];
   const alEscribir = (v: string) => {
     setZona(v);
+    alTeclear();
     alCambiar?.(v);
     const nombre = zonaPorNombre(v)?.nombre ?? null;
     if (nombre === anterior.current) return;
@@ -184,7 +209,7 @@ export function CampoZona({ casa, delSitio = false, alCambiar }: { casa: CasaEdi
   };
   const donde = conocida ? lugarEnTexto(lugar.valores) : null;
   return (
-    <div ref={caja} className="u-casanueva-zona">
+    <div ref={caja} className="u-casanueva-zona" onBlur={alSalir}>
       <CampoTexto
         nombre="zona"
         etiqueta="Zona"
@@ -193,10 +218,24 @@ export function CampoZona({ casa, delSitio = false, alCambiar }: { casa: CasaEdi
         marcador="Escazú, Lindora, Santa Ana…"
         maximo={80}
         alCambiar={alEscribir}
-        ayuda={desconocida ? "No está en la lista: el tiempo de traslado entre visitas no se va a poder calcular." : undefined}
+        ayuda={desconocida && quieto && !quizas.length ? "No está en la lista: no se podrá calcular cuánto se tarda en llegar." : undefined}
       />
+      <div className="u-casanueva-asi" aria-live="polite">
+        {quizas.length > 0 && (
+          <QuizasQuiso
+            pregunta={quizas.length > 1 ? "Hay más de una con ese nombre. ¿Cuál es?" : undefined}
+            opciones={quizas.map((z) => ({ valor: z, nombre: z }))}
+            alElegir={(z) => {
+              const campo = caja.current?.querySelector<HTMLInputElement>('input[name="zona"]');
+              if (!campo) return;
+              escribirEn(campo, z);
+              campo.focus();
+            }}
+          />
+        )}
+      </div>
       {!delSitio && (
-        <details className="u-casanueva-lugar" open={desconocida || undefined}>
+        <details className="u-casanueva-lugar" open={(desconocida && quieto && !quizas.length) || undefined}>
           <summary className="u-casanueva-lugar-titulo">{donde ?? "Cantón, distrito y provincia"}</summary>
           <div key={lugar.vez} className="u-campos" data-columnas="3">
             <CampoTexto nombre="canton" etiqueta="Cantón" valor={lugar.valores.canton ?? ""} maximo={80} />

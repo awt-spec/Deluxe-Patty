@@ -336,6 +336,17 @@ describe("reserva y venta", () => {
     expect(una({ clientes, actividades: [nota] }).reserva).toBeNull();
   });
 
+  it("si pasó a otra persona, vale la de ahora aunque lo de la anterior se anotara después", () => {
+    const reservada = [casa({ estado: "reservada" })];
+    const clientes = [cliente("c1", { propiedad_interes_id: "k1" }), cliente("c2", { propiedad_interes_id: "k1" })];
+    const nota = (contacto_id: string, texto: string, dias: number): FilaActividad => ({ contacto_id, tipo: "nota", texto: `${texto} Casa en Escazú (P-001)`, created_at: hace(dias) });
+    const [marco, ana, solto] = [nota("c1", "Reservó", 5), nota("c2", "Reservó", 2), nota("c1", "Se quitó la reserva de", 1)];
+    expect(una({ casas: reservada, clientes, actividades: [marco, ana, solto] }).reserva).toMatchObject({ clienteId: "c2", anotada: true });
+    // Quien la soltó y la volvió a reservar.
+    expect(una({ casas: reservada, clientes, actividades: [marco, { ...solto!, created_at: hace(3) }, nota("c1", "Reservó", 0)] }).reserva).toMatchObject({ clienteId: "c1", desde: hace(0) });
+    expect(una({ casas: reservada, clientes, actividades: [marco, solto] }).reserva).toMatchObject({ clienteId: null, anotada: false });
+  });
+
   it("sin precio de cierre en la misma moneda no calcula rebaja", () => {
     const c = una({ casas: [casa({ estado: "vendida" })], clientes: [cliente("c1", { etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: 250_000_000, cierre_moneda: "CRC", cierre_at: hace(2) })] });
     expect(c.cierre).toMatchObject({ moneda: "CRC", rebaja: null });

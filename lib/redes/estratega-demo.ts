@@ -1,6 +1,7 @@
 import { traeCifra } from "./cifras";
 import { armarVersion, type CasaEstratega, type Contacto, type Estrategia, type Pauta, type ResultadoPost, type VersionPostCruda } from "./estratega";
 import { datosCortos, etiquetaCasa, precioCasa } from "./texto";
+import { textoCorto } from "./video";
 
 // Las respuestas de Redes sociales en la demo (corredor inactivo): las arma el código con la ficha, sin IA ni gasto. Un lote
 // o un local no se anuncian como una casa para vivir: cada tipo tiene sus palabras.
@@ -112,7 +113,7 @@ export function pautaDemo(casa: CasaEstratega): Pauta {
     },
     ubicaciones: ["reels_instagram", "historias_instagram", "feed_instagram", "feed_facebook"],
     creativo: `El reel de recorrido con la mejor foto de portada (${palabras.portada}), y un carrusel con las fotos reales para el feed.`,
-    titular: casa.titulo.slice(0, 80),
+    titular: textoCorto(casa.titulo, 80),
     textoAnuncio: `${casa.titulo}${zona ? ` en ${zona}` : ""}. Escríbeme por WhatsApp y coordinamos una visita privada.`,
     consejos: [
       "Impulsa la pieza que ya funcionó gratis, no una nueva.",

@@ -10,7 +10,7 @@ export function VistaMapa({ datos, asistente, temas }: { datos: Awaited<ReturnTy
   const ramas = ramasDelMapa({ ...datos, temas });
   const cuantos = ramas.reduce((n, r) => n + r.hojas.length, 0);
   return (
-    <div className="u-cerebro-mapa-todo u-lienzo">
+    <div className="u-pagina u-cerebro-mapa-todo u-lienzo">
       <Cabecera
         titulo={`El mapa de ${asistente}`}
         apoyo={cuantos ? `${cuantos} ${cuantos === 1 ? "cosa" : "cosas"} de ${ramas.length === 1 ? "1 fuente" : `${ramas.length} fuentes`}; en ámbar, lo que todavía no sabe` : undefined}

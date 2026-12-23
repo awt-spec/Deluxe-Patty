@@ -9,14 +9,11 @@ import "./patty-contenido.css";
 
 // Lo que contesta Patty, ordenado: títulos, párrafos, listas, tablas, citas, código y diagramas
 // (```mermaid, dibujados en el navegador). Nunca se interpreta HTML de la respuesta: solo estos bloques.
-// También lo usa la estrategia de Redes sociales (app/panel/redes/vistas.tsx).
 
 const BASE_FOTOS = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1/object/public/fotos/`;
 const esImagenPropia = (url: string) => !!process.env.NEXT_PUBLIC_SUPABASE_URL && url.startsWith(BASE_FOTOS) && !url.includes("..");
 
-type Ir = () => void;
-
-function Trocito({ t, alIr }: { t: Trozo; alIr: Ir }) {
+function Trocito({ t }: { t: Trozo }) {
   switch (t.tipo) {
     case "negrita":
       return <strong className="u-patty-fuerte">{t.texto}</strong>;
@@ -27,7 +24,7 @@ function Trocito({ t, alIr }: { t: Trozo; alIr: Ir }) {
     case "enlace":
       if (esRutaDelPanel(t.url))
         return (
-          <Link href={t.url} className="u-patty-enlace" onClick={alIr}>
+          <Link href={t.url} className="u-patty-enlace">
             {t.texto}
           </Link>
         );
@@ -61,30 +58,30 @@ function Trocito({ t, alIr }: { t: Trozo; alIr: Ir }) {
 const sonBotones = (partes: Trozo[]) =>
   partes.some((t) => t.tipo === "enlace" && esRutaDelPanel(t.url)) && partes.every((t) => (t.tipo === "enlace" ? esRutaDelPanel(t.url) : t.tipo === "texto" && /^[\s·|,.]*$/.test(t.texto)));
 
-function Linea({ texto, alIr }: { texto: string; alIr: Ir }) {
+function Linea({ texto }: { texto: string }) {
   const partes = trozos(texto);
   if (sonBotones(partes))
     return (
       <span className="u-patty-botones">
         {partes.map((t, i) =>
           t.tipo === "enlace" ? (
-            <Link key={i} href={t.url} className="u-boton" data-tipo="suave" data-tamano="chico" onClick={alIr}>
+            <Link key={i} href={t.url} className="u-boton" data-tipo="suave" data-tamano="chico">
               {t.texto}
             </Link>
           ) : null,
         )}
       </span>
     );
-  return partes.map((t, i) => <Trocito key={i} t={t} alIr={alIr} />);
+  return partes.map((t, i) => <Trocito key={i} t={t} />);
 }
 
 /** Texto con saltos de línea respetados. */
-function Parrafo({ texto, alIr }: { texto: string; alIr: Ir }) {
+function Parrafo({ texto }: { texto: string }) {
   return (
     <p className="u-patty-parrafo">
       {texto.split("\n").map((renglon, i) => (
         <span key={i} className="u-patty-renglon">
-          <Linea texto={renglon} alIr={alIr} />
+          <Linea texto={renglon} />
         </span>
       ))}
     </p>
@@ -122,7 +119,7 @@ export function BotonCopiar({ texto, children }: { texto: string; children: stri
   );
 }
 
-function Tabla({ cabecera, filas, alIr }: { cabecera: string[]; filas: string[][]; alIr: Ir }) {
+function Tabla({ cabecera, filas }: { cabecera: string[]; filas: string[][] }) {
   const vacia = (c = "") => /^\s*[-–—]?\s*$/.test(c);
   const cifras = cabecera.map((_, j) => filas.some((f) => !vacia(f[j])) && filas.every((f) => vacia(f[j]) || esCifra(f[j])));
   const lado = (j: number) => (cifras[j] ? "si" : undefined);
@@ -134,7 +131,7 @@ function Tabla({ cabecera, filas, alIr }: { cabecera: string[]; filas: string[][
           <tr className="u-patty-tabla-fila">
             {cabecera.map((c, j) => (
               <th key={j} scope="col" className="u-patty-tabla-titulo" data-cifra={lado(j)}>
-                <Linea texto={c} alIr={alIr} />
+                <Linea texto={c} />
               </th>
             ))}
           </tr>
@@ -144,7 +141,7 @@ function Tabla({ cabecera, filas, alIr }: { cabecera: string[]; filas: string[][
             <tr key={i} className="u-patty-tabla-fila">
               {f.map((c, j) => (
                 <td key={j} className="u-patty-tabla-celda" data-cifra={lado(j)}>
-                  <Linea texto={c} alIr={alIr} />
+                  <Linea texto={c} />
                 </td>
               ))}
             </tr>
@@ -271,38 +268,38 @@ function Diagrama({ codigo }: { codigo: string }) {
   );
 }
 
-function Pieza({ b, alIr }: { b: Bloque; alIr: Ir }) {
+function Pieza({ b }: { b: Bloque }) {
   switch (b.tipo) {
     case "titulo": {
       const Etiqueta = b.nivel === 1 ? "h3" : b.nivel === 2 ? "h4" : "h5";
       return (
         <Etiqueta className="u-patty-subtitulo" data-nivel={b.nivel}>
-          <Linea texto={b.texto} alIr={alIr} />
+          <Linea texto={b.texto} />
         </Etiqueta>
       );
     }
     case "parrafo":
-      return <Parrafo texto={b.texto} alIr={alIr} />;
+      return <Parrafo texto={b.texto} />;
     case "lista": {
       const Etiqueta = b.ordenada ? "ol" : "ul";
       return (
         <Etiqueta className="u-patty-puntos">
           {b.items.map((it, i) => (
             <li key={i} className="u-patty-punto">
-              <Linea texto={it} alIr={alIr} />
+              <Linea texto={it} />
             </li>
           ))}
         </Etiqueta>
       );
     }
     case "tabla":
-      return <Tabla cabecera={b.cabecera} filas={b.filas} alIr={alIr} />;
+      return <Tabla cabecera={b.cabecera} filas={b.filas} />;
     case "cita":
       // Un mensaje para mandarle a un cliente (prompts/patty.md): se copia solo, sin lo que ella explica alrededor.
       return (
         <figure className="u-patty-cita">
           <blockquote className="u-patty-cita-texto">
-            <Parrafo texto={b.texto} alIr={alIr} />
+            <Parrafo texto={b.texto} />
           </blockquote>
           <figcaption className="u-patty-cita-pie">
             <BotonCopiar texto={b.texto}>Copiar el mensaje</BotonCopiar>
@@ -314,12 +311,12 @@ function Pieza({ b, alIr }: { b: Bloque; alIr: Ir }) {
   }
 }
 
-/** La respuesta de Patty ya ordenada. `patty-contenido`: la busca el estilo de Redes sociales. */
-export function Contenido({ texto, alIr }: { texto: string; alIr: Ir }) {
+/** La respuesta de Patty ya ordenada. */
+export function Contenido({ texto }: { texto: string }) {
   return (
-    <div className="u-patty-contenido patty-contenido">
+    <div className="u-patty-contenido">
       {bloques(texto).map((b, i) => (
-        <Pieza key={i} b={b} alIr={alIr} />
+        <Pieza key={i} b={b} />
       ))}
     </div>
   );
@@ -388,7 +385,6 @@ export async function laminaPng(contenido: HTMLElement, titulo: string, marca: M
   hoja.className = "u-patty-lamina";
   hoja.style.setProperty("--lamina-principal", c.principal);
   hoja.style.setProperty("--lamina-profundo", c.profundo);
-  hoja.style.setProperty("--lamina-soporte", c.soporte);
 
   const franja = document.createElement("div");
   franja.className = "u-patty-lamina-franja";

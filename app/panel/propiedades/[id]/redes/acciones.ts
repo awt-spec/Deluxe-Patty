@@ -10,7 +10,7 @@ import { ESTILOS } from "@/lib/fotos/editor";
 import { mejorarFotos } from "@/lib/fotos/mejorar";
 import { fotosPropias } from "@/lib/fotos/origen";
 import { crearVariante, puedeUsarImagenes } from "@/lib/fotos/variantes";
-import { errorSeguro } from "@/lib/monitoreo/errores";
+import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { hayTurnoPorMinuto } from "@/lib/panel/turno-ia";
 import {
@@ -58,7 +58,9 @@ const COLUMNAS =
 async function casaPropia(id: unknown) {
   const s = await sesionConCorredor();
   if (typeof id !== "string" || !id) return null;
-  const { data } = await s.supabase.from("propiedades").select(COLUMNAS).eq("corredor_id", s.corredor.id).eq("id", id).maybeSingle();
+  const { data, error } = await s.supabase.from("propiedades").select(COLUMNAS).eq("corredor_id", s.corredor.id).eq("id", id).maybeSingle();
+  // Una falla no es «no encontré esa casa»: la pantalla dice que no se pudo y deja intentarlo otra vez.
+  if (error) throw new ErrorDatos("leer casa para redes", error.code, "");
   if (!data) return null;
   const casa = data as Propiedad & { fotos: Foto[] };
   return { corredor: s.corredor as Corredor, casa, opciones: opcionesDeFoto(fotosParaRedes(casa.fotos ?? [], s.corredor, fotosPropias)) };

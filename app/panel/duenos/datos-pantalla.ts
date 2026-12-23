@@ -1,21 +1,35 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { resumenBusca } from "@/lib/crm/perfil";
+import { resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
 import { todas } from "@/lib/datos/todas";
 import type { Corredor } from "@/lib/datos/tipos";
 import { leerSenales } from "@/lib/encuentra24/senales";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { esEtapaDueno, etapaDeCaida, razonesDueno, type CifrasDuenos, type PasoEmbudo } from "@/lib/panel/duenos";
 import { duenosDe, type Dueno } from "@/lib/panel/duenos-datos";
-import { loQuePiden, zonasDe, type CasaActiva, type ClientePide, type Pedido } from "@/lib/panel/duenos-demanda";
+import { detallePedido, loQuePiden, tituloPedido, zonasDe, type CasaActiva, type ClientePide } from "@/lib/panel/duenos-demanda";
 import type { DuenoVista } from "@/lib/panel/duenos-lista";
 import { operacionDeAnuncio, type DuenoALlamar } from "@/lib/panel/duenos-llamar";
 
 /** A quién hablarle hoy: el dueño está en `duenos`; aquí van el motivo y su botón. */
 export interface ParaHablarHoy {
   id: string;
+  /** La etapa por la que sale: si cambia, ya no va aquí. */
+  estado: DuenoALlamar["tipo"];
   motivo: string;
   accion: DuenoALlamar["accion"];
+}
+
+/** Algo que piden los clientes y ninguna casa activa cumple. */
+export interface PedidoVista {
+  clave: string;
+  /** "Casa en Escazú". */
+  titulo: string;
+  /** "Comprar · de $300.000 a $450.000". */
+  detalle: string;
+  /** Cada zona que piden, con los dueños de allí que todavía no firman. */
+  zonas: { nombre: string; duenos: number }[];
+  clientes: { id: string; nombre: string }[];
 }
 
 export interface DatosPantalla {
@@ -25,24 +39,29 @@ export interface DatosPantalla {
   cifras: CifrasDuenos;
   hoy: ParaHablarHoy[];
   /** Null si no se pudo leer: esa tarjeta lo dice y el resto de la pantalla sigue. */
-  piden: { pedidos: Pedido[]; clientes: number } | null;
+  piden: { pedidos: PedidoVista[]; clientes: number } | null;
 }
 
 /** Lo de la pantalla de dueños, ya resuelto para el navegador: del anuncio y del cliente solo viaja lo que se muestra. */
 export async function datosPantalla(supabase: SupabaseClient, corredor: Corredor, ahora: Date): Promise<DatosPantalla> {
   const [{ duenos, descartados, embudo, cifras, llamar }, demanda] = await Promise.all([duenosDe(supabase, corredor, ahora), leerDemanda(supabase, corredor.id)]);
   const piden = demanda && loQuePiden({ ...demanda, duenos });
-  const zonasPedidas = [...new Set(piden?.pedidos.flatMap((p) => p.zona ?? []))];
+  const zonasPedidas = [...new Set(piden?.pedidos.flatMap((p) => p.zonas.map((z) => z.nombre)))];
+  const nombres = new Map(demanda?.clientes.map((c) => [c.id, c.nombre]));
+  const nombre = (c: { id: string; nombre: string | null }) => nombres.get(c.id) ?? (c.nombre?.trim() || "Cliente sin nombre");
   return {
-    duenos: [...duenos, ...descartados].map((d) => aVista(d, zonasPedidas)),
+    duenos: [...duenos, ...descartados].map((d) => aVista(d, zonasPedidas, nombre)),
     embudo,
     cifras,
-    hoy: llamar.map(({ dueno, motivo, accion }) => ({ id: dueno.id, motivo, accion })),
-    piden,
+    hoy: llamar.map(({ dueno, tipo, motivo, accion }) => ({ id: dueno.id, estado: tipo, motivo, accion })),
+    piden: piden && {
+      clientes: piden.clientes,
+      pedidos: piden.pedidos.map((p) => ({ clave: p.clave, titulo: tituloPedido(p), detalle: detallePedido(p), zonas: p.zonas, clientes: p.clientes.map((c) => ({ id: c.id, nombre: nombre(c) })) })),
+    },
   };
 }
 
-function aVista(d: Dueno, zonasPedidas: string[]): DuenoVista {
+function aVista(d: Dueno, zonasPedidas: string[], nombre: (c: { id: string; nombre: string | null }) => string): DuenoVista {
   const { razones, fotos } = leerSenales(d.senales, d.foto_url);
   return {
     id: d.id,
@@ -69,7 +88,7 @@ function aVista(d: Dueno, zonasPedidas: string[]): DuenoVista {
     nombre: d.nombre_anunciante,
     notas: d.notas,
     mensaje: d.mensaje,
-    buscan: d.buscan.map((c) => ({ id: c.id, nombre: c.nombre, busca: resumenBusca(c.busca ?? {}) })),
+    buscan: d.buscan.map((c) => ({ id: c.id, nombre: nombre(c), busca: resumenBusca(c.busca ?? {}) })),
   };
 }
 
@@ -77,14 +96,15 @@ function aVista(d: Dueno, zonasPedidas: string[]): DuenoVista {
 async function leerDemanda(supabase: SupabaseClient, corredorId: string): Promise<{ clientes: ClientePide[]; casas: CasaActiva[] } | null> {
   try {
     const [clientes, casas] = await Promise.all([
-      todas<ClientePide>("lo que piden (clientes)", (desde, hasta) =>
-        supabase.from("contactos").select("id, nombre, etapa, busca").eq("corredor_id", corredorId).eq("es_corredor", false).not("busca", "is", null).order("id").range(desde, hasta),
+      todas<ClientePide & { telefono: string }>("lo que piden (clientes)", (desde, hasta) =>
+        supabase.from("contactos").select("id, nombre, telefono, etapa, busca").eq("corredor_id", corredorId).eq("es_corredor", false).not("busca", "is", null).order("id").range(desde, hasta),
       ),
       todas<CasaActiva>("lo que piden (casas)", (desde, hasta) =>
         supabase.from("propiedades").select("operacion, tipo, precio, moneda, zona, canton, habitaciones").eq("corredor_id", corredorId).eq("estado", "activa").order("id").range(desde, hasta),
       ),
     ]);
-    return { clientes, casas };
+    // Sin nombre, su teléfono: es como sale en Clientes.
+    return { clientes: clientes.map(({ telefono, ...c }) => ({ ...c, nombre: c.nombre?.trim() || telefonoBonito(telefono) })), casas };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_lo_que_piden", corredorId, error: errorSeguro(e) }));
     return null;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   comisionTexto,
   EJEMPLOS_TONO,
+  enLista,
   horaEnQueLlega,
   horaPlanTexto,
   horasDelPlan,
@@ -153,5 +154,16 @@ describe("precios de la búsqueda de dueños", () => {
     expect(rangoTexto({ min: 250000, max: null })).toBe("desde $250.000");
     expect(rangoTexto({ min: null, max: 500000 })).toBe("hasta $500.000");
     expect(rangoTexto({ min: null, max: null })).toBe("de cualquier precio");
+  });
+});
+
+describe("una lista en una frase", () => {
+  it("une con coma y con «y»", () => {
+    expect([enLista([]), enLista(["quejas"]), enLista(["ofertas", "quejas"]), enLista(["ofertas", "quejas", "comisiones"])]).toEqual(["", "quejas", "ofertas y quejas", "ofertas, quejas y comisiones"]);
+  });
+
+  it("lo que ya trae su «y» no se confunde con lo que sigue", () => {
+    expect(enLista(["tus casas", "precio y fotos", "tu horario"])).toBe("tus casas, precio y fotos, y tu horario");
+    expect(enLista(["precio y fotos", "cómo escribe", "tus temas"])).toBe("precio y fotos, cómo escribe y tus temas");
   });
 });

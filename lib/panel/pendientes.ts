@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Etapa } from "../crm/perfil";
 import type { AccionPendiente, Corredor } from "../datos/tipos";
+import { ErrorDatos } from "../monitoreo/errores";
 import { enTandas, sinContestarPorChat } from "./bandeja";
 import { esCodigo, leerChats, uno, type Chat } from "./chat";
 import { cuerpoDe, resumenCuerpo, sePuedeEscribir } from "./chat-reglas";
@@ -45,7 +46,7 @@ export async function pendientesDe(supabase: SupabaseClient, corredorId: string,
     supabase.from("conversaciones").select("id").eq("corredor_id", corredorId).eq("estado", "escalada"),
   ]);
   const error = borradores.error ?? escaladas.error;
-  if (error) throw error;
+  if (error) throw new ErrorDatos("leer_pendientes", error.code, "");
 
   type Borrador = { id: string; conversacion_id: string; contenido: string | null; accion: AccionPendiente | null; created_at: string };
   const propuestas = new Map<string, Borrador>();
@@ -80,7 +81,7 @@ export async function pendientesDe(supabase: SupabaseClient, corredorId: string,
   };
   return chats
     .flatMap(({ data, error: fallo }) => {
-      if (fallo) throw fallo;
+      if (fallo) throw new ErrorDatos("leer_pendientes", fallo.code, "");
       return (data ?? []) as unknown as Fila[];
     })
     .map((c) => {

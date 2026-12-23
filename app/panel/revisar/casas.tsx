@@ -4,10 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { MAX_FOTOS_PROPUESTA, mensajePropuesta } from "@/lib/crm/propuestas";
 import { aQuien } from "@/lib/panel/chat-reglas";
+import { LIMITES } from "@/lib/panel/texto-libre";
 import { listaDeCodigos, parDe, siguienteDe, type CasaDeRevisar, type ClienteDeCasa } from "@/lib/panel/revisar-reglas";
 import { BotonEnviar } from "../boton-enviar";
 import { EnlaceWhatsApp } from "../conversaciones/enlace-whatsapp";
-import { IconoCasa, IconoCheck, IconoDesplegar } from "../iconos";
+import { IconoAlerta, IconoCasa, IconoCheck, IconoDesplegar } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { CampoArea } from "../ui/campos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
@@ -28,8 +29,6 @@ export interface AccionesCasas {
 
 /** Con cinco clientes o menos no se esconde a nadie. */
 const CLIENTES_A_LA_VISTA = 4;
-/** Lo más largo que acepta WhatsApp en un mensaje. */
-const LARGO_MENSAJE = 4000;
 const NADIE: string[] = [];
 
 export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: string | null; acciones: AccionesCasas }) {
@@ -176,7 +175,7 @@ function Cliente({
   const corto = aQuien(c);
   // Lo que ella cambió se queda aunque cierre el mensaje.
   const [escrito, setEscrito] = useState<string | null>(null);
-  const texto = escrito ?? mensajePropuesta(c, casa, { nombre_contacto: yo });
+  const texto = escrito ?? mensajePropuesta(c, casa, { nombre_contacto: yo }, { yaHablan: !c.cerrada });
   const quien = (
     <>
       <input type="hidden" name="contacto" value={c.id} />
@@ -184,7 +183,7 @@ function Cliente({
     </>
   );
   const enWhatsApp = (clase: string) => (
-    <EnlaceWhatsApp telefono={c.telefono} texto={texto} alAbrir={() => preguntar(true)} className={clase}>
+    <EnlaceWhatsApp telefono={c.telefono} texto={texto} alAbrir={() => setTimeout(() => preguntar(true))} className={clase}>
       <span className="u-solo-pc">Abrir WhatsApp</span>
       <span className="u-solo-tel">WhatsApp</span>
       <span className="u-oculto"> con {nombre}</span>
@@ -208,9 +207,9 @@ function Cliente({
       {c.porque.length > 0 && (
         <ul className="u-revisar-porque" aria-label={`Por qué le sirve a ${corto}`}>
           {c.porque.map((p) => (
-            <li key={p} className="u-revisar-porque-razon">
-              <IconoCheck tamano={15} />
-              <span>{p}</span>
+            <li key={p.texto} className="u-revisar-porque-razon" data-ojo={p.ojo ? "si" : undefined}>
+              {p.ojo ? <IconoAlerta tamano={15} /> : <IconoCheck tamano={15} />}
+              <span>{p.texto}</span>
             </li>
           ))}
         </ul>
@@ -301,7 +300,7 @@ function Mensaje({
           etiqueta={`Mensaje para ${corto}`}
           valor={inicial}
           renglones={Math.min(12, inicial.split("\n").length + 1)}
-          maximo={LARGO_MENSAJE}
+          maximo={LIMITES.mensajeCliente}
           ayuda={cerrada ? undefined : conFotos ? `Van también hasta ${MAX_FOTOS_PROPUESTA} fotos de la casa.` : "Esta casa no tiene fotos: va solo el texto."}
         />
         <div className="u-campos-pie">

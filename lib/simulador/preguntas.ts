@@ -12,9 +12,11 @@ const MAX = 6;
 const MAX_NO_SUPO = 2;
 /** Se repite tal cual, así que nada que identifique a quien la escribió. */
 const PERSONAL = /\d[\d\s().-]{6,}\d|[^\s@]+@[^\s@]+|https?:|www\./i;
+/** «El martes 29 de diciembre a las 11:00»: ese día ya pasó. */
+const FECHA = /\d{1,2}:\d{2}|\d{1,2} de (?:ene|feb|mar|abr|may|jun|jul|ago|se[pt]|oct|nov|dic)/i;
 const PIDE = /[¿?]|^(?:quisiera|quiero|me gustar[ií]a|busco|necesito|me interesa|podr[ií]a)/iu;
 
-const sirve = (t: string) => t.length >= 12 && t.length <= 160 && !t.includes("\n") && PIDE.test(t) && !PERSONAL.test(t);
+const sirve = (t: string) => t.length >= 12 && t.length <= 160 && !t.includes("\n") && PIDE.test(t) && !PERSONAL.test(t) && !FECHA.test(t);
 
 export function preguntasParaRepetir(mensajes: { texto: string; intencion: string | null }[], noSupo: string[]): PreguntaDeVerdad[] {
   const vistas = new Set<string>();

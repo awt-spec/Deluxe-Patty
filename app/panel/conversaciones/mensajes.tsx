@@ -6,9 +6,10 @@ import type { TipoActividad } from "@/lib/crm/actividades";
 import type { MensajeChat } from "@/lib/panel/chat";
 import { aQuien, type Autor, type Cuerpo, type Entrega, type Persona } from "@/lib/panel/chat-reglas";
 import { hora } from "@/lib/panel/formato-panel";
-import { IconoAgenda, IconoAlerta, IconoAsistente, IconoCamara, IconoCheck, IconoDobleCheck, IconoDocumento, IconoEstrella, IconoFlecha, IconoMicrofono } from "../iconos";
+import { IconoAgenda, IconoAlerta, IconoAsistente, IconoCamara, IconoCheck, IconoDobleCheck, IconoDocumento, IconoEstrella, IconoFlecha, IconoMicrofono, IconoReloj } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { EnlaceRapido } from "../ui/enlace-rapido";
+import { ENVIANDO } from "./caja-reglas";
 import { armarHilo, partesDeTexto, type Marca, type Parte, type Pieza } from "./hilo";
 import "./chats.css";
 
@@ -138,6 +139,11 @@ function Pie({ m, zona }: { m: MensajeChat; zona: string }) {
       {e && (
         <span className="u-chat-entrega" data-entrega={m.entrega} role="img" aria-label={e.dice} title={e.dice}>
           <e.Icono tamano={17} />
+        </span>
+      )}
+      {m.id.startsWith(ENVIANDO) && (
+        <span className="u-chat-entrega" role="img" aria-label="Enviando" title="Enviando">
+          <IconoReloj tamano={15} />
         </span>
       )}
     </p>

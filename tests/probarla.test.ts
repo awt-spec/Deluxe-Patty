@@ -68,8 +68,8 @@ describe("Preguntas de verdad para repetir", () => {
     ]);
   });
 
-  it("no repite saludos, notas sueltas, textos larguísimos ni mensajes con un teléfono, un correo o un enlace", () => {
-    const malas = ["Hola", "Gracias", "Ok perfecto", "Mi número es 8888-1234, ¿me llaman?", "¿Me escribe a laura@correo.com?", "¿Es esta? https://sitio.com/casa", `¿${"muy ".repeat(60)}larga?`];
+  it("no repite saludos, notas sueltas, textos larguísimos, fechas que ya pasaron ni mensajes con un teléfono, un correo o un enlace", () => {
+    const malas = ["Hola", "Gracias", "Ok perfecto", "Mi número es 8888-1234, ¿me llaman?", "¿Me escribe a laura@correo.com?", "¿Es esta? https://sitio.com/casa", `¿${"muy ".repeat(60)}larga?`, "¿Podría ser el martes 29 de diciembre?", "¿Tiene el sábado a las 11:00?"];
     expect(preguntasParaRepetir(malas.map((t) => m(t)), [])).toEqual([]);
   });
 

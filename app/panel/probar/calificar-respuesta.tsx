@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MAX_TEXTO_CALIFICACION, MOTIVOS, NADA, cosasEnsenadas, escribioSuVersion, fraseEnsenadas, fraseGuardado, motivoDeDato, resumenPrueba, type Motivo } from "@/lib/simulador/calificar";
+import { MAX_TEXTO_CALIFICACION, MOTIVOS, NADA, cosasEnsenadas, escribioSuVersion, fraseEnsenadas, fraseGuardado, fraseResumen, motivoDeDato, resumenPrueba, type Motivo } from "@/lib/simulador/calificar";
 import { temaParaEnsenar, type CasaDePrueba } from "@/lib/simulador/casa";
 import { acumularPlan, enlacesCerebro, type CalificacionEnPrueba, type Calificaciones, type LineaRespuesta } from "@/lib/simulador/guardado";
 import { LIMITES } from "@/lib/panel/texto-libre";
@@ -235,15 +235,7 @@ export function ResumenDePrueba({ calificaciones, nota, alPonerNota }: { calific
   const enlaces = enlacesCerebro(Object.values(calificaciones).flatMap((c) => (c?.plan ? [c.plan] : [])));
   return (
     <section className="u-probar-resumen" aria-label="Cómo va la prueba" data-patty="probar-resumen">
-      <p className="u-probar-cuenta">
-        {r.total ? (
-          <>
-            <strong>{r.bien} bien</strong>, {r.mal} por mejorar
-          </>
-        ) : (
-          "Toca el pulgar bajo cada respuesta para calificarla."
-        )}
-      </p>
+      <p>{fraseResumen(r)}</p>
       {r.ensenadas > 0 && (
         <p className="u-probar-ensenado">
           {fraseEnsenadas(r.ensenadas)}
@@ -262,6 +254,7 @@ export function ResumenDePrueba({ calificaciones, nota, alPonerNota }: { calific
 function Estrellas({ nota, alPonerNota }: { nota: number | null; alPonerNota: (n: number | null) => void }) {
   return (
     <span className="u-probar-estrellas" role="group" aria-label="Nota de esta prueba, de 1 a 5" data-patty="probar-estrellas">
+      <span className="u-suave">Nota</span>
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" className="u-probar-estrella" data-llena={nota !== null && n <= nota ? "si" : undefined} aria-pressed={nota === n} aria-label={`${n} de 5`} onClick={() => alPonerNota(nota === n ? null : n)}>
           <IconoEstrella tamano={20} />

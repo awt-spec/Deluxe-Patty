@@ -3,6 +3,7 @@ import {
   armarPropuestas,
   casasParaCliente,
   casasQueConoce,
+  chatParaEscribir,
   clavePropuesta,
   enlaceWhatsApp,
   mensajePropuesta,
@@ -145,11 +146,9 @@ describe("las casas que un cliente ya conoce", () => {
       citas: [{ propiedad_id: "b" }, { propiedad_id: null }, { propiedad_id: "a" }],
       anuncio: { propiedad_id: "c" },
     });
-    expect([...conoce]).toEqual([
-      ["b", "visita"],
-      ["c", "interes"],
-      ["a", "interes"],
-    ]);
+    expect(Object.fromEntries(conoce)).toEqual({ a: "interes", b: "visita", c: "interes" });
+    // Escribió por el anuncio de una casa y después la visitó: eso dice más.
+    expect(casasQueConoce({ propiedad_interes_id: null, citas: [{ propiedad_id: "c" }], anuncio: { propiedad_id: "c" } }).get("c")).toBe("visita");
     expect(casasQueConoce({ propiedad_interes_id: null, citas: [], anuncio: null }).size).toBe(0);
   });
 });
@@ -208,6 +207,22 @@ describe("casasParaCliente (Mandar una casa)", () => {
     expect(uno({ cliente: cliente("c1", { nombre: "Laura Mora" }) }, vieja)).toBe("Hola Laura, te comparto una casa que creo que te puede gustar, por lo que me contaste que buscas:|");
     expect(uno({ cliente: cliente("c1", { nombre: "Laura Mora", busca: null, ultimo_mensaje_cliente_at: null }) }, vieja)).toBe("Hola Laura, te escribe Patricia.|Te comparto una casa que creo que te puede gustar:");
     expect(uno({ cliente: cliente("c1", { nombre: null }) }, casa("n", { tipo: "lote" }))).toBe("Hola, acaba de entrar una propiedad que creo que te puede gustar, por lo que me contaste que buscas:|");
+    // No le calza con lo que pidió: no se le dice que sí.
+    expect(uno({ cliente: cliente("c1", { nombre: "Laura Mora" }) }, casa("j", { zona: "Jacó", canton: "Garabito" }))).toBe("Hola Laura, acaba de entrar una casa que creo que te puede gustar:|");
+  });
+
+  it("de una casa que ya conoce no se le habla como si fuera nueva para él", () => {
+    const [r] = armar([casa("a")], { cliente: cliente("c1", { nombre: "Laura Mora" }), conoce: new Map([["a", "interes" as const]]) });
+    expect(r!.mensaje.split("\n")[0]).toBe("Hola Laura, te paso los datos de esta casa:");
+  });
+});
+
+describe("chatParaEscribir", () => {
+  const chat = (id: string, estado: string, ultimo: string | null) => ({ id, estado, ultimo_mensaje_cliente_at: ultimo });
+  it("el que está abierto; si todos están archivados, el último en que escribió", () => {
+    expect(chatParaEscribir([chat("viejo", "cerrada", horas(1)), chat("abierto", "escalada", horas(30))])?.id).toBe("abierto");
+    expect(chatParaEscribir([chat("nunca", "cerrada", null), chat("antes", "cerrada", horas(30)), chat("ultimo", "cerrada", horas(2))])?.id).toBe("ultimo");
+    expect(chatParaEscribir([])).toBeNull();
   });
 });
 

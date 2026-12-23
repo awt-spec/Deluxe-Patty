@@ -93,6 +93,31 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   ].join(" · ");
   const { ganado, negociando, nuevos, visitas } = d.cifras;
 
+  // Sin negociaciones ni casas que proponer, la columna de la izquierda queda corta: ahí van los chats.
+  const chatsAlaIzquierda = !d.tratos.length && !d.propuestas.length;
+  const chats = (d.chats.length > 0 || !d.hayChats) && (
+    <Tarjeta
+      titulo={d.hayChats ? "Otros chats recientes" : "Chats"}
+      apoyo={d.hayChats ? "Los que no esperan nada de ti." : undefined}
+      className="u-inicio-chats"
+      id="chats"
+      accion={<Enlace href="/panel/conversaciones">Ver todos</Enlace>}
+      sinRelleno
+    >
+      {d.hayChats ? (
+        <Lista etiqueta="Chats recientes">
+          {d.chats.map((c) => (
+            <FilaChat key={c.id} chat={c} cuando={cuandoCorto(c.cuando, ahora, zona, (f) => hora(f, zona))} />
+          ))}
+        </Lista>
+      ) : (
+        <Vacio Icono={IconoChats} titulo="Todavía no te ha escrito ningún cliente" accion={<BotonEnlace href="/panel/probar">Probar a {asistente}</BotonEnlace>}>
+          Cuando escriban por WhatsApp los ves aquí.
+        </Vacio>
+      )}
+    </Tarjeta>
+  );
+
   return (
     <Pagina className="u-inicio">
       <Cabecera titulo={`${saludo(ahora, zona)}, ${corredor.nombre_contacto}`} apoyo={`${mayuscula(diaLargo(ahora, zona))} · ${resumen}`} />
@@ -190,6 +215,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </Lista>
             </Tarjeta>
           )}
+
+          {chatsAlaIzquierda && chats}
         </Columna>
 
         <Columna>
@@ -321,28 +348,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             )}
           </TarjetaPlegable>
 
-          {(d.chats.length > 0 || !d.hayChats) && (
-            <Tarjeta
-              titulo={d.hayChats ? "Otros chats recientes" : "Chats"}
-              apoyo={d.hayChats ? "Los que no esperan nada de ti." : undefined}
-              className="u-inicio-chats"
-              id="chats"
-              accion={<Enlace href="/panel/conversaciones">Ver todos</Enlace>}
-              sinRelleno
-            >
-              {d.hayChats ? (
-                <Lista etiqueta="Chats recientes">
-                  {d.chats.map((c) => (
-                    <FilaChat key={c.id} chat={c} cuando={cuandoCorto(c.cuando, ahora, zona, (f) => hora(f, zona))} />
-                  ))}
-                </Lista>
-              ) : (
-                <Vacio Icono={IconoChats} titulo="Todavía no te ha escrito ningún cliente" accion={<BotonEnlace href="/panel/probar">Probar a {asistente}</BotonEnlace>}>
-                  Cuando escriban por WhatsApp los ves aquí.
-                </Vacio>
-              )}
-            </Tarjeta>
-          )}
+          {!chatsAlaIzquierda && chats}
         </Columna>
       </Rejilla>
     </Pagina>

@@ -109,7 +109,7 @@ describe("la lista de chats", () => {
     const t = tablas();
     conChat(t, 1, [msj(9)]);
     for (const errorEn of [["conversaciones"], ["mensajes"]]) {
-      await expect(bandejaDe(baseFalsa(t, { errorEn }).supabase, MIO, { ahora: AHORA })).rejects.toMatchObject({ code: "57014" });
+      await expect(bandejaDe(baseFalsa(t, { errorEn }).supabase, MIO, { ahora: AHORA })).rejects.toMatchObject({ name: "ErrorDatos", codigo: "57014" });
     }
   });
 });

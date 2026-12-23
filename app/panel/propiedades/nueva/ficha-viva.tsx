@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
-import { corregir, hayAlgo, type Alta } from "@/lib/propiedades/contar-casa";
+import { altaVacia, corregir, hayAlgo, type Alta } from "@/lib/propiedades/contar-casa";
 import {
   bloqueDe,
   datosDeLaCasa,
@@ -18,6 +18,7 @@ import {
   tituloSolo,
   type Bloque,
   type CampoCasa,
+  type CasaEditable,
   type DatoCasa,
 } from "@/lib/propiedades/datos-casa";
 import { BotonEnviar } from "../../boton-enviar";
@@ -25,7 +26,7 @@ import { IconoAlerta, IconoFlecha, IconoLapiz } from "../../iconos";
 import { Formulario } from "../../ui/formulario";
 import { Medidor, Nota } from "../../ui/piezas";
 import { EditarBloque } from "../formulario-bloques";
-import { crearCasa } from "./acciones";
+import { completarCasa, crearCasa } from "./acciones";
 import type { CambiarAlta } from "./en-curso";
 
 // «Así va la ficha»: qué tiene, qué falta y cada dato para corregirlo tocándolo. En la conversación se cambia aquí mismo; en la ficha
@@ -42,6 +43,8 @@ const SOLO: Partial<Record<CampoCasa, "zona" | "precio">> = { zona: "zona", prec
 export function FichaViva({ alta, codigo, alTocar, tocado = null, editor }: { alta: Alta; codigo: string; alTocar: (campo: CampoCasa) => void; tocado?: CampoCasa | null; /** Los campos del dato tocado, en su lugar. */ editor?: React.ReactNode }) {
   const { casa, sueltos } = alta;
   const abierto = tocado && bloqueDe(tocado);
+  // Antes de empezar nada «falta»: lo importante se marca cuando ya hay algo.
+  const empezada = hayAlgo(alta);
   const datos = new Map(datosDeLaCasa(casa).map((d) => [d.clave, d]));
   const pieza = (clave: DatoCasa["clave"], extra: { detalle?: string | null; ancho?: boolean } = {}) => {
     const d = datos.get(clave);
@@ -50,21 +53,22 @@ export function FichaViva({ alta, codigo, alTocar, tocado = null, editor }: { al
     const aMedias = d.texto === null ? sueltos[clave] : undefined;
     const detalle = aMedias ? "Así no se puede guardar" : d.texto !== null && extra.detalle;
     return (
-      <button key={clave} type="button" className="u-casanueva-pieza" data-campo={clave} data-ancho={extra.ancho ? "todo" : undefined} data-falta={d.texto !== null ? undefined : d.esencial || aMedias ? "importa" : "conviene"} onClick={() => alTocar(clave)}>
+      <button key={clave} type="button" className="u-casanueva-pieza" data-campo={clave} data-ancho={extra.ancho ? "todo" : undefined} data-falta={d.texto !== null ? undefined : (d.esencial && empezada) || aMedias ? "importa" : "conviene"} onClick={() => alTocar(clave)}>
         <span className="u-casanueva-pieza-nombre">
           {d.nombre}
           {d.texto !== null && <IconoLapiz tamano={13} />}
         </span>
-        <span className="u-casanueva-pieza-valor">{d.texto ?? (aMedias ? `«${aMedias}»` : d.esencial ? "Falta" : "Agregar")}</span>
+        <span className="u-casanueva-pieza-valor">{d.texto ?? (aMedias ? `«${aMedias}»` : d.esencial && empezada ? "Falta" : "Agregar")}</span>
         {detalle && <span className="u-casanueva-pieza-detalle">{detalle}</span>}
       </button>
     );
   };
-  const estado = estadosPara(casa.operacion, casa.estado).find((e) => e.valor === (casa.estado ?? "activa"))?.nombre;
+  // «Disponible» es lo de siempre: solo se dice si eligió otro.
+  const estado = casa.estado && casa.estado !== "activa" ? estadosPara(casa.operacion, casa.estado).find((e) => e.valor === casa.estado)?.nombre : null;
   const renglones: { nombre: string; campo: CampoCasa; valor: string | null | undefined }[] = [
     { nombre: "Comodidades", campo: "amenidades", valor: casa.amenidades?.join(", ") },
     { nombre: "Título", campo: "titulo", valor: casa.titulo || (casa.tipo ? tituloSolo(casa) : null) },
-    { nombre: "Código y estado", campo: "codigo", valor: [casa.codigo || codigo, estado].filter(Boolean).join(" · ") },
+    { nombre: "Código", campo: "codigo", valor: [casa.codigo || codigo, estado].filter(Boolean).join(" · ") },
     { nombre: "Enlace", campo: "url_e24", valor: casa.url_e24?.replace(/^https:\/\/(?:www\.)?/, "") },
   ];
   const { van, total } = progresoDe(casa);
@@ -78,8 +82,8 @@ export function FichaViva({ alta, codigo, alTocar, tocado = null, editor }: { al
       </div>
       <div className="u-casanueva-piezas">
         {abierto === "tipo" ? editor : [pieza("operacion"), pieza("tipo")]}
-        {tocado === "zona" ? editor : pieza("zona", { ancho: true })}
-        {tocado === "precio" ? editor : pieza("precio", { ancho: true, detalle: precioPorMetro(casa) })}
+        {tocado === "zona" ? editor : pieza("zona", { ancho: tocado === "precio" })}
+        {tocado === "precio" ? editor : pieza("precio", { detalle: precioPorMetro(casa), ancho: tocado === "zona" })}
         {abierto === "medidas" ? editor : (["habitaciones", "banos", "m2_construccion", "m2_terreno"] as const).map((m) => pieza(m))}
         {abierto === "descripcion" ? editor : pieza("descripcion", { ancho: true })}
       </div>
@@ -109,7 +113,7 @@ export function comoQueda({ casa }: Alta, asistente: string): { boton: string; n
   const primero = faltan.filter((f) => f === "operacion" || f === "tipo");
   if (primero.length) return { boton: "Guardar la casa", nota: `Para guardarla falta decir ${enPalabras(primero)}.`, puede: false };
   const estado = casa.estado ?? "activa";
-  if (estado === "activa" && faltan.length) return { boton: "Guardarla pausada", nota: `Le falta ${enPalabras(faltan)}: ${asistente} no la ofrece hasta que lo pongas.`, puede: true };
+  if (estado === "activa" && faltan.length) return { boton: "Guardarla pausada", nota: `Le falta ${enPalabras(faltan)}: sin eso ${asistente} no la ofrece.`, puede: true };
   if (estado === "activa") return { boton: "Guardar la casa", nota: `Queda en oferta: ${asistente} ya se la puede ofrecer a tus clientes.`, puede: true };
   if (estado === "inactiva") return { boton: "Guardarla pausada", nota: `${asistente} no la ofrece mientras esté pausada.`, puede: true };
   return { boton: "Guardar la casa", nota: `Queda como ${estado}.`, puede: true };
@@ -142,18 +146,22 @@ function GuardarAlta({ alta, envio, asistente, alGuardar, alFallar }: { alta: Al
   );
 }
 
-/** La ficha de lo que se va contando, con su botón de guardar: a la derecha en la computadora y en una hoja en el teléfono. */
-export function LaFicha({ alta, codigo, envio, asistente, cambiar, alGuardar }: { alta: Alta; codigo: string; envio: string; asistente: string; cambiar: CambiarAlta; alGuardar: () => void }) {
+/** El dato que se está cambiando en su sitio. Al terminar, el foco vuelve a él sin mover la pantalla. */
+function useEnSuSitio() {
   const caja = useRef<HTMLDivElement>(null);
   const [tocado, setTocado] = useState<Tocado | null>(null);
-  const bloque = tocado && bloqueDe(tocado.campo);
-
   const cerrar = () => {
     const campo = tocado?.campo;
     setTocado(null);
-    // El foco vuelve al dato que se cambió, sin mover la pantalla.
     requestAnimationFrame(() => caja.current?.querySelector<HTMLElement>(`[data-campo="${campo}"]`)?.focus({ preventScroll: true }));
   };
+  return { caja, tocado, setTocado, cerrar };
+}
+
+/** La ficha de lo que se va contando, con su botón de guardar: a la derecha en la computadora y en una hoja en el teléfono. */
+export function LaFicha({ alta, codigo, envio, asistente, cambiar, alGuardar }: { alta: Alta; codigo: string; envio: string; asistente: string; cambiar: CambiarAlta; alGuardar: () => void }) {
+  const { caja, tocado, setTocado, cerrar } = useEnSuSitio();
+  const bloque = tocado && bloqueDe(tocado.campo);
   const guardar = async (f: FormData): Promise<Resultado> => {
     const cual = f.get("bloque");
     if (!esBloque(cual)) return bien();
@@ -179,6 +187,30 @@ export function LaFicha({ alta, codigo, envio, asistente, cambiar, alGuardar }: 
     <div ref={caja} className="u-casanueva-laficha">
       <FichaViva alta={alta} codigo={codigo} alTocar={(campo) => setTocado({ campo })} tocado={tocado?.campo} editor={tocado && bloque && editor(bloque, tocado)} />
       {!tocado && <GuardarAlta alta={alta} envio={envio} asistente={asistente} alGuardar={alGuardar} alFallar={(campo, motivo) => setTocado({ campo, motivo })} />}
+    </div>
+  );
+}
+
+/** Una casa ya guardada: qué tiene y qué le falta, para completarla aquí mismo. Si con eso ya se puede ofrecer y estaba pausada, pasa a estar en oferta. */
+export function FichaGuardada({ casa }: { casa: CasaEditable & { codigo: string } }) {
+  const { caja, tocado, setTocado, cerrar } = useEnSuSitio();
+  const campo = tocado?.campo;
+  const bloque = campo && bloqueDe(campo);
+  return (
+    <div ref={caja}>
+      <FichaViva
+        alta={{ ...altaVacia(), casa }}
+        codigo={casa.codigo}
+        alTocar={(c) => setTocado({ campo: c })}
+        tocado={campo}
+        editor={
+          bloque && (
+            <div className="u-casanueva-aqui">
+              <EditarBloque key={campo} casa={casa} bloque={bloque} solo={SOLO[campo]} enfocar={campo} accion={completarCasa} alListo={cerrar} alCancelar={cerrar} />
+            </div>
+          )
+        }
+      />
     </div>
   );
 }

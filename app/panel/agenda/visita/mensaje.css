@@ -1,0 +1,28 @@
+@layer legado, u-base, u-kit;
+
+/* El mensaje que le va a llegar al cliente, como se ve en su WhatsApp (app/panel/agenda/visita/mensaje.tsx). */
+.u-visita-mensaje {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.u-visita-mensaje-titulo {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-visita-mensaje-texto {
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--u-verde-suave);
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-visita-fuera {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}

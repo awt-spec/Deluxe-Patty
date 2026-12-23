@@ -380,11 +380,13 @@ export async function cambiarVisita(
   }
   const cuando = etiquetaHorario(new Date(cita.inicio), corredor.zona_horaria);
   const deLaCasa = cita.casa ? ` a ${cita.casa}` : "";
+  // Una que se anota antes de su hora lleva la fecha: sin ella, lo que se cuenta se le pegaría a la última que sí empezó.
+  const antesDeHora = Date.parse(cita.inicio) > Date.now();
   const historia = {
     confirmada: `Visita${deLaCasa} confirmada para el ${cuando}`,
     cancelada: `Visita${deLaCasa} del ${cuando} cancelada`,
-    realizada: `Fue a ver la casa${cita.casa ? ` ${cita.casa}` : ""}`,
-    no_asistio: `No llegó a la visita${deLaCasa}`,
+    realizada: antesDeHora ? corregida(cita, cuando, "se hizo antes de esa hora") : `Fue a ver la casa${cita.casa ? ` ${cita.casa}` : ""}`,
+    no_asistio: antesDeHora ? corregida(cita, cuando, "no llegó") : `No llegó a la visita${deLaCasa}`,
   }[estado];
   const { ids, movio } = await anotar(db, corredor, cita.contacto_id, cita.cliente?.ultima_actividad_at, [
     ["visita", historia],
@@ -413,6 +415,9 @@ export async function cambiarVisita(
   };
 }
 
+/** El renglón que dice de cuál visita se habla: por su fecha se vuelve a encontrar lo que se contó de ella. */
+const corregida = (cita: Cita, cuando: string, que: string) => `Visita${cita.casa ? ` a ${cita.casa}` : ""} del ${cuando}, corregida: ${que}`;
+
 const EN_QUE_QUEDO: Record<EstadoCita, string> = {
   agendada: "sigue en pie, por confirmar",
   confirmada: "sigue en pie",
@@ -434,9 +439,10 @@ export async function corregirVisita(db: SupabaseClient, corredor: Corredor, cit
     if (error) throw new ErrorDatos("corregir visita", error.code, "");
     if (!data?.length) return YA_CAMBIO;
   }
-  const cuando = etiquetaHorario(new Date(cita.inicio), corredor.zona_horaria);
+  // El renglón sale siempre, también si solo se cuenta cómo fue: dice de cuál visita es, por si después tuvo otra.
+  const que = mismo ? "se contó cómo fue" : `${EN_QUE_QUEDO[estado]} (antes decía «${EN_QUE_QUEDO[cita.estado]}»)`;
   const { ids, movio } = await anotar(db, corredor, cita.contacto_id, cita.cliente?.ultima_actividad_at, [
-    ...(mismo ? [] : ([["visita", `Visita${cita.casa ? ` a ${cita.casa}` : ""} del ${cuando}, corregida: ${EN_QUE_QUEDO[estado]} (antes decía «${EN_QUE_QUEDO[cita.estado]}»)`]] as [TipoActividad, string][])),
+    ["visita", corregida(cita, etiquetaHorario(new Date(cita.inicio), corredor.zona_horaria), que)],
     ...(comoFue ? ([["nota", notaComoFue(comoFue)]] as [TipoActividad, string][]) : []),
   ]);
   const puesto = !mismo && estado === "realizada" ? await ponerRecordatorio(db, corredor, cita) : null;

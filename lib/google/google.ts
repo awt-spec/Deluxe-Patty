@@ -102,6 +102,7 @@ const CAL = "https://www.googleapis.com/calendar/v3";
 
 function cuerpoEvento(e: EventoVisita) {
   return {
+    status: "confirmed",
     summary: e.titulo,
     description: e.descripcion,
     location: e.lugar ?? undefined,
@@ -112,24 +113,29 @@ function cuerpoEvento(e: EventoVisita) {
   };
 }
 
-export async function crearEvento(acceso: string, calendario: string, e: EventoVisita, f: Fetch = fetch): Promise<string> {
-  const r = await f(`${CAL}/calendars/${encodeURIComponent(calendario)}/events?sendUpdates=all`, {
-    signal: espera(),
-    method: "POST",
-    headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
-    body: JSON.stringify(cuerpoEvento(e)),
-  });
-  return (await json<{ id: string }>(r, "crear_evento")).id;
-}
+/**
+ * El evento de una visita lleva un id propio, sacado del de la visita (Google acepta números y letras de la "a" a la "v"): no hay que
+ * guardarlo en la base, y mandarla dos veces no la duplica.
+ */
+export const idEvento = (visitaId: string) => `visita${visitaId.toLowerCase().replace(/[^0-9a-v]/g, "")}`;
 
-export async function actualizarEvento(acceso: string, calendario: string, id: string, e: EventoVisita, f: Fetch = fetch) {
-  const r = await f(`${CAL}/calendars/${encodeURIComponent(calendario)}/events/${encodeURIComponent(id)}?sendUpdates=all`, {
-    signal: espera(),
-    method: "PATCH",
-    headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
-    body: JSON.stringify(cuerpoEvento(e)),
-  });
-  await json(r, "actualizar_evento");
+/** Deja el evento como está la visita en la agenda: lo crea o, si ya estaba, lo cambia. */
+export async function guardarEvento(acceso: string, calendario: string, id: string, e: EventoVisita, yaEstaba: boolean, f: Fetch = fetch) {
+  const eventos = `${CAL}/calendars/${encodeURIComponent(calendario)}/events`;
+  const pedir = (method: "POST" | "PATCH", url: string, cuerpo: object) =>
+    f(`${url}?sendUpdates=all`, {
+      signal: espera(),
+      method,
+      headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+  const crear = () => pedir("POST", eventos, { id, ...cuerpoEvento(e) });
+  const cambiar = () => pedir("PATCH", `${eventos}/${encodeURIComponent(id)}`, cuerpoEvento(e));
+  let r = await (yaEstaba ? cambiar() : crear());
+  // Allá no está como se creía (se creó y no quedó anotado, conectó otra cuenta): se prueba lo otro, una sola vez.
+  if (yaEstaba && (r.status === 404 || r.status === 410)) r = await crear();
+  else if (!yaEstaba && r.status === 409) r = await cambiar();
+  await json(r, "guardar_evento");
 }
 
 export async function borrarEvento(acceso: string, calendario: string, id: string, f: Fetch = fetch) {

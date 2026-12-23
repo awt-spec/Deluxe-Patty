@@ -72,7 +72,7 @@ export function FormularioComision({ pct, casa }: { pct: number; casa: CasaDeEje
   return (
     <Formulario accion={guardarComision} alDeshacer={guardarComision} className="u-ajustes-forma" etiqueta="Tu comisión en ventas">
       <div className="u-ajustes-par">
-        <CampoTexto nombre="comision_pct" etiqueta="Del precio de venta" valor={comisionTexto(pct)} modo="decimal" despues="%" alCambiar={setEscrito} dataPatty="ajustes-comision" />
+        <CampoTexto nombre="comision_pct" etiqueta="Porcentaje" valor={comisionTexto(pct)} modo="decimal" despues="%" alCambiar={setEscrito} dataPatty="ajustes-comision" />
         <p className="u-ajustes-cuenta" role="status">
           {leida.ok ? (
             <>

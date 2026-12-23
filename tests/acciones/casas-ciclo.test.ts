@@ -143,7 +143,7 @@ describe("vender a un interesado", () => {
     // Luis ya tenía uno: no se le pisa.
     expect(db.de("contactos", LUIS)).toMatchObject({ seguimiento_fecha: dia(-5), seguimiento_nota: "Volver a llamarle" });
     expect(r.aviso).toMatch(/Cancelé 2 visitas\. No le pude avisar a Luis Solano: escríbele tú\./);
-    expect(r.aviso).toMatch(/que la compró, no la toqué/);
+    expect(r.aviso).toMatch(/que se queda con la casa, no la toqué/);
     expect(r.aviso).toMatch(/Pausé el anuncio aquí: quítalo también de Encuentra24/);
     expect(r.aviso).toMatch(/Mañana te recuerdo ofrecerle otra casa a Ana Mora\. Luis Solano ya tenía un recordatorio/);
   });
@@ -412,9 +412,25 @@ describe("reservar", () => {
     const r = await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: ANA }));
     expect(db.historia(MARCO)).toEqual(["Reservó Casa en Escazú (P-001)", "Se quitó la reserva de Casa en Escazú (P-001)"]);
     expect(r.aviso).toMatch(/Antes la tenía Marco Solís/);
+    const previa = await previaDeVender(CASA);
+    expect(previa.ok && previa.previa.candidatos.map((c) => [c.id, c.reservo])).toEqual([
+      [ANA, true],
+      [MARCO, false],
+      [LUIS, false],
+    ]);
     await sale(deshacer(r));
     expect(db.historia(MARCO)).toEqual(["Reservó Casa en Escazú (P-001)"]);
     expect(db.casa(CASA).estado).toBe("reservada");
+  });
+
+  it("si al final la compra otra persona, a quien la tenía se le anota que ya no", async () => {
+    await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: MARCO }));
+    const antes = comoEsta(db);
+    vi.setSystemTime(new Date(AHORA.getTime() + 60_000));
+    const r = await sale(mandar(venderCasa, { ...A_MARCO, cliente: ANA, ofrecer_otra: "si" }));
+    expect(db.historia(MARCO).at(-1)).toBe("Se quitó la reserva de Casa en Escazú (P-001)");
+    await sale(deshacer(r));
+    expect(comoEsta(db)).toEqual(antes);
   });
 
   it("la misma reserva otra vez no se repite", async () => {
@@ -435,8 +451,9 @@ describe("reservar", () => {
     const duda = await falla(mandar(reservarCasa, { id: CASA }));
     expect(duda.seguir).toBe("Reservarla sin decir quién");
     expect(db.casa(CASA).estado).toBe("activa");
-    await sale(mandar(reservarCasa, { id: CASA, seguro: "si" }));
+    const sinNadie = await sale(mandar(reservarCasa, { id: CASA, hasta: "2027-01-15", seguro: "si" }));
     expect(db.casa(CASA).estado).toBe("reservada");
+    expect(sinNadie.aviso).toMatch(/^La casa quedó reservada\. Sin decir quién la reservó no se guarda hasta cuándo\./);
   });
 
   it("una vendida no se reserva, y una fecha que ya pasó no vale", async () => {
@@ -452,10 +469,15 @@ describe("se cayó la reserva", () => {
     const r = await sale(mandar(quitarReserva, { id: CASA }));
     expect(db.casa(CASA).estado).toBe("activa");
     expect(db.historia(MARCO).at(-1)).toBe("Se quitó la reserva de Casa en Escazú (P-001)");
-    expect(r.aviso).toMatch(/vuelve a estar en oferta/);
+    expect(r.aviso).toBe("Listo, la casa vuelve a estar en oferta. Marco Solís sigue en Negociando: cámbiale la etapa si ya no va.");
     await sale(deshacer(r));
     expect(db.casa(CASA).estado).toBe("reservada");
     expect(db.historia(MARCO)).toEqual(["Reservó Casa en Escazú (P-001)"]);
+  });
+  it("si nunca se anotó quién, no se le anota a nadie", async () => {
+    Object.assign(db.de("propiedades", CASA)!, { estado: "reservada" });
+    expect((await sale(mandar(quitarReserva, { id: CASA }))).aviso).toMatch(/Marco Solís sigue en Negociando/);
+    expect(db.tablas.actividades).toEqual([]);
   });
   it("si no estaba reservada, no toca nada", async () => {
     const foto = db.foto();

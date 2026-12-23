@@ -30,7 +30,7 @@ const PANTALLAS: Fila[] = [
     ficha: true,
     pedir: ["Resúmeme esta conversación", "¿Qué le contesto?", "¿Qué casas mías le sirven?"],
   },
-  { ruta: /^\/panel\/conversaciones/, nombre: "Chats", pedir: ["¿Quién espera respuesta?", "¿Quién dejó de contestarme?", "¿Qué me están preguntando más?"] },
+  { ruta: /^\/panel\/conversaciones/, nombre: "Chats", pedir: ["¿Quién espera respuesta?", "¿Quién dejó de contestarme?", "¿A quién le ofrezco una visita?"] },
   { ruta: /^\/panel\/revisar/, nombre: "Por contestar", pedir: ["¿A quién le contesto primero?", "¿Quién quiere hablar conmigo?", "¿Quién dejó de contestarme?"] },
   { ruta: /^\/panel\/clientes\/nuevo/, nombre: "Agregar cliente", pedir: ["¿Qué datos le pido a un cliente nuevo?", "¿Quién busca en Escazú?", "¿A quién tengo que llamar?"] },
   {
@@ -66,7 +66,7 @@ const PANTALLAS: Fila[] = [
   },
   { ruta: /^\/panel\/agenda\/nueva/, nombre: "Agendar visita", pedir: ["¿Qué horas libres me quedan esta semana?", "¿Qué clientes no han visto casas?", "¿Qué le pregunto en la visita?"] },
   { ruta: /^\/panel\/agenda\/bloquear/, nombre: "Apartar tiempo", pedir: ["¿Las visitas que ya tengo se cancelan?", "¿Qué horas libres me quedan esta semana?", "¿Cómo quito un rato apartado?"] },
-  { ruta: /^\/panel\/agenda\/horario/, nombre: "Mi horario", pedir: ["¿A qué horas me piden más visitas?", "¿Cambiar mi horario mueve las visitas?", "¿Cómo dejo libre solo un día?"] },
+  { ruta: /^\/panel\/agenda\/horario/, nombre: "Mi horario", pedir: ["¿Qué horas libres me quedan esta semana?", "¿Cambiar mi horario mueve las visitas?", "¿Cómo dejo libre solo un día?"] },
   {
     ruta: /^\/panel\/agenda\/calendario/,
     nombre: "Guía: tus visitas en el calendario del teléfono",
@@ -84,7 +84,7 @@ const PANTALLAS: Fila[] = [
   },
   { ruta: /^\/panel\/anuncios/, nombre: "Anuncios", pedir: ["¿Qué anuncio trae más clientes?", "¿Cuáles vencen pronto?", "¿Cómo mejoro el que menos trae?"] },
   { ruta: /^\/panel\/negocio/, nombre: "Resultados", pedir: ["¿Por qué estoy perdiendo clientes?", "¿De dónde vienen los que cierran?", "¿Qué hago para cerrar más este mes?"] },
-  { ruta: /^\/panel\/cerebro/, nombre: "Cerebro de IA", pedir: ["¿Qué te falta saber?", "¿Cómo te enseño algo?", "¿Qué me preguntan más los clientes?"] },
+  { ruta: /^\/panel\/cerebro/, nombre: "Cerebro de IA", pedir: ["¿Qué te falta saber?", "¿Cómo te enseño algo?", "¿Qué haces si no sabes algo?"] },
   { ruta: /^\/panel\/probar/, nombre: "Probar la asistente", donde: "Probar", pedir: ["¿Cómo te pruebo?", "¿Qué hago si no me gusta una respuesta?", "¿Cuándo contestas sola?"] },
   { ruta: /^\/panel\/empezar/, nombre: "Puesta en marcha", pedir: ["¿Qué me falta para empezar?", "¿Para qué sirve conectar Google?", "¿Cuándo contestas sola?"] },
   { ruta: /^\/panel\/ajustes/, nombre: "Ajustes", pedir: ["¿Cómo conecto Google?", "¿Cómo cambio la hora del plan del día?", "¿Cuándo contestas sola?"] },

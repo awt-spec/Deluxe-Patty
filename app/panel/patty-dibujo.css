@@ -1,0 +1,41 @@
+/* El dibujo de la asistente (app/panel/patty-dibujo.tsx) y lo que cambia con su estado. */
+.pd {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pd .pd-ojo-dormido,
+.pd .pd-ojo-feliz,
+.pd .pd-boca-grande,
+.pd .pd-boca-o,
+.pd .pd-mano,
+.pd .pd-pensar,
+.pd .pd-zz {
+  display: none;
+}
+.pd-avisando .pd-cejas {
+  transform: translateY(-1.8px);
+}
+.pd-avisando .pd-mano,
+.pd-avisando .pd-boca-o,
+.pd-contenta .pd-ojo-feliz,
+.pd-contenta .pd-boca-grande,
+.pd-durmiendo .pd-ojo-dormido,
+.pd-durmiendo .pd-zz,
+.pd-pensando .pd-pensar {
+  display: inline;
+}
+.pd-avisando .pd-boca-suave,
+.pd-contenta .pd-boca-suave,
+.pd-contenta .pd-ojo-abierto,
+.pd-durmiendo .pd-ojo-abierto {
+  display: none;
+}
+.pd-pensando .pd-iris {
+  transform: translate(0.9px, -1.3px);
+}
+.pd-pensando .pd-cejas {
+  transform: translateY(-0.8px);
+}

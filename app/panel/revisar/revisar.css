@@ -6,6 +6,10 @@
   scroll-margin-top: 400px;
 }
 
+.u-revisar-pestanas {
+  min-width: 0;
+}
+
 /* ---------- Por revisar: la fila a la izquierda y, al lado, la persona que se atiende ---------- */
 .u-revisar-respuestas {
   display: grid;
@@ -96,9 +100,19 @@
   gap: 4px;
   min-width: 0;
 }
+.u-revisar-persona-renglon {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.u-revisar-persona-cuando {
+  flex: none;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
 .u-revisar-persona-nombre {
-  width: fit-content;
-  max-width: 100%;
+  min-width: 0;
   font-size: 16px;
   font-weight: 650;
   line-height: 1.3;
@@ -110,6 +124,13 @@
   outline: 2px solid var(--u-verde);
   outline-offset: 3px;
   border-radius: 4px;
+}
+.u-revisar-persona-enlace {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .u-revisar-persona-enlace:hover {
   color: var(--u-verde-fuerte);
@@ -164,28 +185,28 @@
   min-width: 0;
   color: var(--u-tinta-2);
 }
-.u-revisar-pregunta-chat {
-  margin: 0 var(--u-tarjeta-relleno) 12px;
-}
 .u-revisar-ventana {
-  padding: 0 var(--u-tarjeta-relleno) 14px;
+  margin-top: -4px;
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
+}
+.u-revisar-acciones:focus {
+  outline: none;
+}
+.u-revisar-acciones[data-pregunta] {
+  flex-wrap: wrap;
+  align-items: center;
 }
 .u-revisar-atendido {
   display: grid;
   gap: 16px;
 }
-/* El «¿Mandarla igual?» y los demás avisos del formulario van en línea con lo de arriba. */
+/* El «¿Mandarla igual?» va en línea con lo de arriba. */
 .u-revisar-atender > .u-formulario-pie {
-  margin: 0 var(--u-tarjeta-relleno) 14px;
+  margin: 12px var(--u-tarjeta-relleno) 14px;
 }
 
 /* Lo que hay que saber de esa persona. */
-.u-revisar-sobre {
-  display: grid;
-  gap: 14px;
-}
 .u-revisar-sobre-menor {
   display: block;
   font-size: var(--u-letra-chica);
@@ -270,11 +291,31 @@
   .u-revisar-paso-cual {
     font-weight: 600;
   }
+  .u-revisar-pestanas .u-pestana {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .u-revisar-pestanas .u-pestana + .u-pestana {
+    margin-left: 6px;
+  }
+  .u-revisar-hecho {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-revisar-persona-renglon {
+    justify-content: space-between;
+  }
   .u-revisar-antes {
     min-height: 44px;
+    margin-block: -8px -6px;
   }
   .u-revisar-acciones {
     margin: 0 8px 8px;
+  }
+  .u-revisar-acciones-pregunta {
+    flex: 1 0 100%;
+    padding: 4px 6px 0;
   }
   /* El menú de la barra de abajo abre hacia arriba. */
   .u-revisar-acciones .u-menu-caja {
@@ -291,6 +332,15 @@
   }
 }
 
+/* Con poco alto se empieza por lo que dijo el cliente: lo que se le había dicho antes, y de qué día es, está en «Ver lo anterior». */
+@media (max-width: 899px), (max-height: 800px) {
+  .u-revisar-dicho[data-previo] .u-chat-dia:first-child:not(:has(.u-chat-mensaje + .u-chat-mensaje)),
+  .u-revisar-dicho[data-previo] .u-chat-dia:first-child:not(:has(.u-chat-mensaje + .u-chat-mensaje)) + .u-chat-dia > .u-chat-dia-nombre,
+  .u-revisar-dicho[data-previo] .u-chat-dia:first-child:has(.u-chat-mensaje + .u-chat-mensaje) :is(.u-chat-dia-nombre, .u-chat-mensaje:first-child) {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
   .u-revisar-respuestas:not([data-sola]) {
     grid-template-columns: 290px minmax(0, 1fr);
@@ -303,15 +353,22 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Pegada abajo mientras la tarjeta no cabe entera: Mandar siempre está a la vista. A la izquierda, lejos de la asistente que flota. */
   .u-revisar-acciones {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
-    padding: 0 var(--u-tarjeta-relleno) 14px;
+    padding: 12px var(--u-tarjeta-relleno);
+    border-top: 1px solid var(--u-borde);
+    border-radius: 0 0 var(--u-radio) var(--u-radio);
+    background: var(--u-superficie);
   }
-  .u-revisar-lado {
-    gap: 14px;
-    padding: 14px 16px 16px;
+  .u-revisar-acciones-pregunta {
+    margin-right: 4px;
   }
 }
 /* Con sitio de sobra, lo que hay que saber va al lado y no se repite arriba. */
@@ -324,7 +381,7 @@
   }
 }
 @container (max-width: 759px) {
-  .u-revisar-lado .u-datos {
+  .u-revisar-sobre .u-datos {
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   }
 }
@@ -495,6 +552,10 @@
   flex: none;
   margin-top: 3px;
   color: var(--u-verde);
+}
+.u-revisar-porque-razon[data-ojo],
+.u-revisar-porque-razon[data-ojo] > svg {
+  color: var(--u-ambar-tinta);
 }
 .u-revisar-cliente > .u-revisar-cliente-acciones {
   display: grid;

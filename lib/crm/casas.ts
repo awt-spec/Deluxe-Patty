@@ -8,7 +8,7 @@ import { miles } from "../panel/formato-panel";
 import { problemasDeCasa } from "../panel/herramientas-patty";
 import { esCodigoDelSitio, type EstadoCasa } from "../sitio/casa-del-sitio";
 import type { Cliente, FilaCasa, FilaVisita } from "./cartera";
-import { casasDeOferta, leerDeCasa, type LoQuePaso } from "./casas-historia";
+import { casasDeOferta, leerDeCasa } from "./casas-historia";
 import { textoPausa, type MarcaDeCasa } from "./casas-marcas";
 import { DIAS_OFERTA_QUIETA, comoVaLaCasa, contraElPrecio, queSigueConLaCasa, situacionDeLaCasa, type Frase, type SigueCasa } from "./casas-reglas";
 import { comisionEstimada, monedaDe, montoExacto, sumar, type Moneda, type Montos } from "./dinero";
@@ -336,7 +336,7 @@ const enOferta = (estado: string) => estado === "activa" || estado === "reservad
 const cerrada = (estado: string) => estado === "vendida" || estado === "alquilada";
 
 /** "$2.404" y, si es una cifra chica (la renta por metro), "$19,31". */
-const montoPorMetro = (n: number, moneda: Moneda) => (n >= 100 ? montoExacto(n, moneda) : `${moneda === "CRC" ? "₡" : "$"}${miles(n, 2)}`);
+export const montoPorMetro = (n: number, moneda: Moneda) => (n >= 100 ? montoExacto(n, moneda) : `${moneda === "CRC" ? "₡" : "$"}${miles(n, 2)}`);
 
 /** ¿Falta que ella haga algo con esta oferta? Con una visita o un recordatorio por delante ya hay plan. */
 function ofertaPendiente(c: Cliente, desde: string | null): boolean {
@@ -417,15 +417,18 @@ export function armarCasas(d: DatosCasas): Casa[] {
   const porCodigo = new Map(d.casas.map((c) => [c.codigo.toUpperCase(), c.id]));
   const hechas = new Set(d.propuestas?.hechas);
   const descartadas = new Set(d.propuestas?.descartadas);
-  const reservas = new Map<string, FilaActividad & { paso: LoQuePaso }>();
+  const reservas = new Map<string, { contacto_id: string; created_at: string; hasta: string | null }>();
+  const soltaron = new Set<string>();
   for (const a of actividades) {
     const paso = leerDeCasa(a.texto);
     const casaId = paso && porCodigo.get(paso.codigo);
     if (!paso || !casaId) continue;
-    if (paso.que === "propuesta") hechas.add(`${a.contacto_id}:${casaId}`);
-    else if (paso.que === "no_le_intereso") descartadas.add(`${a.contacto_id}:${casaId}`);
-    // Vienen de la más nueva a la más vieja: vale la primera que aparece, sea que la reservó o que se quitó.
-    else if (!reservas.has(casaId)) reservas.set(casaId, { ...a, paso });
+    const par = `${a.contacto_id}:${casaId}`;
+    if (paso.que === "propuesta") hechas.add(par);
+    else if (paso.que === "no_le_intereso") descartadas.add(par);
+    else if (paso.que === "sin_reserva") soltaron.add(par);
+    // Vienen de la más nueva a la más vieja: vale la última que alguien reservó y no soltó después.
+    else if (paso.que === "reservo" && !reservas.has(casaId) && !soltaron.has(par)) reservas.set(casaId, { contacto_id: a.contacto_id, created_at: a.created_at, hasta: paso.hasta });
   }
 
   // Precio por metro de las que están en oferta, juntas las que se pueden comparar y ya ordenadas.
@@ -600,14 +603,13 @@ export function armarCasas(d: DatosCasas): Casa[] {
 
     // --- Reserva ---
     const nota = reservas.get(c.id);
-    const quienReservo = nota?.paso.que === "reservo" ? clientes.get(nota.contacto_id) : undefined;
+    const quienReservo = nota && clientes.get(nota.contacto_id);
     const elQueVaAdelante = quieren.find((x) => x.etapa === "negociando");
-    const hastaCuando = nota?.paso.que === "reservo" ? nota.paso.hasta : null;
     const reserva: ReservaDeCasa | null =
       estado !== "reservada"
         ? null
-        : quienReservo
-          ? { clienteId: quienReservo.id, cliente: nombres.get(quienReservo.id)!, anotada: true, desde: nota!.created_at, hasta: hastaCuando, vencida: !!hastaCuando && hastaCuando < hoy }
+        : nota && quienReservo
+          ? { clienteId: quienReservo.id, cliente: nombres.get(quienReservo.id)!, anotada: true, desde: nota.created_at, hasta: nota.hasta, vencida: !!nota.hasta && nota.hasta < hoy }
           : { clienteId: elQueVaAdelante?.id ?? null, cliente: elQueVaAdelante ? nombres.get(elQueVaAdelante.id)! : null, anotada: false, desde: null, hasta: null, vencida: false };
 
     // --- Por qué ya no se ofrece ---

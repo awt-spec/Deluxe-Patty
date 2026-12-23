@@ -6,6 +6,7 @@ import {
   PRUEBA_VACIA,
   acumularPlan,
   alAbrir,
+  cambiarPor,
   enlacesCerebro,
   leerAnteriores,
   leerPrueba,
@@ -161,6 +162,13 @@ describe("las pruebas anteriores", () => {
     expect(lista).toHaveLength(MAX_ANTERIORES);
     expect(lista[0]!.en).toBe(AHORA + 14);
     expect(leerAnteriores(serializarAnteriores(sumarAnterior([], base(1), AHORA)), AHORA + 31 * DIA)).toEqual([]);
+  });
+  it("abrir una deja en la lista la que estaba, sin botar ninguna otra", () => {
+    let lista: ReturnType<typeof sumarAnterior> = [];
+    for (let i = 0; i < MAX_ANTERIORES; i++) lista = sumarAnterior(lista, base(1), AHORA + i);
+    const cambiada = cambiarPor(lista, lista[4]!, base(2), AHORA + 100);
+    expect(cambiada.map((p) => p.en)).toEqual([AHORA + 100, ...lista.filter((_, i) => i !== 4).map((p) => p.en)]);
+    expect(cambiarPor(lista, lista[4]!, PRUEBA_VACIA, AHORA + 100)).toHaveLength(MAX_ANTERIORES - 1);
   });
   it("una dañada no se lleva a las demás", () => {
     const texto = JSON.stringify([...JSON.parse(serializarAnteriores(sumarAnterior([], base(1), AHORA))), { v: 1, en: AHORA, lineas: "x" }, 3]);

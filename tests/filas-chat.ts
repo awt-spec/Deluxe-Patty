@@ -13,7 +13,7 @@ export const OTRO = id(1, 2);
 export const corredor = (x: Partial<Corredor> = {}): Corredor => ({ ...corredorBase(), id: MIO, nombre_asistente: "Patty", respuesta_automatica: false, activo: false, ...x });
 
 type Fila = Record<string, unknown>;
-export type Tablas = Record<"corredores" | "contactos" | "conversaciones" | "mensajes" | "citas" | "actividades" | "propiedades" | "alertas" | "correcciones", Fila[]>;
+export type Tablas = Record<"corredores" | "contactos" | "conversaciones" | "mensajes" | "citas" | "actividades" | "propiedades" | "anuncios_e24" | "alertas" | "correcciones", Fila[]>;
 
 export const casa = (n: number, x: Fila = {}): Fila => ({
   id: id(5, n),
@@ -21,6 +21,7 @@ export const casa = (n: number, x: Fila = {}): Fila => ({
   codigo: `C-${n}`,
   titulo: `Casa ${n}`,
   zona: "Escazú",
+  canton: "Escazú",
   tipo: "casa",
   operacion: "venta",
   precio: 300000,
@@ -86,6 +87,7 @@ export function conChat(t: Tablas, n: number, mensajes: Fila[] = [], { chat = {}
     oferta_monto: null,
     oferta_moneda: null,
     propiedad_interes_id: null,
+    anuncio_id: null,
     ultima_actividad_at: null,
     created_at: hace(60 * 24 * 20),
     ...cliente,
@@ -116,6 +118,7 @@ export const tablas = (): Tablas => ({
   citas: [],
   actividades: [],
   propiedades: [],
+  anuncios_e24: [],
   alertas: [],
   correcciones: [],
 });

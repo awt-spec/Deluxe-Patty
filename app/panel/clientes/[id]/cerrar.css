@@ -7,10 +7,6 @@
   flex-direction: column;
   gap: 16px;
 }
-.u-cliente-cerrar-espera {
-  min-height: 320px;
-  color: var(--u-tinta-2);
-}
 .u-cliente-cerrar-ojo {
   color: var(--u-rojo-tinta);
 }

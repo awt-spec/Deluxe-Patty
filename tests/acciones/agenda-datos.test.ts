@@ -133,6 +133,41 @@ describe("Lo que se contó de cada visita", () => {
     expect(de((await leer("2026-11-01", "2026-11-30")).visitas)).toMatchObject({ [id(1)]: "Al final le pareció cara", [id(2)]: null, [id(3)]: null });
   });
 
+  it("lo que se cuenta después de una visita vieja se queda en la vieja", async () => {
+    db.agregar("citas", visita(1, "2026-11-03", "10:00", { estado: "realizada" }), visita(2, "2026-11-10", "10:00", { estado: "realizada" }));
+    db.agregar(
+      "actividades",
+      anotado("2026-11-10T12:00:00", "Fue a ver la casa Casa en Escazú", "visita"),
+      anotado("2026-11-10T12:00:01", "Cómo fue la visita: La segunda vez midió la cocina"),
+      anotado("2026-11-12T08:00:00", "Visita a Casa en Escazú del martes 3 de noviembre, 10:00 a. m., corregida: se contó cómo fue", "visita"),
+      anotado("2026-11-12T08:00:01", "Cómo fue la visita: La primera vez fue sola"),
+    );
+    expect(de((await leer("2026-11-01", "2026-11-15")).visitas)).toEqual({ [id(1)]: "La primera vez fue sola", [id(2)]: "La segunda vez midió la cocina" });
+  });
+
+  it("canceló y volvió a agendar a la misma hora: cada una con lo suyo", async () => {
+    db.agregar("citas", visita(1, "2026-11-05", "10:00", { estado: "cancelada" }), visita(2, "2026-11-05", "10:00", { estado: "realizada" }));
+    const deEsa = "Visita a Casa en Escazú del jueves 5 de noviembre, 10:00 a. m.";
+    db.agregar(
+      "actividades",
+      anotado("2026-11-04T08:00:00", `${deEsa} cancelada`, "visita"),
+      anotado("2026-11-04T08:00:01", "Cómo fue la visita: Se le enfermó la hija"),
+      anotado("2026-11-06T08:00:00", `${deEsa}, corregida: se contó cómo fue`, "visita"),
+      anotado("2026-11-06T08:00:01", "Cómo fue la visita: Al final sí pudo"),
+    );
+    expect(de((await leer("2026-11-05")).visitas)).toEqual({ [id(1)]: "Se le enfermó la hija", [id(2)]: "Al final sí pudo" });
+  });
+
+  it("la que se hizo antes de su hora también guarda lo que se contó de ella, y no se lo deja a otra", async () => {
+    db.agregar("citas", visita(1, "2026-11-10", "10:00", { estado: "realizada" }), visita(2, "2026-11-19", "10:00", { estado: "realizada" }), visita(3, "2026-11-20", "10:00"));
+    db.agregar(
+      "actividades",
+      anotado("2026-11-16T08:00:00", "Visita a Casa en Escazú del jueves 19 de noviembre, 10:00 a. m., corregida: se hizo", "visita"),
+      anotado("2026-11-16T08:00:01", "Cómo fue la visita: Vino antes y le gustó"),
+    );
+    expect(de((await leer("2026-11-01", "2026-11-30")).visitas)).toMatchObject({ [id(1)]: null, [id(2)]: "Vino antes y le gustó", [id(3)]: null });
+  });
+
   it("cada visita dice cuáles tuvo antes ese cliente, la más reciente primero", async () => {
     db.agregar(
       "citas",

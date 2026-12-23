@@ -1,0 +1,281 @@
+@layer legado, u-base, u-kit;
+
+/* La hoja de una visita (app/panel/agenda/visita/[id]/page.tsx). */
+
+.u-visita-principal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A qué hora salir: lo primero que se busca en el carro. */
+.u-visita-camino {
+  display: grid;
+  gap: 12px;
+  padding: 14px var(--u-tarjeta-relleno);
+  border-radius: var(--u-radio);
+  background: var(--u-gris-suave);
+}
+.u-visita-camino[data-tono="verde"] {
+  background: var(--u-verde-suave);
+}
+.u-visita-camino[data-tono="rojo"] {
+  background: var(--u-rojo-suave);
+  color: var(--u-rojo-tinta);
+}
+.u-visita-camino-texto {
+  display: flex;
+  gap: 12px;
+}
+.u-visita-camino-texto > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.u-visita-camino-texto > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.u-visita-camino-hora {
+  font-size: 17px;
+  font-weight: 650;
+}
+.u-visita-camino .u-suave {
+  color: var(--u-tinta-2);
+}
+.u-visita-camino[data-tono="rojo"] .u-suave,
+.u-visita-camino[data-tono="rojo"] .u-enlace {
+  color: inherit;
+}
+
+/* Con quién */
+.u-visita-persona {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.u-visita-persona-texto {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.u-visita-persona-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.u-visita-persona-nombre > .u-enlace {
+  color: var(--u-tinta);
+  font-size: 17px;
+  font-weight: 650;
+}
+.u-visita-persona-botones,
+.u-visita-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-visita .u-dato-valor small {
+  display: block;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+}
+.u-visita .u-dato-valor small.u-visita-bien {
+  color: var(--u-verde-fuerte);
+}
+.u-visita .u-dato-valor small.u-visita-ojo {
+  color: var(--u-ambar-tinta);
+}
+.u-visita-falta {
+  color: var(--u-tinta-3);
+  font-weight: 400;
+}
+.u-visita-ultimo,
+.u-visita-notas {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.u-visita-ultimo-texto {
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--u-relleno);
+  overflow-wrap: anywhere;
+}
+.u-visita-notas > h3 {
+  font-weight: 400;
+}
+.u-visita-notas > p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.u-visita-hueso {
+  height: 62px;
+}
+
+/* Lo que ya vio */
+.u-visita-antes-lista {
+  display: grid;
+}
+.u-visita-antes-una {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-visita-antes-una:first-child {
+  border-top: 0;
+}
+.u-visita-antes-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.u-visita-antes-cabeza > .u-enlace {
+  color: var(--u-tinta);
+}
+.u-visita-antes-dijo {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+/* Qué casa */
+.u-visita-casa-caja {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.u-visita-foto {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+}
+.u-visita-foto > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-visita-casa-texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.u-visita-casa-nombre > .u-enlace {
+  color: var(--u-tinta);
+  font-size: 16px;
+  font-weight: 650;
+}
+.u-visita-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.u-visita-precio > strong {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.u-visita-salio-texto {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.u-visita-nota {
+  display: grid;
+  gap: 6px;
+}
+.u-visita-nota-estado[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+
+/* Las ventanas: confirmar, cancelar, cuánto dura y cambiar la casa. */
+.u-visita-dialogo {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.u-visita-hoja {
+  padding: var(--u-tarjeta-relleno);
+}
+
+@media (max-width: 899px) {
+  /* Una sola fila de tarjetas, en el orden en que sirven antes de llegar. */
+  .u-visita-hoja-dos,
+  .u-visita-hoja-dos > .u-columna {
+    display: contents;
+  }
+  .u-visita-salio {
+    order: 1;
+  }
+  .u-visita-quien {
+    order: 2;
+  }
+  .u-visita-casa {
+    order: 3;
+  }
+  .u-visita-olvidar {
+    order: 4;
+  }
+  .u-visita-planb {
+    order: 5;
+  }
+  .u-visita-antes {
+    order: 6;
+  }
+  .u-visita-historia {
+    order: 7;
+  }
+  .u-visita > .u-acciones-fijas {
+    order: 8;
+  }
+  .u-visita .u-cabecera-texto {
+    flex-basis: 200px;
+  }
+  .u-visita-persona-nombre > .u-enlace,
+  .u-visita-casa-nombre > .u-enlace,
+  .u-visita-antes-cabeza > .u-enlace {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .u-visita-casa-caja {
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+  }
+  .u-visita-foto {
+    aspect-ratio: 4 / 3;
+  }
+  /* Abren hacia arriba: la barra está pegada abajo. */
+  .u-visita > .u-acciones-fijas .u-menu-caja {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  .u-visita > .u-acciones-fijas > .u-menu {
+    flex: 1 1 0;
+  }
+  .u-visita > .u-acciones-fijas > .u-menu > .u-boton {
+    width: 100%;
+  }
+  .u-visita > .u-acciones-fijas .u-boton {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}

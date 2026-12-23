@@ -4,7 +4,7 @@
 
 import type { Intencion } from "../datos/tipos";
 import { ESTADO_INICIAL, MAX_MENSAJES_SIMULACION, type EstadoSimulacion, type TurnoSimulado } from "./estado";
-import { MOTIVOS, NADA, resumenPrueba, type CalificacionRespuesta, type PlanGuardado } from "./calificar";
+import { MOTIVOS, NADA, fraseResumen, resumenPrueba, type CalificacionRespuesta, type PlanGuardado } from "./calificar";
 import type { Uso } from "./uso";
 
 export const MAX_LINEAS_GUARDADAS = 60;
@@ -266,6 +266,14 @@ export function sumarAnterior(lista: PruebaAnterior[], p: PruebaGuardada, en: nu
   return [{ ...recortarPrueba(p), en }, ...lista.filter((x) => x.en !== en)].slice(0, MAX_ANTERIORES);
 }
 
+/** Al abrir una de las anteriores, la que estaba queda en la lista. */
+export const cambiarPor = (lista: PruebaAnterior[], abierta: PruebaAnterior, estaba: PruebaGuardada, en: number) =>
+  sumarAnterior(
+    lista.filter((p) => p.en !== abierta.en),
+    estaba,
+    en,
+  );
+
 /** Lo que se encuentra al abrir la pantalla: la de hoy sigue donde iba; la de otro día pasa a las anteriores. */
 export function alAbrir(guardada: string | null, antes: string | null, ahora: number): { prueba: PruebaGuardada; anteriores: PruebaAnterior[] } {
   const anteriores = leerAnteriores(antes, ahora);
@@ -278,7 +286,7 @@ export function alAbrir(guardada: string | null, antes: string | null, ahora: nu
 export function resumenAnterior(p: PruebaGuardada): string {
   const n = p.lineas.filter((l) => l.tipo === "cliente").length;
   const r = resumenPrueba(p.calificaciones);
-  return `${n} ${n === 1 ? "mensaje" : "mensajes"} · ${r.total ? `${r.bien} bien, ${r.mal} por mejorar` : "sin calificar"}`;
+  return `${n} ${n === 1 ? "mensaje" : "mensajes"} · ${r.total ? fraseResumen(r) : "sin calificar"}`;
 }
 
 /** Número más alto de los ids `r<N>` de las respuestas, para que los nuevos no choquen. */

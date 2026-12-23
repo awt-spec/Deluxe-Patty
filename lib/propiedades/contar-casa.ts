@@ -1,4 +1,4 @@
-import { NOMBRES_AMBIGUOS, normalizarZona, sinTildes, zonaNombrada, zonaParecida, zonaPorNombre } from "../agenda/zonas";
+import { NOMBRES_AMBIGUOS, normalizarZona, sinTildes, zonaNombrada, zonaPorNombre } from "../agenda/zonas";
 import { leerCifra, monedaDe, type Moneda } from "../crm/dinero";
 import { esObjeto } from "../panel/almacen";
 import { ESTADOS, ETIQUETA_TIPO, TIPOS } from "../panel/formularios";
@@ -11,6 +11,7 @@ import {
   comodidadesDe,
   conLugar,
   datosDeLaCasa,
+  enLaLista,
   enPalabras,
   esencialesQueFaltan,
   fraseDeMedida,
@@ -21,6 +22,7 @@ import {
   precioEscrito,
   sinSobrantes,
   textoDelCampo,
+  zonasQueQuizas,
   type CampoCasa,
   type CasaEditable,
   type Escrito,
@@ -150,23 +152,20 @@ export function opcionesDe(a: Alta, zonas: readonly string[] = []): Opcion[] {
 
 // --- Anotar --------------------------------------------------------------------------------------------
 
-const dudaDelPrecio = (p: PrecioEscrito): Extract<Duda, { campo: "precio" }> | null => {
+const dudaDelPrecio = (p: PrecioEscrito, operacion: string | null | undefined): Extract<Duda, { campo: "precio" }> | null => {
   if (p.tipo === "duda") {
     // "Falta un cero" es la equivocación de siempre: se ofrece corregida, si así se cree.
     const conOtroCero = precioEscrito(String(p.valor * 10), p.moneda, "venta");
     return { campo: "precio", valor: p.valor, moneda: p.moneda, sugerencias: conOtroCero.tipo === "bien" ? [p.valor * 10] : [], motivo: p.motivo };
   }
-  return p.tipo === "mal" && p.sugerencias.length > 0 ? { campo: "precio", valor: null, moneda: p.moneda, sugerencias: p.sugerencias, motivo: "¿Cuál es el precio?" } : null;
+  if (p.tipo !== "mal" || !p.sugerencias.length) return null;
+  const [una, ...otras] = p.sugerencias;
+  return { campo: "precio", valor: null, moneda: p.moneda, sugerencias: p.sugerencias, motivo: otras.length ? "¿Cuál de estos es el precio?" : `¿Son ${precioEnTexto(una!, p.moneda, operacion)}?` };
 };
 
 /** Una zona mal escrita, repetida o que no está en la lista se confirma: con ella se calculan los traslados y se buscan clientes. */
 function dudaDeZona(zona: string): Extract<Duda, { campo: "zona" }> | null {
-  if (zonaPorNombre(zona)) return null;
-  const ambigua = NOMBRES_AMBIGUOS[sinTildes(zona)];
-  if (ambigua) return { campo: "zona", escrita: zona, opciones: ambigua };
-  if (zonaNombrada(zona)) return null;
-  const parecida = zonaParecida(zona);
-  return { campo: "zona", escrita: zona, opciones: parecida ? [parecida] : [] };
+  return enLaLista(zona) ? null : { campo: "zona", escrita: zona, opciones: zonasQueQuizas(zona) };
 }
 
 function preguntaDeDuda(d: Duda): string {
@@ -189,7 +188,7 @@ function poner(antes: CasaEditable, nuevo: CasaEditable, seguro: boolean): { cas
     casa = duda ? { ...casa, zona: antes.zona, canton: antes.canton, distrito: antes.distrito, provincia: antes.provincia } : { ...casa, zona: normalizarZona(nuevo.zona!), ...lugar };
   }
   if (casa.precio && !seguro && (casa.precio !== antes.precio || casa.moneda !== antes.moneda || casa.operacion !== antes.operacion)) {
-    const enDuda = dudaDelPrecio(precioEscrito(textoDelCampo("precio", casa), casa.moneda, casa.operacion));
+    const enDuda = dudaDelPrecio(precioEscrito(textoDelCampo("precio", casa), casa.moneda, casa.operacion), casa.operacion);
     if (enDuda) {
       const quedaElDeAntes = casa.precio !== antes.precio;
       casa = { ...casa, precio: quedaElDeAntes ? (antes.precio ?? null) : null, moneda: antes.moneda };
@@ -329,7 +328,7 @@ export function contestar(a: Alta, texto: string): Alta | null {
   if (a.pregunta === "precio") {
     const p = precioEscrito(dicho, monedaDeOido(plano, a.casa.operacion) ?? a.casa.moneda, a.casa.operacion);
     if (p.tipo === "bien") return anotarEn(decir(a, "corredor", dicho), { precio: p.valor, moneda: p.moneda });
-    const duda = dudaDelPrecio(p);
+    const duda = dudaDelPrecio(p, a.casa.operacion);
     return duda ? contestacion({ ...decir(a, "corredor", dicho), duda }, a.casa) : null;
   }
   const corta = contestacionCorta(a.pregunta, plano);

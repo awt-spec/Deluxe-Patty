@@ -94,6 +94,9 @@ export function enLaLista<T extends ParaLista>(duenos: readonly T[], lista: List
   });
 }
 
+/** Donde se espera algo del dueño, primero el que más lleva en su etapa; en lo demás, lo último que se movió. */
+export const ordenDeLista = (lista: ListaDuenos): "asc" | "desc" => (CONVERSANDO.includes(lista) || lista === "conversando" || lista === "captado" ? "asc" : "desc");
+
 // --- Lo que dice cada uno ----------------------------------------------------------------------------------------
 
 export const SIN_TITULO = "Casa sin título";

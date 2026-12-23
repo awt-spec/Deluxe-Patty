@@ -11,7 +11,7 @@ import { guardarCasa, nuevoId, type CasaEnCurso } from "./patty-conversaciones";
 
 const VACIA: CasaTextoGuardada = { paso: "texto", texto: null, modo: null, textos: null, preguntadas: [], sitio: false, puedeGuardar: false, resumen: [] };
 /** Las fotos que caben por vez al subirlas a una casa. */
-const FOTOS_POR_VEZ = 12;
+export const MAX_FOTOS_POR_CASA = 12;
 const SIN_FOTOS = "Súbele las fotos ahí: hasta 12 por vez y 30 por casa. La primera que subas será la principal.";
 const lasFotos = (n: number) => (n === 1 ? "la foto" : `las ${n} fotos`);
 /** «Sí», «está bien, guárdala»: con la casa a la vista para confirmar, es lo mismo que tocar el botón. */
@@ -89,7 +89,7 @@ export function casaDeCharla({ puertas, estado, poner, agregar, trabajar, cortar
       const sobran = fotos.length - entraron;
       decir(
         entraron > 0
-          ? `Anoté ${lasFotos(entraron)}: se ${entraron === 1 ? "la" : "las"} pongo a la casa al guardarla.${sobran > 0 ? ` No caben más de ${FOTOS_POR_VEZ} por vez: ${sobran === 1 ? "la otra súbela" : `las otras ${sobran} súbelas`} en la casa después.` : ""}`
+          ? `Anoté ${lasFotos(entraron)}: se ${entraron === 1 ? "la" : "las"} pongo a la casa al guardarla.${sobran > 0 ? ` No caben más de ${MAX_FOTOS_POR_CASA} por vez: ${sobran === 1 ? "la otra súbela" : `las otras ${sobran} súbelas`} en la casa después.` : ""}`
           : `Ya tengo ${total} fotos para esta casa, las que caben por vez. Las demás súbelas en la casa después de guardarla.`,
       );
       return;

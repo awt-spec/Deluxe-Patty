@@ -1,111 +1,124 @@
-import Link from "next/link";
-import manifiesto from "@/extension/manifest.json";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import manifiesto from "@/extension/manifest.json";
 import { comoSeCerro } from "@/lib/anuncios/casa-cerrada";
 import { textoDeAnuncio } from "@/lib/anuncios/datos";
+import { plazosDeRenovar, type AccionAnuncio } from "@/lib/anuncios/pantalla";
+import type { RendimientoAnuncio } from "@/lib/anuncios/rendimiento";
+import { conSuFecha, MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso, vigencia } from "@/lib/anuncios/vigencia";
+import { diaEn } from "@/lib/formato";
 import { clavePasos } from "@/lib/panel/pasos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { diaEn } from "@/lib/formato";
 import { Aviso } from "../../../aviso";
-import { EncabezadoPagina } from "../../../piezas";
-import { VigenciaAnuncio } from "../../vigencia";
+import { IconoAlerta } from "../../../iconos";
+import { Miniatura } from "../../../miniatura";
 import { AsistentePasos, type PasoGuia } from "../../../pasos/asistente-pasos";
 import { IlusCopiarCampos, IlusFormularioE24, IlusLeerAnuncio } from "../../../pasos/ilustraciones";
-import { Comprobar, CopiarAnuncio } from "./piezas";
+import { BotonEnlace, Cabecera, Enlace, Nota, Pagina, Tarjeta } from "../../../ui/piezas";
+import { BotonAnuncio } from "../../botones";
+import { CopiarAnuncio } from "../../copiar";
+import { Vence } from "../../piezas";
+import { VentanasAnuncios } from "../../ventanas";
+import { Comprobar } from "./piezas";
+import "../../anuncios.css";
 
-// Publicar un anuncio en Encuentra24 paso a paso: el texto ya preparado (con su referencia en el enlace de WhatsApp),
-// copiar cada parte, publicarlo en Encuentra24 y leerlo con la extensión. Avanza solo al final cuando el anuncio pasa
-// a activo (anuncios_e24.estado), que es lo que hace "Leer este anuncio".
+// Publicar un anuncio en Encuentra24 paso a paso: copiar cada parte, publicarlo y leerlo con la extensión. Pasa sola al final cuando
+// el anuncio deja de estar por publicar (anuncios_e24.estado), que es lo que hace «Leer este anuncio».
+
+export const metadata: Metadata = { title: "Publicar en Encuentra24" };
+
+/** Cuando ya no está por publicar: qué pasó y lo que se puede hacer con él sin salir de aquí. */
+const DESPUES: Record<Exclude<RendimientoAnuncio["estado"], "borrador">, { texto: string; accion?: AccionAnuncio }> = {
+  activo: { texto: "Cada cliente que escriba por su enlace queda contado en Anuncios, y en su ficha verás por cuál anuncio llegó.", accion: "fecha" },
+  vencido: { texto: "Está vencido: nadie lo ve hasta que lo renueves.", accion: "renovar" },
+  pausado: { texto: "Está pausado: nadie lo ve hasta que lo reactives.", accion: "reactivar" },
+  eliminado: { texto: "Lo quitaste de tus anuncios." },
+};
 
 export default async function Publicar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> }) {
-  const { id } = await params;
-  const { aviso } = await searchParams;
+  const [{ id }, { aviso }] = await Promise.all([params, searchParams]);
   const { supabase, corredor } = await sesionConCorredor();
   const [{ data }, texto, { data: conexiones }] = await Promise.all([
-    supabase
-      .from("anuncios_e24")
-      .select("id, referencia, estado, titulo, url, vence_en, propiedades(titulo, estado)")
-      .eq("corredor_id", corredor.id)
-      .eq("id", id)
-      .maybeSingle(),
+    supabase.from("anuncios_e24").select("id, referencia, estado, titulo, url, vence_en, propiedad_id, propiedades(titulo, estado)").eq("corredor_id", corredor.id).eq("id", id).maybeSingle(),
     textoDeAnuncio(supabase, corredor, id),
-    supabase
-      .from("extension_conexiones")
-      .select("conectada_at")
-      .eq("corredor_id", corredor.id)
-      .not("conectada_at", "is", null)
-      .is("revocada_at", null)
-      .limit(1),
+    supabase.from("extension_conexiones").select("conectada_at").eq("corredor_id", corredor.id).not("conectada_at", "is", null).is("revocada_at", null).limit(1),
   ]);
   if (!data || !texto) notFound();
   const { propiedades: casa, ...a } = data as unknown as {
     id: string;
     referencia: string;
-    estado: string;
+    estado: RendimientoAnuncio["estado"];
     titulo: string | null;
     url: string | null;
     vence_en: string | null;
+    propiedad_id: string | null;
     propiedades: { titulo: string; estado: string } | null;
   };
+  const { es, en, enlace, falta, fotos } = texto;
   const demo = corredor.activo === false;
   const extension = !demo && (conexiones?.length ?? 0) > 0;
-  const activo = a.estado === "activo";
+  const asistente = corredor.nombre_asistente?.trim() || "Patty";
+  const hoy = diaEn(corredor.zona_horaria);
+  const estado = a.estado === "activo" ? conSuFecha(a.estado, a.vence_en, hoy) : a.estado;
   // Ya no está por publicar (publicado, vencido o pausado): la guía va al final.
-  const hecho = a.estado !== "borrador";
-  const asistente = corredor.nombre_asistente ?? "Patty";
+  const hecho = estado !== "borrador";
+  const nombre = a.titulo ?? casa?.titulo ?? `Anuncio ref. ${a.referencia}`;
+  const ruta = `/panel/anuncios/${a.id}`;
+  const detenida = falta.filter((x) => x.bloquea);
+  const avisos = falta.filter((x) => !x.bloquea);
 
-  const { es, en, enlace, falta, fotos: orden } = texto;
-  const detenida = falta.some((x) => x.bloquea);
-  const ordenTexto = orden.map((o, i) => `${i + 1}. Foto ${o.numero}: ${o.muestra}`).join("\n");
-  const nombre = a.titulo ?? casa?.titulo ?? `ref. ${a.referencia}`;
+  const cabecera = (
+    <>
+      <Cabecera titulo="Publicar en Encuentra24" apoyo={nombre} migas={[{ texto: "Anuncios", href: "/panel/anuncios" }, { texto: nombre, href: ruta }, { texto: "Publicarlo" }]} />
+      <Aviso texto={aviso} />
+    </>
+  );
+
+  if (detenida.length > 0 || (!hecho && !es)) {
+    return (
+      <Pagina className="u-anuncios u-anuncios-guia">
+        {cabecera}
+        <Tarjeta titulo="Todavía no se puede publicar">
+          {detenida.map((x) => (
+            <Nota key={x.clave} tono="ambar" Icono={IconoAlerta}>
+              <span className="u-anuncios-consejo">
+                {x.texto}
+                {x.boton && (
+                  // El texto se prepara en la página del anuncio, que tiene la hoja para hacerlo.
+                  <BotonEnlace href={x.clave === "texto" ? `${ruta}?preparar=${a.propiedad_id ?? ""}` : x.href!} chico>
+                    {x.boton}
+                  </BotonEnlace>
+                )}
+              </span>
+            </Nota>
+          ))}
+        </Tarjeta>
+      </Pagina>
+    );
+  }
 
   const pasos: PasoGuia[] = [
-    {
-      id: "preparar",
-      nombre: "Preparado",
-      titulo: detenida ? "Todavía no se puede publicar" : falta.length ? "Antes de publicar" : "El texto ya está listo",
-      ilustracion: <IlusCopiarCampos />,
-      siguiente: detenida ? null : falta.length ? "Seguir igual" : undefined,
-      contenido: falta.length ? (
-        falta.map((x) => (
-          <p key={x.clave} className="pap-nota pap-nota-ambar">
-            {x.texto} {x.href && <Link href={x.href}>{x.boton}</Link>}
-          </p>
-        ))
-      ) : (
-        <p className="pap-instruccion">
-          {asistente} escribió el título y la descripción{en ? " en español e inglés" : ""}. La descripción termina con tu enlace de WhatsApp con la
-          referencia <strong>{a.referencia}</strong>: así sabes qué clientes llegan por este anuncio.
-        </p>
-      ),
-    },
     {
       id: "copiar",
       nombre: "Copiar",
       titulo: "Copia cada parte",
       ilustracion: <IlusCopiarCampos />,
-      contenido: es ? (
+      contenido: es && (
         <>
-          <p className="pap-instruccion">Toca Copiar y pégalo en Encuentra24. Haz una parte a la vez.</p>
-          <CopiarAnuncio es={es} en={en} fotos={ordenTexto} />
-          {orden.length > 0 && (
+          <p className="pap-instruccion">Toca Copiar y pégalo en Encuentra24, una parte a la vez.</p>
+          <CopiarAnuncio es={es} en={en} fotos={fotos.map((o, i) => `${i + 1}. Foto ${o.numero}: ${o.muestra}`).join("\n")} guia />
+          {fotos.length > 0 && (
             <ol className="pap-fotos" aria-label="Orden de las fotos">
-              {orden.map((o, i) => (
+              {fotos.map((o, i) => (
                 <li key={`${o.numero}-${i}`}>
-                  {o.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- miniatura de una foto propia del bucket
-                    <img src={o.url} alt="" loading="lazy" />
-                  ) : null}
+                  {o.url && <Miniatura src={o.url} ancho={240} loading="lazy" />}
                   <b>{i + 1}</b>
                   {o.muestra}
                 </li>
               ))}
             </ol>
           )}
-          {!enlace && <p className="pap-nota pap-nota-ambar">Falta el número de la asistente: el texto no lleva el enlace de WhatsApp. Pídeselo a soporte.</p>}
         </>
-      ) : (
-        <p className="pap-nota pap-nota-ambar">Este anuncio no tiene texto preparado. Prepáralo otra vez desde la ficha de la casa.</p>
       ),
     },
     {
@@ -120,35 +133,34 @@ export default async function Publicar({ params, searchParams }: { params: Promi
               Abre Encuentra24 en Chrome de tu computadora, entra con tu cuenta y ve a <strong>Publicar anuncio</strong>.
             </li>
             <li>
-              En el panel de la extensión toca <strong>Llenar con Patty</strong>, elige este anuncio y toca <strong>Llenar el formulario</strong>:{" "}
-              {asistente} pone el título, la descripción, el precio, los datos de la casa y las fotos en orden.
+              En el panel de la extensión toca <strong>Llenar con {asistente}</strong>, elige este anuncio y toca <strong>Llenar el formulario</strong>: {asistente} pone el título, la
+              descripción, el precio, los datos de la casa y las fotos en orden.
             </li>
             <li>
               Revisa todo, completa lo que te diga que falta y toca <strong>Publicar</strong> tú en Encuentra24 ({asistente} nunca lo publica sola).
             </li>
           </ol>
-          <p className="pap-nota">
-            ¿Sin la extensión o desde el teléfono? Usa los botones de Copiar del paso anterior y pega cada parte donde corresponde.
-          </p>
+          <p className="pap-nota">¿Sin la extensión o desde el teléfono? Usa los botones de Copiar del paso anterior y pega cada parte donde corresponde.</p>
           {enlace && (
             <p className="pap-nota pap-nota-ambar">
-              <strong>No borres el enlace de WhatsApp</strong> del final de la descripción: trae la referencia {a.referencia}, que dice de cuál anuncio
-              viene cada cliente.
+              <strong>No borres el enlace de WhatsApp</strong> del final de la descripción: lleva la referencia {a.referencia}, que dice por cuál anuncio llegó cada cliente.
             </p>
           )}
-          <a href="https://www.encuentra24.com/costa-rica-es" target="_blank" rel="noreferrer" className="boton primario pap-accion" data-patty="anuncio-abrir-e24">
-            Abrir Encuentra24
-          </a>
-          <p className="pap-nota">Se abre en otra pestaña. Deja esta abierta para volver.</p>
+          <div className="pap-acciones">
+            <BotonEnlace href="https://www.encuentra24.com/costa-rica-es" tipo="primario" fuera dataPatty="anuncio-abrir-e24">
+              Abrir Encuentra24
+            </BotonEnlace>
+          </div>
+          <p className="u-suave">Se abre en otra pestaña. Deja esta abierta para volver.</p>
         </>
       ),
       ayuda: [
         {
           p: "La extensión no encontró un campo",
-          r: <>Te dice cuáles: llénalos a mano. Encuentra24 a veces cambia su formulario; lo demás queda puesto.</>,
+          r: "Te dice cuáles: llénalos a mano. Encuentra24 a veces cambia su formulario; lo demás queda puesto.",
         },
-        { p: "Encuentra24 no deja poner enlaces", r: <>Si lo quita al publicar, edita el anuncio y pégalo otra vez al final de la descripción.</> },
-        { p: "¿Español o inglés?", r: <>Si Encuentra24 deja un solo texto, usa el español. El inglés sirve para un segundo anuncio o para redes.</> },
+        { p: "Encuentra24 no deja poner enlaces", r: "Si lo quita al publicar, edita el anuncio y pégalo otra vez al final de la descripción." },
+        { p: "¿Español o inglés?", r: "Si Encuentra24 deja un solo texto, usa el español. El inglés sirve para un segundo anuncio o para redes." },
       ],
     },
     {
@@ -159,8 +171,8 @@ export default async function Publicar({ params, searchParams }: { params: Promi
       siguiente: null,
       contenido: !enlace ? (
         <p className="pap-nota pap-nota-ambar">
-          Todavía no: sin tu enlace de WhatsApp, la extensión no sabe que este anuncio es tuyo. Cuando soporte ponga el número de tu asistente, cambia la
-          descripción en Encuentra24 por la nueva y vuelve aquí. Mientras tanto sigue como «Por publicar».
+          Todavía no: sin tu enlace de WhatsApp, la extensión no sabe que este anuncio es tuyo. Cuando soporte ponga el número de tu asistente, cambia la descripción en Encuentra24 por la
+          nueva y vuelve aquí. Mientras tanto sigue como «Por publicar».
         </p>
       ) : (
         <>
@@ -169,8 +181,8 @@ export default async function Publicar({ params, searchParams }: { params: Promi
               En Chrome de tu computadora, abre <strong>tu anuncio ya publicado</strong> en Encuentra24.
             </li>
             <li>
-              Toca el ícono de <strong>Buscador de dueños</strong> arriba a la derecha (si no lo ves, está en la <strong>pieza de rompecabezas</strong>):
-              se abre el panel de {asistente} al lado de la página.
+              Toca el ícono de <strong>Buscador de dueños</strong> arriba a la derecha (si no lo ves, está en la <strong>pieza de rompecabezas</strong>): se abre el panel de {asistente} al
+              lado de la página.
             </li>
             <li>
               Ahí toca <strong>Leer este anuncio</strong>. {asistente} encuentra la referencia {a.referencia} y lo marca como publicado.
@@ -193,54 +205,72 @@ export default async function Publicar({ params, searchParams }: { params: Promi
               (una sola vez, en tu computadora).
             </p>
           )}
-          <p className="pap-instruccion">Cuando la leas, esta página se da cuenta sola y sigue.</p>
           <Comprobar activo={hecho} />
         </>
       ),
       ayuda: [
-        { p: "La extensión dice que no es un anuncio tuyo", r: <>Revisa que la descripción publicada tenga el enlace de WhatsApp con la referencia {a.referencia}.</> },
-        { p: "Lo publiqué desde el teléfono", r: <>Está bien: después ábrelo en Chrome de tu computadora para leerlo.</> },
-        { p: "No veo «Leer este anuncio»", r: <>Aparece solo en la página de un anuncio. Si la extensión abre una ventanita en vez del panel al lado, es una versión anterior: actualízala.</> },
+        { p: "La extensión dice que no es un anuncio tuyo", r: `Revisa que la descripción publicada tenga el enlace de WhatsApp con la referencia ${a.referencia}.` },
+        { p: "Lo publiqué desde el teléfono", r: "Está bien: después ábrelo en Chrome de tu computadora para leerlo." },
+        { p: "No veo «Leer este anuncio»", r: "Aparece solo en la página de un anuncio. Si la extensión abre una ventanita en vez del panel al lado, es una versión anterior: actualízala." },
       ],
     },
   ];
 
+  const despues = estado === "borrador" ? null : DESPUES[estado];
+  // De una casa vendida o alquilada lo que toca es quitarlo.
+  const accion = despues?.accion && comoSeCerro(casa?.estado) ? "quitar" : despues?.accion;
+  const vigente = { estado, vigencia: vigencia(a.vence_en, hoy) };
   return (
-    <div className="pasos-pagina">
-      <EncabezadoPagina titulo="Publicar en Encuentra24" apoyo={nombre} atras={{ href: "/panel/anuncios", texto: "Anuncios" }} />
-      <Aviso texto={aviso} />
-      <AsistentePasos
-        id="anuncio"
-        etiqueta="Pasos para publicar el anuncio"
-        pasos={pasos}
-        cumplidos={hecho ? pasos.map((p) => p.id) : falta.length ? [] : ["preparar"]}
-        clave={detenida ? null : clavePasos("anuncio", a.id)}
-        final={{
-          titulo: activo ? "Listo: tu anuncio está publicado" : "Este anuncio ya no está por publicar",
-          contenido: (
-            <>
-              <p>
-                {activo
-                  ? "Cada cliente que escriba por el enlace del anuncio queda contado en Anuncios, y en su ficha verás de cuál anuncio vino."
-                  : a.estado === "eliminado"
-                    ? "Lo quitaste de tus anuncios."
-                    : "Míralo en Anuncios."}
+    <VentanasAnuncios
+      asistente={asistente}
+      plazos={plazosDeRenovar(hoy)}
+      fechas={{ minimo: sumarDiasIso(hoy, -MAX_DIAS_ATRAS), tope: sumarDiasIso(hoy, MAX_DIAS_ADELANTE) }}
+      casas={[]}
+    >
+      <Pagina className="u-anuncios u-anuncios-guia">
+        {cabecera}
+        {!hecho && (
+          <Nota tono={avisos.length ? "ambar" : undefined}>
+            {avisos.map((x) => (
+              <p key={x.clave}>
+                {x.texto} {x.href && <Enlace href={x.href}>{x.boton}</Enlace>}
               </p>
-              <VigenciaAnuncio id={a.id} estado={a.estado} venceEn={a.vence_en} hoy={diaEn(corredor.zona_horaria)} cerrada={!!comoSeCerro(casa?.estado)} />
-              <div className="pap-acciones" style={{ justifyContent: "center" }}>
-                <Link href="/panel/anuncios" className="boton primario">
-                  Ver mis anuncios
-                </Link>
-                {a.url && a.estado !== "eliminado" && (
-                  <a href={a.url} target="_blank" rel="noreferrer" className="boton">
-                    Verlo en Encuentra24
-                  </a>
+            ))}
+            <p>Copiar los textos sirve también en el teléfono. Para el último paso, «Leer este anuncio», hace falta tu computadora con la extensión de Chrome.</p>
+          </Nota>
+        )}
+        <AsistentePasos
+          id="anuncio"
+          etiqueta="Pasos para publicar el anuncio"
+          pasos={pasos}
+          cumplidos={hecho ? pasos.map((x) => x.id) : []}
+          clave={clavePasos("anuncio", a.id)}
+          final={{
+            titulo: estado === "activo" ? "Listo: tu anuncio está publicado" : "Este anuncio ya no está por publicar",
+            contenido: (
+              <>
+                <p>{despues?.texto}</p>
+                {accion && (
+                  <p className="u-anuncios-despues">
+                    {estado === "pausado" ? vigente.vigencia.texto : <Vence a={vigente} />}
+                    <BotonAnuncio accion={accion} anuncio={{ id: a.id, nombre, url: a.url, vence_en: a.vence_en, casa: a.propiedad_id }} chico />
+                  </p>
                 )}
-              </div>
-            </>
-          ),
-        }}
-      />
-    </div>
+                <div className="pap-acciones">
+                  <BotonEnlace href={ruta} tipo="primario">
+                    Ver el anuncio
+                  </BotonEnlace>
+                  {a.url && estado !== "eliminado" && (
+                    <BotonEnlace href={a.url} fuera>
+                      Verlo en Encuentra24
+                    </BotonEnlace>
+                  )}
+                </div>
+              </>
+            ),
+          }}
+        />
+      </Pagina>
+    </VentanasAnuncios>
   );
 }

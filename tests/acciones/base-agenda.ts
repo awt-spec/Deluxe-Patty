@@ -163,12 +163,14 @@ export class BaseAgenda {
     const ordenar = (filas: Fila[], por: Orden[]) => [...por].reverse().reduce((l, { c, asc }) => [...l].sort((a, b) => (asc ? 1 : -1) * medir(a[c], b[c])), filas);
     const elegir = (de: string, f: Fila, que: string, ruta: string): Fila =>
       Object.fromEntries(
-        partir(que).map((p) => {
+        partir(que).map((p, i, todas) => {
           const abre = p.indexOf("(");
           const [cabeza, ...resto] = (abre < 0 ? p : p.slice(0, abre)).split(":");
           const nombre = cabeza!.split(/!|->/)[0]!;
           const [columna, paso] = (resto[0] ?? cabeza!).split("!")[0]!.split("->") as [string, string?];
-          if (abre < 0) return [nombre, (paso === undefined ? f[columna] : (f[columna] as unknown[] | undefined)?.[Number(paso)]) ?? null];
+          // En la base, `->0` justo antes de «)» no es la primera de la lista: es una llave que se llama "0", y sale vacía.
+          const esLlave = ruta !== "" && i === todas.length - 1;
+          if (abre < 0) return [nombre, (paso === undefined ? f[columna] : esLlave ? null : (f[columna] as unknown[] | undefined)?.[Number(paso)]) ?? null];
           const union = UNE[de]?.[columna];
           if (!union) throw new Error(`base-agenda: no sé unir ${de} con ${columna}`);
           const aqui = ruta ? `${ruta}.${nombre}` : nombre;

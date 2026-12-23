@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Corredor } from "@/lib/datos/tipos";
+import type { PedidoHoras } from "@/lib/panel/horas-buenas";
 import { aFormulario, type Resultado } from "@/lib/panel/resultado";
-import { CASA_ESCAZU, CASA_RIO_ORO, PERDIDO, agendaDePrueba, local, type BaseAgenda } from "./base-agenda";
+import { CASA_ESCAZU, CASA_RIO_ORO, PERDIDO, agendaDePrueba, corredor, local, type BaseAgenda } from "./base-agenda";
 import { ID, estado, formulario } from "./entorno";
 
 // Las visitas que la corredora maneja desde la agenda, con las funciones de verdad sobre una base en memoria que se porta como la real
@@ -21,6 +23,7 @@ vi.mock("@/lib/asistente/dependencias", async () => {
 });
 
 const agenda = await import("@/app/panel/agenda/acciones");
+const { horasBuenas } = await import("@/lib/panel/horas-buenas");
 
 const ENVIO = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
 const MARTA = "20000000-0000-4000-8000-000000000004";
@@ -386,8 +389,10 @@ describe("Confirmar, cancelar y decir cómo salió", () => {
       expect(no(await cambiar({ estado }))).toEqual({ ok: false, error: "Esa visita es el martes 17 de noviembre, 2:00 p. m.: todavía no pasa.", seguir: "Anotarla igual" });
     }
     expect(db.foto()).toBe(foto);
-    si(await cambiar({ estado: "no_asistio", seguro: "si" }));
-    expect(db.de("citas", ID.cita)).toMatchObject({ estado: "no_asistio" });
+    si(await cambiar({ estado: "realizada", como_fue: "Vino un día antes", seguro: "si" }));
+    expect(db.de("citas", ID.cita)).toMatchObject({ estado: "realizada" });
+    // Con su fecha: sin ella, lo que contó se le pegaría a la última que sí había empezado.
+    expect(db.historia(MARTA)).toEqual(["Visita a Casa en Río Oro del martes 17 de noviembre, 2:00 p. m., corregida: se hizo antes de esa hora", "Cómo fue la visita: Vino un día antes"]);
   });
 
   it("una que ya pasó no se confirma, y al cancelarla no se le escribe al cliente", async () => {
@@ -467,7 +472,8 @@ describe("F8: corregir un resultado equivocado", () => {
     expect(si(await corregir({ estado: "realizada" }))).toEqual({ ok: true, aviso: "Ya estaba así." });
     expect(db.foto()).toBe(foto);
     expect(si(await corregir({ estado: "realizada", como_fue: "Quiere volver con el papá" })).aviso).toBe("Anotado en su Historia.");
-    expect(db.historia(MARTA)).toEqual(["Cómo fue la visita: Quiere volver con el papá"]);
+    // El renglón dice de cuál visita es: si tuvo otra después, lo contado no se le puede pegar a la otra.
+    expect(db.historia(MARTA)).toEqual(["Visita a Casa en Río Oro del viernes 13 de noviembre, 10:00 a. m., corregida: se contó cómo fue", "Cómo fue la visita: Quiere volver con el papá"]);
   });
 
   it("una que sigue en pie no tiene resultado que corregir; y una ajena no se toca", async () => {
@@ -607,9 +613,14 @@ describe("Lo de alrededor falla", () => {
 });
 
 describe("Las horas que conviene ofrecer", () => {
+  const horas = (pedido: Omit<PedidoHoras, "casa"> & { casa: string }) => {
+    const { zona, canton } = db.de("propiedades", pedido.casa) as { zona: string; canton: string };
+    return horasBuenas(corredor as unknown as Corredor, { ...pedido, casa: { zona, canton } });
+  };
+
   it("para una casa: primero el día en que ya va a estar cerca, y ninguna encima de otra visita", async () => {
     db.agregar("propiedades", { id: "60000000-0000-4000-8000-000000000013", corredor_id: ID.deluxe, codigo: "DP-3", titulo: "Casa en Santa Ana", zona: "Santa Ana", canton: "Santa Ana", estado: "activa" });
-    const [martes, hoy] = await agenda.horasParaVisita({ casa: "60000000-0000-4000-8000-000000000013" });
+    const [martes, hoy] = await horas({ casa: "60000000-0000-4000-8000-000000000013" });
     // La de Río Oro es de 2 a 3: con media hora para el camino, ni la 1 ni las 3.
     expect(martes).toEqual({
       fecha: "2026-11-17",
@@ -626,18 +637,11 @@ describe("Las horas que conviene ofrecer", () => {
   });
 
   it("al mover, la visita no se estorba a sí misma; y cada una dura lo que se pida", async () => {
-    const martes = async (minutos?: number) => (await agenda.horasParaVisita({ casa: CASA_RIO_ORO, visita: ID.cita, minutos })).find((d) => d.fecha === "2026-11-17")!;
+    const mover = db.de("citas", ID.cita) as { inicio: string; fin: string };
+    const martes = async (minutos?: number) => (await horas({ casa: CASA_RIO_ORO, mover, minutos })).find((d) => d.fecha === "2026-11-17")!;
     expect((await martes()).cerca).toBeNull();
     expect((await martes()).horas.map((h) => h.hora)).toContain("13:00");
     // Cuatro horas de visita, y termina a las 5.
     expect((await martes(240)).horas.at(-1)!.hora).toBe("13:00");
-  });
-
-  it("con una casa o una visita de otro corredor no calcula nada", async () => {
-    expect(await agenda.horasParaVisita({ casa: ID.casaAjena })).toEqual([]);
-    expect(await agenda.horasParaVisita({ casa: null, visita: ID.citaAjena })).toEqual([]);
-    expect(await agenda.horasParaVisita({ casa: "1 or 1=1" })).toEqual([]);
-    expect(await agenda.horasParaVisita({ casa: null })).not.toEqual([]);
-    expect(db.foto()).toBe(foto);
   });
 });

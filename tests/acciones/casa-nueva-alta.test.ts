@@ -11,7 +11,7 @@ vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 vi.mock("@/lib/asistente/dependencias", () => import("./mocks/dependencias"));
 
-const { contarCasa, crearCasa, leerTextoPegado } = await import("@/app/panel/propiedades/nueva/acciones");
+const { completarCasa, contarCasa, crearCasa, leerTextoPegado } = await import("@/app/panel/propiedades/nueva/acciones");
 const { RechazoModelo } = await import("@/lib/asistente/cerebro");
 
 const casa = (extra: Record<string, unknown> = {}) => ({ id: ID.casa, corredor_id: ID.deluxe, codigo: "P-001", titulo: "Casa de piedra", tipo: "casa", operacion: "venta", precio: 450000, moneda: "USD", zona: "Escazú", url_e24: null, estado: "activa", ...extra });
@@ -101,6 +101,47 @@ describe("guardar la casa nueva", () => {
     expect(await crearCasa(formulario({ ...NUEVA, envio: ENVIO }))).toMatchObject({ ok: false, error: expect.stringContaining("sigue aquí") });
     expect(db.tablas.alertas).toEqual([]);
     expect(await crearCasa(formulario({ ...NUEVA, envio: ENVIO }))).toMatchObject({ ok: true, aviso: expect.stringContaining("Guardada") });
+  });
+});
+
+describe("completar una que quedó pausada", () => {
+  const PAUSADA = "00000000-0000-4000-8000-0000000000f1";
+  const completar = (datos: Record<string, string>, id = PAUSADA) => completarCasa(formulario({ id, bloque: "precio", ...datos }));
+  const cual = (id = PAUSADA) => db.tablas.propiedades!.find((p) => p.id === id)!;
+  const pausada = (extra: Record<string, unknown> = {}) => casa({ id: PAUSADA, codigo: "P-010", titulo: "Casa en Lindora", zona: "Lindora", canton: "Santa Ana", precio: null, estado: "inactiva", ...extra });
+
+  it("con lo que le faltaba queda en oferta, y deshacer le quita las dos cosas", async () => {
+    db.tablas.propiedades!.push(pausada());
+    const r = await completar({ precio: "380 mil", moneda: "USD" });
+    expect(r).toMatchObject({ ok: true, aviso: "Precio: $380.000. Ya está en oferta." });
+    expect(cual()).toMatchObject({ precio: 380000, estado: "activa" });
+    expect(await completarCasa(formulario(r.ok ? r.deshacer! : {}))).toMatchObject({ ok: true, aviso: "Listo, quedó como estaba." });
+    expect(cual()).toMatchObject({ precio: null, estado: "inactiva" });
+  });
+
+  it("si todavía le falta algo sigue pausada, y lo dice", async () => {
+    db.tablas.propiedades!.push(pausada({ zona: null, canton: null }));
+    expect(await completar({ precio: "380 mil", moneda: "USD" })).toMatchObject({ ok: true, aviso: "Precio: $380.000. Sigue pausada: le falta la zona." });
+    expect(cual()).toMatchObject({ precio: 380000, estado: "inactiva" });
+  });
+
+  it("un dato que no se puede guardar no la pone en oferta", async () => {
+    db.tablas.propiedades!.push(pausada());
+    expect(await completar({ precio: "380", moneda: "USD" })).toMatchObject({ ok: false, campo: "precio" });
+    expect(cual()).toMatchObject({ precio: null, estado: "inactiva" });
+  });
+
+  it("no le cambia el estado a una que ya se vendió", async () => {
+    db.tablas.propiedades!.push(pausada({ estado: "vendida" }));
+    expect(await completar({ precio: "380 mil", moneda: "USD" })).toMatchObject({ ok: true, aviso: "Precio: $380.000." });
+    expect(cual()).toMatchObject({ estado: "vendida" });
+  });
+
+  it("con la casa de otro corredor no hace nada", async () => {
+    const antes = { ...cual(ID.casaAjena) };
+    expect(await completar({ precio: "1 millón", moneda: "USD" }, ID.casaAjena)).toEqual({ ok: false, error: "No encontré esa casa." });
+    expect(cual(ID.casaAjena)).toEqual(antes);
+    expect(db.escrituras).toEqual([]);
   });
 });
 

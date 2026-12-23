@@ -274,6 +274,33 @@ export function conCualAbre(lista: Conversacion[], deEstaPestana: string | null,
   return cual && ahora - Date.parse(cual.cuando) <= FRESCA_MS ? cual.id : null;
 }
 
+// ---- Cuándo fue, en la hora de este aparato ----
+
+const inicioDelDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+/** Cuántas medianoches han pasado (redondeado: un día puede tener 23 o 25 horas). */
+const diasDesde = (d: Date, ahora: Date) => Math.round((inicioDelDia(ahora) - inicioDelDia(d)) / 86_400_000);
+
+export const horaDe = (iso: string) => new Date(iso).toLocaleTimeString("es-CR", { hour: "numeric", minute: "2-digit" });
+
+/** En la lista de conversaciones: la hora si es de hoy, «ayer», «lunes» esta semana y «12 nov» después. */
+export function cuandoFue(iso: string, ahora: Date): string {
+  const d = new Date(iso);
+  const dias = diasDesde(d, ahora);
+  if (dias <= 0) return horaDe(iso);
+  if (dias === 1) return "ayer";
+  if (dias < 7) return d.toLocaleDateString("es-CR", { weekday: "long" });
+  return d.toLocaleDateString("es-CR", { day: "numeric", month: "short", ...(d.getFullYear() === ahora.getFullYear() ? {} : { year: "numeric" }) });
+}
+
+/** El separador entre los mensajes de un día y los del siguiente: «Hoy», «Ayer» o «lunes 14 de diciembre». */
+export function diaDeMensaje(iso: string, ahora: Date): string {
+  const d = new Date(iso);
+  const dias = diasDesde(d, ahora);
+  if (dias <= 0) return "Hoy";
+  if (dias === 1) return "Ayer";
+  return d.toLocaleDateString("es-CR", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+}
+
 // ---- La casa a medias ----
 
 export function leerCasa(almacen: AlmacenPatty, corredor: string): CasaEnCurso | null {

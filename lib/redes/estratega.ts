@@ -4,6 +4,7 @@ import { miles, paraBuscar } from "../panel/formato-panel";
 import { cifrasInventadas, cifrasPermitidas, conCifrasDichas } from "./cifras";
 import { diferenciasConFicha } from "./comparar-ficha";
 import { datosCortos, etiquetaCasa, lineaContacto, precioCasa } from "./texto";
+import { textoCorto } from "./video";
 
 // "Redes sociales" del panel (/panel/redes): la estratega comercial del corredor. Aquí vive todo lo que NO es IA:
 // revisar lo que devuelve el modelo (nada de cifras fuera de la ficha o del texto del corredor), el presupuesto
@@ -32,7 +33,8 @@ export function limpiarCaption(t: unknown): string {
     .trim();
 }
 
-const texto = (x: unknown, max = 300) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "");
+/** Lo que escribió la IA, en un renglón y hasta `max` letras: termina en una palabra entera (un precio a medias sería otro precio). */
+const texto = (x: unknown, max = 300) => (typeof x === "string" ? textoCorto(x, max) : "");
 const lista = (x: unknown, max = 6, largo = 300) =>
   (Array.isArray(x) ? x : [])
     .map((y) => texto(y, largo))
@@ -124,15 +126,16 @@ export function lineaWhatsApp(casa: CasaEstratega | null, contacto: Contacto, id
 /** Arma una versión lista para copiar: gancho, cuerpo, llamado, WhatsApp (del código) y hashtags. */
 export function armarVersion(v: VersionPostCruda, casa: CasaEstratega | null, contacto: Contacto): VersionPost {
   const nombre = texto(v.nombre, 40) || "Versión";
-  const cuerpo = String(v.cuerpo ?? "")
+  const gancho = texto(v.gancho, 200);
+  const cierre = [texto(v.cta, 200), lineaWhatsApp(casa, contacto, esIngles(nombre) ? "en" : "es"), hashtagsLimpios(v.hashtags, casa).map((h) => `#${h}`).join(" ")].filter(Boolean).join("\n\n");
+  let cuerpo = String(v.cuerpo ?? "")
     .replace(/\r\n?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, 1500);
-  const partes = [texto(v.gancho, 200), cuerpo, texto(v.cta, 200)].filter(Boolean);
-  const etiquetas = hashtagsLimpios(v.hashtags, casa).map((h) => `#${h}`).join(" ");
-  const final = [...partes, lineaWhatsApp(casa, contacto, esIngles(nombre) ? "en" : "es"), etiquetas].filter(Boolean).join("\n\n");
-  return { nombre, texto: final.slice(0, MAX_POST) };
+    .trim();
+  // Si no cabe, se acorta el cuerpo (en una palabra entera): el contacto y los hashtags salen completos.
+  const cabe = Math.min(1500, MAX_POST - gancho.length - cierre.length - 4);
+  if (cuerpo.length > cabe) cuerpo = cuerpo.slice(0, cabe + 1).replace(/\s+\S*$/, "");
+  return { nombre, texto: [gancho, cuerpo, cierre].filter(Boolean).join("\n\n") };
 }
 
 /** Revisa lo que devolvió el modelo: fuera lo que trae cifras ajenas; el WhatsApp y los hashtags los pone el código. */

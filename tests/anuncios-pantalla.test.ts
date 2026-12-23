@@ -3,11 +3,13 @@ import {
   accionesDe,
   accionPrincipal,
   casasParaPreparar,
+  clientesDelAnuncio,
   cuandoVence,
   direccionDe,
   enVista,
   escribieronPorSemana,
   leerLista,
+  leerVer,
   leerVista,
   personasDe,
   plazosDeRenovar,
@@ -229,6 +231,40 @@ describe("quiénes son los de cada cifra", () => {
     ]);
     expect(de("visitas").map((p) => [p.cliente.id, p.cuando])).toEqual([["c1", "2026-12-28T16:00:00Z"]]);
     expect(de("cierres").map((p) => [p.cliente.id, p.anuncios[0]!.id, p.cuando])).toEqual([["c4", "a3", "2026-12-09T17:30:00Z"]]);
+  });
+});
+
+describe("los clientes que trajo un anuncio", () => {
+  const visita = (contacto_id: string, inicio: string, propiedad_id = "p1"): VisitaDeAnuncio => ({ contacto_id, propiedad_id, inicio, estado: "agendada" });
+  const visitas = [visita("c1", "2026-12-14T16:00:00Z"), visita("c1", "2026-12-28T16:00:00Z"), visita("c1", "2027-01-05T16:00:00Z", "p9"), visita("c2", "2026-12-29T16:00:00Z", "p9")];
+  const clientes = [
+    { ...cliente("c1", { etapa: "visita" }), ultima_actividad_at: "2026-12-20T15:00:00Z" },
+    { ...cliente("c2", { etapa: "negociando" }), ultima_actividad_at: null },
+    { ...cliente("c3", { etapa: "cerrado" }), ultima_actividad_at: "2026-12-22T15:00:00Z" },
+    // Volvió a escribir por este, pero lo trajo otro: su cierre no cuenta aquí.
+    { ...cliente("c4", { etapa: "cerrado", anuncio_id: "a9" }), ultima_actividad_at: "2026-12-01T15:00:00Z" },
+  ];
+  const de = (v: Parameters<typeof clientesDelAnuncio>[2]) => clientesDelAnuncio({ id: "a1", casa: casa(), clientes }, visitas, v);
+
+  it("todos, primero el de contacto más reciente, con su última visita a esa casa", () => {
+    expect(de(null).map((x) => [x.cliente.id, x.ultimoContacto.slice(0, 10), x.visita?.inicio ?? null])).toEqual([
+      ["c3", "2026-12-22", null],
+      ["c1", "2026-12-20", "2026-12-28T16:00:00Z"],
+      ["c2", "2026-12-10", null],
+      ["c4", "2026-12-01", null],
+    ]);
+  });
+
+  it("los de cada cifra son los que la cifra cuenta", () => {
+    const [a] = rendimientoAnuncios({ anuncios: [anuncio()], casas: [casa()], clientes: clientes.filter((c) => c.anuncio_id === "a1"), llegadas: [], visitas, hoy, desde }).anuncios;
+    const ids = (v: Parameters<typeof de>[0]) => de(v).map((x) => x.cliente.id);
+    expect([ids("visitas"), ids("negociando"), ids("cerraron")]).toEqual([["c1"], ["c2"], ["c3"]]);
+    expect([a!.conVisita, a!.negociando, a!.cerraron]).toEqual([1, 1, 1]);
+  });
+
+  it("lo que venga en la dirección y no exista los muestra a todos", () => {
+    expect(leerVer("cerraron")).toBe("cerraron");
+    for (const v of [undefined, "", "clics", ["visitas"]]) expect(leerVer(v)).toBeNull();
   });
 });
 

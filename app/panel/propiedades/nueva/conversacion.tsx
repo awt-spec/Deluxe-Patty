@@ -66,6 +66,10 @@ export function useCharla(corredorId: string, cambiar: CambiarAlta): Charla {
   };
 }
 
+const enComputadora = () => window.matchMedia(COMPUTADORA).matches;
+/** Tocar un botón no le quita el foco a la caja: en el teléfono el teclado sigue como estaba. */
+const sinQuitarElFoco = (e: React.MouseEvent) => e.preventDefault();
+
 const EJEMPLOS = [
   "Vendo casa en Escazú, 3 cuartos, 2 baños y medio, 220 m² de construcción, con piscina, en $450 mil",
   "Alquilo apartamento amueblado en Santa Ana, 2 cuartos, 90 m², $1.800 al mes",
@@ -97,15 +101,23 @@ export function Conversacion({ alta, charla, zonas, asistente, demo, alRevisar }
 
   // Lo último dicho queda a la vista: en la computadora se mueve solo la conversación; en el teléfono, la página.
   const cuantas = a.lineas.length;
-  const antes = useRef(0);
+  const antes = useRef({ cuantas: 0, cuando: 0 });
   useEffect(() => {
     // Al volver a una conversación empezada, de una vez; lo que se va diciendo, con movimiento.
-    const behavior = cuantas - antes.current > 2 ? "auto" : suavidad();
-    antes.current = cuantas;
+    const behavior = cuantas - antes.current.cuantas > 2 ? "auto" : suavidad();
+    antes.current = { cuantas, cuando: Date.now() };
     if (cuantas === 0 && !pensando) return;
-    if (window.matchMedia(COMPUTADORA).matches) lista.current?.scrollTo({ top: lista.current.scrollHeight, behavior });
+    if (enComputadora()) lista.current?.scrollTo({ top: lista.current.scrollHeight, behavior });
     else fin.current?.scrollIntoView({ block: "end", behavior });
   }, [cuantas, pensando, falla]);
+  useEffect(() => {
+    // Al mandar se cierra el teclado del teléfono y vuelven las barras: lo que se acaba de decir no queda tapado.
+    const alCambiarTeclado = new MutationObserver(() => {
+      if (Date.now() - antes.current.cuando < 1500) fin.current?.scrollIntoView({ block: "end", behavior: suavidad() });
+    });
+    alCambiarTeclado.observe(document.documentElement, { attributeFilter: ["data-teclado"] });
+    return () => alCambiarTeclado.disconnect();
+  }, []);
 
   const enviar = () => {
     const t = texto.trim();
@@ -166,7 +178,18 @@ export function Conversacion({ alta, charla, zonas, asistente, demo, alRevisar }
               </button>
             )}
             {opciones.map((o) => (
-              <button key={o.texto} type="button" className="u-boton" data-tamano="chico" onClick={() => charla.elegir(o)}>
+              <button
+                key={o.texto}
+                type="button"
+                className="u-boton"
+                data-tamano="chico"
+                onMouseDown={sinQuitarElFoco}
+                onClick={(e) => {
+                  // El botón desaparece con la respuesta: quien lo usó con el teclado sigue en la caja.
+                  if (enComputadora() || document.activeElement === e.currentTarget) caja.current?.focus({ preventScroll: true });
+                  charla.elegir(o);
+                }}
+              >
                 {o.texto}
               </button>
             ))}
@@ -190,7 +213,7 @@ export function Conversacion({ alta, charla, zonas, asistente, demo, alRevisar }
             value={texto}
             maxLength={MAX_MENSAJE}
             enterKeyHint="send"
-            placeholder={voz.estado === "grabando" ? "Grabando… toca el cuadro para terminar" : voz.estado === "transcribiendo" ? "Pasando tu voz a texto…" : a.pregunta ? "Escribe tu respuesta" : "Casa en venta en Escazú, 3 cuartos, 450 mil…"}
+            placeholder={voz.estado === "grabando" ? "Grabando… toca el cuadro para terminar" : voz.estado === "transcribiendo" ? "Pasando tu voz a texto…" : a.pregunta ? "Escribe tu respuesta" : "Casa en venta en Escazú…"}
             disabled={voz.estado !== "libre"}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => {
@@ -211,7 +234,7 @@ export function Conversacion({ alta, charla, zonas, asistente, demo, alRevisar }
           >
             {voz.estado === "grabando" ? <span className="u-casanueva-parar" aria-hidden /> : <IconoMicrofono tamano={20} />}
           </button>
-          <button type="submit" className="u-boton u-casanueva-enviar" data-tipo="primario" disabled={pensando || !texto.trim()} aria-label="Enviar">
+          <button type="submit" className="u-boton u-casanueva-enviar" data-tipo="primario" disabled={pensando || !texto.trim()} onMouseDown={sinQuitarElFoco} aria-label="Enviar">
             <IconoEnviar tamano={18} />
           </button>
         </form>

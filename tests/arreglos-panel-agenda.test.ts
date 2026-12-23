@@ -5,7 +5,7 @@
 // - Mover la misma visita a la misma hora desde dos pantallas a la vez: un solo aviso al cliente.
 // - Tocar en la lista de OTRA casa la hora de una visita que ya tiene no confirma nada: dice cuál tiene y propone otras.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, conAlertasReales, estado, formulario, redirigeA, supabaseFalso, type SupabaseFalso } from "./acciones/entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso, type SupabaseFalso } from "./acciones/entorno";
 import { crearIdVisita } from "../lib/agenda/id-visita";
 import type { Cerebro } from "../lib/asistente/cerebro";
 import { SIN_CONSUMO } from "../lib/asistente/costo";
@@ -46,7 +46,6 @@ const adjuntos = await import("@/app/panel/conversaciones/[id]/adjuntos-acciones
 const visitas = await import("@/lib/panel/visitas");
 
 const ENVIO = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
-const aviso = (url: string) => new URL(url, "https://x").searchParams.get("aviso");
 
 // ---------------------------------------------------------------------------------------------------------------
 describe("acciones del panel: un toque, un envío antes del freno por minuto", () => {
@@ -62,21 +61,26 @@ describe("acciones del panel: un toque, un envío antes del freno por minuto", (
   describe("Propuestas: Enviar", () => {
     const CASA = "60000000-0000-4000-8000-000000000100";
     const corredor = { id: ID.deluxe, activo: true, zona_horaria: "America/Costa_Rica", whatsapp_phone_number_id: "PNID" };
-    const pedido = () => formulario({ contacto: ID.cliente, casa: CASA, texto: "Hola, mira esta casa.", volver: "/panel", envio: ENVIO });
+    const pedido = () => formulario({ contacto: ID.cliente, casa: CASA, texto: "Hola, mira esta casa.", envio: ENVIO });
 
     beforeEach(() => {
+      const chat = { id: ID.conversacion, corredor_id: ID.deluxe, contacto_id: ID.cliente, estado: "abierta", ultimo_mensaje_cliente_at: "2026-11-16T10:00:00Z" };
+      const cliente = { id: ID.cliente, corredor_id: ID.deluxe, nombre: "Laura Soto", telefono: "+50688880001", es_corredor: false };
       const filas = () => ({
-        contactos: [{ id: ID.cliente, corredor_id: ID.deluxe, telefono: "+50688880001", es_corredor: false }],
+        contactos: [{ ...cliente, conversaciones: [chat] }],
         propiedades: [{ id: CASA, corredor_id: ID.deluxe, codigo: "DP-01", titulo: "Casa", estado: "activa", fotos: [] }],
-        conversaciones: [{ id: ID.conversacion, corredor_id: ID.deluxe, contacto_id: ID.cliente, estado: "abierta", ultimo_mensaje_cliente_at: "2026-11-16T10:00:00Z" }],
+        conversaciones: [{ ...chat, contactos: cliente }],
       });
       estado.sesion = { corredor, usuario: { id: ID.usuario, email: "p@ejemplo.com" }, supabase: supabaseFalso(filas()) };
       estado.admin = conAlertasReales(supabaseFalso({ ...filas(), actividades: [] }));
     });
 
-    it("el segundo toque del mismo formulario responde «Enviado.» y no gasta un turno del minuto", async () => {
-      const r = await Promise.all([redirigeA(propuestas.enviarPropuesta(pedido())), redirigeA(propuestas.enviarPropuesta(pedido()))]);
-      expect(r.map(aviso)).toEqual(["Enviado.", "Enviado."]);
+    it("el segundo toque del mismo formulario responde que se envió y no gasta un turno del minuto", async () => {
+      const r = await Promise.all([propuestas.enviarPropuesta(pedido()), propuestas.enviarPropuesta(pedido())]);
+      expect(r).toEqual([
+        { ok: true, aviso: "Enviado a Laura." },
+        { ok: true, aviso: "Enviado a Laura." },
+      ]);
       expect(envios.escribir).toHaveBeenCalledTimes(1);
       // Se gastó un solo turno: quedan 5 de 6 en el minuto.
       const quedan: boolean[] = [];
@@ -86,9 +90,9 @@ describe("acciones del panel: un toque, un envío antes del freno por minuto", (
 
     it("si el freno por minuto corta, se suelta la marca: el mismo formulario puede reintentar después", async () => {
       for (let i = 0; i < 6; i++) await hayTurnoPorMinuto("turno_propuesta", ID.deluxe, 6);
-      expect(aviso(await redirigeA(propuestas.enviarPropuesta(pedido())))).toBe("Muchos envíos seguidos. Espera un minuto.");
+      expect(await propuestas.enviarPropuesta(pedido())).toEqual({ ok: false, error: "Muchos envíos seguidos. Espera un minuto." });
       expect(envios.escribir).not.toHaveBeenCalled();
-      expect((estado.admin.tablas.alertas ?? []).some((a) => String(a.clave).startsWith("envio:propuesta:"))).toBe(false);
+      expect((estado.admin.tablas.alertas ?? []).some((a) => String(a.clave).startsWith("envio:"))).toBe(false);
     });
   });
 

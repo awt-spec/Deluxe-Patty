@@ -15,6 +15,10 @@
   color: var(--u-ambar-tinta);
 }
 
+.u-empezar-despues {
+  margin-top: 3px;
+}
+
 /* Un paso: lo que hay y, si cabe al lado, su dibujo. */
 .u-empezar-paso {
   display: grid;
@@ -96,6 +100,11 @@
   flex-wrap: wrap;
   gap: 7px;
 }
+/* Un tema puede ser largo: se parte dentro de su etiqueta y no ensancha la página. */
+.u-empezar-temas .u-chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* Lo último que se le corrigió: lo que escribió y lo que se mandó, con su nombre al lado. */
 .u-empezar-correcciones > li + li {
   border-top: 1px solid var(--u-borde);
@@ -142,8 +151,7 @@
 
 /* En el Inicio, mientras falte algo. */
 .u-empezar-tarjeta {
-  display: flex;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   align-items: center;
   gap: 12px 24px;
   padding: 14px var(--u-tarjeta-relleno);

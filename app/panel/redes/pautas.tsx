@@ -23,7 +23,7 @@ import {
 import { claveEstratega, guardarEnNavegador, pautaGuardada, type PautaGuardada } from "@/lib/redes/guardado-estratega";
 import { rutaPieza } from "@/lib/redes/rutas";
 import { IconoAlerta, IconoIdea, IconoInfo } from "../iconos";
-import { BotonEnlace, Chip, Dato, Datos, Enlace, Nota, Rejilla, Tarjeta, Vacio } from "../ui/piezas";
+import { BotonEnlace, Dato, Datos, Enlace, Nota, Rejilla, Tarjeta, Vacio } from "../ui/piezas";
 import { recomendarPauta } from "./acciones";
 import { BotonCopiar } from "./copiar-compartir";
 import { IconoVarita } from "./iconos";
@@ -107,7 +107,7 @@ function PautaDeCasa({ casa, corredorId, zona, comisionPct }: Props) {
       {guardada && pauta ? (
         <div className="u-redes-trabajo" data-patty="estratega-pauta-resultado">
           <Rejilla columnas="2">
-            <Tarjeta titulo="2. A quién mostrársela" accion={boton} pie={`Recomendada ${cuandoDicho(guardada.fecha, new Date(), zona)}. Queda guardada en este navegador.`}>
+            <Tarjeta titulo="2. A quién mostrársela" accion={boton} pie={`Recomendada ${cuandoDicho(guardada.fecha, new Date(), zona)} · Guardada en este navegador`}>
               {avisos}
               {guardada.demo && (
                 <Nota tono="azul" Icono={IconoInfo}>
@@ -189,7 +189,7 @@ function Alcance({ calculo }: { calculo: Calculo }) {
         <span className="u-suave">Total de la campaña</span>
         <strong className="u-redes-total-cifra">{usd(calculo.total)}</strong>
       </p>
-      <Datos columnas={1}>
+      <Datos columnas={2}>
         <Dato nombre="Mensajes a WhatsApp">{rango(calculo.mensajes)}</Dato>
         <Dato nombre="Personas que la ven">{rango(calculo.alcance)}</Dato>
         <Dato nombre="Veces que sale">{rango(calculo.impresiones)}</Dato>
@@ -207,7 +207,7 @@ function ValeLaPena({ calculo, casa, comisionPct }: { calculo: Calculo; casa: Ca
       {r ? (
         <>
           <p>
-            Si {cerrar} a ese precio ganas cerca de <strong>{montoExacto(r.comision, r.moneda)}</strong> ({r.regla}).
+            Si {cerrar} en {casa.precioTexto}, ganas cerca de <strong>{montoExacto(r.comision, r.moneda)}</strong> ({r.regla}).
           </p>
           <p className="u-suave">
             {r.pct === null
@@ -227,16 +227,6 @@ function ValeLaPena({ calculo, casa, comisionPct }: { calculo: Calculo; casa: Ca
   );
 }
 
-function Fichas({ lista }: { lista: string[] }) {
-  return (
-    <span className="u-redes-fichas">
-      {lista.map((x) => (
-        <Chip key={x}>{x}</Chip>
-      ))}
-    </span>
-  );
-}
-
 function Publico({ pauta }: { pauta: Pauta }) {
   const { local, vivienda } = campanasDe(pauta);
   return (
@@ -246,23 +236,13 @@ function Publico({ pauta }: { pauta: Pauta }) {
         {pauta.porque && <p className="u-suave">{pauta.porque}</p>}
       </div>
       <Datos columnas={2}>
-        <Dato nombre="Zonas">{local.zonas.length ? <Fichas lista={local.zonas} /> : "Alrededor de la casa"}</Dato>
+        <Dato nombre="Zonas">{local.zonas.join(", ") || "Alrededor de la casa"}</Dato>
         <Dato nombre="Edad y radio">
           {local.edadMin} a {local.edadMax} años{local.radioKm ? `, a ${local.radioKm} km de la casa` : ""}
         </Dato>
-        {local.paises.length > 0 && (
-          <Dato nombre="Países">
-            <Fichas lista={local.paises} />
-          </Dato>
-        )}
-        {local.intereses.length > 0 && (
-          <Dato nombre="Intereses">
-            <Fichas lista={local.intereses} />
-          </Dato>
-        )}
-        <Dato nombre="Dónde sale">
-          <Fichas lista={pauta.ubicaciones.map((u) => UBICACIONES[u])} />
-        </Dato>
+        {local.paises.length > 0 && <Dato nombre="Países">{local.paises.join(", ")}</Dato>}
+        {local.intereses.length > 0 && <Dato nombre="Intereses">{local.intereses.join(", ")}</Dato>}
+        <Dato nombre="Dónde sale">{pauta.ubicaciones.map((u) => UBICACIONES[u]).join(", ")}</Dato>
       </Datos>
       {vivienda.length > 0 && (
         <Nota tono="azul" Icono={IconoInfo}>

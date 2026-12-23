@@ -700,9 +700,9 @@
   .u-boton[data-ancho="todo"] {
     width: 100%;
   }
-  .u-boton:disabled,
-  .u-boton[aria-disabled="true"],
-  .u-boton[aria-busy="true"] {
+  /* También con el dedo o el ratón todavía encima: si no, el verde de "encima" dejaba la letra gris sin leerse. */
+  .u-boton:is(:disabled, [aria-disabled="true"], [aria-busy="true"]),
+  .u-boton:is(:disabled, [aria-disabled="true"], [aria-busy="true"]):hover {
     background: #e9edef;
     border-color: #e9edef;
     color: var(--u-tinta-3);
@@ -1939,6 +1939,30 @@
     justify-content: center;
     gap: 8px;
     margin-top: 8px;
+  }
+  /* Dentro de una tarjeta, en el teléfono, un vacío no se lleva media pantalla: dibujo al lado y texto a la izquierda. */
+  @media (max-width: 899px) {
+    .u-tarjeta .u-vacio {
+      grid-template-columns: auto minmax(0, 1fr);
+      justify-items: start;
+      align-items: center;
+      gap: 2px 12px;
+      padding: 8px var(--u-tarjeta-relleno) 16px;
+      text-align: left;
+    }
+    .u-tarjeta .u-vacio-icono {
+      grid-row: 1 / span 2;
+      margin-bottom: 0;
+    }
+    .u-tarjeta .u-vacio > :not(.u-vacio-icono) {
+      grid-column: 2;
+    }
+    .u-tarjeta .u-vacio:not(:has(> .u-vacio-icono)) > * {
+      grid-column: 1 / -1;
+    }
+    .u-tarjeta .u-vacio > .u-vacio-accion {
+      justify-content: flex-start;
+    }
   }
 
   /* ---- Nota (aviso dentro de la página, nunca una ventana) ---- */

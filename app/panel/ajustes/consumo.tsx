@@ -14,7 +14,8 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** En una frase: si alcanza o en qué fecha se acaba. */
 function aEstePaso(c: Consumo, zona: string): string {
   if (c.paso.tipo === "tope") return "Llegaste al tope de este mes.";
-  if (c.paso.tipo === "pronto") return `Van ${c.dia} de ${c.dias} días: todavía es pronto para decir en cuánto termina el mes.`;
+  if (c.paso.tipo === "nada") return "Todavía no hay mensajes este mes.";
+  if (c.paso.tipo === "pronto") return "Todavía es pronto para decir en cuánto termina el mes.";
   if (c.paso.tipo === "alcanza") return `A este paso el mes termina en unos ${miles(c.paso.total)}: te alcanza.`;
   const fecha = fechaDeIso(c.paso.fecha);
   return fecha ? `A este paso llegas al tope el ${diaLargo(aUtc(fecha, 12 * 60, zona), zona)}.` : "A este paso llegas al tope antes de que termine el mes.";
@@ -56,7 +57,11 @@ export async function SeccionConsumo({ sesion: { supabase, corredor }, datos, ah
             </p>
           </Tarjeta>
           <Tarjeta titulo="Mensajes por día" apoyo="Los últimos 30 días">
-            <Columnas datos={c.porDia} series={[{ nombre: "Mensajes" }]} etiqueta="Mensajes por día en los últimos 30 días" alto={180} />
+            {c.porDia.some((d) => d.valores[0]) ? (
+              <Columnas datos={c.porDia} series={[{ nombre: "Mensajes" }]} etiqueta="Mensajes por día en los últimos 30 días" alto={180} />
+            ) : (
+              <p className="u-suave">Todavía no hay ninguno.</p>
+            )}
           </Tarjeta>
         </Columna>
         <Columna>

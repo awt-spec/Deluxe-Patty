@@ -1,0 +1,416 @@
+/* Anuncios de Encuentra24: la lista, la página de cada uno y la guía para publicarlo. Sin capa: ganan a las piezas del kit. */
+@layer legado, u-base, u-kit;
+
+/* ---- La foto de la casa ---- */
+.u-anuncios-foto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-anuncios-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Textos de una fila ---- */
+.u-anuncios-nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-anuncios-motivo {
+  font-size: var(--u-letra-chica);
+  line-height: 1.4;
+  color: var(--u-tinta-3);
+}
+.u-anuncios-motivo[data-tono="rojo"],
+.u-anuncios-vence[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+.u-anuncios-motivo[data-tono="ambar"],
+.u-anuncios-vence[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-anuncios-motivo[data-tono="verde"] {
+  color: var(--u-verde-fuerte);
+}
+.u-anuncios-vence[data-tono] {
+  font-weight: 600;
+}
+.u-anuncios-segunda,
+.u-anuncios-monto {
+  display: block;
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-anuncios-monto {
+  white-space: nowrap;
+}
+
+/* ---- Arriba: qué hacer hoy y las cifras del mes ---- */
+.u-anuncios-tarea {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-lista > .u-anuncios-tarea:first-child {
+  border-top: 0;
+}
+.u-anuncios-tarea > .u-fila-texto {
+  grid-template-columns: minmax(0, 1fr);
+}
+.u-anuncios-cifras {
+  display: grid;
+  gap: 10px;
+}
+.u-anuncios-aclara {
+  font-size: var(--u-letra-mini);
+  line-height: 1.45;
+  color: var(--u-tinta-3);
+}
+@media (min-width: 900px) {
+  .u-anuncios-arriba .u-cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-rejilla.u-anuncios-sola {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-anuncios-sola .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- La tabla ---- */
+.u-anuncios-tabla {
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+/* El «⋯» de una fila se abre por encima de las demás: la caja no puede cortarlo. */
+.u-anuncios-tabla .u-tabla-caja {
+  overflow: visible;
+}
+.u-anuncios-cuantos {
+  display: block;
+  font-weight: 600;
+  color: var(--u-tinta);
+}
+.u-anuncios-cuantos[data-cero] {
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-anuncios-casa,
+.u-anuncios-cuando {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.u-anuncios-menu {
+  display: inline-flex;
+}
+@media (min-width: 900px) {
+  .u-anuncios-tabla .u-tabla {
+    table-layout: fixed;
+  }
+  .u-anuncios-tabla .u-tabla-celda {
+    height: 70px;
+    overflow-wrap: anywhere;
+  }
+  /* Abajo de una lista larga no hay sitio: el menú de las últimas se abre hacia arriba. */
+  .u-anuncios-tabla .u-tabla-fila:nth-child(n + 6):nth-last-child(-n + 3) .u-menu-caja {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+}
+/* Con menos ancho se esconde lo que también está en la página del anuncio. */
+@media (min-width: 900px) and (max-width: 1339px) {
+  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(2) {
+    display: none;
+  }
+}
+
+/* ---- La página de un anuncio ---- */
+.u-anuncios-clientes {
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+.u-anuncios-consejo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.u-anuncios-consejo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-anuncios-ficha {
+  display: flex;
+  gap: 14px;
+}
+.u-anuncios-ficha .u-anuncios-foto {
+  width: 104px;
+  height: 78px;
+}
+.u-anuncios-ficha-texto {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+.u-anuncios-pasos {
+  display: grid;
+  gap: 12px;
+  counter-reset: paso;
+}
+.u-anuncios-pasos > li {
+  position: relative;
+  min-height: 24px;
+  padding-left: 36px;
+  counter-increment: paso;
+}
+.u-anuncios-pasos > li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: 13px;
+  font-weight: 700;
+}
+.u-anuncios-sugerencias {
+  display: grid;
+  gap: 10px;
+}
+.u-anuncios-sugerencias > li {
+  position: relative;
+  padding-left: 16px;
+}
+.u-anuncios-sugerencias > li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--u-verde);
+}
+.u-anuncios-fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+.u-anuncios-foto-orden {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  font-size: var(--u-letra-chica);
+  line-height: 1.3;
+  color: var(--u-tinta-2);
+}
+.u-anuncios-foto-caja {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-anuncios-foto-caja img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-anuncios-numero {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--u-verde);
+  color: #fff;
+  font-size: 12.5px;
+}
+
+/* ---- El texto para copiar ---- */
+.u-anuncios-textos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-anuncios-idioma {
+  justify-self: start;
+}
+.u-anuncios-parte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.u-anuncios-parte + .u-anuncios-parte {
+  padding-top: 16px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-anuncios-parte-nombre {
+  font-weight: 650;
+}
+.u-anuncios-texto {
+  grid-column: 1 / -1;
+  color: var(--u-tinta-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.u-anuncios-texto[data-corto] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.u-anuncios-mas {
+  justify-self: start;
+}
+
+/* ---- Las ventanas ---- */
+.u-anuncios-ventana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.u-anuncios-hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  padding: 18px 20px 24px;
+}
+.u-anuncios-hoja > * {
+  width: 100%;
+}
+.u-anuncios-hoja > a.u-boton {
+  width: auto;
+}
+.u-anuncios-cual {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.u-anuncios-plazos {
+  display: grid;
+  gap: 8px;
+}
+.u-boton.u-anuncios-plazo {
+  justify-content: space-between;
+  min-height: 48px;
+}
+.u-anuncios-hasta {
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+
+/* ---- La guía ---- */
+.u-anuncios-guia {
+  max-width: 1080px;
+}
+.u-anuncios-comprobar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.u-anuncios-comprobar > p {
+  flex: 1 1 260px;
+}
+.u-anuncios-despues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+@media (max-width: 899px) {
+  /* Lo que hay que hacer, la lista y después las cifras. */
+  .u-rejilla.u-anuncios-arriba {
+    display: contents;
+  }
+  .u-anuncios > .u-anuncios-tabla {
+    order: 1;
+  }
+  .u-anuncios-cifras {
+    order: 2;
+  }
+  .u-anuncios > .u-anuncios-quitados {
+    order: 3;
+  }
+
+  .u-anuncios-tarea {
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .u-anuncios-tarea > .u-fila-texto {
+    flex-basis: calc(100% - 68px);
+  }
+  .u-anuncios-tarea > .u-boton {
+    margin-left: 68px;
+  }
+
+  /* Con pocos anuncios no hace falta buscar: la lista empieza más arriba. */
+  .u-anuncios-pocos .u-tabla-barra {
+    display: none;
+  }
+  .u-anuncios-tabla .u-anuncios-nombre {
+    -webkit-line-clamp: 1;
+  }
+  .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding-block: 11px;
+  }
+  .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila:has(> [data-tel="arriba"]) > .u-tabla-celda:first-child {
+    grid-area: 1 / 1;
+    padding: 0;
+  }
+  .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {
+    grid-area: 1 / 2;
+    margin-right: -10px;
+  }
+  .u-anuncios-menu .u-menu-opcion {
+    min-height: 44px;
+  }
+  /* En la barra de abajo no hay sitio debajo: se abre hacia arriba. */
+  .u-acciones-fijas .u-menu-caja {
+    top: auto;
+    bottom: calc(100% + 14px);
+  }
+  .u-anuncios-mas {
+    margin-block: -8px;
+  }
+}

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { almacenLocal } from "@/lib/panel/almacen";
+import { mal } from "@/lib/panel/resultado";
 import { conCasa, type CasaDePrueba } from "@/lib/simulador/casa";
 import { MAX_MENSAJES_SIMULACION, MAX_TEXTO_SIMULACION } from "@/lib/simulador/estado";
 import {
   PRUEBA_VACIA,
   alAbrir,
+  cambiarPor,
   claveAnteriores,
   claveProbar,
   leerAnteriores,
@@ -74,6 +76,12 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
     if (cargada) recordar(claveAntes, anteriores.length ? serializarAnteriores(anteriores) : null);
   }, [cargada, claveAntes, anteriores]);
 
+  // «Deshacer» se toca un rato después de armar el aviso: necesita la prueba de ese momento.
+  const vigente = useRef({ prueba, ocupado });
+  useEffect(() => {
+    vigente.current = { prueba, ocupado };
+  });
+
   const casa = (id: string | null) => casas.find((c) => c.id === id) ?? null;
 
   /** Manda un mensaje como el cliente. `escrito`: salió de la caja, así que se vacía, y vuelve si no se pudo. */
@@ -103,8 +111,9 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
 
   /** Abre una anterior; la que estaba pasa a las anteriores. */
   function abrir(cual: PruebaAnterior) {
-    const { en, ...suya } = cual;
-    setAnteriores((lista) => sumarAnterior(lista, prueba, Date.now()).filter((p) => p.en !== en));
+    const estaba = vigente.current.prueba;
+    const { en: _en, ...suya } = cual;
+    setAnteriores((lista) => cambiarPor(lista, cual, estaba, Date.now()));
     setPrueba(suya);
     setError(null);
   }
@@ -114,11 +123,8 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
       const guardada = { ...prueba, en: Date.now() };
       setAnteriores((lista) => sumarAnterior(lista, prueba, guardada.en));
       avisar({
-        texto: "La anterior quedó en «Pruebas anteriores»",
-        deshacer: async () => {
-          setAnteriores((lista) => lista.filter((p) => p.en !== guardada.en));
-          setPrueba(prueba);
-        },
+        texto: "Guardada en «Pruebas anteriores»",
+        deshacer: async () => (vigente.current.ocupado ? mal(`Espera a que ${asistente} conteste.`) : abrir(guardada)),
       });
     }
     setPrueba({ ...PRUEBA_VACIA, casa: prueba.casa, quien });

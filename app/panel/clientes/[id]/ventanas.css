@@ -1,0 +1,102 @@
+/* Las ventanas chicas de un cliente: por qué se perdió, unir dos, anotar su oferta. Aparte de la ficha: la lista también las abre. */
+@layer legado, u-base, u-kit;
+
+.u-cliente-ventana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+/* Los botones ya traen su aire arriba. */
+.u-cliente-ventana > .u-dialogo-botones {
+  margin-top: 0;
+}
+.u-cliente-espera {
+  min-height: 120px;
+  color: var(--u-tinta-2);
+}
+
+/* Dos fichas para comparar: se toca la que se queda. */
+.u-cliente-par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.u-cliente-par > .u-campo-nombre {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+}
+.u-cliente-par-ficha {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.u-cliente-par-ficha:hover {
+  background: var(--u-pasar);
+}
+.u-cliente-par-ficha:has(input:checked) {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+}
+.u-cliente-par-ficha > input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--u-verde);
+}
+.u-cliente-par-datos {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-cliente-par-nombre {
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  overflow-wrap: anywhere;
+}
+.u-cliente-par-correo {
+  overflow-wrap: anywhere;
+}
+.u-cliente-par-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+
+.u-cliente-queda {
+  display: grid;
+  margin: 0;
+}
+.u-cliente-queda-renglon {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-queda-renglon:first-child {
+  border-top: 0;
+}
+.u-cliente-queda-renglon > dt {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-cliente-queda-renglon > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.u-cliente-queda-ojo {
+  display: block;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}

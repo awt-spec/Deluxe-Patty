@@ -6,9 +6,8 @@ import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import type { Guardado } from "@/lib/redes/guardado-estratega";
 import { FALTAS, NOMBRE_PIEZA, type Falta, type Sugerencia } from "@/lib/redes/material";
 import { HACER_PIEZA, rutaPieza, rutaRedes } from "@/lib/redes/rutas";
-import { IconoAgregar, IconoCamara, IconoCasa, IconoCheck } from "../iconos";
+import { IconoAgregar, IconoCamara, IconoCasa } from "../iconos";
 import { Miniatura } from "../miniatura";
-import { EnlaceRapido } from "../ui/enlace-rapido";
 import { BotonEnlace, Chip, Enlace, Rejilla, Tarjeta, Vacio, type Tono } from "../ui/piezas";
 import { Preguntar } from "../ui/preguntar";
 import { CeldaPrincipal, Tabla, type FilaTabla } from "../ui/tabla";
@@ -81,9 +80,7 @@ export function Casas({
                   {casa.portada && <Miniatura src={casa.portada} ancho={640} className="u-redes-primero-foto" loading={i ? "lazy" : "eager"} />}
                   <div className="u-redes-primero-dicho">
                     <Chip tono={TONO_MOTIVO[motivo]}>{razon}</Chip>
-                    <EnlaceRapido href={`/panel/propiedades/${casa.id}/redes`} className="u-redes-primero-titulo">
-                      {casa.titulo}
-                    </EnlaceRapido>
+                    <h3 className="u-redes-primero-titulo">{casa.titulo}</h3>
                     <span className="u-suave u-chico">
                       {casa.etiqueta} · {casa.precio ?? "Sin precio"}
                     </span>
@@ -98,7 +95,7 @@ export function Casas({
         </Tarjeta>
         <LoGuardado guardado={guardado} casas={porId} ahora={ahora} zona={zona} />
       </Rejilla>
-      <Tarjeta titulo="Tus casas" sinRelleno>
+      <Tarjeta titulo="Tus casas" sinRelleno className="u-redes-casas">
         <Tabla
           etiqueta="Tus casas para redes"
           unidad={["casa", "casas"]}
@@ -115,11 +112,10 @@ export function Casas({
             { clave: "falta", todos: "Qué le falta", opciones: (Object.keys(FALTAS) as Falta[]).map((f) => ({ valor: f, nombre: FALTAS[f] })) },
           ]}
           columnas={[
-            { clave: "casa", titulo: "Casa", orden: "asc", ancho: "27%" },
-            { clave: "precio", titulo: "Precio", lado: "derecha", tel: "arriba" },
-            { clave: "material", titulo: "Material", tel: "todo" },
-            { clave: "plan", titulo: "Plan", tel: "todo" },
-            { clave: "movimiento", titulo: "Movimiento", orden: "desc", tel: "todo" },
+            { clave: "casa", titulo: "Casa", orden: "asc" },
+            { clave: "material", titulo: "Material", ancho: "26%", tel: "todo" },
+            { clave: "plan", titulo: "Plan", ancho: "16.5%", tel: "todo" },
+            { clave: "movimiento", titulo: "Movimiento", orden: "desc", ancho: "18%", tel: "todo" },
           ]}
           filas={casas.map((c) => fila(c, guardado ?? [], (iso) => cuandoCorto(iso, new Date(ahora), zona, () => "hoy").toLowerCase()))}
           sinResultados="Ninguna casa coincide."
@@ -149,7 +145,12 @@ function fila(c: CasaLista, guardado: Guardado[], cuando: (iso: string) => strin
         <CeldaPrincipal
           href={estudio}
           titulo={c.titulo}
-          detalle={[ESTADO[c.estado], c.codigo, c.etiqueta].filter(Boolean).join(" · ")}
+          detalle={
+            <>
+              {ESTADO[c.estado] && `${ESTADO[c.estado]} · `}
+              <strong className="u-redes-precio">{c.precio ?? "Sin precio"}</strong> · {c.etiqueta} · <span className="u-num">{c.codigo}</span>
+            </>
+          }
           izquierda={
             c.portada ? (
               <Miniatura src={c.portada} ancho={160} className="u-miniatura" loading="lazy" />
@@ -161,10 +162,9 @@ function fila(c: CasaLista, guardado: Guardado[], cuando: (iso: string) => strin
           }
         />
       ),
-      precio: <span className="u-num">{c.precio ?? "Sin precio"}</span>,
       material: (
         <span className="u-redes-celda">
-          <span className="u-redes-piezas">
+          <span className="u-redes-piezas" data-cuatro="si">
             {c.piezas.map(({ pieza, falta }) =>
               falta ? (
                 <span key={pieza} className="u-redes-falta">
@@ -187,7 +187,7 @@ function fila(c: CasaLista, guardado: Guardado[], cuando: (iso: string) => strin
         <span className="u-redes-celda">
           <span className="u-redes-piezas">
             {plan.map((p) => (
-              <BotonEnlace key={p.tipo} href={p.href} chico Icono={p.hecha ? IconoCheck : undefined} etiqueta={`${p.nombre} de ${c.titulo}${p.hecha ? ", ya hecha" : ""}`}>
+              <BotonEnlace key={p.tipo} href={p.href} chico tipo={p.hecha ? "suave" : undefined} etiqueta={`${p.nombre} de ${c.titulo}${p.hecha ? ", ya hecha" : ""}`}>
                 {p.nombre}
               </BotonEnlace>
             ))}
@@ -203,7 +203,7 @@ function fila(c: CasaLista, guardado: Guardado[], cuando: (iso: string) => strin
         </span>
       ),
       movimiento: (
-        <span className="u-redes-celda">
+        <span className="u-redes-celda" data-renglon="si">
           <span>{c.movimiento.texto}</span>
           <span className="u-redes-nota" data-tono={c.anuncio.tono ?? undefined}>
             {c.anuncio.texto}

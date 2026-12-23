@@ -1,4 +1,5 @@
 import { cifrasInventadas } from "./cifras";
+import { textoCorto } from "./video";
 
 // "Analizar fotos" de Redes sociales: la IA (con visión) califica cada foto real de la casa y dice qué muestra; el
 // código hace el resto: puntaje, portada para el feed (4:5) y para historias (9:16) según la proporción real de la
@@ -124,8 +125,8 @@ export function puntajeFoto(n: Notas): number {
   return Math.round(((promedio - 1) / 4) * 100);
 }
 
-const textoCorto = (x: unknown, max: number, permitidas?: Set<string> | null) => {
-  const t = typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "";
+const frase = (x: unknown, max: number, permitidas?: Set<string> | null) => {
+  const t = typeof x === "string" ? textoCorto(x, max) : "";
   return permitidas && cifrasInventadas(t, permitidas).length ? "" : t;
 };
 
@@ -146,11 +147,11 @@ export function revisarAnalisis(crudo: unknown, fotos: FotoParaAnalisis[], permi
     res.push({
       ...f,
       espacio: normalizarEspacio(c.espacio),
-      muestra: textoCorto(c.muestra, 160, permitidas),
+      muestra: frase(c.muestra, 160, permitidas),
       notas,
       puntaje: puntajeFoto(notas),
       mejorar: c.mejorar === true,
-      consejo: textoCorto(c.consejo, 220, permitidas),
+      consejo: frase(c.consejo, 220, permitidas),
     });
   }
   return res;

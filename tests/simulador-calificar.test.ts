@@ -100,14 +100,14 @@ describe("Resumen de la prueba", () => {
   it("cuenta bien, por mejorar y lo enseñado", () => {
     const r = resumenPrueba({ a: { valor: "bien" }, b: { valor: "bien" }, c: { valor: "mal", motivo: "dato", ensenadas: 2 }, d: undefined });
     expect(r).toEqual({ total: 3, bien: 2, mal: 1, ensenadas: 2 });
-    expect(fraseResumen(r)).toBe("Calificaste 3 respuestas: 2 bien, 1 por mejorar");
-    expect(fraseEnsenadas(1)).toBe("Le enseñaste 1 cosa en esta prueba");
-    expect(fraseEnsenadas(3)).toBe("Le enseñaste 3 cosas en esta prueba");
+    expect(fraseResumen(r)).toBe("2 bien, 1 por mejorar");
+    expect(fraseEnsenadas(1)).toBe("Le enseñaste 1 cosa");
+    expect(fraseEnsenadas(3)).toBe("Le enseñaste 3 cosas");
   });
 
-  it("sin calificaciones invita a calificar; singular con una", () => {
+  it("sin calificaciones invita a calificar", () => {
     expect(fraseResumen(resumenPrueba({}))).toMatch(/pulgar/);
-    expect(fraseResumen(resumenPrueba({ a: { valor: "mal" } }))).toBe("Calificaste 1 respuesta: 0 bien, 1 por mejorar");
+    expect(fraseResumen(resumenPrueba({ a: { valor: "mal" } }))).toBe("0 bien, 1 por mejorar");
   });
 
   it("la nota es de 1 a 5", () => {

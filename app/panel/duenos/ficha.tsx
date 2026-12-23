@@ -1,0 +1,209 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useState } from "react";
+import { telefonoBonito } from "@/lib/crm/perfil";
+import { fechaCortaEn } from "@/lib/formato";
+import { haceCuanto, MAX_NOTAS_DUENO, medidorConfianza, nombreEtapa } from "@/lib/panel/duenos";
+import { medidasDueno, porMetro, precioDueno, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { BotonEnviar } from "../boton-enviar";
+import { IconoAlerta, IconoBuscar } from "../iconos";
+import { avisar } from "../ui/aviso-flotante";
+import { CampoArea, CampoTexto } from "../ui/campos";
+import { Formulario } from "../ui/formulario";
+import { Hoja } from "../ui/hoja";
+import { BotonEnlace, Dato, Datos, Enlace, Fila, Lista, Medidor, Nota } from "../ui/piezas";
+import { guardarDueno, textoDelDueno } from "./acciones";
+import { useDuenos } from "./contexto";
+import { FotosDueno, InstagramDueno } from "./fotos";
+import { MensajesDueno } from "./mensajes";
+import { BotonDueno, ChipDueno, DesdeCuando, MenuDueno, Razones, tituloDe } from "./piezas";
+
+// La ficha de un dueño, al lado de la lista (en el teléfono, a pantalla completa): `#dueno-<id>` la abre. Las acciones de su etapa
+// quedan fijas abajo.
+
+export function FichaDueno({ id, aMensajes, alCerrar }: { id: string | null; /** Abrirla en los mensajes de Patty y pedirlos. */ aMensajes: boolean; alCerrar: () => void }) {
+  const { duenos } = useDuenos();
+  const d = duenos.find((x) => x.id === id) ?? null;
+  const falta = id !== null && !d;
+  useEffect(() => {
+    if (!falta) return;
+    avisar({ texto: "Ese dueño ya no está en tu lista.", tono: "mal" });
+    alCerrar();
+  }, [falta, alCerrar]);
+  return (
+    <Hoja abierta={!!d} alCerrar={alCerrar} titulo={d?.nombre?.trim() || "Ficha del dueño"}>
+      {d && <Ficha key={d.id} d={d} aMensajes={aMensajes} />}
+    </Hoja>
+  );
+}
+
+function Seccion({ titulo, id, children }: { titulo: string; id?: string; children: React.ReactNode }) {
+  const suyo = useId();
+  return (
+    <section className="u-duenos-seccion" aria-labelledby={suyo} id={id}>
+      <h3 className="u-duenos-seccion-titulo" id={suyo}>
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
+  const { ahora, zona, marca } = useDuenos();
+  const { principal, segunda } = queSigue(d, ahora, zona);
+  const m = medidorConfianza(d.puntaje, d.esDueno);
+  const mensajes = useId();
+  useEffect(() => {
+    if (aMensajes) document.getElementById(mensajes)?.scrollIntoView({ block: "start" });
+  }, [aMensajes, mensajes]);
+
+  return (
+    <div className="u-duenos-ficha">
+      <FotosDueno fotos={d.fotos} titulo={tituloDe(d)} />
+
+      <div className="u-duenos-ficha-cabeza">
+        <h3 className="u-duenos-ficha-titulo">{tituloDe(d)}</h3>
+        {d.lugar && <p className="u-suave">{d.lugar}</p>}
+        <p className="u-duenos-ficha-precio">
+          <strong className="u-num">{precioDueno(d) ?? "Sin precio"}</strong>
+          <span className="u-suave">{[medidasDueno(d), porMetro(d)].filter(Boolean).join(" · ")}</span>
+        </p>
+        <div className="u-duenos-ficha-chips">
+          <ChipDueno d={d} />
+          <DesdeCuando d={d} />
+          <BotonEnlace href={d.url} fuera chico Icono={IconoBuscar} dataPatty="duenos-ver-e24">
+            Ver en Encuentra24
+          </BotonEnlace>
+        </div>
+      </div>
+
+      <Seccion titulo="Sus datos">
+        <Formulario accion={guardarDueno} alDeshacer={guardarDueno} className="u-campos" etiqueta="Datos del dueño">
+          <input type="hidden" name="lead" value={d.id} />
+          <div className="u-campos" data-columnas="2">
+            <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" maximo={40} valor={d.telefono ? telefonoBonito(d.telefono) : ""} marcador="8888-1234" />
+            <CampoTexto nombre="nombre" etiqueta="Nombre" maximo={120} valor={d.nombre ?? ""} marcador="Ana Mora" />
+          </div>
+          <CampoArea nombre="notas" etiqueta="Notas" renglones={3} maximo={MAX_NOTAS_DUENO} valor={d.notas ?? ""} marcador="Lo que te dijo, cuándo lo puedes llamar, qué comisión acepta…" />
+          <div className="u-duenos-mensajes-pie">
+            <BotonEnviar texto="Guardar" pendiente="Guardando…" tipo="normal" />
+          </div>
+        </Formulario>
+      </Seccion>
+
+      <Seccion titulo="Mensajes para escribirle" id={mensajes}>
+        <MensajesDueno d={d} deUna={aMensajes} />
+      </Seccion>
+
+      <Seccion titulo="Por qué creemos que es el dueño">
+        <div className="u-duenos-seguro" data-tono={m.tono}>
+          <p className="u-duenos-seguro-texto">
+            <strong>{m.etiqueta}</strong>
+            {m.pct !== null && <span className="u-suave u-num">{m.pct} de 100</span>}
+          </p>
+          {m.pct !== null && <Medidor pct={m.pct} etiqueta="Qué tan seguro es que sea el dueño" tono={m.tono === "ambar" ? "ambar" : undefined} />}
+        </div>
+        <Razones d={d} />
+      </Seccion>
+
+      <Seccion titulo="Lo que dice el anuncio">
+        <TextoDelAnuncio d={d} />
+      </Seccion>
+
+      {d.buscan.length > 0 && (
+        <Seccion titulo={d.buscan.length === 1 ? "Un cliente tuyo busca algo así" : `${d.buscan.length} clientes tuyos buscan algo así`}>
+          <Lista>
+            {d.buscan.map((c) => (
+              <Fila key={c.id} href={`/panel/clientes/${c.id}`} titulo={c.nombre} detalle={c.busca} />
+            ))}
+          </Lista>
+        </Seccion>
+      )}
+
+      {d.fotos[0] && (
+        <details className="u-duenos-plegado">
+          <summary className="u-duenos-plegado-titulo">Así se vería en tu Instagram</summary>
+          <InstagramDueno foto={d.fotos[0]} marca={marca} precio={precioDueno(d)} lugar={d.lugar} alquiler={d.operacion === "alquiler"} />
+        </details>
+      )}
+
+      <Seccion titulo="Cómo va">
+        <Datos columnas={2}>
+          <Dato nombre="Encontrado">{cuando(d.creadoAt, ahora, zona)}</Dato>
+          <Dato nombre={d.estado === "descartado" ? "Quitado de la lista" : `En «${nombreEtapa(d.estado)}» desde`}>{cuando(d.estadoAt, ahora, zona)}</Dato>
+          {d.estado === "descartado" && d.caida && <Dato nombre="Llegó hasta">{nombreEtapa(d.caida)}</Dato>}
+          {d.casa && (
+            <Dato nombre="En Mis casas">
+              <Link href={`/panel/propiedades/${d.casa.id}`} className="u-enlace">
+                {d.casa.titulo}
+              </Link>
+            </Dato>
+          )}
+        </Datos>
+      </Seccion>
+
+      <div className="u-duenos-ficha-pie" role="group" aria-label="Qué sigue">
+        <BotonDueno d={d} accion={principal} tipo="primario" corto="telefono" />
+        <BotonDueno d={d} accion={segunda} corto="telefono" />
+        <MenuDueno d={d} enFicha />
+      </div>
+    </div>
+  );
+}
+
+const cuando = (iso: string, ahora: number, zona: string) => `${fechaCortaEn(iso, zona)} (${haceCuanto(iso, ahora, zona)})`;
+
+/** Los textos ya pedidos: abrir otra vez la misma ficha no los vuelve a pedir. */
+const TEXTOS = new Map<string, string | null>();
+
+function TextoDelAnuncio({ d }: { d: DuenoVista }) {
+  const id = useId();
+  const [texto, setTexto] = useState<string | null | undefined>(() => TEXTOS.get(d.id));
+  const [falla, setFalla] = useState<string | null>(null);
+  const [entero, setEntero] = useState(false);
+  useEffect(() => {
+    if (TEXTOS.has(d.id)) return;
+    let vigente = true;
+    textoDelDueno(d.id).then(
+      (r) => {
+        if (r.ok) TEXTOS.set(d.id, r.texto);
+        if (!vigente) return;
+        if (r.ok) setTexto(r.texto);
+        else setFalla(r.motivo);
+      },
+      () => vigente && setFalla("No pude leer el texto del anuncio. Revisa tu conexión y vuelve a abrir la ficha."),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [d.id]);
+
+  if (falla)
+    return (
+      <Nota tono="ambar" Icono={IconoAlerta} rol="status">
+        {falla}
+      </Nota>
+    );
+  if (texto === undefined) return <span className="u-hueso" style={{ height: 66 }} role="status" aria-label="Leyendo el anuncio" />;
+  if (texto === null)
+    return (
+      <p className="u-suave">
+        Este anuncio llegó sin texto. <Enlace href={d.url} fuera>Míralo en Encuentra24</Enlace>
+      </p>
+    );
+  const largo = texto.length > 420 || texto.split("\n").length > 6;
+  return (
+    <>
+      <p className="u-duenos-anuncio" id={id} data-corto={largo && !entero ? "si" : undefined}>
+        {texto}
+      </p>
+      {largo && (
+        <button type="button" className="u-enlace" aria-expanded={entero} aria-controls={id} onClick={() => setEntero((x) => !x)}>
+          {entero ? "Ver menos" : "Leer todo"}
+        </button>
+      )}
+    </>
+  );
+}

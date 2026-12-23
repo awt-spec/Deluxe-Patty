@@ -1,7 +1,6 @@
-import { Esqueleto } from "../esqueleto";
+import { Cargando } from "../ui/piezas";
 
-// Esqueleto de carga solo de esta pantalla. No va en app/panel/loading.tsx: un loading de un nivel de arriba también
-// envolvería las páginas [id] y Next mandaría 200 antes de que la página llame a notFound() (ver app/panel/not-found.tsx).
-export default function Cargando() {
-  return <Esqueleto />;
+// Sirve también a Corredores conocidos y a La extensión, que cuelgan de aquí.
+export default function CargandoDuenos() {
+  return <Cargando cifras={0} tarjetas={3} />;
 }

@@ -139,13 +139,10 @@ export function resumenPrueba(calificaciones: Record<string, CalificacionRespues
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/** "Calificaste 3 respuestas: 2 bien, 1 por mejorar". */
-export function fraseResumen(r: ResumenPrueba): string {
-  if (!r.total) return "Toca el pulgar bajo cada respuesta para calificarla.";
-  return `Calificaste ${plural(r.total, "respuesta", "respuestas")}: ${r.bien} bien, ${r.mal} por mejorar`;
-}
+/** «2 bien, 1 por mejorar». */
+export const fraseResumen = (r: ResumenPrueba): string => (r.total ? `${r.bien} bien, ${r.mal} por mejorar` : "Toca el pulgar bajo cada respuesta para calificarla.");
 
-export const fraseEnsenadas = (n: number) => `Le enseñaste ${plural(n, "cosa", "cosas")} en esta prueba`;
+export const fraseEnsenadas = (n: number) => `Le enseñaste ${plural(n, "cosa", "cosas")}`;
 
 /** Nota de 1 a 5 estrellas para la conversación completa (o null). */
 export function notaValida(x: unknown): number | null {

@@ -1,4 +1,4 @@
-import { sinTildes, zonaPorNombre } from "../agenda/zonas";
+import { NOMBRES_AMBIGUOS, sinTildes, zonaNombrada, zonaParecida, zonaPorNombre } from "../agenda/zonas";
 import { MAXIMO_RENTA, MAXIMO_VENTA, MINIMO_RENTA, MINIMO_VENTA, PARTE_MINIMA_LISTA, montoAlto } from "../crm/cierre";
 import { montoClaro } from "../crm/contable";
 import { centavos, cifraAmbigua, leerCifra, monedaDe, type Moneda } from "../crm/dinero";
@@ -222,6 +222,14 @@ function sugerencias(escrito: string, moneda: Moneda, operacion: Operacion | nul
   return [...new Set(candidatos.map(centavos))].filter((v) => v >= minimo && v <= maximo).sort((a, b) => a - b);
 }
 
+/** Por qué ese precio no se guarda. Si se le ofrece lo que quizá quiso escribir, no hace falta explicarle cómo escribirlo. */
+function porQueNo(escrito: string, motivo: string, operacion: Operacion | null, hay: number[]): string {
+  if (!hay.length) return motivo;
+  const dicho = `«${escrito.trim()}»`;
+  if (cifraAmbigua(escrito)) return `${dicho} se puede leer de varias formas: escribe el precio completo.`;
+  return `${dicho} es muy poco${operacion ? ` para ${operacion === "alquiler" ? "un alquiler" : "una venta"}` : ""}: escribe el precio completo.`;
+}
+
 /**
  * Lo que se va a guardar mientras se escribe el precio: la cifra completa, la duda si es rara o el motivo si no se entiende (con lo que
  * quizá quiso escribir, para tocarlo). Sin saber todavía si es venta o alquiler, solo se rechaza lo que no sirve para ninguna.
@@ -231,7 +239,10 @@ export function precioEscrito(escrito: string, moneda: string | null | undefined
   const m = montoEscrito(escrito);
   const laMoneda = m.moneda ?? monedaDe(moneda);
   const leido = leerPrecioCasa(m.cifra, laMoneda, op ?? "alquiler");
-  if (!leido.ok) return { tipo: "mal", motivo: leido.motivo, moneda: laMoneda, sugerencias: sugerencias(m.cifra, laMoneda, op) };
+  if (!leido.ok) {
+    const quizas = sugerencias(m.cifra, laMoneda, op);
+    return { tipo: "mal", motivo: porQueNo(escrito, leido.motivo, op, quizas), moneda: laMoneda, sugerencias: quizas };
+  }
   if (leido.valor === null) return { tipo: "vacio" };
   const base = { valor: leido.valor, moneda: laMoneda, texto: precioEnTexto(leido.valor, laMoneda, op) };
   const duda = dudaDePrecio(leido.valor, laMoneda, op, anterior);
@@ -436,6 +447,10 @@ const leerCon = (e: Escrito) => leerPropiedad({ get: (k) => e[k as CampoCasa] ??
 function leerUno(campo: CampoCasa, e: Escrito): Validado<DatosPropiedad> {
   // Un campo de elegir sin nada elegido no vale su valor de siempre: se pide.
   if (PIDE[campo] && !e[campo]) return { ok: false, motivo: PIDE[campo] };
+  if (campo === "precio") {
+    const p = precioEscrito(e.precio ?? "", e.moneda, e.operacion);
+    if (p.tipo === "mal") return { ok: false, motivo: p.motivo };
+  }
   const r = leerCon(campo === "precio" ? { precio: e.precio, moneda: e.moneda || "USD", operacion: operacionDe(e.operacion) ?? "alquiler" } : { [campo]: e[campo] });
   return r.ok ? r : { ok: false, motivo: PIDE[campo] ?? r.motivo };
 }
@@ -447,6 +462,16 @@ function motivoDe(campo: CampoCasa, e: Escrito): string | null {
 export const SI_ES_EL_PRECIO = "Sí, es el precio";
 
 export type NoSeGuarda = { ok: false; motivo: string; campo: CampoCasa; seguir?: string };
+
+/** ¿Es una zona de la lista, o la nombra («Condominio en Lindora»)? Con eso se calculan los traslados y se buscan clientes. */
+export const enLaLista = (zona: string): boolean => !!zonaNombrada(zona) && !NOMBRES_AMBIGUOS[sinTildes(zona)];
+
+/** Las que quizá quiso decir con una zona que no está en la lista: la que se escribe casi igual, o las que comparten ese nombre. */
+export function zonasQueQuizas(zona: string): string[] {
+  if (enLaLista(zona)) return [];
+  const parecida = zonaParecida(zona);
+  return NOMBRES_AMBIGUOS[sinTildes(zona)] ?? (parecida ? [parecida] : []);
+}
 
 /** Con solo la zona se sabe el cantón y la provincia; si se escribieron, se respetan. */
 export function conLugar<T extends CasaEditable>(d: T): T {

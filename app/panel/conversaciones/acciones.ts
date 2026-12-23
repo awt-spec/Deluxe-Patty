@@ -10,7 +10,7 @@ import { aprobarBorrador, descartarBorrador, devolverControl, escribirComoCorred
 import { sinContestarPorChat } from "@/lib/panel/bandeja";
 import { contextosDe, esCodigo } from "@/lib/panel/chat";
 import { aQuien, citar, cuerpoDe, dudaPorVisita, enviadoA, resumenCuerpo, tocaVisita, visitaHecha, visitaSinHacer, type Entrega, type EstadoBorrador, type FilaMensaje } from "@/lib/panel/chat-reglas";
-import { NO_LO_MANDES_OTRA_VEZ, conVisita, leerChatPropio, retirar, sinCortar, yaSeLeContesto, type ChatPropio } from "@/lib/panel/resolver-chat";
+import { NO_LO_MANDES_OTRA_VEZ, conVisita, leerChatPropio, quitarDeHistoria, retirar, sinCortar, yaSeLeContesto, type ChatPropio } from "@/lib/panel/resolver-chat";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { textoLibre } from "@/lib/panel/texto-libre";
@@ -335,31 +335,6 @@ const ESTADOS = ["abierta", "escalada", "cerrada"] as const;
 const CONTROLES = ["asistente", "corredor"] as const;
 const elegido = <T extends string>(lista: readonly T[], v: string): T | undefined => lista.find((x) => x === v);
 
-/** Quita el «Ya lo atendí» de su Historia y le devuelve su último movimiento, si no ha tenido otro. */
-async function borrarAtendido(corredorId: string, contactoId: string, id: string, movimiento: string) {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("actividades")
-    .delete()
-    .eq("corredor_id", corredorId)
-    .eq("contacto_id", contactoId)
-    .eq("id", id)
-    .eq("tipo", "otro")
-    .eq("autor", "corredor")
-    .like("texto", `${ATENDIDO}%`)
-    .select("created_at")
-    .maybeSingle();
-  if (error) throw new ErrorDatos("quitar que lo atendió", error.code, "");
-  if (!data) return;
-  const { error: alMover } = await admin
-    .from("contactos")
-    .update({ ultima_actividad_at: Number.isNaN(Date.parse(movimiento)) ? null : movimiento })
-    .eq("corredor_id", corredorId)
-    .eq("id", contactoId)
-    .eq("ultima_actividad_at", data.created_at);
-  if (alMover) throw new ErrorDatos("devolver el último movimiento", alMover.code, "");
-}
-
 /** Deshace `descartar`, `tomar`, `devolver`, `atendido`, `yoLeEscribo` y `archivar`. Con solo `estado=abierta` saca un chat del archivo. */
 export async function deshacerChat(f: FormData): Promise<Resultado> {
   const { supabase, corredor, chat } = await chatDelFormulario(f);
@@ -385,7 +360,7 @@ export async function deshacerChat(f: FormData): Promise<Resultado> {
   }
   if (respuesta?.estado_borrador === "descartado" && !hayOtra) await deps.repo.resolverBorrador(corredor.id, respuesta.id, { estado_borrador: "pendiente" }, "descartado");
   const nota = dato(f, "nota");
-  if (esCodigo(nota)) await borrarAtendido(corredor.id, chat.cliente.id, nota, dato(f, "movimiento"));
+  if (esCodigo(nota)) await quitarDeHistoria(createAdminClient(), corredor.id, chat.cliente.id, { id: nota, tipo: "otro", empieza: ATENDIDO }, dato(f, "movimiento"));
   refrescar();
   if (chat.estado === "cerrada" && estado && estado !== "cerrada") return bien(`Listo: ${quien} vuelve a la lista de chats.`);
   return bien(respuesta && !estado && !control ? `Listo: la respuesta para ${quien} vuelve a estar por mandar.` : "Listo: quedó como estaba.");

@@ -64,7 +64,7 @@ export function Globos({ p, asistente, corredor, zona, elegida, alVerUso, alEnse
           <Pulgares calificacion={c} alCambiar={(nueva) => p.calificar(l.id, nueva)} alEnsenar={() => alEnsenar(l)} />
           {l.uso && (
             <button type="button" className="u-probar-uso" onClick={() => alVerUso(l)}>
-              {fraseUso(l.uso)}
+              <span>{fraseUso(l.uso)}</span>
               <IconoFlecha tamano={13} />
             </button>
           )}

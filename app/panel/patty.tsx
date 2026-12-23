@@ -855,7 +855,7 @@ export function ChatPatty({
   /** Arma la lámina PNG de una respuesta (con la marca del corredor) y la muestra para descargarla. */
   async function verPng(i: number) {
     const t = turnos[i];
-    const contenido = burbujas.current.get(i)?.querySelector<HTMLElement>(".patty-contenido");
+    const contenido = burbujas.current.get(i)?.querySelector<HTMLElement>(".u-patty-contenido");
     if (!t || !contenido || armando !== null) return;
     setArmando({ i, tipo: "png" });
     setError(null);
@@ -1088,7 +1088,7 @@ export function ChatPatty({
             )}
             {t.texto &&
               (t.autor === "asistente" ? (
-                <Contenido texto={t.texto} alIr={alIr} />
+                <Contenido texto={t.texto} />
               ) : (
                 <span className="patty-texto">{t.texto}</span>
               ))}

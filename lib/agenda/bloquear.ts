@@ -394,7 +394,7 @@ export function leerPedido(texto: string, ahora: Date, zona: string): Lectura | 
 }
 
 /** «Hoy solo puedo en la mañana», «mañana trabajo»: dice cuándo sí, lo contrario de apartar. */
-const DICE_QUE_SI = /^(?:puedo|podre|podria|trabajo|atiendo|recibo|libre|disponible|abro|abre|agend[a-z]*)$/;
+const DICE_QUE_SI = /^(?:puedo|podre|podria|trabajo|breteo|atiendo|recibo|libre|disponible|abro|abre|agend[a-z]*)$/;
 
 /**
  * Lo que se alcanza a entender sin la IA (sin presupuesto, o si falló): la frase entera o, si trae más días, el primero

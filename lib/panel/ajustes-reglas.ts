@@ -9,8 +9,12 @@ import { LIMITES, limpiarTexto, textoLibre } from "./texto-libre";
 export type Leido<T> = { ok: true; valor: T } | { ok: false; motivo: string };
 const malo = (motivo: string): { ok: false; motivo: string } => ({ ok: false, motivo });
 
-/** "ofertas, quejas y comisiones". */
-export const enLista = (cosas: string[]) => new Intl.ListFormat("es").format(cosas);
+/** "ofertas, quejas y comisiones". Si la penúltima ya trae su «y», con coma: "tus casas, precio y fotos, y tu horario". */
+export const enLista = (cosas: string[]) =>
+  new Intl.ListFormat("es")
+    .formatToParts(cosas)
+    .map(({ value }, i, partes) => (i === partes.length - 2 && / [ye] /.test(partes[i - 1]?.value ?? "") ? `,${value}` : value))
+    .join("");
 
 // --- Cómo escribe -------------------------------------------------------------------------------------------------
 

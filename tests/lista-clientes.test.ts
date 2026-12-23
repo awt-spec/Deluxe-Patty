@@ -3,14 +3,17 @@ import { armarCartera, type FilaCasa, type FilaCliente, type FilaUltimo, type Fi
 import {
   armarLista,
   contar,
+  conEseTelefono,
   contarFaltas,
   direccionCon,
   esDelTipo,
   leerDireccion,
+  loQuePide,
   ordenar,
   paraExcel,
   paraLlamar,
   pasaFiltro,
+  porMoneda,
   porQueLlamar,
   posiblesRepetidos,
   totalesActivos,
@@ -188,8 +191,10 @@ describe("lo que dice cada fila", () => {
     expect(con({ mensaje: { cuando: hace(3), de: "corredor" } })).toMatchObject({ texto: "Le escribiste", hace: "hace 3 días" });
     expect(con({ mensaje: { cuando: hace(3), de: "asistente" } })).toMatchObject({ texto: "Patty le escribió" });
     expect(con({ mensaje: { cuando: hace(3), de: "cliente" }, anotado: { cuando: hace(1), tipo: "llamada" } })).toMatchObject({ texto: "Llamaste", hace: "ayer" });
-    // Cambiarlo de etapa no es hablar con él.
+    // Cambiarlo de etapa no es hablar con él; una visita que se hizo, sí, y una que no, no.
     expect(una({ etapa_at: hace(0) }).contacto).toBeNull();
+    expect(una({}, { visitas: [visita("1", hace(4), "realizada")] }).contacto).toMatchObject({ texto: "Se vieron", hace: "hace 4 días" });
+    expect(una({}, { visitas: [visita("1", hace(4), "no_asistio")] }).contacto).toBeNull();
   });
 
   it("la casa que le interesa dice quién más la quiere; la visitada, que la visitó; la que viene, que la va a ver", () => {
@@ -202,7 +207,9 @@ describe("lo que dice cada fila", () => {
 
   it("el próximo paso lleva al chat o a la visita; el recordatorio se resuelve ahí mismo", () => {
     expect(una({}, { chats: [espera("1")] })).toMatchObject({ irAlPaso: "/panel/conversaciones/chat-1", paso: { texto: "Contéstale", tono: "rojo" } });
-    expect(una({}, { visitas: [visita("1", hace(-1))] }).irAlPaso).toBe("/panel/agenda/visita/v-1");
+    // De dos visitas, la que viene primero.
+    const conDos = una({}, { visitas: [{ ...visita("1", hace(-5)), id: "v-otra" }, visita("1", hace(-1))] });
+    expect(conDos).toMatchObject({ irAlPaso: "/panel/agenda/visita/v-1", visita: "v-1", vienen: ["jueves 24 de diciembre, 9:00 a. m.", "lunes 28 de diciembre, 9:00 a. m."] });
     expect(una({ seguimiento_fecha: "2026-12-23", seguimiento_nota: "Mandarle el plano" })).toMatchObject({ irAlPaso: null, paso: { texto: "Mandarle el plano", detalle: "hoy" } });
   });
 
@@ -223,8 +230,8 @@ describe("lo que dice cada fila", () => {
   it("un cierre dice cuánto tardó, y si es de este mes en la hora de Costa Rica", () => {
     const f = una({ etapa: "cerrado", created_at: hace(60), cierre_at: "2026-12-01T03:00:00Z", cierre_precio: 372_000, cierre_comision: 18_600, cierre_moneda: "USD", cierre_propiedad_id: "k1" });
     // Las 9:00 p. m. del 30 de noviembre.
-    expect(f.cierre).toMatchObject({ casa: { titulo: "Casa en Escazú" }, precio: "$372.000", comision: "$18.600", dia: "2026-11-30", tardo: 37, esteMes: false, alMes: false });
-    expect(una({ etapa: "cerrado", created_at: hace(1), cierre_at: hace(90) }).cierre?.tardo).toBeNull();
+    expect(f.cierre).toMatchObject({ casa: { titulo: "Casa en Escazú" }, precio: "$372.000", comision: "$18.600", dia: "2026-11-30", fecha: "30 nov", tardo: 37, esteMes: false, alMes: false });
+    expect(una({ etapa: "cerrado", created_at: hace(1), cierre_at: "2025-12-23T15:00:00Z" }).cierre).toMatchObject({ tardo: null, fecha: "23 dic 2025" });
   });
 
   it("un perdido dice cuántas casas le sirven hoy y si volvió a escribir", () => {
@@ -239,7 +246,25 @@ describe("lo que dice cada fila", () => {
   });
 });
 
+describe("lo que busca, en dos renglones", () => {
+  it("de quien alquila se dice; comprar, solo si es lo único que se sabe", () => {
+    expect(loQuePide({ operacion: "alquiler", tipo: "casa", zonas: ["Escazú"], presupuesto_max: 2500, habitaciones: 3 })).toEqual({ que: "alquilar casa en Escazú", cuanto: "hasta $2.500 · 3 cuartos" });
+    expect(loQuePide({ operacion: "venta", tipo: "casa", zonas: ["Escazú", "Santa Ana"] })).toEqual({ que: "casa en Escazú, Santa Ana", cuanto: null });
+    expect(loQuePide({ operacion: "venta", zonas: ["Belén"] })).toEqual({ que: "comprar en Belén", cuanto: null });
+    expect(loQuePide({ zonas: ["Belén"] })).toEqual({ que: "en Belén", cuanto: null });
+  });
+  it("con solo el presupuesto, ese es el primer renglón; sin nada, nada", () => {
+    expect(loQuePide({ presupuesto_max: 90000000, moneda: "CRC" })).toEqual({ que: "hasta ₡90.000.000", cuanto: null });
+    expect(loQuePide({})).toBeNull();
+  });
+});
+
 describe("cuánto suman", () => {
+  it("cada moneda en su renglón", () => {
+    expect(porMoneda({ USD: 1100000, CRC: 172000000 })).toEqual(["$1.100.000", "₡172.000.000"]);
+    expect(porMoneda({ USD: 0, CRC: 500000 })).toEqual(["₡500.000"]);
+    expect(porMoneda({ USD: 0, CRC: 0 })).toEqual([]);
+  });
   it("una casa se cuenta una vez, las rentas van aparte y las monedas no se mezclan", () => {
     const f = armar([fila("1", { propiedad_interes_id: "k1" }), fila("2", { propiedad_interes_id: "k1", etapa: "negociando", oferta_monto: 480_000 }), fila("3", { propiedad_interes_id: "k2" }), fila("4", { propiedad_interes_id: "k3" }), fila("5", { etapa: "perdido", propiedad_interes_id: "k1" })]);
     expect(totalesActivos(f)).toEqual({ ventas: { USD: 480_000, CRC: 185_000_000 }, rentas: { USD: 2_800, CRC: 0 }, comision: { USD: 26_800, CRC: 9_250_000 } });
@@ -283,6 +308,17 @@ describe("datos por completar", () => {
     const conCorreo = posiblesRepetidos(clientes, new Map([["1", correo("n@example.com")], ["2", correo("N@example.com")], ["3", correo("a@example.com")], ["5", correo("a@example.com")]]));
     expect(conCorreo).toHaveLength(2);
     expect(conCorreo).toContainEqual({ a: "2", b: "1", por: "correo" });
+  });
+});
+
+describe("el teléfono que ya es de alguien", () => {
+  const clientes = [{ telefono: "+50688000015" }, { telefono: "+13055550199" }];
+  it("lo reconoce escrito de cualquier forma", () => {
+    for (const t of ["8800 0015", "88000015", "+506 8800-0015", "506 88000015"]) expect(conEseTelefono(clientes, t), t).toBe(clientes[0]);
+    expect(conEseTelefono(clientes, "+1 (305) 555-0199")).toBe(clientes[1]);
+  });
+  it("con el número a medias, o de otra persona, no dice nada", () => {
+    for (const t of ["", "0015", "8800 001", "8800 0016"]) expect(conEseTelefono(clientes, t), t).toBeNull();
   });
 });
 

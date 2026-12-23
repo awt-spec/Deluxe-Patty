@@ -78,8 +78,10 @@ export function useNotaDeVoz({ alTexto, alFallar }: { alTexto: (texto: string) =
     }
   }
 
+  const terminar = useCallback(() => parar(false), [parar]);
+  const cancelar = useCallback(() => parar(true), [parar]);
   // Al quitar el chat de la pantalla se suelta el micrófono.
-  useEffect(() => () => parar(true), [parar]);
+  useEffect(() => cancelar, [cancelar]);
 
-  return { estado, segundos, empezar, terminar: () => parar(false), cancelar: () => parar(true) };
+  return { estado, segundos, empezar, terminar, cancelar };
 }

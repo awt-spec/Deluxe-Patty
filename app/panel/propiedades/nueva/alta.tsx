@@ -48,6 +48,9 @@ export function Alta({ corredorId, asistente, codigo, zonas, modo, envio, demo }
     return (
       <div inert={!!guardada}>
         <LlenarFicha key={vez} alta={alta} codigo={codigo} envio={envio} asistente={asistente} apuntar={apuntar} alGuardar={alGuardar} />
+        <p className="u-casanueva-otra u-solo-tel">
+          <EmpezarDeNuevo corredorId={corredorId} />
+        </p>
       </div>
     );
   }
@@ -59,10 +62,10 @@ export function Alta({ corredorId, asistente, codigo, zonas, modo, envio, demo }
             <strong>
               Llevas {van} de {total} datos
             </strong>
-            <span>{faltan.length ? `Falta ${enPalabras(faltan)}` : "Ya la puedes guardar"}</span>
+            <span>{faltan.length > 2 ? `Faltan ${faltan.length} para ofrecerla` : faltan.length ? `Falta ${enPalabras(faltan)}` : "Ya la puedes guardar"}</span>
           </span>
           <span className="u-casanueva-barra-accion">
-            {faltan.length ? "Ver la ficha" : "Revisar y guardar"} <IconoFlecha tamano={14} />
+            Ver la ficha <IconoFlecha tamano={14} />
           </span>
           <span className="u-casanueva-barra-avance" style={{ width: `${(van / total) * 100}%` }} aria-hidden />
         </button>
@@ -85,14 +88,17 @@ export function Alta({ corredorId, asistente, codigo, zonas, modo, envio, demo }
         </aside>
       </Rejilla>
       <Hoja abierta={hoja} alCerrar={() => setHoja(false)} titulo="Así va la ficha">
-        {ficha()}
+        <div className="u-casanueva-hoja">
+          {ficha()}
+          <EmpezarDeNuevo corredorId={corredorId} alEmpezar={() => setHoja(false)} />
+        </div>
       </Hoja>
     </div>
   );
 }
 
 /** Borra lo que va de esta casa, con vuelta atrás. Solo sale si hay algo que borrar. */
-export function EmpezarDeNuevo({ corredorId }: { corredorId: string }) {
+export function EmpezarDeNuevo({ corredorId, alEmpezar }: { corredorId: string; alEmpezar?: () => void }) {
   const { enCurso } = useAlta(corredorId);
   if (!hayAlgo(enCurso.alta)) return null;
   return (
@@ -102,6 +108,7 @@ export function EmpezarDeNuevo({ corredorId }: { corredorId: string }) {
       onClick={() => {
         const antes = enCurso.alta;
         olvidarAlta(corredorId);
+        alEmpezar?.();
         avisar({
           texto: "Listo: empieza con otra casa.",
           deshacer: async () => {

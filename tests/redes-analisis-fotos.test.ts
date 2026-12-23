@@ -48,6 +48,13 @@ describe("Puntaje y revisión de lo que dice la IA", () => {
     expect(puntajeFoto({ luz: 5, encuadre: 5, orden: 1, nitidez: 1 })).toBeGreaterThan(puntajeFoto({ luz: 1, encuadre: 1, orden: 5, nitidez: 5 }));
   });
 
+  it("un consejo largo termina en una palabra entera", () => {
+    const consejo = "Repite la foto por la mañana con las cortinas abiertas y el teléfono derecho. ".repeat(4);
+    const [f] = revisarAnalisis([{ ...nota(1, "sala", 2), consejo }], [foto(1)], cifrasPermitidas());
+    expect(f!.consejo.length).toBeLessThanOrEqual(220);
+    expect(consejo.split(" ")).toContain(f!.consejo.split(" ").at(-1));
+  });
+
   it("solo fotos que se mandaron, una vez, notas de 1 a 5 y espacios normalizados", () => {
     const fotos = [foto(1), foto(2)];
     const r = revisarAnalisis(

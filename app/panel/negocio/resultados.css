@@ -1,0 +1,516 @@
+/* Resultados: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
+
+/* ---- Periodo y tipo ---- */
+.u-resultados-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.u-resultados-tira {
+  max-width: 100%;
+}
+.u-resultados-tira > .u-segmento-opcion {
+  flex: none;
+}
+.u-resultados-descargas {
+  display: flex;
+  gap: 8px;
+}
+.u-resultados-mas {
+  width: 44px;
+  padding: 0;
+}
+
+/* ---- Cifras de arriba ---- */
+.u-resultados-arriba {
+  display: grid;
+  gap: 8px;
+}
+.u-resultados-aclara {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+/* Un renglón por moneda, y lo mismo para lo que explica la cifra. */
+.u-resultados-dinero,
+.u-resultados-notas {
+  display: grid;
+}
+.u-resultados-monto + .u-resultados-monto {
+  font-size: 0.78em;
+}
+.u-resultados-faltan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.u-resultados-faltan > .u-enlace {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Lo que dicen los números, en una frase ---- */
+.u-resultados-conclusion {
+  padding: 10px 12px;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
+}
+.u-resultados-con-margen {
+  padding: 0 var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+
+/* ---- Lo que puede entrar ---- */
+.u-resultados-trato {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-resultados-trato:first-child {
+  border-top: 0;
+}
+.u-resultados-trato:hover {
+  background: var(--u-pasar);
+}
+.u-resultados-trato-quien {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.u-resultados-trato-quien > .u-enlace {
+  min-height: 0;
+  color: var(--u-tinta);
+}
+/* Todo el renglón abre su ficha, menos el botón de llamar. */
+.u-resultados-trato-quien > .u-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.u-resultados-trato-quien > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-resultados-trato-comision {
+  text-align: right;
+}
+.u-resultados-trato-pie {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.u-resultados-trato-llamar {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+.u-resultados-tratos-mas {
+  padding: 10px var(--u-tarjeta-relleno) 12px;
+  border-top: 1px solid var(--u-borde);
+}
+
+/* ---- Este trimestre: una columna por moneda ---- */
+.u-resultados-cuenta-moneda {
+  padding: 0 0 6px 12px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  text-align: right;
+}
+.u-resultados-cuenta-moneda::first-letter {
+  text-transform: uppercase;
+}
+.u-resultados-cuenta-barra {
+  padding: 0 0 10px 12px;
+}
+.u-resultados-partida {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+.u-resultados-partida-parte {
+  flex: 0 1 0;
+  min-width: 4px;
+  border-radius: 2px;
+}
+.u-resultados-cuenta-que,
+.u-resultados-cuenta-monto {
+  padding: 8px 0;
+  border-top: 1px solid var(--u-borde);
+  font-weight: 400;
+  vertical-align: top;
+}
+.u-resultados-cuenta-que > small {
+  display: block;
+  padding-left: 16px;
+  font-size: var(--u-letra-mini);
+}
+.u-resultados-cuenta-monto {
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.u-resultados-cuenta-que[data-total],
+.u-resultados-cuenta-monto[data-total] {
+  border-top-color: var(--u-borde-fuerte);
+  font-weight: 700;
+}
+
+/* ---- Comisiones por mes ---- */
+.u-resultados-meses {
+  display: grid;
+  gap: 22px;
+}
+.u-resultados-moneda-una {
+  display: grid;
+  gap: 4px;
+}
+.u-resultados-moneda-titulo {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-tinta-2);
+}
+.u-resultados-columnas {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.u-resultados-mes {
+  position: relative;
+  container-type: inline-size;
+}
+.u-resultados-mes-zona {
+  display: grid;
+  border-radius: var(--u-radio-chico) var(--u-radio-chico) 0 0;
+}
+.u-resultados-mes[data-elegido] > .u-resultados-mes-zona {
+  background: var(--u-relleno);
+}
+a.u-resultados-mes-zona:hover {
+  background: #e9efec;
+}
+.u-resultados-mes-dibujo {
+  --caben: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: calc(var(--caben) + 26px);
+  border-bottom: 1px solid var(--u-borde-fuerte);
+}
+.u-resultados-mes-barra {
+  width: 24px;
+  height: max(3px, calc(var(--alto) * var(--caben)));
+  border-radius: 4px 4px 0 0;
+  background: var(--u-serie-1);
+}
+.u-resultados-mes-monto {
+  padding-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--u-tinta);
+  white-space: nowrap;
+}
+/* El monto entero donde cabe; si no, corto ("₡4,8 M"). */
+.u-resultados-mes-exacto {
+  display: none;
+}
+@container (min-width: 84px) {
+  .u-resultados-mes-exacto {
+    display: inline;
+  }
+  .u-resultados-mes-corto {
+    display: none;
+  }
+}
+.u-resultados-mes-otra {
+  padding-bottom: 4px;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+  white-space: nowrap;
+}
+.u-resultados-mes-nombre {
+  min-height: 40px;
+  padding: 5px 0 4px;
+  font-size: var(--u-letra-chica);
+  line-height: 1.25;
+  color: var(--u-tinta-2);
+  text-align: center;
+}
+.u-resultados-mes[data-actual] .u-resultados-mes-nombre {
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+.u-resultados-mes-nota {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-resultados-globo {
+  display: none;
+  top: 0;
+  left: 50%;
+  width: max-content;
+}
+.u-resultados-mes:first-child .u-resultados-globo {
+  left: 0;
+  transform: translate(0, -100%);
+}
+.u-resultados-mes:last-child .u-resultados-globo {
+  right: 0;
+  left: auto;
+  transform: translate(0, -100%);
+}
+@media (hover: hover) {
+  .u-resultados-mes-zona:hover > .u-resultados-globo {
+    display: block;
+  }
+}
+.u-resultados-mes-zona:focus-visible > .u-resultados-globo {
+  display: block;
+}
+
+/* La tabla exacta, para quien quiere los centavos. */
+.u-resultados-exacta-titulo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+  cursor: pointer;
+}
+.u-resultados-exacta-titulo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-resultados-exacta[open] > .u-resultados-exacta-titulo {
+  margin-bottom: 8px;
+}
+.u-resultados-tabla {
+  max-width: 640px;
+}
+.u-resultados-tabla-titulo {
+  padding: 8px 12px;
+  background: #f8faf9;
+  border-bottom: 1px solid var(--u-borde);
+  color: var(--u-tinta-3);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.u-resultados-tabla-titulo[data-lado],
+.u-resultados-tabla-celda[data-lado] {
+  text-align: right;
+  white-space: nowrap;
+}
+.u-resultados-tabla-celda {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--u-borde);
+  font-weight: 400;
+}
+.u-resultados-tabla-celda[data-total] {
+  border-top: 1px solid var(--u-borde-fuerte);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+/* ---- Tus cierres ---- */
+.u-resultados-doble {
+  display: grid;
+}
+.u-resultados-doble-abajo {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-resultados-doble-arriba {
+  color: var(--u-tinta);
+}
+.u-resultados-falta {
+  font-weight: 600;
+  color: var(--u-ambar-tinta);
+}
+.u-resultados-pie-cierres {
+  display: grid;
+  gap: 10px;
+}
+.u-resultados-totales {
+  width: auto;
+}
+.u-resultados-totales-moneda,
+.u-resultados-totales-dato {
+  padding: 3px 24px 3px 0;
+  vertical-align: top;
+}
+.u-resultados-totales-moneda {
+  font-weight: 600;
+  color: var(--u-tinta-2);
+  white-space: nowrap;
+}
+.u-resultados-totales strong {
+  font-size: var(--u-letra);
+  color: var(--u-tinta);
+}
+
+/* ---- Hasta dónde llegan ---- */
+.u-resultados-pasos {
+  display: grid;
+  grid-template-columns: max-content minmax(60px, 1fr) max-content max-content;
+  gap: 2px 14px;
+}
+.u-resultados-paso {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 36px;
+}
+.u-resultados-paso-nombre {
+  color: var(--u-tinta-2);
+}
+.u-resultados-paso-cuantos {
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+.u-resultados-paso-cuantos > .u-enlace {
+  color: var(--u-tinta);
+}
+.u-resultados-paso-quedaron {
+  font-size: var(--u-letra-chica);
+  white-space: nowrap;
+}
+
+/* ---- De dónde vienen ---- */
+.u-resultados-origenes .u-resultados-tabla-titulo:first-child,
+.u-resultados-origen-nombre {
+  padding-left: var(--u-tarjeta-relleno);
+}
+.u-resultados-origenes .u-resultados-tabla-titulo:last-child,
+.u-resultados-origen-comision {
+  padding-right: var(--u-tarjeta-relleno);
+}
+.u-resultados-origen > * {
+  padding-block: 9px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-resultados-origen-nombre {
+  font-weight: 400;
+}
+.u-resultados-origen-nombre > small {
+  display: block;
+  font-size: var(--u-letra-mini);
+}
+.u-resultados-origen-n,
+.u-resultados-origen-comision {
+  padding-inline: 12px;
+  text-align: right;
+}
+.u-resultados-origenes + .u-resultados-con-margen {
+  padding-top: 14px;
+}
+
+/* ---- Por qué se pierden ---- */
+.u-resultados-motivos {
+  display: grid;
+  gap: 12px;
+}
+.u-resultados-motivo {
+  display: grid;
+  gap: 1px;
+}
+.u-resultados-motivo-que {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.u-resultados-motivo > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-resultados-explica {
+  display: block;
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+
+/* ---- Las casas ---- */
+.u-resultados-grupo-titulo {
+  padding: 10px var(--u-tarjeta-relleno) 4px;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-tinta-3);
+}
+.u-resultados-grupo + .u-resultados-grupo {
+  border-top: 1px solid var(--u-borde);
+}
+
+/* ---- La lista que abre cada cifra ---- */
+.u-resultados-hoja-apoyo {
+  padding: 14px var(--u-tarjeta-relleno) 4px;
+  color: var(--u-tinta-3);
+}
+/* Aquí hay alto de sobra: los nombres y los detalles se leen enteros. */
+.u-resultados-hoja .u-fila-titulo,
+.u-resultados-hoja .u-fila-detalle {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.u-resultados-hoja-derecha {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.u-resultados-hoja-derecha > strong {
+  font-size: var(--u-letra);
+  color: var(--u-tinta);
+}
+
+@media (min-width: 900px) {
+  .u-resultados-hoy > .u-resultados-trimestre {
+    align-self: start;
+  }
+}
+
+@media (max-width: 899px) {
+  /* Primero lo que se mira a diario; el trimestre y lo demás, plegados debajo. */
+  .u-resultados > .u-resultados-hoy {
+    display: contents;
+  }
+  .u-resultados > .u-cabecera {
+    order: 1;
+  }
+  .u-resultados-arriba {
+    order: 2;
+  }
+  .u-resultados > .u-nota {
+    order: 3;
+  }
+  .u-resultados-tratos-tarjeta {
+    order: 4;
+  }
+  .u-resultados-por-mes {
+    order: 5;
+  }
+  .u-resultados-cierres {
+    order: 6;
+  }
+  .u-resultados-trimestre {
+    order: 7;
+  }
+  .u-resultados-porque {
+    order: 8;
+  }
+  .u-resultados-filtros {
+    margin-inline: -16px;
+  }
+}

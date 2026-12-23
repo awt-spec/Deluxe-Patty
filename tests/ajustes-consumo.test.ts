@@ -64,6 +64,15 @@ describe("el mes en curso", () => {
     expect(filtros.uso_diario).toContainEqual(["gte dia", "2026-11-24"]);
   });
 
+  it("a este paso: con meses de antes desde el día 1; en el primer mes, desde el primer mensaje", async () => {
+    const dias = { data: [{ dia: "2026-12-14", mensajes: 50, imagenes: 0, segundos_audio: 0 }, { dia: "2026-12-20", mensajes: 40, imagenes: 0, segundos_audio: 0 }] };
+    const ahora = new Date("2026-12-23T18:00:00Z");
+    const nueva = base({ uso_mensual: { data: [fila("2026-12-01", 90)] }, uso_diario: dias });
+    expect((await leerConsumo(nueva.supabase, CORREDOR, ahora))?.paso).toEqual({ tipo: "alcanza", total: 170 });
+    const deAntes = base({ uso_mensual: { data: [fila("2026-12-01", 90), fila("2026-11-01", 300)] }, uso_diario: dias });
+    expect((await leerConsumo(deAntes.supabase, CORREDOR, ahora))?.paso).toEqual({ tipo: "alcanza", total: 120 });
+  });
+
   it("si la base falla no inventa ceros: contesta null y registra solo el código", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
     const { supabase } = base({ uso_mensual: { error: { code: "57014", message: "detalle interno" } } });
@@ -74,7 +83,7 @@ describe("el mes en curso", () => {
 });
 
 describe("a este paso", () => {
-  const en = (iso: string, mensajes: number, tope = 1000) => aEstePaso({ mensajes, tope }, new Date(iso), ZONA);
+  const en = (iso: string, mensajes: number, desde?: number) => aEstePaso({ mensajes, tope: 1000, desde }, new Date(iso), ZONA);
 
   it("dice en cuánto termina el mes", () => {
     // 23 de diciembre a mediodía: 22,5 días de 31.
@@ -87,7 +96,18 @@ describe("a este paso", () => {
 
   it("en los primeros días todavía no se sabe", () => {
     expect(en("2026-12-03T18:00:00Z", 90)).toEqual({ tipo: "pronto" });
-    expect(en("2026-12-20T18:00:00Z", 0)).toEqual({ tipo: "pronto" });
+  });
+
+  it("sin mensajes no es que sea pronto: no hay nada que calcular", () => {
+    expect(en("2026-12-20T18:00:00Z", 0)).toEqual({ tipo: "nada" });
+  });
+
+  it("en el primer mes cuenta desde el día en que empezó, no desde el 1", () => {
+    // Empezó el 14: 90 mensajes en 9,5 días, y al mes le quedan 18 contando esos.
+    expect(en("2026-12-23T18:00:00Z", 90, 14)).toEqual({ tipo: "alcanza", total: 170 });
+    expect(en("2026-12-23T18:00:00Z", 90, 21)).toEqual({ tipo: "pronto" });
+    // 700 en 9,5 días: el tope llega el día 27, no el 34 del mes.
+    expect(en("2026-12-23T18:00:00Z", 700, 14)).toEqual({ tipo: "se_pasa", total: 1330, fecha: "2026-12-27" });
   });
 
   it("ya en el tope, lo dice", () => {

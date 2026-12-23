@@ -342,3 +342,40 @@ describe("Instrucciones (prompts/) de la estratega", () => {
     }
   });
 });
+
+describe("Textos más largos de lo que caben", () => {
+  const largo = "Residencia contemporánea de concreto y madera con piscina climatizada, gimnasio privado, cava y vista al Valle Central";
+  const pautaCon = (o: Record<string, unknown>) => revisarPauta({ objetivo: "mensajes", publico: {}, ubicaciones: [], consejos: [], ...o }, permitidas)!.pauta;
+
+  it("el titular y el texto del anuncio terminan en una palabra entera", () => {
+    const p = pautaCon({ titular: largo, texto_anuncio: `${largo}. `.repeat(6) });
+    expect(p.titular).toBe("Residencia contemporánea de concreto y madera con piscina climatizada, gimnasio");
+    expect(p.textoAnuncio.length).toBeLessThanOrEqual(500);
+    expect(largo.split(" ").map((x) => x.replace(/[,.]/g, ""))).toContain(p.textoAnuncio.split(" ").at(-1)!.replace(/[,.]/g, ""));
+    expect(pautaDemo({ ...casa, titulo: largo }).titular).toBe(p.titular);
+  });
+
+  it("un precio no se parte: o sale entero o no sale", () => {
+    // El corte de 80 letras cae en medio de $1.250.000.
+    const p = pautaCon({ titular: "Casa contemporánea de concreto y madera con piscina en San Rafael, por $1.250.000 dólares" });
+    expect(p.titular).toBe("Casa contemporánea de concreto y madera con piscina en San Rafael, por");
+  });
+
+  it("una versión larguísima de un post conserva entero el contacto y los hashtags", () => {
+    const parrafo = "La sala abre al jardín y la cocina mira a la montaña. ";
+    const r = revisarPost(
+      {
+        fuerte: [],
+        mejorar: [],
+        versiones: [{ nombre: "Larga", gancho: parrafo.repeat(5), cuerpo: parrafo.repeat(60), cta: parrafo.repeat(5), hashtags: ["A", "B", "C", "D", "E", "F"].map((x) => x.repeat(30)) }],
+      },
+      { casa, contacto, permitidas },
+    );
+    expect(r.ok).toBe(true);
+    const t = r.ok ? r.post.versiones[0]!.texto : "";
+    expect(t.length).toBeLessThanOrEqual(MAX_POST);
+    expect(t).toContain("DP-07");
+    expect(t.split(" ").at(-1)).toBe(`#${"F".repeat(30)}`);
+    for (const p of t.split("\n\n").slice(0, 3)) expect(parrafo.split(" ").map((x) => x.replace(".", ""))).toContain(p.split(" ").at(-1)!.replace(".", ""));
+  });
+});

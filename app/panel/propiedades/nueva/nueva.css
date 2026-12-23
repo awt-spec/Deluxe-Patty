@@ -68,3 +68,725 @@
     min-height: 44px;
   }
 }
+
+/* ---------- Las tres formas de agregarla ---------- */
+.u-casanueva-entradas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.u-casanueva-forma {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 9px 14px;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-casanueva-forma:hover {
+  background: var(--u-pasar);
+}
+.u-casanueva-forma:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-casanueva-forma[aria-current="page"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+}
+.u-casanueva-forma-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
+}
+.u-casanueva-forma[aria-current="page"] .u-casanueva-forma-icono {
+  background: var(--u-verde);
+  color: var(--u-superficie);
+}
+.u-casanueva-forma-texto {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.u-casanueva-forma-nombre {
+  font-weight: 650;
+  color: var(--u-tinta);
+}
+.u-casanueva-forma[aria-current="page"] .u-casanueva-forma-nombre {
+  color: var(--u-verde-fuerte);
+}
+.u-casanueva-forma-detalle {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-casanueva-forma[aria-current="page"] .u-casanueva-forma-detalle {
+  color: var(--u-tinta-2);
+}
+@media (max-width: 899px) {
+  .u-casanueva-entradas {
+    display: flex;
+    gap: 0;
+    padding: 3px;
+    border-radius: var(--u-radio);
+    background: var(--u-relleno);
+  }
+  .u-casanueva-forma,
+  .u-casanueva-forma[aria-current="page"] {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    box-shadow: none;
+    text-align: center;
+  }
+  .u-casanueva-forma[aria-current="page"] {
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+  .u-casanueva-forma-icono,
+  .u-casanueva-forma-detalle {
+    display: none;
+  }
+}
+/* Con lupa del 200 % en una computadora chica tampoco caben los detalles de tres en fila. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .u-casanueva-forma-detalle {
+    display: none;
+  }
+}
+
+/* ---------- La conversación ---------- */
+.u-casanueva-alta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+}
+.u-casanueva-charla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+}
+.u-casanueva-lineas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.u-casanueva-linea {
+  align-self: flex-start;
+  max-width: min(90%, 580px);
+  padding: 8px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--u-relleno);
+  color: var(--u-tinta);
+  white-space: pre-line;
+}
+.u-casanueva-linea[data-autor="corredor"] {
+  align-self: flex-end;
+  border-radius: 12px 12px 4px;
+  background: var(--u-verde-suave);
+}
+.u-casanueva-ejemplos {
+  display: grid;
+  gap: 8px;
+  max-width: 580px;
+}
+.u-casanueva-ejemplo {
+  padding: 10px 14px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: var(--u-radio-chico);
+  background: var(--u-superficie);
+  color: var(--u-tinta-2);
+  text-align: left;
+}
+.u-casanueva-ejemplo:hover {
+  background: var(--u-pasar);
+  color: var(--u-tinta);
+}
+.u-casanueva-ejemplo:focus-visible,
+.u-casanueva-lineas:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-casanueva-pie {
+  display: grid;
+  gap: 10px;
+}
+.u-casanueva-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* En el teléfono el botón baja de renglón: el motivo se lee entero. */
+.u-casanueva-debe {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.u-casanueva-debe > .u-nota-texto {
+  flex: 1 1 230px;
+}
+.u-casanueva-caja {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.u-casanueva-entrada {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--u-control);
+  max-height: 140px;
+  field-sizing: content;
+  resize: none;
+}
+.u-casanueva-enviar {
+  flex: none;
+  width: var(--u-control);
+  padding: 0;
+}
+.u-casanueva-voz {
+  flex: none;
+  width: var(--u-control);
+  height: var(--u-control);
+}
+.u-casanueva-voz[data-grabando] {
+  background: var(--u-rojo-suave);
+}
+.u-casanueva-parar {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--u-rojo);
+}
+@media (min-width: 900px) {
+  /* Cabe entera en la ventana: se mueve la conversación, no la página. */
+  .u-casanueva-charla {
+    height: clamp(420px, calc(100dvh - 340px), 780px);
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+  .u-casanueva-lineas {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 20px;
+  }
+  .u-casanueva-pie {
+    padding: 12px 16px 14px;
+    border-top: 1px solid var(--u-borde);
+  }
+}
+@media (max-width: 899px) {
+  .u-casanueva-linea {
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+  .u-casanueva-linea[data-autor="corredor"] {
+    background: var(--u-verde-suave);
+  }
+  .u-casanueva-lineas {
+    padding-bottom: 14px;
+  }
+  /* La caja de escribir queda a mano; con el teclado abierto baja con él (--nav-alto pasa a 0). */
+  .u-casanueva-pie {
+    position: sticky;
+    z-index: 25;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente));
+    margin-inline: -4px;
+    padding: 10px 4px 8px;
+    background: var(--u-fondo);
+  }
+  .u-casanueva-fin {
+    scroll-margin-bottom: calc(var(--nav-alto) + var(--nav-saliente) + 8px);
+  }
+}
+
+/* ---------- Pegar un texto ---------- */
+.u-casanueva-pegar {
+  gap: 16px;
+  padding: 18px var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+.u-casanueva-texto {
+  min-height: 220px;
+  max-height: 46dvh;
+  field-sizing: content;
+}
+.u-casanueva-nota {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 10px;
+}
+.u-casanueva-dice {
+  line-height: 1.45;
+}
+.u-casanueva-nota-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+/* ---------- Así va la ficha ---------- */
+.u-casanueva-ficha,
+.u-casanueva-laficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.u-casanueva-avance {
+  display: grid;
+  gap: 6px;
+}
+.u-casanueva-van {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.u-casanueva-piezas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.u-casanueva-pieza {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 7px 11px;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio-chico);
+  text-align: left;
+}
+.u-casanueva-pieza[data-ancho="todo"],
+.u-casanueva-aqui {
+  grid-column: 1 / -1;
+}
+.u-casanueva-pieza:hover {
+  border-color: var(--u-borde-fuerte);
+  background: var(--u-pasar);
+}
+.u-casanueva-pieza:focus-visible,
+.u-casanueva-renglon:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-casanueva-pieza-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-casanueva-pieza-nombre > svg {
+  flex: none;
+}
+.u-casanueva-pieza-valor {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-weight: 600;
+  color: var(--u-tinta);
+}
+.u-casanueva-pieza[data-campo="descripcion"] .u-casanueva-pieza-valor {
+  font-weight: 450;
+}
+.u-casanueva-pieza-detalle {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-casanueva-pieza[data-falta] {
+  border-style: dashed;
+  border-color: var(--u-borde-campo);
+}
+.u-casanueva-pieza[data-falta] .u-casanueva-pieza-valor {
+  font-weight: 550;
+  color: var(--u-tinta-3);
+}
+.u-casanueva-pieza[data-falta="importa"] {
+  background: var(--u-ambar-suave);
+}
+.u-casanueva-pieza[data-falta="importa"] :is(.u-casanueva-pieza-nombre, .u-casanueva-pieza-valor, .u-casanueva-pieza-detalle) {
+  color: var(--u-ambar-tinta);
+}
+.u-casanueva-aqui {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--u-verde);
+  border-radius: var(--u-radio-chico);
+}
+/* Lo que le falta a una recién guardada se llena sobre blanco, no sobre el color del aviso. */
+.u-casanueva-nota > .u-casanueva-aqui {
+  justify-self: stretch;
+  border-color: var(--u-borde);
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+}
+.u-casanueva-renglones {
+  display: grid;
+}
+.u-casanueva-renglon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 2px;
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-tinta-3);
+  text-align: left;
+}
+.u-casanueva-renglones > li:first-child > .u-casanueva-renglon {
+  border-top: 0;
+}
+.u-casanueva-renglon:hover {
+  color: var(--u-tinta);
+}
+.u-casanueva-renglon-nombre {
+  flex: none;
+  font-size: var(--u-letra-chica);
+}
+.u-casanueva-renglon-valor {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--u-tinta);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-casanueva-renglon-valor[data-vacio] {
+  color: var(--u-tinta-3);
+}
+.u-casanueva-guardar {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 900px) {
+  /* Acompaña a la página. En una ventana baja se corre hacia arriba para que se vean sus últimos datos (mide unos 740 px). */
+  .u-casanueva-lado {
+    position: sticky;
+    top: min(calc(var(--u-barra-alto) + 16px), calc(100dvh - 760px));
+    align-self: start;
+  }
+  /* El botón de guardar siempre a la vista, al pie de la ventana hasta llegar al final de la ficha. */
+  .u-casanueva-asi-va .u-casanueva-guardar {
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--u-tarjeta-relleno)) calc(-1 * var(--u-tarjeta-relleno));
+    padding: 12px var(--u-tarjeta-relleno) 16px;
+    border-top: 1px solid var(--u-borde);
+    border-radius: 0 0 var(--u-radio) var(--u-radio);
+    background: var(--u-superficie);
+  }
+}
+@media (max-width: 899px) {
+  .u-casanueva-renglon {
+    min-height: 48px;
+  }
+  .u-casanueva-barra {
+    position: sticky;
+    z-index: 26;
+    top: calc(var(--u-barra-alto) + 6px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    overflow: hidden;
+    padding: 8px 14px 10px;
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra-alta);
+    text-align: left;
+  }
+  html[data-teclado="abierto"] .u-casanueva-barra {
+    top: 6px;
+  }
+  .u-casanueva-barra-texto {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .u-casanueva-barra-texto > span {
+    font-size: var(--u-letra-chica);
+    color: var(--u-ambar-tinta);
+  }
+  .u-casanueva-barra[data-lista] .u-casanueva-barra-texto > span {
+    color: var(--u-verde-fuerte);
+  }
+  .u-casanueva-barra-accion {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    font-weight: 650;
+    color: var(--u-verde-fuerte);
+  }
+  .u-casanueva-barra-avance {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--u-verde);
+    transition: width 0.3s ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-casanueva-barra-avance {
+    transition: none;
+  }
+}
+
+/* ---------- Recién agregada ---------- */
+@media (min-width: 900px) {
+  /* Aquí la ficha va a lo ancho: cuatro datos por renglón. */
+  .u-casanueva-quedo .u-casanueva-piezas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .u-casanueva-quedo .u-casanueva-renglones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .u-casanueva-quedo .u-casanueva-renglones > li:nth-child(2) > .u-casanueva-renglon {
+    border-top: 0;
+  }
+}
+@media (max-width: 899px) {
+  /* Primero las fotos y lo que sigue; los datos, al final. */
+  .u-casanueva-hecha .u-rejilla > .u-columna {
+    display: contents;
+  }
+  .u-casanueva-quedo {
+    order: 1;
+  }
+}
+
+/* ---------- Llenar la ficha ---------- */
+.u-casanueva-seccion {
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+.u-casanueva-seccion-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+@media (min-width: 900px) {
+  .u-casanueva-seccion-cabeza {
+    padding: 14px var(--u-tarjeta-relleno) 0;
+  }
+  .u-casanueva-llenar .u-casanueva-seccion[data-bloque="precio"] .u-casanueva-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 20px;
+  }
+  .u-casanueva-llenar .u-casanueva-dos {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  /* El motivo que no es de un campo (o «¿Seguro?») sale a la vista, no al final de la ficha. */
+  .u-casanueva-llenar > .u-formulario-pie {
+    position: sticky;
+    z-index: 27;
+    bottom: 16px;
+    margin-top: var(--u-hueco);
+    box-shadow: var(--u-sombra-alta);
+  }
+}
+@media (max-width: 899px) {
+  .u-casanueva-seccion[data-abierta="no"] > .u-casanueva-seccion-campos {
+    display: none;
+  }
+  .u-casanueva-seccion-boton {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 9px var(--u-tarjeta-relleno);
+    border-radius: var(--u-radio);
+    color: var(--u-tinta-3);
+    text-align: left;
+  }
+  .u-casanueva-seccion-boton > svg {
+    flex: none;
+    transition: transform 0.15s;
+  }
+  .u-casanueva-seccion-boton[aria-expanded="true"] > svg {
+    transform: rotate(180deg);
+  }
+  .u-casanueva-seccion-texto {
+    display: grid;
+    flex: 1;
+    gap: 1px;
+    min-width: 0;
+  }
+  .u-casanueva-seccion-resumen {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--u-letra-chica);
+    font-weight: 450;
+    color: var(--u-tinta-2);
+  }
+  .u-casanueva-seccion-resumen[data-falta] {
+    color: var(--u-ambar-tinta);
+  }
+  .u-casanueva-seccion[data-abierta="si"] .u-casanueva-seccion-resumen {
+    display: none;
+  }
+  .u-casanueva-seccion[data-abierta="si"] > .u-casanueva-seccion-campos {
+    padding-top: 2px;
+  }
+  .u-casanueva-llenar .u-acciones-fijas {
+    align-items: center;
+    margin-top: var(--u-hueco);
+    padding-left: 16px;
+  }
+  .u-casanueva-llenar .u-acciones-fijas > .u-casanueva-van {
+    flex: none;
+  }
+  .u-casanueva-llenar > .u-formulario-pie {
+    position: sticky;
+    z-index: 28;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 78px);
+    margin-top: 8px;
+    box-shadow: var(--u-sombra-alta);
+  }
+}
+
+.u-casanueva-otra {
+  justify-self: center;
+}
+
+/* ---------- Fotos ---------- */
+.u-casanueva-fotos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.u-casanueva-album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+.u-casanueva-foto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+}
+.u-casanueva-foto > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-casanueva-foto:not([data-estado="lista"])[data-estado] > img {
+  opacity: 0.5;
+}
+.u-casanueva-foto-hueca {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding-bottom: 20px;
+  color: var(--u-tinta-3);
+}
+.u-casanueva-foto-marca,
+.u-casanueva-foto-estado {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 12px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.u-casanueva-foto[data-estado="lista"] > .u-casanueva-foto-estado {
+  color: var(--u-verde-fuerte);
+}
+.u-casanueva-foto:is([data-estado="ilegible"], [data-estado="fallo"]) > .u-casanueva-foto-estado {
+  color: var(--u-rojo-tinta);
+}
+.u-casanueva-soltar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 190px;
+  padding: 20px;
+  border: 1.5px dashed var(--u-borde-campo);
+  border-radius: var(--u-radio);
+  text-align: center;
+}
+.u-casanueva-soltar[data-chico] {
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  gap: 8px 14px;
+  min-height: 0;
+  padding: 12px 14px;
+  text-align: left;
+}
+.u-casanueva-fotos[data-encima] > .u-casanueva-soltar {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+}
+@media (max-width: 899px) {
+  .u-casanueva-album {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
+  .u-casanueva-soltar:not([data-chico]) {
+    min-height: 140px;
+  }
+}
+.u-casanueva-fila {
+  width: 100%;
+  text-align: left;
+}
+.u-casanueva-hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  justify-items: start;
+  padding: 14px 16px 24px;
+}
+.u-casanueva-hoja > .u-casanueva-laficha {
+  justify-self: stretch;
+}
+/* En la hoja del teléfono, el botón de guardar queda abajo aunque la ficha sea larga. */
+.u-hoja .u-casanueva-guardar {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 12px;
+  background: var(--u-superficie);
+}

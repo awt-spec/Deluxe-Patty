@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, conAlertasReales, estado, formulario, redirigeA, supabaseFalso } from "./entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso } from "./entorno";
 
 // Un toque, un envío (lib/panel/una-vez.ts): un doble toque en Enviar del chat, en Agendar o en Mover la visita no
 // le escribe dos veces al cliente ni crea dos visitas, y el segundo envío responde como si hubiera salido bien.
@@ -34,7 +34,6 @@ const visitas = await import("@/lib/panel/visitas");
 const corredor = { id: ID.deluxe, activo: true, zona_horaria: "America/Costa_Rica", duracion_visita_min: 60, whatsapp_phone_number_id: "PNID" };
 const ENVIO = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
 const OTRO_ENVIO = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
-const aviso = (url: string) => new URL(url, "https://x").searchParams.get("aviso");
 
 beforeEach(() => {
   vi.clearAllMocks();

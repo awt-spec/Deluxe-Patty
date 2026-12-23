@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  avisoAlDeshacer,
+  avisoDelAnuncio,
+  avisoDePrecio,
   avisoDeRecordatorios,
   avisoDeVisitas,
+  dudaDeOtraVenta,
   dudaDePrecio,
   leerHasta,
   mensajeYaNoEsta,
+  planearReserva,
   previaDe,
   quedaAbierto,
   type AlrededorDeLaCasa,
@@ -145,7 +150,7 @@ describe("cómo se cuentan las visitas", () => {
   });
   it("las que siguen en pie y la de quien compra", () => {
     expect(avisoDeVisitas({ ...nada, quedan: [ana, luis] })).toBe("Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano.");
-    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana] })).toBe("Sigue en la agenda la visita de Luis Solano. La de Ana Mora, que la compró, no la toqué.");
+    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana] })).toBe("Sigue en la agenda la visita de Luis Solano. La de Ana Mora, que se queda con la casa, no la toqué.");
     expect(avisoDeVisitas({ ...nada, suyas: [ana] })).toBe("La visita de Ana Mora sigue en la agenda.");
     expect(avisoDeVisitas({ ...nada, fallaron: [ana] })).toBe("No pude cancelar la visita de Ana Mora: revísala en la agenda.");
     expect(avisoDeVisitas(nada)).toBe("");
@@ -184,5 +189,98 @@ describe("precios que hay que confirmar", () => {
     expect(dudaDePrecio({ precio: 440_000, moneda: "USD" }, lista)).toBeNull();
     expect(dudaDePrecio({ precio: 620_000, moneda: "USD" }, lista)).toBeNull();
     expect(dudaDePrecio({ precio: 620_000, moneda: "USD" }, { ...lista, precio: null })).toBeNull();
+  });
+});
+
+describe("cómo se cuenta el precio nuevo", () => {
+  const casa = { precio: 500_000, moneda: "USD" as const, operacion: "venta" as const };
+  it("cuánto bajó, a quién contarle y dónde más cambiarlo", () => {
+    expect(avisoDePrecio({ precio: 480_000, moneda: "USD" }, casa, { interesados: ["Ana Mora", "Luis Solano"], anuncio: "publicado" })).toBe(
+      "Listo: quedó en $480.000 (antes $500.000). Bajó 4\u00a0%: puedes contárselo a Ana Mora y Luis Solano. El anuncio de Encuentra24 sigue con el de antes: cámbialo allá.",
+    );
+  });
+  it("si subió o cambió de moneda no manda a contarle a nadie", () => {
+    expect(avisoDePrecio({ precio: 520_000, moneda: "USD" }, casa, { interesados: ["Ana Mora"], anuncio: "ninguno" })).toBe("Listo: quedó en $520.000 (antes $500.000). Subió 4\u00a0%.");
+    expect(avisoDePrecio({ precio: 250_000_000, moneda: "CRC" }, casa, { interesados: ["Ana Mora"], anuncio: "vencido" })).toBe("Listo: quedó en ₡250.000.000 (antes $500.000).");
+  });
+  it("el primer precio y un alquiler", () => {
+    expect(avisoDePrecio({ precio: 480_000, moneda: "USD" }, { ...casa, precio: null }, { interesados: ["Ana Mora"], anuncio: "ninguno" })).toBe("Listo: quedó en $480.000.");
+    expect(avisoDePrecio({ precio: 1_450, moneda: "USD" }, { precio: 1_500, moneda: "USD", operacion: "alquiler" }, { interesados: [], anuncio: "ninguno" })).toBe("Listo: quedó en $1.450 al mes (antes $1.500). Bajó 3,3\u00a0%.");
+  });
+});
+
+describe("el anuncio al cerrar", () => {
+  it("aquí solo se pausa: quitarlo de Encuentra24 siempre le toca a ella", () => {
+    expect(avisoDelAnuncio("publicado", "pausado")).toBe("Pausé el anuncio aquí: quítalo también de Encuentra24.");
+    expect(avisoDelAnuncio("vencido", "pausado")).toBe("Pausé el anuncio aquí: quítalo también de Encuentra24.");
+    expect(avisoDelAnuncio("por_vencer", "fallo")).toBe("No pude pausar el anuncio: páusalo en Anuncios y quítalo de Encuentra24.");
+    expect(avisoDelAnuncio("solo_enlace", "ninguno")).toBe("El anuncio sigue publicado: quítalo de Encuentra24.");
+    expect(avisoDelAnuncio("publicado", null)).toBe("El anuncio sigue publicado: quítalo de Encuentra24.");
+  });
+  it("uno que ya venció, pausado o sin publicar no hay que quitarlo", () => {
+    for (const situacion of ["vencido", "pausado", "preparado", "ninguno"] as const) expect(avisoDelAnuncio(situacion, null)).toBeNull();
+  });
+});
+
+describe("quien ya tiene una venta anotada", () => {
+  const eva = { nombre: "Eva Ruiz", etapa: "cerrado" as const, cierre_propiedad_id: "k2", cierre_precio: 295_000, cierre_moneda: "USD" };
+  it("si es de otra casa no se pisa: cada cliente lleva una sola", () => {
+    expect(dudaDeOtraVenta(eva, "k1", { titulo: "Casa en Belén", operacion: "venta" })).toEqual({ esEsta: false, texto: "Eva Ruiz ya tiene anotada la venta de Casa en Belén, y cada cliente lleva una sola." });
+    expect(dudaDeOtraVenta(eva, "k1", { titulo: "Apartamento", operacion: "alquiler" })!.texto).toMatch(/anotado el alquiler de Apartamento/);
+    // La casa se borró: igual tiene una venta.
+    expect(dudaDeOtraVenta(eva, "k1", null)!.texto).toBe("Eva Ruiz ya tiene anotada la venta de otra casa, y cada cliente lleva una sola.");
+  });
+  it("si no dice de qué casa es, se pregunta si es esta", () => {
+    expect(dudaDeOtraVenta({ ...eva, cierre_propiedad_id: null }, "k1", null)).toEqual({ esEsta: true, texto: "Eva Ruiz ya tiene anotada una venta de $295.000 que no dice de qué casa es. ¿Es esta?" });
+  });
+  it("la de esta misma casa, una etapa Cerró sin precio o una venta anulada no preguntan", () => {
+    expect(dudaDeOtraVenta(eva, "k2", { titulo: "Casa en Belén", operacion: "venta" })).toBeNull();
+    expect(dudaDeOtraVenta({ ...eva, cierre_propiedad_id: null, cierre_precio: null }, "k1", null)).toBeNull();
+    expect(dudaDeOtraVenta({ ...eva, etapa: "negociando" }, "k1", null)).toBeNull();
+  });
+});
+
+describe("al deshacer", () => {
+  it("dice lo que no volvió a como estaba", () => {
+    expect(avisoAlDeshacer({})).toBe("Listo, quedó como estaba.");
+    expect(avisoAlDeshacer({ nuevo: "Rosa Vega" })).toBe("Listo, quedó como estaba. Rosa Vega sigue en tus clientes.");
+    expect(avisoAlDeshacer({ avisados: ["Ana Mora"] })).toBe("Listo, quedó como estaba. La visita de Ana Mora sigue cancelada: ya le había avisado.");
+    expect(avisoAlDeshacer({ avisados: ["Ana Mora", "Luis Solano"] })).toBe("Listo, quedó como estaba. Las visitas de Ana Mora y Luis Solano siguen canceladas: ya les había avisado.");
+    expect(avisoAlDeshacer({ sinReponer: [{ cliente: "Luis Solano", motivo: "A la hora de antes ya hay otra visita." }], anuncioSigue: true })).toBe(
+      "Listo, quedó como estaba. La visita de Luis Solano sigue cancelada. A la hora de antes ya hay otra visita. El anuncio sigue pausado: cámbialo en Anuncios.",
+    );
+  });
+  it("si lo de quien la compró no se pudo quitar, no dice que quedó como estaba", () => {
+    expect(avisoAlDeshacer({ sinQuitar: "Marco Solís" })).toBe("La casa volvió a como estaba, pero no pude cambiar a Marco Solís: revisa su ficha.");
+  });
+});
+
+describe("quien reserva", () => {
+  const casa = { id: "k1", titulo: "Casa en Escazú", codigo: "P-001" };
+  const ahora = "2026-12-23T18:00:00.000Z";
+  const ana = { etapa: "visita" as const, propiedad_interes_id: "k1", oferta_monto: null, oferta_moneda: "USD" };
+  const cambios = (cliente: Parameters<typeof planearReserva>[0]["cliente"]) => planearReserva({ cliente, casa, hasta: null, ahora }).cambios;
+
+  it("pasa a Negociando y queda anotado hasta cuándo", () => {
+    expect(planearReserva({ cliente: ana, casa, hasta: "2027-01-15", ahora })).toEqual({
+      cambios: { etapa: "negociando", etapa_at: ahora },
+      historia: [
+        { tipo: "nota", texto: "Reservó Casa en Escazú (P-001) hasta el 15 de enero de 2027" },
+        { tipo: "etapa", texto: "Pasó a Negociando" },
+      ],
+      aviso: null,
+    });
+    expect(cambios({ ...ana, etapa: "negociando" })).toEqual({});
+    expect(cambios(null)).toEqual({ propiedad_interes_id: "k1", etapa: "negociando", etapa_at: ahora });
+    expect(cambios({ ...ana, etapa: "perdido" })).toEqual({ etapa: "negociando", etapa_at: ahora, motivo_perdida: null });
+  });
+  it("si quería otra, ahora le interesa esta; y si había ofrecido por la otra, lo dice", () => {
+    expect(cambios({ ...ana, etapa: "negociando", propiedad_interes_id: "k2" })).toEqual({ propiedad_interes_id: "k1" });
+    expect(planearReserva({ cliente: { ...ana, propiedad_interes_id: "k2", oferta_monto: 300_000 }, casa, hasta: null, ahora }).aviso).toBe("Su oferta de $300.000 sigue anotada: cámbiala si era por otra casa.");
+  });
+  it("a quien ya compró una no se le toca nada: de ahí sale su venta", () => {
+    const plan = planearReserva({ cliente: { ...ana, etapa: "cerrado", propiedad_interes_id: "k2" }, casa, hasta: null, ahora });
+    expect(plan.cambios).toEqual({});
+    expect(plan.historia).toHaveLength(1);
   });
 });

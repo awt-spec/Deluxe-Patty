@@ -15,14 +15,16 @@ export function CompletarCasa({ casa, faltan }: { casa: CasaEditable; faltan: Es
   const unico = faltan.length === 1 && (faltan[0] === "zona" || faltan[0] === "precio") ? faltan[0] : undefined;
   if (!abierto) {
     return (
-      <p>
-        <button type="button" className="u-boton" data-tamano="chico" onClick={() => setAbierto(true)} data-patty="casa-nueva-completar">
-          Poner {enPalabras(faltan)}
-        </button>
-      </p>
+      <button type="button" className="u-boton" data-tamano="chico" onClick={() => setAbierto(true)} data-patty="casa-nueva-completar">
+        Poner {enPalabras(faltan)}
+      </button>
     );
   }
-  return <EditarBloque casa={casa} bloque="precio" solo={unico} accion={completarCasa} boton="Guardar y ofrecerla" alListo={() => setAbierto(false)} alCancelar={() => setAbierto(false)} />;
+  return (
+    <div className="u-casanueva-aqui">
+      <EditarBloque casa={casa} bloque="precio" solo={unico} accion={completarCasa} boton="Guardar y ofrecerla" alListo={() => setAbierto(false)} alCancelar={() => setAbierto(false)} />
+    </div>
+  );
 }
 
 /** La ficha en PDF: se arma al tocarla y queda el enlace para abrirla. */

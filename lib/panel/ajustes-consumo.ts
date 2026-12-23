@@ -13,7 +13,7 @@ const MESES_ANTES = 6;
 /** Antes de esto el promedio por día todavía no dice nada. */
 const DIAS_PARA_CALCULAR = 4;
 
-export type AEstePaso = { tipo: "tope" } | { tipo: "pronto" } | { tipo: "alcanza"; total: number } | { tipo: "se_pasa"; total: number; fecha: string };
+export type AEstePaso = { tipo: "nada" } | { tipo: "tope" } | { tipo: "pronto" } | { tipo: "alcanza"; total: number } | { tipo: "se_pasa"; total: number; fecha: string };
 
 export interface MesDeUso {
   /** "2026-11-01" */
@@ -46,17 +46,22 @@ export const minutosDeVoz = (segundos: number) => (segundos > 0 && segundos < 60
 
 const decenas = (n: number) => Math.round(n / 10) * 10;
 
-/** Con el promedio por día de lo que va del mes: en cuánto termina o qué día llega al tope. */
-export function aEstePaso({ mensajes, tope }: { mensajes: number; tope: number }, ahora: Date, zona: string): AEstePaso {
+/**
+ * Con el promedio por día de lo que va del mes: en cuánto termina o qué día llega al tope.
+ * `desde`: el día del mes en que empezó a usarse, si fue este mes.
+ */
+export function aEstePaso({ mensajes, tope, desde = 1 }: { mensajes: number; tope: number; desde?: number }, ahora: Date, zona: string): AEstePaso {
   if (mensajes >= tope) return { tipo: "tope" };
+  if (!mensajes) return { tipo: "nada" };
   const hoy = fechaLocal(ahora, zona);
-  const van = hoy.dia - 1 + minutosLocales(ahora, zona) / (24 * 60);
-  if (!mensajes || van < DIAS_PARA_CALCULAR) return { tipo: "pronto" };
+  const antes = desde - 1;
+  const van = hoy.dia - 1 - antes + minutosLocales(ahora, zona) / (24 * 60);
+  if (van < DIAS_PARA_CALCULAR) return { tipo: "pronto" };
   const alDia = mensajes / van;
-  const total = alDia * new Date(Date.UTC(hoy.anio, hoy.mes, 0)).getUTCDate();
+  const total = alDia * (new Date(Date.UTC(hoy.anio, hoy.mes, 0)).getUTCDate() - antes);
   if (total < tope) return { tipo: "alcanza", total: Math.min(decenas(total), tope) };
   // El día en que se completa el tope (el 1 es el primer día entero).
-  return { tipo: "se_pasa", total: decenas(total), fecha: fechaIso({ ...hoy, dia: Math.max(hoy.dia, Math.ceil(tope / alDia)) }) };
+  return { tipo: "se_pasa", total: decenas(total), fecha: fechaIso({ ...hoy, dia: Math.max(hoy.dia, antes + Math.ceil(tope / alDia)) }) };
 }
 
 type FilaMes = Record<"mensajes_entrantes" | "mensajes_salientes" | "mensajes_total" | "fotos_mejoradas" | "imagenes" | "segundos_audio", number | null> & { mes: string };
@@ -107,6 +112,8 @@ export async function leerConsumo(
   // El mes de hoy, aunque todavía no tenga fila: la última guardada puede ser del mes pasado.
   const este = mesDe(actual, filas.find((f) => f.mes === actual));
   const tope = corredor.tope_mensajes_mes;
+  // Sin meses de antes, empezó este: el promedio va desde su primer día con mensajes.
+  const primero = filas.some((f) => f.mes !== actual && f.mensajes_total) ? undefined : ((dias.data ?? []) as FilaDia[]).find((d) => d.dia >= actual && d.mensajes)?.dia;
   return {
     ...este,
     dia: hoy.dia,
@@ -114,7 +121,7 @@ export async function leerConsumo(
     tope,
     aviso: corredor.aviso_mensajes_mes,
     pct: tope ? Math.min(100, Math.round((este.mensajes / tope) * 100)) : 0,
-    paso: aEstePaso({ mensajes: este.mensajes, tope }, ahora, zona),
+    paso: aEstePaso({ mensajes: este.mensajes, tope, desde: primero ? Number(primero.slice(8, 10)) : undefined }, ahora, zona),
     porDia: Array.from({ length: DIAS_GRAFICO }, (_, i) => {
       const f = sumarDias(desde, i);
       const clave = fechaIso(f);

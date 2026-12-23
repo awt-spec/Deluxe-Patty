@@ -25,7 +25,8 @@ export interface Busqueda {
 
 const SEMANA = 7 * 24 * 60 * 60_000;
 
-function fallo(que: string, corredorId: string, error: { code?: string } | null) {
+/** Si la lectura falló, lo registra (solo el código) y contesta true. */
+export function fallo(que: string, corredorId: string, error: { code?: string } | null) {
   if (error) console.error(JSON.stringify({ evento: "error_leer_ajustes", que, corredorId, codigo: error.code ?? null }));
   return !!error;
 }

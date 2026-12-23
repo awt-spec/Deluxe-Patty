@@ -96,6 +96,23 @@ export default async function Empezar({ searchParams }: Pedido) {
               </li>
             ))}
           </ol>
+          {!primero && (
+            <EnlaceRapido
+              href={rutaPuesta()}
+              className="u-ajustes-renglon u-empezar-despues u-solo-pc"
+              data-puesta={enPantalla ? undefined : "si"}
+              aria-current={enPantalla ? undefined : "page"}
+              data-patty="empezar-empezar-de-nuevo"
+            >
+              <span className="u-ajustes-renglon-icono" aria-hidden>
+                <IconoAsistente tamano={19} />
+              </span>
+              <span className="u-ajustes-renglon-texto">
+                <span className="u-ajustes-renglon-nombre">Lo que sigue</span>
+                <span className="u-ajustes-renglon-valor">Probarla y que conteste sola</span>
+              </span>
+            </EnlaceRapido>
+          )}
           {primero && (
             <div className="u-solo-tel u-empezar-seguir">
               <BotonEnlace href={rutaPuesta(primero.paso)} tipo="primario" ancho="todo">
@@ -186,17 +203,17 @@ function YaEsta({ corredor, datos: { casas }, asistente, google }: PropsPaso & {
           href="/panel/empezar/sola"
           izquierda={<CajaIcono Icono={IconoAsistente} tono="verde" />}
           titulo={sola ? "Ya contesta sola" : "¿Que conteste sola?"}
-          detalle={sola ? "Cómo le va y dónde se apaga" : "Cómo le ha ido y dónde se enciende"}
+          detalle={sola ? "Cómo le va y dónde se apaga" : "Mira cómo le ha ido"}
           derecha={flecha}
           dataPatty="empezar-ir-sola"
         />
-        <Fila href="/panel/cerebro?ver=sabe#ensenar" izquierda={<CajaIcono Icono={IconoIdea} />} titulo="Enséñale lo que te preguntan" detalle="Mascotas, formas de pago, parqueo" derecha={flecha} />
+        <Fila href="/panel/cerebro?ver=sabe#ensenar" izquierda={<CajaIcono Icono={IconoIdea} />} titulo="Enséñale lo que te preguntan" detalle="Mascotas, pagos, parqueo" derecha={flecha} />
         {google !== "hecho" && (
           <Fila
             href={rutaPuesta("google")}
             izquierda={<CajaIcono Icono={IconoCorreo} tono={google === "revisar" ? "ambar" : "gris"} />}
             titulo={google === "revisar" ? "Vuelve a conectar Google" : "Conecta tu Google"}
-            detalle={google === "revisar" ? "Tus visitas no pasan a tu calendario" : "Opcional: tu calendario y tu correo"}
+            detalle={google === "revisar" ? "Tus visitas no pasan a tu calendario" : "Opcional: calendario y correo"}
             derecha={flecha}
           />
         )}

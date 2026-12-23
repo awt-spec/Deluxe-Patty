@@ -22,3 +22,10 @@ export function useUnaVez(accion: Accion): Accion {
     [accion],
   );
 }
+
+/** «Ya lo atendí igual» repite lo del primer intento: si cambió algo en ese formulario mientras leía la duda, va lo de ahora. */
+export function conLoDeAhora(f: FormData, id: string): FormData {
+  const formulario = document.getElementById(id);
+  if (f.get("seguro") === "si" && formulario instanceof HTMLFormElement) new FormData(formulario).forEach((valor, campo) => f.set(campo, valor));
+  return f;
+}

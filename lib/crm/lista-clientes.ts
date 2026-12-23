@@ -1,3 +1,4 @@
+import { diaLargo, horaCorta } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { EstadoCita } from "../datos/tipos";
 import { haceDias, haceRato } from "../panel/atencion-reglas";
@@ -9,7 +10,7 @@ import { estaSinPaso, fechaCierre, ganado, unoPorCasa, valoresDe, type Cliente, 
 import { montoClaro } from "./contable";
 import { monedaDe, montoExacto, sumar, type Moneda, type Montos } from "./dinero";
 import { mesLocal } from "./ganado";
-import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Etapa } from "./perfil";
+import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "./perfil";
 
 // La lista de Clientes: qué dice cada fila, en qué filtros está, en qué orden sale, cuánto suman y qué lleva el archivo de Excel.
 // La cuenta de cada cliente (valor, interés, qué sigue) viene hecha de cartera.ts; aquí solo se arma para verla. Puro.
@@ -20,7 +21,7 @@ export interface MasDelCliente {
   notas: string | null;
   /** El último mensaje de verdad, sin los que esperan aprobación. */
   mensaje: { cuando: string; de: "cliente" | "corredor" | "asistente" } | null;
-  /** Lo último que se anotó de hablar o verse con él. */
+  /** Lo último que se anotó de hablar o verse con él (llamada, mensaje, correo o visita). */
   anotado: { cuando: string; tipo: string } | null;
   /** Cuándo escribió por última vez. */
   escribio: string | null;
@@ -65,6 +66,8 @@ export type Orden = (typeof ORDENES)[number]["orden"];
 
 export type Tipo = "compras" | "alquileres" | "";
 export type Vista = "tabla" | "tablero";
+/** Recuerda con cuál de las dos vistas se quedó la última vez. */
+export const COOKIE_VISTA = "clientes_vista";
 /** Etapas que solo se piden con un enlace (el tablero de Inicio): no tienen filtro propio. */
 export type SoloEtapa = "nuevo" | "interesado" | "visita" | "";
 
@@ -124,6 +127,8 @@ export interface FilaLista {
   /** Hace cuánto está en su etapa: "hace 12 días". */
   enEtapa: string;
   busca: string | null;
+  /** Lo mismo en dos renglones, sin mayúscula: "alquilar casa en Escazú" y "hasta $2.500 · 3 cuartos". */
+  pide: { que: string; cuanto: string | null } | null;
   /** `como`: es la que le interesa, la que visitó o la que va a ver. */
   casa: { id: string; titulo: string; codigo: string; como: "interes" | "visito" | "vera"; otros: string[]; aviso: string | null } | null;
   valor: ValorFila | null;
@@ -133,6 +138,8 @@ export interface FilaLista {
   irAlPaso: string | null;
   /** La visita que viene, si hay. */
   visita: string | null;
+  /** Cuándo es cada una de las que vienen: "jueves 24 de diciembre, 9:30 a. m.". */
+  vienen: string[];
   /** La que ya pasó y no se anotó cómo salió: para la ventana «¿Cómo te fue?». */
   porAnotar: VisitaPorAnotar | null;
   filtros: Ver[];
@@ -158,7 +165,10 @@ export interface CierreFila {
   precio: string | null;
   comision: string | null;
   alMes: boolean;
+  /** AAAA-MM-DD */
   dia: string;
+  /** "14 ago" y, si no fue este año, "14 ago 2025". */
+  fecha: string;
   cuando: string;
   /** Desde que llegó hasta que cerró; null si se anotó después. */
   tardo: number | null;
@@ -187,11 +197,12 @@ const ORIGEN: Record<string, string> = {
 };
 export const NIVEL_INTERES = { caliente: "Caliente", tibio: "Tibio", frio: "Frío" } as const;
 const YA_NO_ESTA: Record<string, string> = { vendida: "Ya se vendió", alquilada: "Ya se alquiló", inactiva: "Está pausada", reservada: "Está reservada" };
-/** Hablar o verse con él. Cambiarlo de etapa o escribir una nota no es contacto. */
-export const ES_CONTACTO = ["llamada", "mensaje", "visita", "correo"] as const;
-const CONTACTO: Record<string, string> = { llamada: "Llamaste", mensaje: "Le escribiste", visita: "Visita", correo: "Correo" };
+/** Lo que se anota de hablar o verse con él. Cambiarlo de etapa o escribir una nota no es contacto. */
+const CONTACTO: Record<string, string> = { llamada: "Llamaste", mensaje: "Le escribiste", visita: "Se vieron", correo: "Correo" };
 
 const dinero = (n: number, moneda: Moneda) => montoExacto(n, moneda);
+/** Cada moneda en su renglón: nunca se suman ni se juntan. */
+export const porMoneda = (m: Montos): string[] => (["USD", "CRC"] as const).filter((moneda) => m[moneda] > 0).map((moneda) => montoClaro(m[moneda], moneda));
 /** Las ventas antes que las rentas y los dólares antes que los colones: una moneda nunca queda en medio de la otra. */
 const ordenDinero = (monto: number, moneda: Moneda, alMes: boolean) => ((alMes ? 0 : 2) + (moneda === "USD" ? 1 : 0)) * 1e12 + monto;
 
@@ -213,11 +224,23 @@ function valorDe(c: Cliente): ValorFila | null {
   return { texto: dinero(tope, moneda), de: "presupuesto", alMes, comision: null, orden: ordenDinero(tope, moneda, alMes) };
 }
 
-function contactoDe(m: MasDelCliente, e: { asistente: string; ahora: Date; zona: string }): FilaLista["contacto"] {
-  const mensaje = m.mensaje && { cuando: m.mensaje.cuando, texto: m.mensaje.de === "cliente" ? "Te escribió" : m.mensaje.de === "corredor" ? "Le escribiste" : `${e.asistente} le escribió` };
-  const anotado = m.anotado && { cuando: m.anotado.cuando, texto: CONTACTO[m.anotado.tipo] ?? "Hablaste con él" };
-  const ultimo = !mensaje || (anotado && Date.parse(anotado.cuando) > Date.parse(mensaje.cuando)) ? anotado : mensaje;
-  return ultimo && { ...ultimo, hace: haceRato(ultimo.cuando, e.ahora, e.zona) };
+/** Casi todos compran: solo se dice si alquila, o si es lo único que se sabe. */
+export function loQuePide(b: Busca): FilaLista["pide"] {
+  const zonas = b.zonas?.length ? `en ${b.zonas.join(", ")}` : null;
+  const hace = b.operacion === "alquiler" ? "alquilar" : b.operacion === "venta" && !b.tipo ? "comprar" : null;
+  const que = [hace, b.tipo?.trim() || null, zonas].filter(Boolean).join(" ");
+  const cuanto = resumenBusca({ presupuesto_max: b.presupuesto_max, moneda: b.moneda, habitaciones: b.habitaciones }) || null;
+  return que ? { que, cuanto } : cuanto ? { que: cuanto, cuanto: null } : null;
+}
+
+/** Lo más nuevo entre lo que se escribieron, lo que se anotó y la última visita que se hizo. */
+function contactoDe(m: MasDelCliente, visita: string | undefined, e: { asistente: string; ahora: Date; zona: string }): FilaLista["contacto"] {
+  const veces = [
+    ...(m.mensaje ? [{ cuando: m.mensaje.cuando, texto: m.mensaje.de === "cliente" ? "Te escribió" : m.mensaje.de === "corredor" ? "Le escribiste" : `${e.asistente} le escribió` }] : []),
+    ...(m.anotado ? [{ cuando: m.anotado.cuando, texto: CONTACTO[m.anotado.tipo] ?? "Hablaste con él" }] : []),
+    ...(visita ? [{ cuando: visita, texto: CONTACTO.visita! }] : []),
+  ].sort((a, b) => Date.parse(b.cuando) - Date.parse(a.cuando));
+  return veces[0] ? { ...veces[0], hace: haceRato(veces[0].cuando, e.ahora, e.zona) } : null;
 }
 
 export interface DatosLista {
@@ -240,15 +263,17 @@ export function armarLista(d: DatosLista): FilaLista[] {
   const hace = (cuando: string) => haceDias(diasEntreFechas(dia(cuando), hoy));
   const mes = hoy.slice(0, 7);
 
-  // De la más nueva a la más vieja: la última que se ve por delante es la más próxima.
-  const proxima = new Map<string, FilaVisita>();
+  // Llegan de la más nueva a la más vieja: al ponerlas de primeras, queda delante la más próxima.
+  const vienen = new Map<string, FilaVisita[]>();
   const sinResultado = new Map<string, FilaVisita>();
   const conCasa = new Map<string, FilaVisita>();
+  const seVieron = new Map<string, string>();
   for (const v of d.visitas) {
     if (v.estado === "cancelada") continue;
+    if (v.estado === "realizada" && !seVieron.has(v.contacto_id)) seVieron.set(v.contacto_id, v.inicio);
     if (v.propiedad_id && !conCasa.has(`${v.contacto_id} ${v.propiedad_id}`)) conCasa.set(`${v.contacto_id} ${v.propiedad_id}`, v);
     if (v.estado !== "agendada" && v.estado !== "confirmada") continue;
-    if (Date.parse(v.inicio) > ahora.getTime()) proxima.set(v.contacto_id, v);
+    if (Date.parse(v.inicio) > ahora.getTime()) vienen.set(v.contacto_id, [v, ...(vienen.get(v.contacto_id) ?? [])]);
     else if (Date.parse(v.fin ?? v.inicio) <= ahora.getTime() && !sinResultado.has(v.contacto_id)) sinResultado.set(v.contacto_id, v);
   }
   const repetidos = new Set(posiblesRepetidos(d.clientes, d.mas).flatMap((p) => [p.a, p.b]));
@@ -256,7 +281,8 @@ export function armarLista(d: DatosLista): FilaLista[] {
 
   const filas = d.clientes.map((c): FilaLista => {
     const m = d.mas.get(c.id) ?? { email: null, notas: null, mensaje: null, anotado: null, escribio: null };
-    const viene = proxima.get(c.id) ?? null;
+    const suyas = vienen.get(c.id) ?? [];
+    const viene = suyas[0] ?? null;
     const paso = sinResultado.get(c.id) ?? null;
     const casa = c.casa;
     const vista = casa && conCasa.get(`${c.id} ${casa.id}`);
@@ -270,6 +296,7 @@ export function armarLista(d: DatosLista): FilaLista[] {
       origen: ORIGEN[c.origen ?? ""] ?? null,
       enEtapa: hace(c.etapa_at),
       busca: resumenBusca(c.busca) || null,
+      pide: loQuePide(c.busca),
       casa: casa && {
         id: casa.id,
         titulo: casa.titulo,
@@ -279,10 +306,11 @@ export function armarLista(d: DatosLista): FilaLista[] {
         aviso: c.activo ? (YA_NO_ESTA[casa.estado] ?? null) : null,
       },
       valor: valorDe(c),
-      contacto: contactoDe(m, d),
+      contacto: contactoDe(m, seVieron.get(c.id), d),
       paso: textoPaso(c.paso, ahora, zona),
       irAlPaso: rutaDelPaso(c),
       visita: viene?.id ?? null,
+      vienen: suyas.map((v) => `${diaLargo(new Date(v.inicio), zona)}, ${horaCorta(new Date(v.inicio), zona)}`),
       porAnotar: paso?.id
         ? porAnotar({ id: paso.id, inicio: paso.inicio, estado: paso.estado as EstadoCita, cliente: { id: c.id, nombre: c.nombre }, casa: d.casas.get(paso.propiedad_id ?? "") ?? null }, zona)
         : null,
@@ -301,6 +329,7 @@ export function armarLista(d: DatosLista): FilaLista[] {
               comision: comision > 0 ? montoClaro(comision, moneda) : null,
               alMes,
               dia: dia(cerroEn),
+              fecha: fechaDeTabla(dia(cerroEn), hoy),
               cuando: cerroEn,
               tardo: tardo >= 0 ? tardo : null,
               esteMes: mesLocal(cerroEn, zona) === mes,
@@ -352,6 +381,9 @@ export function armarLista(d: DatosLista): FilaLista[] {
   });
   return filas.sort(comoToca);
 }
+
+const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
+const fechaDeTabla = (dia: string, hoy: string) => `${Number(dia.slice(8, 10))} ${MES[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
 
 const comoSeLlama = (c: Pick<Cliente, "nombre" | "telefono">) => c.nombre?.trim() || telefonoBonito(c.telefono);
 
@@ -476,6 +508,12 @@ export function posiblesRepetidos(clientes: Cliente[], mas: Map<string, Pick<Mas
     }
   }
   return [...pares.values()];
+}
+
+/** Quién tiene ya ese teléfono, mientras se escribe: con o sin espacios, con o sin el código del país. */
+export function conEseTelefono<T extends { telefono: string }>(clientes: T[], escrito: string): T | null {
+  const digitos = escrito.replace(/\D/g, "");
+  return digitos.length < 8 ? null : (clientes.find((c) => c.telefono.replace(/\D/g, "").endsWith(digitos)) ?? null);
 }
 
 // ---- A quién llamar

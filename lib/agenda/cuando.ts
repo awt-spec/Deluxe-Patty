@@ -284,7 +284,8 @@ function armarReglas(): Regla[] {
 
   // Lo que puede seguir a «no puedo» y sigue siendo de su agenda. «Atenderla» o «mostrar la casa» ya es de alguien o de
   // algo en particular: no dice que ese rato no pueda.
-  const HACER = "(?:(?:ir\\s+a\\s+)?trabajar|atender|recibir|ensenar|mostrar|estar|ir|salir|hacer|dar|tener|ver(?=\\s+(?:a\\s+)?(?:clientes|gente|nadie)(?![a-z])))";
+  const TRABAJO = "(?:trabajo|breteo)";
+  const HACER = "(?:(?:ir\\s+a\\s+)?(?:trabaj|brete)ar|atender|recibir|ensenar|mostrar|estar|ir|salir|hacer|dar|tener|ver(?=\\s+(?:a\\s+)?(?:clientes|gente|nadie)(?![a-z])))";
   const A_QUIEN =
     "(?:\\s+(?:(?:a|con)\\s+)?(?:(?:(?:las|los|mis|mas)\\s+)?(?:visitas|clientes|casas|propiedades|citas)|(?:ningun[oa]?|ni\\s+una?)\\s+(?:visita|cliente|casa|propiedad|cita)|(?:la\\s+)?gente|nadie|nada))?";
 
@@ -296,7 +297,7 @@ function armarReglas(): Regla[] {
 
     // «A lo mejor no puedo» no es «no puedo»; «si no puedo el viernes, voy el lunes» no pide nada.
     regla("a\\s+lo\\s+mejor|puede(?:\\s+ser)?\\s+que|parece\\s+que|tal\\s*vez", raro),
-    regla("si\\s+no(?=\\s+(?:puedo|podre|voy|trabajo|atiendo|recibo|estoy|tengo)(?![a-z]))", (_g, l) => {
+    regla(`si\\s+no(?=\\s+(?:puedo|podre|voy|${TRABAJO}|atiendo|recibo|estoy|tengo)(?![a-z]))`, (_g, l) => {
       l.frase.otraCosa = true;
     }),
 
@@ -366,8 +367,22 @@ function armarReglas(): Regla[] {
       pedir(l, "quitar", "puede");
       if (!g.ya) l.frase.ambigua = true;
     }),
-    regla(`(?:al\\s+final|ya|si)\\s+(?:(?:ya|si)\\s+)*(?:(?:puedo|podre|voy\\s+a\\s+poder)(?:\\s+${HACER})?|atiendo|trabajo|recibo)${A_QUIEN}`, (_g, l) => pedir(l, "quitar", "puede")),
-    regla("(?:estoy|estare|voy\\s+a\\s+estar|ando)\\s+(?:libre|disponible|desocupad[oa])", (_g, l) => pedir(l, "quitar", "puede")),
+    regla(`(?:al\\s+final|ya|si)\\s+(?:(?:ya|si)\\s+)*(?:(?:puedo|podre|voy\\s+a\\s+poder)(?:\\s+${HACER})?|atiendo|${TRABAJO}|recibo)${A_QUIEN}`, (_g, l) => pedir(l, "quitar", "puede")),
+    // «Mañana estoy libre»: ¿puede enseñar casas, o es su día libre? Lo mismo «déjame libre el viernes». Con «ya», es que puede.
+    regla("(?<ya>ya\\s+)?(?:estoy|estare|voy\\s+a\\s+estar|ando)\\s+(?:(?<libre>libre)|disponible|desocupad[oa])", (g, l) => {
+      pedir(l, "quitar", "puede");
+      if (g.libre && !g.ya) l.frase.ambigua = true;
+    }),
+    regla("(?:dej[ae](?:me|nos)?|me\\s+dejas|necesito|ocupo|quiero|quisiera)(?=\\s+(?:[a-z0-9]+\\s+){0,6}libre(?![a-z]))", (_g, l) => {
+      pedir(l, "apartar", "orden");
+      l.frase.ambigua = true;
+    }),
+    regla("(?:(?:tener|estar)\\s+)?libre", (_g, l) => {
+      if (l.frase.ambigua) return;
+      if (l.frase.accion || !hayCuando(l.frase)) return false;
+      pedir(l, "apartar", "puede");
+      l.frase.ambigua = true;
+    }),
 
     // --- No puede: apartar ---
     // «No puedo llegar antes de las 10»: es de su agenda, pero el rato que no puede es otro.
@@ -380,13 +395,14 @@ function armarReglas(): Regla[] {
     }),
     regla("(?:no|tampoco)\\s+(?:estoy|estare|voy\\s+a\\s+estar)\\s+(?:disponible|libre)", (_g, l) => pedir(l, "apartar", "puede")),
     regla(
-      `(?:no|tampoco)\\s+(?:(?:puedo|podre|voy\\s+a\\s+poder)(?:\\s+${HACER})?|voy\\s+a\\s+${HACER}|atiendo|trabajo|recibo|enseno|muestro|estare|estoy(?!\\s+(?:ocupad|segur|enferm|fuera|de\\s|en\\s))|tengo\\s+(?:tiempo|campo|espacio|chance)|(?:hago|doy|quiero)(?=\\s+(?:mas\\s+)?(?:visitas?|citas?|clientes?|gente|nada)\\b))${A_QUIEN}`,
+      `(?:no|tampoco)\\s+(?:(?:puedo|podre|voy\\s+a\\s+poder)(?:\\s+${HACER})?|voy\\s+a\\s+${HACER}|atiendo|${TRABAJO}|recibo|enseno|muestro|estare|estoy(?!\\s+(?:ocupad|segur|enferm|fuera|de\\s|en\\s))|tengo\\s+(?:tiempo|campo|espacio|chance)|(?:hago|doy|quiero)(?=\\s+(?:mas\\s+)?(?:visitas?|citas?|clientes?|gente|nada)\\b))${A_QUIEN}`,
       (_g, l) => pedir(l, "apartar", "puede"),
     ),
     regla(
       "no\\s+(?:me\\s+)?(?:agend(?:es|e|en)|pong(?:as|an|a)|metas|des|program(?:es|e)|coordin(?:es|e))\\s+(?:(?:mas|ningun[oa]?|ni\\s+una?)\\s+)?(?:nada|visitas?|citas?|clientes?|a\\s+nadie)",
       (_g, l) => pedir(l, "apartar", "puede"),
     ),
+    regla("(?:cierr[ae](?:me)?|cerrar(?:me)?)\\s+(?:la|mi)\\s+(?:agenda|calendario)", (_g, l) => pedir(l, "apartar", "orden")),
     regla(`(?:estoy|estare|voy\\s+a\\s+estar|ando)\\s+(?:muy\\s+|super\\s+)?(?:ocupad[oa]|fuera(?:\\s+del\\s+pais)?|enferm[oa]|incapacitad[oa]|(?:de|en)\\s+(?:una?\\s+)?(?<ev>${EVENTO}))`, (g, l, todo) => {
       pedir(l, "apartar", "puede");
       if (g.ev) compromiso(l, todo, g.ev);

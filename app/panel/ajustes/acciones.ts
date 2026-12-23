@@ -107,7 +107,7 @@ export async function cambiarSola(f: FormData): Promise<Resultado> {
   }
   if (!(await guardar(s, { respuesta_automatica: sola }))) return mal(NO_SE_GUARDO);
   const listo = sola ? `${asistente} ya contesta sola.` : `${asistente} espera tu visto bueno: cada respuesta te queda en Revisar.`;
-  return esVuelta(f) ? bien(listo) : bien(listo, { deshacer: { sola: sola ? "no" : "si", vuelta: "si" } });
+  return esVuelta(f) ? bien(listo) : bien(listo, { deshacer: { sola: s.corredor.respuesta_automatica ? "si" : "no", vuelta: "si" } });
 }
 
 export async function guardarNombre(f: FormData): Promise<Resultado> {

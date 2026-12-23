@@ -76,8 +76,8 @@ export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: strin
       {enlace ? (
         <Nota tono="azul" Icono={IconoInfo} rol="status">
           {esDeEncuentra24(enlace) ? (
-            <>
-              <p>Ese anuncio no lo puedo abrir desde aquí. En tu computadora, ábrelo y toca «Leer este anuncio» en la extensión: llega con sus fotos. O pega aquí su texto.</p>
+            <div className="u-casanueva-nota">
+              <p className="u-casanueva-dice">Ese anuncio no lo puedo abrir desde aquí. En tu computadora, ábrelo y toca «Leer este anuncio» en la extensión: llega con sus fotos. O pega aquí su texto.</p>
               <p className="u-casanueva-nota-botones">
                 <Enlace href="/panel/duenos/extension">Ver la extensión</Enlace>
                 <button
@@ -93,7 +93,7 @@ export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: strin
                   Guardar el enlace y contarla
                 </button>
               </p>
-            </>
+            </div>
           ) : (
             "Los enlaces no los puedo abrir desde aquí. Abre la página, copia el texto de la casa y pégalo."
           )}

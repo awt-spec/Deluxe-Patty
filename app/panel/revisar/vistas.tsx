@@ -1,9 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { ANCLA_CASAS, vistaDe } from "@/lib/panel/revisar-reglas";
-import { Cabecera, Pagina, Pestanas } from "../ui/piezas";
+import { Cabecera, Enlace, Pagina, Pestanas } from "../ui/piezas";
 
 // Las dos partes de Revisar: quiénes esperan y las casas nuevas que le sirven a alguien. Se pasa de una a otra sin pedirle nada al
 // servidor, y lo que se llevaba a medias en cada una sigue ahí.
@@ -17,7 +17,7 @@ const oirAncla = (f: () => void) => {
   };
 };
 
-export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { resumen: string; esperan: number; casas: number; porRevisar: ReactNode; paraClientes: ReactNode }) {
+export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { resumen: { texto: string; href?: string }[]; esperan: number; casas: number; porRevisar: ReactNode; paraClientes: ReactNode }) {
   const q = useSearchParams();
   const ancla = useSyncExternalStore(
     oirAncla,
@@ -39,10 +39,17 @@ export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { 
     if (!pestana.hasAttribute("aria-current")) window.history.pushState(null, "", pestana.href);
   };
 
+  const hechos = resumen.map(({ texto, href }, i) => (
+    <Fragment key={texto}>
+      {i > 0 && " · "}
+      {href ? <Enlace href={href}>{texto}</Enlace> : texto}
+    </Fragment>
+  ));
+
   return (
     <Pagina className="u-revisar">
-      <Cabecera titulo="Revisar" apoyo={resumen} migas={[{ texto: "Chats", href: "/panel/conversaciones" }, { texto: "Revisar" }]}>
-        <div onClickCapture={pasar}>
+      <Cabecera titulo="Revisar" apoyo={hechos} migas={[{ texto: "Chats", href: "/panel/conversaciones" }, { texto: "Revisar" }]}>
+        <div className="u-revisar-pestanas" onClickCapture={pasar}>
           <Pestanas
             etiqueta="Qué revisar"
             actual={vista}

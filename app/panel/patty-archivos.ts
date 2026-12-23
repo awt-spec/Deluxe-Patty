@@ -183,6 +183,32 @@ export async function prepararArchivos(elegidos: File[], yaHay: ArchivoListo[]):
   return { listos, aviso };
 }
 
+/**
+ * Fotos para ponérselas a una casa o subirlas al sitio: la asistente no las lee, así que solo se saca la miniatura y no cuenta
+ * lo que pesan. El archivo va tal cual.
+ */
+export async function prepararFotos(elegidas: File[], caben: number): Promise<{ listos: ArchivoListo[]; aviso: string | null }> {
+  const fotos = elegidas.filter((a) => a.type.startsWith("image/"));
+  const listos: ArchivoListo[] = [];
+  for (const foto of fotos.slice(0, caben)) {
+    try {
+      listos.push({ id: nuevoId(), tipo: "imagen", nombre: foto.name || "foto.jpg", miniatura: await achicar(foto, 220, 0.7), mediaType: "image/jpeg", datos: "", tamano: 0, original: foto });
+    } catch {
+      // Un archivo dañado o de un tipo que este navegador no abre: se dice abajo cuántas faltan.
+    }
+  }
+  const malas = Math.min(fotos.length, caben) - listos.length;
+  const aviso =
+    fotos.length === 0
+      ? "Elige fotos: los videos y documentos mándalos con el clip."
+      : malas > 0
+        ? `${malas === 1 ? "Una foto no se pudo abrir" : `${malas} fotos no se pudieron abrir`} en este aparato.`
+        : fotos.length > caben
+          ? `Uso las primeras ${caben}: las demás mándalas después.`
+          : null;
+  return { listos, aviso };
+}
+
 /** Los archivos que vienen al pegar o al soltar (no el texto). */
 export function archivosDe(datos: DataTransfer | null): File[] {
   return [...(datos?.items ?? [])].filter((i) => i.kind === "file").flatMap((i) => i.getAsFile() ?? []);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, supabaseFalso } from "./entorno";
+import { ID, estado, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 // Redes sociales (/panel/redes): con la casa de otro corredor no hace nada; sin energía o con ráfaga no llama a la
 // IA; la demo responde simulado sin gastar; lo que inventa el modelo se descarta; las fotos solo se bajan del bucket
@@ -134,6 +134,13 @@ describe("Con datos de otro corredor no hace nada", () => {
   it("una casa vendida tampoco entra", async () => {
     expect(await acciones.armarEstrategia(vendida.id)).toEqual(NO_ES_TUYA);
   });
+
+  it("si la base no contesta no dice que la casa no existe: falla, y la pantalla ofrece volver a intentar", async () => {
+    const lectura = { select: () => lectura, eq: () => lectura, in: () => lectura, maybeSingle: async () => ({ data: null, error: { code: "57014" } }) };
+    estado.sesion!.supabase.from = (() => lectura) as unknown as SupabaseFalso["from"];
+    await expect(acciones.recomendarPauta(ID.casa)).rejects.toThrow();
+    expect(pautaRedes).not.toHaveBeenCalled();
+  });
 });
 
 describe("Mejorar un post", () => {
@@ -263,6 +270,15 @@ describe("Analizar fotos", () => {
     expect(pedido.fotos[0].datos).toBe(Buffer.from(JPEG).toString("base64"));
     expect(r.analisis[0]).toMatchObject({ id: "F1", url: fotoPropia(1), ancho: 1080, alto: 1350, puntaje: 75 });
     expect(registrarUso).toHaveBeenCalledTimes(1);
+  });
+
+  it("el comentario de la galería tampoco trae datos que no están en la ficha", async () => {
+    analizarFotosRedes.mockResolvedValueOnce({
+      fotos: [{ foto: "F1", espacio: "sala", muestra: "Sala", luz: 4, encuadre: 4, orden: 4, nitidez: 4, mejorar: false, consejo: "" }],
+      comentario: "La galería se ve pareja. La casa tiene 7 baños y 900 metros de jardín.",
+      consumo: CONSUMO,
+    });
+    expect(await acciones.analizarFotos(ID.casa)).toMatchObject({ ok: true, comentario: "La galería se ve pareja." });
   });
 
   it("una foto muy pesada o que no es imagen se salta y se avisa", async () => {

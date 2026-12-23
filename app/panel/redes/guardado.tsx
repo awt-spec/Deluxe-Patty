@@ -92,10 +92,11 @@ export function LoGuardado({ guardado, casas, ahora, zona }: { guardado: Guardad
                 <EnlaceRapido href={TIPO[g.tipo].ruta(g.casaId)} className="u-fila">
                   <CajaIcono Icono={TIPO[g.tipo].Icono} tono={TIPO[g.tipo].tono} />
                   <span className="u-fila-texto">
-                    <span className="u-fila-titulo">{TIPO[g.tipo].nombre}</span>
+                    <span className="u-fila-titulo">
+                      {TIPO[g.tipo].nombre} <span className="u-redes-guardado-cuando">{cuandoCorto(g.fecha, new Date(ahora), zona, (d) => hora(d, zona))}</span>
+                    </span>
                     <span className="u-fila-detalle">{nombreDe(g)}</span>
                   </span>
-                  <span className="u-fila-derecha">{cuandoCorto(g.fecha, new Date(ahora), zona, (d) => hora(d, zona))}</span>
                 </EnlaceRapido>
                 <button type="button" className="u-boton-icono" onClick={() => quitar(g)} aria-label={`Quitar ${TIPO[g.tipo].de} de ${nombreDe(g)}`}>
                   <IconoCerrar tamano={16} />

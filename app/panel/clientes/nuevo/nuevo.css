@@ -1,0 +1,47 @@
+/* Agregar cliente: el formulario de la hoja y el de su pantalla. */
+@layer legado, u-base, u-kit;
+
+.u-clientes-nuevo {
+  max-width: 560px;
+}
+.u-clientes-nuevo-ya > .u-nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin-top: 8px;
+}
+.u-clientes-nuevo-quien {
+  overflow-wrap: anywhere;
+}
+/* Los dos bloques de lo que se puede dejar para después: sin sombra, son parte del formulario. */
+.u-clientes-nuevo-mas {
+  box-shadow: none;
+}
+.u-clientes-nuevo-pie {
+  padding-top: 2px;
+}
+.u-clientes-nuevo-listo:focus {
+  outline: none;
+}
+.u-clientes-zona {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+  border: 1px solid var(--u-verde);
+  border-radius: 999px;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+@media (max-width: 899px) {
+  .u-clientes-zona {
+    min-height: 44px;
+  }
+  .u-clientes-nuevo-pie > .u-boton {
+    flex: 1 1 auto;
+  }
+}

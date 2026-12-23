@@ -279,6 +279,10 @@ export function unoPorCasa(clientes: Cliente[]): Cliente[] {
 const va = (a: Cliente, b: Cliente) =>
   ETAPAS.indexOf(a.etapa) - ETAPAS.indexOf(b.etapa) || Number(a.oferta_monto ?? 0) - Number(b.oferta_monto ?? 0) || a.valor.monto - b.valor.monto;
 
+/** La casa que quería ya se vendió o se alquiló: sin otra casa anotada, ese negocio no puede dejar nada. */
+export const casaYaCerrada = (c: Pick<Cliente, "propiedad_interes_id" | "casa">) =>
+  !!c.propiedad_interes_id && c.casa?.id === c.propiedad_interes_id && (c.casa.estado === "vendida" || c.casa.estado === "alquilada");
+
 /** Las ventas y las rentas no se suman: una es el precio de la casa y la otra, lo de un mes. */
 export interface Valores {
   ventas: Montos;
@@ -296,7 +300,7 @@ export interface TotalesCartera {
   sinPaso: number;
   /** Por etapa: cuántos y cuánto valen (cada casa una vez). En Cerró no va dinero: eso es lo ganado (`ganado`). */
   etapas: Record<Etapa, { n: number } & Valores>;
-  /** Comisión que dejarían los que están negociando, cada casa una vez. */
+  /** Comisión que dejarían los que están negociando, cada casa una vez y sin las que ya se vendieron o alquilaron. */
   comisionPosible: Montos;
 }
 
@@ -313,7 +317,7 @@ export function totalesCartera(clientes: Cliente[]): TotalesCartera {
         return [e, { n: lista.length, ...valoresDe(e === "cerrado" || e === "perdido" ? [] : unoPorCasa(lista)) }];
       }),
     ) as TotalesCartera["etapas"],
-    comisionPosible: sumar(unoPorCasa(clientes.filter((c) => c.etapa === "negociando")).map((c) => c.comision)),
+    comisionPosible: sumar(unoPorCasa(clientes.filter((c) => c.etapa === "negociando" && !casaYaCerrada(c))).map((c) => c.comision)),
   };
 }
 

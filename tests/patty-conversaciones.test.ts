@@ -8,6 +8,8 @@ import {
   cambiarTurno,
   claves,
   conCualAbre,
+  cuandoFue,
+  diaDeMensaje,
   guardarCasa,
   leerCasa,
   leerLista,
@@ -301,5 +303,27 @@ describe("la casa a medias", () => {
     expect(leerCasa(nav, A)).toMatchObject({ fotos: 4, resumen: ["Casa en Escazú", "en venta"] });
     nav.datos.set(claves(A).casa, JSON.stringify({ ...casa, fotos: "muchas", resumen: 3 }));
     expect(leerCasa(nav, A)).not.toHaveProperty("fotos");
+  });
+});
+
+describe("cuándo fue", () => {
+  const ahora = new Date(2026, 11, 23, 15, 30);
+  const el = (mes: number, dia: number, hora = 9, ano = 2026) => new Date(ano, mes - 1, dia, hora, 41).toISOString();
+
+  it("en la lista: la hora si es de hoy, ayer, el día de esta semana o la fecha", () => {
+    expect(cuandoFue(el(12, 23), ahora)).toMatch(/^9:41/);
+    // Anoche tarde es ayer aunque hayan pasado pocas horas.
+    expect(cuandoFue(el(12, 22, 23), new Date(2026, 11, 23, 0, 20))).toBe("ayer");
+    expect(cuandoFue(el(12, 19), ahora)).toBe("sábado");
+    expect(cuandoFue(el(12, 12), ahora)).toMatch(/^12 dic/);
+    expect(cuandoFue(el(12, 28, 9, 2025), ahora)).toContain("2025");
+  });
+  it("entre mensajes: Hoy, Ayer o el día completo", () => {
+    expect(diaDeMensaje(el(12, 23), ahora)).toBe("Hoy");
+    expect(diaDeMensaje(el(12, 22), ahora)).toBe("Ayer");
+    expect(diaDeMensaje(el(12, 14), ahora)).toBe("lunes 14 de diciembre");
+  });
+  it("con el reloj del aparato atrasado, un mensaje «de mañana» se dice de hoy", () => {
+    expect(diaDeMensaje(el(12, 24), ahora)).toBe("Hoy");
   });
 });

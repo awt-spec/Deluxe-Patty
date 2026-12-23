@@ -1,5 +1,5 @@
 import { aUtc, diasEntreFechas, fechaIso, fechaLocal, limitesDia, minutosLocales, sumarDias } from "../agenda/tiempo";
-import { fechaCierre, ganado, totalesCartera, type Cliente, type FilaCasa, type FilaVisita } from "../crm/cartera";
+import { casaYaCerrada, fechaCierre, ganado, totalesCartera, type Cliente, type FilaCasa, type FilaVisita } from "../crm/cartera";
 import { hayMonto, monedaDe, montoExacto, type Moneda, type Montos } from "../crm/dinero";
 import { comisiones, delMes, ultimosMeses } from "../crm/ganado";
 import { cambioEntre, cuantosEn, enCasillas, enTramo, rangoDe, tramoCorto, type CambioEntre } from "./periodos";
@@ -104,9 +104,11 @@ export interface Trato {
   lista: { monto: number; moneda: Moneda } | null;
   /** -0,12 es "12 % menos de lo que pide". Null si no hay las dos cifras en la misma moneda. */
   diferencia: number | null;
+  /** La casa ya se vendió o se alquiló: no suma en lo que puede entrar. */
+  yaCerrada: boolean;
 }
 
-/** Los que negocian, primero los que más comisión dejan: los de dólares y después los de colones, que no se comparan. */
+/** Los que negocian, primero los que más comisión dejan: los de dólares y después los de colones, que no se comparan. Los de una casa ya vendida, al final. */
 export function tratosAbiertos(clientes: Cliente[], casas: Map<string, FilaCasa>, ofertas: Map<string, string>): Trato[] {
   return clientes
     .filter((c) => c.etapa === "negociando")
@@ -121,9 +123,10 @@ export function tratosAbiertos(clientes: Cliente[], casas: Map<string, FilaCasa>
         ofrecio: oferta ? (ofertas.get(c.id) ?? null) : null,
         lista,
         diferencia: oferta && lista && oferta.moneda === lista.moneda ? (oferta.monto - lista.monto) / lista.monto : null,
+        yaCerrada: casaYaCerrada(c),
       };
     })
-    .sort((a, b) => Number(a.cliente.comision.moneda === "CRC") - Number(b.cliente.comision.moneda === "CRC") || b.cliente.comision.monto - a.cliente.comision.monto);
+    .sort((a, b) => Number(a.yaCerrada) - Number(b.yaCerrada) || Number(a.cliente.comision.moneda === "CRC") - Number(b.cliente.comision.moneda === "CRC") || b.cliente.comision.monto - a.cliente.comision.monto);
 }
 
 /** "12 % menos", "5 % más", "lo que pide". */

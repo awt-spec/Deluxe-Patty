@@ -5,6 +5,7 @@ import type { TipoActividad } from "../crm/actividades";
 import { monedaDe, type Moneda } from "../crm/dinero";
 import type { Busca, Etapa } from "../crm/perfil";
 import type { AccionPendiente, Corredor, Foto } from "../datos/tipos";
+import { ErrorDatos } from "../monitoreo/errores";
 import {
   cuerpoDe,
   entregaDe,
@@ -98,7 +99,8 @@ export interface Chat {
 const ES_CODIGO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const esCodigo = (v: unknown): v is string => typeof v === "string" && ES_CODIGO.test(v);
 
-type Embebido<T> = T | T[] | null;
+/** Lo que viene de otra tabla: según la relación, la base lo manda suelto o en una lista. */
+export type Embebido<T> = T | T[] | null;
 export const uno = <T,>(v: Embebido<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 type FilaHilo = Required<FilaMensaje> & { accion: AccionPendiente | null; intencion: string | null };
@@ -148,7 +150,7 @@ export async function contextosDe(
     citas.size ? supabase.from("citas").select("id, inicio, propiedades(titulo)").eq("corredor_id", corredor.id).in("id", [...citas]) : nada,
   ]);
   const error = deCasas.error ?? deCitas.error;
-  if (error) throw error;
+  if (error) throw new ErrorDatos("leer_visita_de_la_respuesta", error.code, "");
   const titulos = new Map((deCasas.data as { id: string; titulo: string }[]).map((c) => [c.id, c.titulo]));
   const fechas = new Map((deCitas.data as unknown as { id: string; inicio: string; propiedades: Embebido<{ titulo: string }> }[]).map((c) => [c.id, c]));
   return (a) => {
@@ -214,7 +216,7 @@ export async function leerChats(
     .limit(1, { referencedTable: "contactos.citas" })
     .order("created_at", { referencedTable: "contactos.actividades", ascending: false })
     .limit(historia, { referencedTable: "contactos.actividades" });
-  if (error) throw error;
+  if (error) throw new ErrorDatos("leer_chats", error.code, "");
 
   type FilaCasaChat = Omit<NonNullable<Chat["casa"]>, "precio" | "moneda" | "foto"> & { precio: number | string | null; moneda: string | null; fotos: Foto[] | null };
   type FilaCliente = Omit<Chat["cliente"], "busca"> & {
@@ -327,7 +329,7 @@ export async function mensajesAntes(
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limite + 1);
-  if (error) throw error;
+  if (error) throw new ErrorDatos("leer_mensajes_anteriores", error.code, "");
   const filas = (data ?? []) as Required<FilaMensaje>[];
   const vistos = filas.slice(0, limite);
   const hayMas = filas.length > limite;
@@ -362,7 +364,7 @@ export async function huellasDe(supabase: SupabaseClient, corredorId: string, co
       .limit(1, { referencedTable: "mensajes" }),
   ]);
   const error = chat.error ?? lista.error;
-  if (error) throw error;
+  if (error) throw new ErrorDatos("leer_huellas_de_chats", error.code, "");
   const suyo = (chat.data as unknown as Fila[])[0];
   return {
     chat: suyo ? corta(huellaDe(suyo, suyo.mensajes)) : null,

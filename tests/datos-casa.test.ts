@@ -106,6 +106,13 @@ describe("precio escrito como se dice", () => {
     expect(precioEscrito("mucho", "USD", "venta")).toMatchObject({ tipo: "mal", sugerencias: [] });
   });
 
+  it("el motivo es corto cuando se le ofrece lo que quizá quiso escribir", () => {
+    expect(precioEscrito("45", "USD", "venta")).toMatchObject({ tipo: "mal", motivo: "«45» es muy poco para una venta: escribe el precio completo.", sugerencias: [45_000] });
+    expect(precioEscrito("1,250", "USD", "venta")).toMatchObject({ tipo: "mal", motivo: "«1,250» se puede leer de varias formas: escribe el precio completo." });
+    // Sin nada que ofrecerle, se le explica qué pasó.
+    expect(precioEscrito("a convenir", "USD", "venta")).toMatchObject({ tipo: "mal", motivo: expect.stringContaining("Revisa el precio"), sugerencias: [] });
+  });
+
   it("una cifra rara para venta se pregunta", () => {
     expect(precioEscrito("2.800", "USD", "venta")).toMatchObject({ tipo: "duda", motivo: "Entendí $2.800 para una venta: parece un alquiler o le faltan ceros. ¿Seguro?" });
     expect(precioEscrito("45.000.000", "USD", "venta")).toMatchObject({ tipo: "duda", motivo: "Entendí $45.000.000. Revisa que no sobre un cero. ¿Seguro?" });
@@ -196,7 +203,7 @@ describe("casa nueva", () => {
     expect(leer({ ...minimo, operacion: "" })).toEqual({ ok: false, motivo: "Elige si es venta o alquiler.", campo: "operacion" });
     expect(leerCasaNueva({ zona: "Escazú" }, { codigo: "P-1" })).toMatchObject({ ok: false, campo: "operacion" });
     expect(leer({ ...minimo, tipo: "" })).toMatchObject({ ok: false, campo: "tipo" });
-    expect(leer({ ...minimo, precio: "450" })).toMatchObject({ ok: false, campo: "precio", motivo: expect.stringContaining("¿Era $450.000,00?") });
+    expect(leer({ ...minimo, precio: "450" })).toMatchObject({ ok: false, campo: "precio", motivo: expect.stringContaining("«450» es muy poco para una venta") });
     expect(leer({ ...minimo, habitaciones: "tres" })).toMatchObject({ ok: false, campo: "habitaciones" });
     expect(leer({ ...minimo, banos: "2,3", url_e24: "https://otro.com" })).toMatchObject({ ok: false, campo: "banos" });
     expect(leer({ ...minimo, codigo: "a" })).toMatchObject({ ok: false, campo: "codigo" });

@@ -1,6 +1,6 @@
 import type { AvisoPanel } from "@/lib/panel/atencion-reglas";
 import { aQuien } from "@/lib/panel/chat-reglas";
-import type { CasaDeRevisar } from "@/lib/panel/revisar-reglas";
+import { CHATS_QUE_ESPERAN, type CasaDeRevisar } from "@/lib/panel/revisar-reglas";
 import { IconoCasa, IconoChats, IconoCheck } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { BotonEnlace, Columna, Enlace, Fila, Lista, Rejilla, Tarjeta, Vacio } from "../ui/piezas";
@@ -21,7 +21,7 @@ export function Nada({ avisos, casas }: { avisos: AvisoPanel[]; casas: CasaDeRev
             Icono={IconoChats}
             titulo={sinContestar === 1 ? "Queda 1 cliente sin contestar" : `Quedan ${sinContestar} clientes sin contestar`}
             accion={
-              <BotonEnlace href="/panel/conversaciones?ver=esperan" tipo="primario">
+              <BotonEnlace href={CHATS_QUE_ESPERAN} tipo="primario">
                 Contestarles
               </BotonEnlace>
             }

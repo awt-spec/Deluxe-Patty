@@ -126,6 +126,12 @@ describe("la conversación", () => {
     expect(a.duda).toBeNull();
   });
 
+  it("lo que no alcanza para un precio se pregunta con la cifra, y vale contestar «sí»", () => {
+    const a = contestar({ ...altaVacia(), casa: { operacion: "venta", tipo: "casa", zona: "Escazú" }, pregunta: "precio" }, "450")!;
+    expect(a.lineas.at(-1)!.texto).toBe("¿Son $450.000?");
+    expect(contestar(a, "sí")!.casa.precio).toBe(450_000);
+  });
+
   it("un precio raro pregunta «¿Seguro?» y, si dice que sí, al guardar no se le vuelve a preguntar", () => {
     let a = decir(altaVacia(), "Casa en venta en Escazú");
     a = decir(a, "15.000");

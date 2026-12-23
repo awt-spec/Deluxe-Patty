@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, supabaseFalso } from "./entorno";
+import { ID, estado, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 // Acciones del estudio de redes (app/panel/propiedades/[id]/redes/acciones.ts): mejorar una foto, el texto
 // con IA y el guion del video. Con la casa de otro corredor no hacen nada; lo inventado se descarta.
@@ -113,6 +113,13 @@ describe("Texto para redes con IA", () => {
 });
 
 describe("Guion del video con IA", () => {
+  it("si la base no contesta falla, no dice que la casa no existe", async () => {
+    const lectura = { select: () => lectura, eq: () => lectura, in: () => lectura, maybeSingle: async () => ({ data: null, error: { code: "57014" } }) };
+    estado.sesion!.supabase.from = (() => lectura) as unknown as SupabaseFalso["from"];
+    await expect(acciones.proponerGuionVideo(ID.casa, [fotoPropia(1)])).rejects.toThrow();
+    expect(guionVideo).not.toHaveBeenCalled();
+  });
+
   it("con la casa de otro corredor no hace nada", async () => {
     expect((await acciones.proponerGuionVideo(ID.casaAjena, [ajena.fotos[0].url])).ok).toBe(false);
     expect(guionVideo).not.toHaveBeenCalled();

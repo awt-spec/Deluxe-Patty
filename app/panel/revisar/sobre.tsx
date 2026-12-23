@@ -4,13 +4,15 @@ import { montoExacto } from "@/lib/crm/dinero";
 import { resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
 import { precio } from "@/lib/formato";
 import { haceDias, haceRato } from "@/lib/panel/atencion-reglas";
-import { enUnaLinea } from "@/lib/panel/chat-reglas";
+import { aQuien, enUnaLinea } from "@/lib/panel/chat-reglas";
 import { ETIQUETA_ESTADO } from "@/lib/panel/formularios";
 import type { Tarjeta as Espera } from "@/lib/panel/pendientes";
+import { resumenSobre } from "@/lib/panel/revisar-reglas";
 import { IconoCasa } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { EnlaceRapido } from "../ui/enlace-rapido";
-import { Chip, Dato, Datos } from "../ui/piezas";
+import { Chip, Dato, Datos, Enlace } from "../ui/piezas";
+import { TarjetaPlegable } from "../ui/tarjeta-plegable";
 
 // Lo que conviene tener a mano para contestarle a un cliente sin abrir su ficha: qué ofreció, qué casa quiere, su visita, lo que se le
 // quedó de hacer y lo último que pasó. Lo que no hay, no sale.
@@ -22,7 +24,16 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
   const busca = resumenBusca(cliente.busca);
   const hoy = fechaIso(fechaLocal(ahora, zona));
   return (
-    <div className="u-revisar-sobre">
+    <TarjetaPlegable
+      titulo={`Sobre ${aQuien(cliente)}`}
+      resumen={resumenSobre(t)}
+      className="u-revisar-sobre"
+      accion={
+        <span className="u-solo-pc">
+          <Enlace href={`/panel/clientes/${cliente.id}`}>Ver su ficha</Enlace>
+        </span>
+      }
+    >
       <Datos columnas={1}>
         {oferta && (
           <Dato nombre="Ofreció">
@@ -79,9 +90,6 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
           <span className="u-num">{telefonoBonito(cliente.telefono)}</span>
         </Dato>
       </Datos>
-      <EnlaceRapido href={`/panel/clientes/${cliente.id}`} className="u-enlace">
-        Ver su ficha
-      </EnlaceRapido>
-    </div>
+    </TarjetaPlegable>
   );
 }

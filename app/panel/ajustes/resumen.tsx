@@ -1,8 +1,8 @@
 import { telefonoBonito } from "@/lib/crm/perfil";
 import type { Conexion } from "@/lib/panel/ajustes-estado";
-import { horaEnQueLlega, horaPlanTexto } from "@/lib/panel/ajustes-reglas";
+import { enLista, horaEnQueLlega, horaPlanTexto } from "@/lib/panel/ajustes-reglas";
 import { rutaAjustes } from "@/lib/panel/ajustes-secciones";
-import { datosPuesta, estadoPuesta } from "@/lib/panel/puesta";
+import { datosPuesta, estadoPuesta, leFalta, renglonesPuesta } from "@/lib/panel/puesta";
 import { EnergiaTarjeta } from "../energia";
 import { IconoAsistente, IconoChats, IconoCorreo, IconoLlave } from "../iconos";
 import { BotonEnlace, CajaIcono, Chip, Columna, Medidor, Tarjeta, type Icono } from "../ui/piezas";
@@ -29,10 +29,10 @@ function Renglon({ Icono, nombre, c, id, dataPatty, children }: { Icono: Icono; 
 }
 
 export async function SeccionResumen({ sesion: { supabase, corredor }, datos }: PropsSeccion) {
-  const [d, puesta] = await Promise.all([datos, datosPuesta(supabase, corredor).then(estadoPuesta)]);
+  const [d, leida] = await Promise.all([datos, datosPuesta(supabase, corredor)]);
+  const puesta = estadoPuesta(leida);
   const asistente = corredor.nombre_asistente ?? "Patty";
   const { whatsapp, google, buscador, modo, avisos } = d.conexiones;
-  const faltan = puesta.total - puesta.listos;
   const loQueAvisa = [
     ["Un cliente quiere hablar contigo", "al momento"],
     [`Algo que ${asistente} no supo contestar`, "al momento"],
@@ -115,10 +115,10 @@ export async function SeccionResumen({ sesion: { supabase, corredor }, datos }: 
         </Tarjeta>
         {!puesta.completa && (
           <Tarjeta titulo="Puesta en marcha" accion={<BotonEnlace href="/panel/empezar" chico>Continuar</BotonEnlace>}>
-            <p>
-              {faltan === 1 ? "Falta 1 paso" : `Faltan ${faltan} pasos`} de {puesta.total} para que {asistente} conteste con tus casas y tu horario.
-            </p>
             <Medidor pct={(puesta.listos / puesta.total) * 100} etiqueta="Puesta en marcha" />
+            <p>
+              {puesta.listos} de {puesta.total} listos. Te falta: {enLista(leFalta(renglonesPuesta(leida)))}.
+            </p>
           </Tarjeta>
         )}
       </Columna>

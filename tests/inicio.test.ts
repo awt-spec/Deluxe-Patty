@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
+import { armarCartera, totalesCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
 import { cifrasInicio, contraLista, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
 import { hora } from "../lib/panel/formato-panel";
 
@@ -107,6 +107,16 @@ describe("lo que se está negociando", () => {
     expect(enColones).toMatchObject({ diferencia: null, ofrecio: null });
     expect(sinOferta).toMatchObject({ oferta: null, lista: { monto: 500_000 }, diferencia: null });
     expect(sinCasa).toMatchObject({ casa: null, oferta: null, lista: null });
+  });
+
+  it("el de una casa que ya se vendió va al final y no suma en lo que puede entrar", () => {
+    const vendida = (f: FilaCasa): FilaCasa => (f.id === "k1" ? { ...f, estado: "vendida" } : f);
+    const clientes = armarCartera({
+      clientes: [fila({ id: "a", etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 450_000, oferta_moneda: "USD" }), fila({ id: "b", etapa: "negociando", propiedad_interes_id: "k2" })],
+      casas: CASAS.map(vendida), visitas: [], chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA,
+    });
+    expect(tratosAbiertos(clientes, new Map(CASAS.map((c) => [c.id, vendida(c)])), new Map()).map((t) => [t.cliente.id, t.yaCerrada])).toEqual([["b", false], ["a", true]]);
+    expect(totalesCartera(clientes).comisionPosible).toEqual({ USD: 1_800, CRC: 0 });
   });
 
   it("solo los que negocian: primero los que más dejan, y los colones después de los dólares", () => {

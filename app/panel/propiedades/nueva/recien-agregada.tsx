@@ -9,6 +9,7 @@ import { IconoAgregar, IconoAlerta, IconoMegafono, IconoPersonas } from "../../i
 import { IconoImagen } from "../../redes/iconos";
 import { BotonEnlace, Cabecera, CajaIcono, Chip, Columna, Fila, FotoRedonda, Lista, Nota, Pagina, Rejilla, Tarjeta } from "../../ui/piezas";
 import { SubirFotos } from "../subir-fotos";
+import { FichaGuardada } from "./ficha-viva";
 import { CompletarCasa, FichaEnPdf } from "./lo-que-sigue";
 
 const ES_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -29,15 +30,15 @@ export async function RecienAgregada({ id }: { id: string }) {
   const error = deLaCasa.error ?? deClientes.error;
   if (error) throw new ErrorDatos("leer_casa_nueva", error.code, "");
   if (!deLaCasa.data) redirect("/panel/propiedades/nueva");
-  const casa = deLaCasa.data as unknown as Propiedad & { fotos: Foto[] | null };
-  const fotos = ordenarFotos(casa.fotos ?? []);
+  const { fotos: suyas, ...casa } = deLaCasa.data as unknown as Propiedad & { fotos: Foto[] | null };
+  const fotos = ordenarFotos(suyas ?? []);
   const faltan = esencialesQueFaltan(casa);
   const enOferta = casa.estado === "activa";
   const lesSirve = enOferta ? ((deClientes.data ?? []) as unknown as ClienteQueBusca[]).filter((c) => encaja(c.busca ?? {}, casa)) : [];
   const ficha = `/panel/propiedades/${casa.id}`;
   const asistente = corredor.nombre_asistente ?? "Patty";
   return (
-    <Pagina className="u-casanueva">
+    <Pagina className="u-casanueva u-casanueva-hecha">
       <Cabecera
         titulo={casa.titulo}
         junto={<Chip tono={enOferta ? "verde" : "gris"}>{resumenBloque("otros", { estado: casa.estado })}</Chip>}
@@ -56,14 +57,19 @@ export async function RecienAgregada({ id }: { id: string }) {
         <Columna>
           {casa.estado === "inactiva" && faltan.length > 0 && (
             <Nota tono="ambar" Icono={IconoAlerta}>
-              <p>
-                Quedó pausada: le falta {enPalabras(faltan)}. {asistente} no se la ofrece a nadie hasta que lo pongas.
-              </p>
-              <CompletarCasa casa={casa} faltan={faltan} />
+              <div className="u-casanueva-nota">
+                <p className="u-casanueva-dice">
+                  Quedó pausada: le falta {enPalabras(faltan)}. Sin eso, {asistente} no se la ofrece a nadie.
+                </p>
+                <CompletarCasa casa={casa} faltan={faltan} />
+              </div>
             </Nota>
           )}
           <Tarjeta titulo="Fotos" numero={fotos.length || null} apoyo="La primera es la portada" id="fotos">
             <SubirFotos propiedadId={casa.id} actuales={fotos.length} fotos={fotos.map((f) => f.url)} demo={corredor.activo === false} />
+          </Tarjeta>
+          <Tarjeta titulo="Así quedó" className="u-casanueva-quedo" dataPatty="casa-nueva-ficha">
+            <FichaGuardada casa={casa} />
           </Tarjeta>
         </Columna>
         <Columna>

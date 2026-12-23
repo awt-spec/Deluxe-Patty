@@ -175,6 +175,14 @@ describe("lo que puede entrar", () => {
     expect(casiSeguro).toEqual({ USD: 0, CRC: 8_600_000 });
   });
 
+  it("quien sigue negociando una casa que ya se vendió a otro no suma: sale aparte", () => {
+    const r = armar("mes", "todos", [...CLIENTES, cliente("Irene", { etapa: "negociando", propiedad_interes_id: "vendida", oferta_monto: 380_000 })]);
+    expect(nombres(r.puedeEntrar.tratos)).toEqual(["Andrea", "Robert", "Sofía"]);
+    expect(r.puedeEntrar.casaCerrada.map((c) => c.id)).toEqual(["Irene"]);
+    expect(r.puedeEntrar.todo).toEqual({ USD: 57_800, CRC: 8_600_000 });
+    expect(r.trimestre.total).toEqual(armar("mes").trimestre.total);
+  });
+
   it("no depende del periodo, y el trimestre dice en qué queda si todo cierra", () => {
     const r = armar("anio_pasado");
     expect(r.puedeEntrar.todo.USD).toBe(57_800);

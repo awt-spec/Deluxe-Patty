@@ -136,10 +136,6 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.u-redes-primero-titulo:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .u-redes-primero-boton {
   justify-self: start;
 }
@@ -165,11 +161,6 @@
     aspect-ratio: 3 / 2;
   }
 }
-@media (max-width: 899px) {
-  .u-redes-primero-titulo {
-    padding-block: 4px;
-  }
-}
 
 /* ---- Guardado en este navegador ---- */
 .u-redes-guardado {
@@ -188,11 +179,27 @@
 .u-redes-guardado > .u-boton-icono {
   margin-right: 10px;
 }
+.u-redes-guardado-cuando {
+  margin-left: 4px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+}
 .u-redes-mas {
   margin: 2px 12px 8px;
 }
 
 /* ---- Tus casas ---- */
+/* El nombre y los datos de la casa se leen enteros: bajan de renglón en vez de cortarse. */
+.u-redes-casas .u-tabla-principal-enlace > .u-corto,
+.u-redes-casas .u-fila-detalle {
+  white-space: normal;
+}
+.u-redes-precio {
+  color: var(--u-tinta);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .u-redes-sin-foto {
   display: grid;
   place-items: center;
@@ -211,6 +218,12 @@
 .u-redes-piezas > .u-boton {
   padding-inline: 10px;
 }
+@media (min-width: 900px) and (max-width: 1399px) {
+  .u-redes-piezas[data-cuatro="si"] {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+  }
+}
 /* Lo que todavía no se puede: se ve cuál es, y la línea de abajo dice qué le falta. */
 .u-redes-falta {
   display: inline-flex;
@@ -226,6 +239,16 @@
   .u-redes-falta {
     min-height: 44px;
   }
+  /* Cada casa es una ficha: los botones ya dicen qué son, sobra el nombre de la columna. */
+  .u-redes-casas .u-tabla-celda[data-nombre]::before {
+    display: none;
+  }
+  .u-redes-celda[data-renglon="si"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+  }
 }
 
 /* ---- La casa con que se trabaja ---- */
@@ -240,16 +263,19 @@
   gap: 8px;
   min-width: 0;
 }
+.u-redes-de-todo {
+  grid-column: 1 / -1;
+}
 @media (min-width: 900px) {
   .u-redes-de {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 12px 24px;
+    gap: 14px 24px;
     align-items: end;
   }
 }
 .u-redes-empezar {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 10px;
 }
 .u-redes-empezar-casa {
@@ -262,13 +288,24 @@
   padding: 10px 12px;
   border-top: 0;
 }
+.u-redes-empezar-casa .u-fila-titulo,
+.u-redes-empezar-casa .u-fila-detalle {
+  white-space: normal;
+}
 
 /* ---- Mejorar un post ---- */
 textarea.u-redes-escribir {
-  min-height: 280px;
-  max-height: 65dvh;
+  min-height: 260px;
+  max-height: 50dvh;
   line-height: 1.5;
   field-sizing: content;
+}
+@media (min-width: 900px) {
+  /* Lo que escribió sigue a la vista mientras baja por las versiones. */
+  .u-redes-fija {
+    position: sticky;
+    top: calc(var(--u-barra-alto) + 16px);
+  }
 }
 @media (max-width: 899px) {
   textarea.u-redes-escribir {
@@ -332,8 +369,24 @@ textarea.u-redes-escribir {
 /* ---- Pautas ---- */
 .u-redes-cuanto {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px 32px;
+}
+@media (min-width: 900px) {
+  .u-redes-cuanto {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-redes-cuanto > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1180px) {
+  .u-redes-cuanto {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .u-redes-cuanto > :last-child {
+    grid-column: auto;
+  }
 }
 .u-redes-gasto {
   display: grid;
@@ -396,7 +449,9 @@ textarea.u-redes-escribir {
   display: grid;
   gap: 7px;
 }
+/* Cada publicación se acomoda al ancho de su tarjeta: como ficha, con el formato bajo la fecha o en un renglón. */
 .u-redes-dias {
+  container: dias / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   /* La que toca lleva fondo: sale hasta la orilla de la tarjeta sin mover las columnas. */
@@ -404,11 +459,21 @@ textarea.u-redes-escribir {
 }
 .u-redes-dia {
   display: grid;
-  grid-template-columns: 24px 82px 84px minmax(0, 1fr) auto;
+  grid-template: "marca cuando formato" "marca dicho dicho" "marca hacer hacer" / 24px minmax(0, 1fr) auto;
   gap: 4px 12px;
   align-items: center;
   padding: 11px 10px;
   border-top: 1px solid var(--u-borde);
+}
+@container dias (min-width: 460px) {
+  .u-redes-dia {
+    grid-template: "marca cuando dicho hacer" "marca formato dicho hacer" / 24px 82px minmax(0, 1fr) auto;
+  }
+}
+@container dias (min-width: 620px) {
+  .u-redes-dia {
+    grid-template: "marca cuando formato dicho hacer" / 24px 82px 84px minmax(0, 1fr) auto;
+  }
 }
 .u-redes-dia:first-child {
   border-top: 0;
@@ -416,18 +481,28 @@ textarea.u-redes-escribir {
 .u-redes-dia[data-toca="si"] {
   border-top-color: transparent;
   border-radius: 10px;
-  background: var(--u-verde-suave);
+  background: var(--u-relleno);
+  box-shadow: inset 3px 0 0 var(--u-verde);
 }
 .u-redes-dia[data-toca="si"] + .u-redes-dia {
   border-top-color: transparent;
 }
 .u-redes-dia-marca {
+  grid-area: marca;
   display: grid;
   place-items: center;
   min-height: 24px;
   cursor: pointer;
 }
+.u-redes-dia-formato {
+  grid-area: formato;
+}
+.u-redes-dia-hacer {
+  grid-area: hacer;
+  justify-self: start;
+}
 .u-redes-dia-cuando {
+  grid-area: cuando;
   display: grid;
   color: var(--u-tinta);
   font-weight: 600;
@@ -438,6 +513,7 @@ textarea.u-redes-escribir {
   font-size: var(--u-letra-mini);
 }
 .u-redes-dia-dicho {
+  grid-area: dicho;
   display: grid;
   gap: 1px;
   min-width: 0;
@@ -453,30 +529,10 @@ textarea.u-redes-escribir {
   font-weight: 400;
 }
 @media (max-width: 899px) {
-  .u-redes-dia {
-    grid-template-areas: "marca cuando formato" "marca dicho dicho" "marca hacer hacer";
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    gap: 6px 8px;
-    align-items: start;
-    padding: 12px 10px 12px 0;
-  }
   .u-redes-dia-marca {
-    grid-area: marca;
+    min-width: 44px;
     min-height: 44px;
-    margin-top: -10px;
-  }
-  .u-redes-dia-cuando {
-    grid-area: cuando;
-  }
-  .u-redes-dia-formato {
-    grid-area: formato;
-  }
-  .u-redes-dia-dicho {
-    grid-area: dicho;
-  }
-  .u-redes-dia-hacer {
-    grid-area: hacer;
-    justify-self: start;
+    margin-left: -10px;
   }
 }
 
@@ -517,8 +573,8 @@ textarea.u-redes-escribir {
 }
 .u-redes-portadas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 .u-redes-portada {
   display: grid;
@@ -527,12 +583,9 @@ textarea.u-redes-escribir {
   justify-items: start;
   min-width: 0;
 }
-/* Las dos con el mismo alto: se nota cuál es la de historias. */
 .u-redes-portada-foto {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: 290px;
+  width: min(100%, 220px);
   aspect-ratio: 4 / 5;
   border-radius: 10px;
   background: var(--u-relleno);
@@ -550,6 +603,9 @@ textarea.u-redes-escribir {
 }
 .u-redes-mejorar:first-child {
   border-top: 0;
+}
+.u-redes-mejorar .u-fila-titulo {
+  white-space: normal;
 }
 .u-redes-fotos {
   display: grid;
@@ -590,8 +646,12 @@ textarea.u-redes-escribir {
   display: flex;
   justify-content: space-between;
   gap: 6px;
+  white-space: nowrap;
 }
 @media (max-width: 899px) {
+  .u-redes-tira {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  }
   .u-redes-foto {
     grid-template-columns: 92px minmax(0, 1fr);
   }

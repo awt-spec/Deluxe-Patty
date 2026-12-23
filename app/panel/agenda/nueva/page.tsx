@@ -1,98 +1,71 @@
-import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
-import { telefonoBonito } from "@/lib/crm/perfil";
+import type { Metadata } from "next";
+import { duracionTexto } from "@/lib/agenda/formato";
+import { esHora, fechaDeIso, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { nuevoEnvio } from "@/lib/panel/una-vez";
-import { BotonEnviar } from "../../boton-enviar";
-import { Formulario } from "../../ui/formulario";
-import { Volver } from "../../volver";
-import "../agenda-movil.css";
-import "./nueva.css";
-import { agendarVisita, deshacerVisita } from "../acciones";
-import { ErrorDeCampo } from "../error-de-campo";
+import { casasParaElegir, clienteDelChat, clientesParaElegir, horasParaElegirDe } from "@/lib/panel/visita-datos";
+import { Cabecera, Nota, Pagina } from "../../ui/piezas";
+import { claveDeHoras, duraciones } from "../visita/duraciones";
+import { Agendar } from "./agendar";
+import "../visita/agendar.css";
 
-// Agendar una visita a mano: se llega tocando una hora libre del calendario (trae día y hora) o desde la
-// ficha del cliente (trae el cliente).
+// Agendar una visita. Se llega desde una hora libre del calendario (trae el día y la hora), desde la ficha de un cliente o de una casa, o
+// desde un chat (`conversacion`: el cliente es el de ese chat, y al terminar se vuelve a él).
 
-export default async function NuevaVisita({
-  searchParams,
-}: {
-  searchParams: Promise<{ fecha?: string; hora?: string; cliente?: string; casa?: string; minutos?: string }>;
-}) {
-  const { fecha, hora, cliente, casa, minutos } = await searchParams;
+export const metadata: Metadata = { title: "Agendar visita" };
+
+const ES_ID = /^[0-9a-f-]{36}$/;
+interface Parametros {
+  cliente?: string;
+  casa?: string;
+  fecha?: string;
+  hora?: string;
+  minutos?: string;
+  conversacion?: string;
+}
+
+export default async function NuevaVisita({ searchParams }: { searchParams: Promise<Parametros> }) {
+  const q = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
-  const deLaLista = () => supabase.from("contactos").select("id, nombre, telefono").eq("corredor_id", corredor.id).eq("es_corredor", false);
-  const [{ data: recientes }, { data: pedido }, { data: casas }] = await Promise.all([
-    deLaLista().order("updated_at", { ascending: false }).limit(300),
-    cliente && /^[0-9a-f-]{36}$/.test(cliente) ? deLaLista().eq("id", cliente).maybeSingle() : { data: null },
-    supabase.from("propiedades").select("id, titulo, zona").eq("corredor_id", corredor.id).eq("estado", "activa").order("titulo"),
-  ]);
-  // El que trae el enlace sale siempre, sea de la etapa que sea: si faltaba en la lista, quedaba elegido otro cliente.
-  const clientes = pedido ? [pedido, ...(recientes ?? []).filter((c) => c.id !== pedido.id)] : (recientes ?? []);
-  // Duración: chips de 30/45/60/90 min con la de siempre ya marcada (si es otra, se suma a la lista).
-  const duracion = Math.min(240, Math.max(15, Number(minutos) || Number(corredor.duracion_visita_min) || 60));
-  const opciones = [...new Set([30, 45, 60, 90, duracion])].sort((a, b) => a - b);
-  const hoy = fechaIso(fechaLocal(new Date(), corredor.zona_horaria));
+  const zona = corredor.zona_horaria;
+  const ahora = new Date();
+  const hoy = fechaIso(fechaLocal(ahora, zona));
+  const chat = q.conversacion && ES_ID.test(q.conversacion) ? q.conversacion : null;
+  const [clientes, casas, delChat] = await Promise.all([clientesParaElegir(supabase, corredor), casasParaElegir(supabase, corredor, [q.casa]), chat ? clienteDelChat(supabase, corredor, chat) : null]);
+
+  const pedido = q.cliente ?? delChat;
+  const cliente = clientes.find((c) => c.id === pedido) ?? null;
+  // Sin casa en el enlace, la que le interesa a ese cliente.
+  const casa = casas.find((c) => c.id === (q.casa ?? cliente?.interes)) ?? null;
+  const minutos = Math.min(240, Math.max(15, Math.round(Number(q.minutos)) || corredor.duracion_visita_min));
+  // Un día que ya pasó o que no existe no se propone.
+  const dia = q.fecha && fechaDeIso(q.fecha) && q.fecha >= hoy ? q.fecha : null;
+  const hora = dia && q.hora && esHora(q.hora) ? q.hora : "";
+  const horas = await horasParaElegirDe(corredor, { casa, minutos, fecha: dia, ahora });
+
   return (
-    <>
-      <Volver href={`/panel/agenda${fecha ? `?vista=dia&fecha=${fecha}` : ""}`} texto="Agenda" />
-      <header className="encabezado">
-        <h1>Agendar visita</h1>
-      </header>
-      <Formulario accion={agendarVisita} alDeshacer={deshacerVisita} className="tarjeta pila">
-        <input type="hidden" name="envio" value={nuevoEnvio()} />
-        <label htmlFor="cliente">Cliente</label>
-        <select id="cliente" name="contacto" required defaultValue={(pedido?.id as string | undefined) ?? ""}>
-          <option value="" disabled>
-            Elige el cliente
-          </option>
-          {clientes.map((c) => (
-            <option key={c.id as string} value={c.id as string}>
-              {(c.nombre as string | null) ?? telefonoBonito(c.telefono as string)}
-            </option>
-          ))}
-        </select>
-        <ErrorDeCampo de={["contacto"]} />
-        <label htmlFor="casa">Casa que va a ver</label>
-        <select id="casa" name="casa" defaultValue={casa ?? ""}>
-          <option value="">Todavía no sé</option>
-          {(casas ?? []).map((p) => (
-            <option key={p.id as string} value={p.id as string}>
-              {p.titulo as string}
-              {p.zona ? ` · ${p.zona as string}` : ""}
-            </option>
-          ))}
-        </select>
-        <ErrorDeCampo de={["casa"]} />
-        <div className="fila campos">
-          <div className="pila" style={{ flex: 1 }}>
-            <label htmlFor="fecha">Día</label>
-            <input id="fecha" name="fecha" type="date" required min={hoy} defaultValue={fecha ?? hoy} />
-          </div>
-          <div className="pila" style={{ flex: 1 }}>
-            <label htmlFor="hora">Hora</label>
-            <input id="hora" name="hora" type="time" required step={900} defaultValue={hora ?? "09:00"} />
-          </div>
-        </div>
-        <ErrorDeCampo de={["fecha", "hora"]} />
-        <fieldset className="duracion" data-patty="agenda-duracion">
-          <legend>Cuánto dura</legend>
-          <div className="duracion-chips">
-            {opciones.map((m) => (
-              <label key={m} className="duracion-chip">
-                <input type="radio" name="minutos" value={m} defaultChecked={m === duracion} required />
-                <span>{m} min</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <ErrorDeCampo de={["minutos"]} />
-        <label className="casilla">
-          <input type="checkbox" name="avisar" defaultChecked /> Avisarle al cliente por WhatsApp
-        </label>
-        <div className="agendar-barra">
-          <BotonEnviar texto="Agendar" pendiente="Agendando…" className="primario" />
-        </div>
-      </Formulario>
-    </>
+    <Pagina className="u-visita-agendar">
+      <Cabecera
+        migas={[{ texto: "Agenda", href: "/panel/agenda" }, { texto: "Agendar visita" }]}
+        titulo="Agendar visita"
+        apoyo={corredor.duracion_visita_min === minutos ? undefined : `De ${duracionTexto(minutos)}`}
+      />
+      {pedido && !cliente && <Nota tono="ambar">Ese cliente ya no está en tu lista: elige con quién es la visita.</Nota>}
+      {q.casa && !casa && <Nota tono="ambar">Esa casa ya no está en Mis casas: elige cuál va a ver.</Nota>}
+      <Agendar
+        clientes={clientes}
+        casas={casas}
+        inicial={{ cliente: cliente?.id ?? "", casa: casa?.id ?? "", fecha: hora ? dia! : "", hora, minutos }}
+        horas={{ clave: claveDeHoras(casa?.id ?? "", minutos), datos: horas }}
+        dia={dia}
+        duraciones={duraciones(minutos, corredor.duracion_visita_min)}
+        envio={nuevoEnvio()}
+        zona={zona}
+        contacto={corredor.nombre_contacto}
+        hoy={hoy}
+        ahora={ahora.toISOString()}
+        volverA={chat && delChat ? `/panel/conversaciones/${chat}` : null}
+      />
+    </Pagina>
   );
 }

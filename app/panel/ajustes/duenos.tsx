@@ -3,7 +3,7 @@ import { fichasDeZonas, zonaDeSlug } from "@/lib/panel/ajustes-zonas";
 import { duenosDeLaUltima, textoProximaBusqueda, textoUltimaBusqueda } from "@/lib/panel/extension-hero";
 import { IconoCandado, IconoLlave } from "../iconos";
 import { BotonEnlace, CajaIcono, Chip, Columna, Dato, Datos, Enlace, Fila, Lista, Nota, Tarjeta } from "../ui/piezas";
-import type { PropsSeccion } from "./datos";
+import { fallo, type PropsSeccion } from "./datos";
 import { FormularioBusqueda } from "./formularios";
 
 export async function SeccionDuenos({ sesion: { supabase, corredor }, datos, ahora }: PropsSeccion) {
@@ -15,6 +15,13 @@ export async function SeccionDuenos({ sesion: { supabase, corredor }, datos, aho
     supabase.from("leads_duenos").select("id", { count: "exact", head: true }).eq("corredor_id", corredor.id).eq("estado_contacto", "nuevo"),
     supabase.from("corredores_bloqueados").select("id", { count: "exact", head: true }).eq("corredor_id", corredor.id),
   ]);
+  const id = corredor.id;
+  // Lo que acompaña al formulario: si algo no se pudo leer, la sección sigue sin ese dato.
+  fallo("zonas_de_las_casas", id, casas.error);
+  fallo("categoria_de_busqueda", id, extra.error);
+  const sinLeads = fallo("duenos_que_trajo", id, leads.error);
+  const sinNuevos = fallo("duenos_nuevos", id, nuevos.error);
+  fallo("corredores_conocidos", id, conocidos.error);
   const { busqueda, extension } = d;
   const buscador = d.conexiones.buscador;
   const categoria = extra.data?.categoria_busqueda_e24 as string | undefined;
@@ -61,7 +68,7 @@ export async function SeccionDuenos({ sesion: { supabase, corredor }, datos, aho
                 {textoUltimaBusqueda(extension.ultimaBusqueda, ahora.getTime())}
               </Dato>
               <Dato nombre="La próxima">{textoProximaBusqueda({ ultima: extension.ultimaBusqueda, ahora: ahora.getTime(), conectada: extension.conectada, semanal: null })}</Dato>
-              {extension.ultimaBusqueda && !leads.error && <Dato nombre="Trajo">{trajo === 1 ? "1 dueño nuevo" : `${trajo || "Ningún"} ${trajo ? "dueños nuevos" : "dueño nuevo"}`}</Dato>}
+              {extension.ultimaBusqueda && !sinLeads && <Dato nombre="Trajo">{trajo === 1 ? "1 dueño nuevo" : `${trajo || "Ningún"} ${trajo ? "dueños nuevos" : "dueño nuevo"}`}</Dato>}
             </Datos>
           )}
           <div>
@@ -72,12 +79,12 @@ export async function SeccionDuenos({ sesion: { supabase, corredor }, datos, aho
         </Tarjeta>
         <Tarjeta sinRelleno>
           <Lista>
-            <Fila href="/panel/duenos" izquierda={<CajaIcono Icono={IconoLlave} />} titulo="Dueños encontrados" detalle={nuevos.error ? "Ver la lista" : `${nuevos.count ?? 0} por escribirles`} />
+            <Fila href="/panel/duenos" izquierda={<CajaIcono Icono={IconoLlave} />} titulo="Dueños encontrados" detalle={sinNuevos ? "Ver la lista" : `${nuevos.count || "Ninguno"} por escribirles`} />
             <Fila
               href="/panel/duenos/corredores"
               izquierda={<CajaIcono Icono={IconoCandado} />}
               titulo="Corredores conocidos"
-              detalle={conocidos.error ? "Nunca salen como dueños" : `${conocidos.count ?? 0} que nunca salen como dueños`}
+              detalle={conocidos.count ? `${conocidos.count} que nunca ${conocidos.count === 1 ? "sale como dueño" : "salen como dueños"}` : "Los que nunca salen como dueños"}
             />
           </Lista>
         </Tarjeta>

@@ -173,6 +173,28 @@ export function personasDe<C extends ClienteDeAnuncio>(
   return [...personas.values()].sort((a, b) => Date.parse(b.cuando) - Date.parse(a.cuando));
 }
 
+/** Las cifras de un anuncio que abren a sus clientes, como van en la dirección (`?ver=`). */
+export const VER_CLIENTES = ["visitas", "negociando", "cerraron"] as const;
+export type VerClientes = (typeof VER_CLIENTES)[number];
+export const leerVer = (v: string | string[] | undefined): VerClientes | null => VER_CLIENTES.find((x) => x === v) ?? null;
+
+/**
+ * Los clientes que escribieron por un anuncio, primero el de contacto más reciente, con su última visita a la casa. `ver`: solo los que
+ * cuenta esa cifra (las mismas reglas de `rendimientoAnuncios`).
+ */
+export function clientesDelAnuncio<C extends ClienteDeAnuncio & { ultima_actividad_at: string | null }>(
+  a: Pick<RendimientoAnuncio<C>, "id" | "casa" | "clientes">,
+  visitas: VisitaDeAnuncio[],
+  ver: VerClientes | null,
+): { cliente: C; ultimoContacto: string; visita: VisitaDeAnuncio | null }[] {
+  const suya = (c: C) => visitas.filter((v) => v.contacto_id === c.id && v.propiedad_id === a.casa?.id).reduce<VisitaDeAnuncio | null>((x, v) => (x && Date.parse(x.inicio) >= Date.parse(v.inicio) ? x : v), null);
+  const etapa = ver === "negociando" ? "negociando" : ver === "cerraron" ? "cerrado" : null;
+  return a.clientes
+    .map((cliente) => ({ cliente, ultimoContacto: cliente.ultima_actividad_at ?? cliente.created_at, visita: suya(cliente) }))
+    .filter((x) => (ver === "visitas" ? x.visita !== null : !etapa || (x.cliente.etapa === etapa && x.cliente.anuncio_id === a.id)))
+    .sort((x, y) => Date.parse(y.ultimoContacto) - Date.parse(x.ultimoContacto));
+}
+
 const masReciente = (fechas: string[]): string | null => fechas.reduce<string | null>((x, f) => (x === null || Date.parse(f) > Date.parse(x) ? f : x), null);
 
 /** Con menos, una gráfica por semana no dice nada. */

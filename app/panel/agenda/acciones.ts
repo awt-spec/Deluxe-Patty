@@ -16,7 +16,6 @@ import type { Corredor, EstadoCita } from "@/lib/datos/tipos";
 import { sincronizarAhora } from "@/lib/google/tareas";
 import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { LIMITES, limpiarTexto, normalizarTelefono, textoLibre } from "@/lib/panel/formularios";
-import { horasBuenas, type DiaConHoras } from "@/lib/panel/horas-buenas";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { abrir, sellar } from "@/lib/panel/sello";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -358,19 +357,6 @@ export async function guardarDetalleVisita(f: FormData): Promise<Resultado> {
     ...(minutos ? { minutos } : {}),
   };
   return contestar(corredor, await guardarDetalle(createAdminClient(), corredor, cita.id, detalle), { ocupado: "minutos" });
-}
-
-/**
- * Las horas que conviene ofrecer para esa casa (lib/panel/horas-buenas.ts), para volver a pedirlas al cambiar de casa o de duración
- * en la pantalla. `casa`: id, o null si no se sabe. `visita`: la que se está moviendo.
- */
-export async function horasParaVisita(p: { casa: string | null; visita?: string; minutos?: number }): Promise<DiaConHoras[]> {
-  const s = await sesionConCorredor();
-  const [elegida, cita] = await Promise.all([leerCasa(s, String(p.casa ?? "")), p.visita ? visitaPropia(s, String(p.visita)) : null]);
-  // Con una casa o una visita que no son suyas no se calcula nada.
-  if ("falta" in elegida || (p.visita && !cita)) return [];
-  const minutos = leerMinutos(String(p.minutos ?? "")) ?? undefined;
-  return horasBuenas(s.corredor, { casa: elegida.casa, ...(minutos ? { minutos } : {}), ...(cita ? { mover: cita } : {}) });
 }
 
 /** Deshace cualquiera de las de arriba: recibe la `vuelta` que vino en su `deshacer`. */

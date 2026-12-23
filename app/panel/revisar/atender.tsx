@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { haceRato } from "@/lib/panel/atencion-reglas";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
@@ -15,13 +15,13 @@ import { Mensajes } from "../conversaciones/mensajes";
 import { CajaRespuesta } from "../conversaciones/respuesta-patty";
 import { IconoAlerta, IconoChats, IconoCheck, IconoEnviar, IconoMas, IconoTelefono } from "../iconos";
 import { CampoArea, CampoFichas } from "../ui/campos";
-import { NOMBRE_ESTADO_CHAT } from "../ui/chats";
+import { ChipChat } from "../ui/chats";
 import { Dialogo } from "../ui/dialogo";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { Menu, OpcionMenu } from "../ui/menu";
-import { BotonEnlace, Chip, ChipEtapa, FotoRedonda, Nota } from "../ui/piezas";
-import { useUnaVez, type Accion } from "./envio";
+import { BotonEnlace, ChipEtapa, FotoRedonda, Nota } from "../ui/piezas";
+import { conLoDeAhora, useUnaVez, type Accion } from "./envio";
 
 // Una persona que espera: lo que dijo, la respuesta lista para corregirla (o la caja para escribirle) y qué hacer con ella.
 
@@ -91,9 +91,19 @@ export function Atender({
   const dichos = t.mensajes.filter((m) => !m.descartado);
   const desde = todo ? 0 : desdeCual(dichos, t.desde);
   const hechos = hechosDe(t, zona);
-  const estado = NOMBRE_ESTADO_CHAT[t.tipo]!;
   const llamar = telefonoE164(cliente.telefono);
   const chat = `/panel/conversaciones/${t.id}`;
+  // Después del toque: si el enlace desaparece antes, algún navegador no lo abre.
+  const salir = () => setTimeout(() => alSalir(true));
+
+  // Al cambiar los botones por la pregunta, o al revés, el foco no se pierde.
+  const barra = useRef<HTMLDivElement>(null);
+  const antes = useRef(salio);
+  useEffect(() => {
+    if (antes.current === salio) return;
+    antes.current = salio;
+    if (!document.activeElement || document.activeElement === document.body) barra.current?.focus({ preventScroll: true });
+  }, [salio]);
 
   /** Con una respuesta lista, escribirle ella la retira. A quien quiere hablar no hay nada que retirarle: al volver se pregunta. */
   const suWhatsApp = (clase: string, dice: (texto: string) => React.ReactNode) =>
@@ -102,7 +112,7 @@ export function Atender({
         {dice("Prefiero escribirle yo")}
       </EnlaceWhatsApp>
     ) : (
-      <EnlaceWhatsApp telefono={cliente.telefono} texto={texto} alAbrir={() => alSalir(true)} className={clase}>
+      <EnlaceWhatsApp telefono={cliente.telefono} texto={texto} alAbrir={salir} className={clase}>
         {dice("Abrir WhatsApp")}
       </EnlaceWhatsApp>
     );
@@ -114,17 +124,20 @@ export function Atender({
         <div className="u-revisar-persona">
           <FotoRedonda nombre={cliente.nombre} telefono={cliente.telefono} />
           <div className="u-revisar-persona-texto">
-            <h2 className="u-revisar-persona-nombre" tabIndex={-1} data-titulo>
-              <EnlaceRapido href={`/panel/clientes/${cliente.id}`} className="u-revisar-persona-enlace">
-                {nombre}
-              </EnlaceRapido>
-            </h2>
+            <div className="u-revisar-persona-renglon">
+              <h2 className="u-revisar-persona-nombre" tabIndex={-1} data-titulo>
+                <EnlaceRapido href={`/panel/clientes/${cliente.id}`} className="u-revisar-persona-enlace">
+                  {nombre}
+                </EnlaceRapido>
+              </h2>
+              <span className="u-revisar-persona-cuando">
+                <span className="u-solo-pc">Espera desde </span>
+                {haceRato(t.desde, ahora, zona)}
+              </span>
+            </div>
             <p className="u-revisar-persona-estado">
-              <Chip tono={estado.tono} punto>
-                {estado.texto}
-              </Chip>
+              <ChipChat estado={t.tipo} />
               <ChipEtapa etapa={cliente.etapa} />
-              <span className="u-suave">Espera desde {haceRato(t.desde, ahora, zona)}</span>
               {repetido && cliente.nombre && <span className="u-suave">{telefonoBonito(cliente.telefono)}</span>}
             </p>
             {hechos.length > 0 && (
@@ -142,7 +155,7 @@ export function Atender({
           </BotonEnlace>
         </div>
 
-        <div className="u-revisar-dicho">
+        <div className="u-revisar-dicho" data-previo={desde > 0 ? "si" : undefined}>
           {desde > 0 ? (
             <button type="button" className="u-enlace u-revisar-antes" onClick={() => setTodo(true)}>
               Ver lo anterior
@@ -170,7 +183,16 @@ export function Atender({
           {lista ? (
             <CajaRespuesta propuesta={lista} cliente={cliente} asistente={asistente} texto={texto} alEscribir={ponerTexto} />
           ) : (
-            <div className="u-revisar-escribir" onInput={(e) => e.target instanceof HTMLTextAreaElement && ponerTexto(e.target.value)}>
+            <div
+              className="u-revisar-escribir"
+              onInput={(e) => e.target instanceof HTMLTextAreaElement && ponerTexto(e.target.value)}
+              // Enter baja de renglón; con Ctrl o ⌘ se manda, igual que en la respuesta ya lista.
+              onKeyDown={(e) => {
+                if (!ventana.abierta || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || !(e.target instanceof HTMLTextAreaElement)) return;
+                e.preventDefault();
+                e.target.form?.requestSubmit();
+              }}
+            >
               {(propuesta?.impedimento || !ventana.abierta) && (
                 <Nota tono="ambar" Icono={IconoAlerta}>
                   {ventana.abierta ? propuesta?.impedimento : ventana.dice}
@@ -194,86 +216,95 @@ export function Atender({
               )}
             </div>
           )}
+          {ventana.abierta && <p className="u-revisar-ventana">{ventana.dice}</p>}
         </div>
 
-        {salio && (
-          <div className="u-revisar-pregunta u-revisar-pregunta-chat" role="group" aria-label={`Sobre ${nombre}`}>
-            <strong>¿Ya le contestaste a {corto}?</strong>
-            <button type="button" className="u-boton" data-tipo="suave" data-tamano="chico" onClick={() => setAtendiendo(true)}>
-              Sí, ya lo atendí
-            </button>
-            <button type="button" className="u-boton" data-tamano="chico" onClick={() => alSalir(false)}>
-              Todavía no
-            </button>
-          </div>
-        )}
-
-        <div className="u-acciones-fijas u-revisar-acciones" role="group" aria-label={`Qué hacer con ${nombre}`}>
-          {ventana.abierta ? (
-            <BotonEnviar tipo="primario" name="que" value="mandar" texto="Mandar" pendiente="Mandando…" ariaLabel={`Mandar a ${nombre}`} />
+        <div className="u-acciones-fijas u-revisar-acciones" role="group" aria-label={`Qué hacer con ${nombre}`} ref={barra} tabIndex={-1} data-pregunta={salio ? "si" : undefined}>
+          {salio ? (
+            <>
+              <strong className="u-revisar-acciones-pregunta">¿Ya le contestaste a {corto}?</strong>
+              <button type="button" className="u-boton" data-tipo="primario" onClick={() => setAtendiendo(true)}>
+                Sí, ya lo atendí
+              </button>
+              <button type="button" className="u-boton" onClick={() => alSalir(false)}>
+                Todavía no
+              </button>
+            </>
           ) : (
-            <EnlaceWhatsApp telefono={cliente.telefono} texto={texto} alAbrir={() => alSalir(true)} className="u-boton u-revisar-boton-verde">
-              Abrir WhatsApp
-              <span className="u-oculto"> con {nombre}</span>
-            </EnlaceWhatsApp>
-          )}
-          {t.tipo === "respuesta" && propuesta ? (
-            <BotonAccion
-              accion={acciones.descartar}
-              datos={{ mensaje: propuesta.mensaje }}
-              alDeshacer={acciones.deshacer}
-              pendiente="Quitando…"
-              etiqueta={`No mandar esta respuesta a ${nombre}`}
-            >
-              No mandar
-            </BotonAccion>
-          ) : (
-            llamar && (
-              <a href={`tel:${llamar}`} className="u-boton" onClick={() => alSalir(true)}>
-                <IconoTelefono tamano={18} />
-                Llamar
-                <span className="u-oculto"> a {nombre}</span>
-              </a>
-            )
-          )}
-          {ventana.abierta &&
-            suWhatsApp("u-boton u-solo-pc", (dice) => (
-              <>
-                {dice}
+            <>
+              {ventana.abierta ? (
+                <BotonEnviar tipo="primario" name="que" value="mandar" texto="Mandar" pendiente="Mandando…" ariaLabel={`Mandar a ${nombre}`} />
+              ) : (
+                <EnlaceWhatsApp telefono={cliente.telefono} texto={texto} alAbrir={salir} className="u-boton u-revisar-boton-verde">
+                  Abrir WhatsApp
+                  <span className="u-oculto"> con {nombre}</span>
+                </EnlaceWhatsApp>
+              )}
+              {t.tipo === "respuesta" && propuesta ? (
+                <BotonAccion
+                  accion={acciones.descartar}
+                  datos={{ mensaje: propuesta.mensaje }}
+                  alDeshacer={acciones.deshacer}
+                  pendiente="Quitando…"
+                  etiqueta={`No mandar esta respuesta a ${nombre}`}
+                >
+                  No mandar
+                </BotonAccion>
+              ) : (
+                llamar && (
+                  <a href={`tel:${llamar}`} className="u-boton" onClick={salir}>
+                    <IconoTelefono tamano={18} />
+                    Llamar
+                    <span className="u-oculto"> a {nombre}</span>
+                  </a>
+                )
+              )}
+              {ventana.abierta &&
+                suWhatsApp("u-boton u-solo-pc", (dice) => (
+                  <>
+                    {dice}
+                    <span className="u-oculto">: {nombre}</span>
+                  </>
+                ))}
+              <button type="button" className="u-boton u-solo-pc" onClick={() => setAtendiendo(true)}>
+                Ya lo atendí
                 <span className="u-oculto">: {nombre}</span>
-              </>
-            ))}
-          <button type="button" className="u-boton u-solo-pc" onClick={() => setAtendiendo(true)}>
-            Ya lo atendí
-            <span className="u-oculto">: {nombre}</span>
-          </button>
-          <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más para ${nombre}`} className="u-boton u-solo-tel u-revisar-mas-boton">
-            {ventana.abierta &&
-              suWhatsApp("u-menu-opcion", (dice) => (
-                <>
-                  <IconoEnviar tamano={19} />
-                  <span className="u-menu-texto">{dice}</span>
-                </>
-              ))}
-            {t.tipo === "respuesta" && llamar && (
-              <a href={`tel:${llamar}`} className="u-menu-opcion" onClick={() => alSalir(true)}>
-                <IconoTelefono tamano={19} />
-                <span className="u-menu-texto">Llamar</span>
-              </a>
-            )}
-            <OpcionMenu Icono={IconoCheck} alTocar={() => setAtendiendo(true)}>
-              Ya lo atendí
-            </OpcionMenu>
-            <OpcionMenu Icono={IconoChats} href={chat}>
-              Ver el chat
-            </OpcionMenu>
-          </Menu>
+              </button>
+              <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más para ${nombre}`} className="u-boton u-solo-tel u-revisar-mas-boton">
+                {ventana.abierta &&
+                  suWhatsApp("u-menu-opcion", (dice) => (
+                    <>
+                      <IconoEnviar tamano={19} />
+                      <span className="u-menu-texto">{dice}</span>
+                    </>
+                  ))}
+                {t.tipo === "respuesta" && llamar && (
+                  <a href={`tel:${llamar}`} className="u-menu-opcion" onClick={salir}>
+                    <IconoTelefono tamano={19} />
+                    <span className="u-menu-texto">Llamar</span>
+                  </a>
+                )}
+                <OpcionMenu Icono={IconoCheck} alTocar={() => setAtendiendo(true)}>
+                  Ya lo atendí
+                </OpcionMenu>
+                <OpcionMenu Icono={IconoChats} href={chat}>
+                  Ver el chat
+                </OpcionMenu>
+              </Menu>
+            </>
+          )}
         </div>
-        {ventana.abierta && <p className="u-revisar-ventana">{ventana.dice}</p>}
       </Formulario>
 
       <Dialogo abierto={atendiendo} alCerrar={() => setAtendiendo(false)} titulo={`¿Quién sigue con ${corto}?`}>
-        <Formulario accion={acciones.atendido} alDeshacer={acciones.deshacer} alListo={() => setAtendiendo(false)} className="u-revisar-atendido" etiqueta={`Ya atendiste a ${nombre}`}>
+        <Formulario
+          accion={(f) => acciones.atendido(conLoDeAhora(f, `atendido-${t.id}`))}
+          alDeshacer={acciones.deshacer}
+          alListo={() => setAtendiendo(false)}
+          id={`atendido-${t.id}`}
+          className="u-revisar-atendido"
+          etiqueta={`Ya atendiste a ${nombre}`}
+        >
           <input type="hidden" name="conversacion" value={t.id} />
           <CampoFichas
             nombre="sigue"

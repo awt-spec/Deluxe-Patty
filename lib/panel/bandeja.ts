@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Etapa } from "../crm/perfil";
+import { ErrorDatos } from "../monitoreo/errores";
 import {
   digitosBuscados,
   estadoDe,
@@ -14,6 +15,7 @@ import {
   type Trozo,
   type UltimoMensaje,
 } from "./bandeja-reglas";
+import { uno, type Embebido } from "./chat";
 import { cuerpoDe, sePuedeEscribir, sinContestarDe, type FilaMensaje } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
 
@@ -21,9 +23,6 @@ import { paraBuscar } from "./formato-panel";
 const MAX_FILAS = 1000;
 /** Los códigos van en la dirección de la consulta, y una con cientos no pasa. */
 export const enTandas = (ids: string[], de = 100): string[][] => Array.from({ length: Math.ceil(ids.length / de) }, (_, i) => ids.slice(i * de, (i + 1) * de));
-
-type Embebido<T> = T | T[] | null;
-const uno = <T,>(v: Embebido<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 /**
  * Los chats con clientes, del más reciente al más viejo, cada uno con su último mensaje de verdad (los borradores no cuentan)
@@ -64,7 +63,7 @@ async function leerLista(
     supabase.from("mensajes").select("conversacion_id").eq("corredor_id", corredorId).eq("estado_borrador", "pendiente"),
   ]);
   const error = chats.error ?? borradores.error;
-  if (error) throw error;
+  if (error) throw new ErrorDatos("leer_bandeja", error.code, "");
   const conBorrador = new Set((borradores.data ?? []).map((b) => b.conversacion_id as string));
 
   type Casa = NonNullable<ChatEnLista["casa"]>;
@@ -139,7 +138,7 @@ export async function sinContestarPorChat(
   };
   const esperan = new Map<string, NonNullable<ChatEnLista["sinContestar"]>>();
   for (const { data, error } of leidas) {
-    if (error) throw error;
+    if (error) throw new ErrorDatos("leer_sin_contestar", error.code, "");
     for (const c of (data ?? []) as unknown as Fila[]) {
       const ella = uno(c.corredores);
       const espera = sinContestarDe(c.mensajes, uno(c.contactos)?.actividades[0]?.created_at ?? null, [ella?.nombre, ella?.nombre_asistente]);
@@ -207,7 +206,7 @@ export async function buscarChats(
     q.length >= LETRAS_MENSAJE ? porMensaje : nada,
   ]);
   const error = [nombres, telefonos, casas, mensajes].find((r) => r.error)?.error;
-  if (error) throw error;
+  if (error) throw new ErrorDatos("buscar_chats", error.code, "");
 
   const hallados = new Map<string, Encontrado>();
   const anotar = (id: string, e: Encontrado) => void (hallados.has(id) || hallados.set(id, e));

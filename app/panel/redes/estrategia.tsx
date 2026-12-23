@@ -7,7 +7,7 @@ import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
 import { calendarioConFechas, diaCorto, queToca, type DiaCalendario } from "@/lib/redes/calendario";
 import { calendarioDe, seccionesDe } from "@/lib/redes/estratega";
 import { claveEstratega, estrategiaGuardada, guardarEnNavegador, type EstrategiaGuardada } from "@/lib/redes/guardado-estratega";
-import { hacerFormato } from "@/lib/redes/rutas";
+import { hacerFormato, rutaRedes } from "@/lib/redes/rutas";
 import { ordenarParaWhatsApp } from "@/lib/whatsapp/formato";
 import { IconoAlerta, IconoDocumento, IconoIdea, IconoInfo } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
@@ -79,7 +79,7 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
 
   if (!plan) {
     return (
-      <Tarjeta titulo={`Estrategia de ${casa.titulo}`}>
+      <Tarjeta titulo="Su estrategia">
         {avisos}
         <Vacio Icono={IconoIdea} titulo="Un plan de dos semanas para esta casa" accion={boton}>
           Qué decir de ella y a quién, qué publicar cada día, cuánto pagar y qué medir. {asistente} usa solo la ficha; lo que falte te lo marca para confirmar.
@@ -94,11 +94,12 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
   const porConfirmar = parte("Por confirmar antes de usarlo");
   const mensaje = ["Posicionamiento", "Comprador ideal", "Lo que vende esta casa"].flatMap((t) => (parte(t) ? [{ titulo: t, cuerpo: parte(t)! }] : []));
   // Lo demás, con su título: así un plan viejo guardado, con otras partes, se sigue leyendo entero.
-  const demas = secciones.filter((s) => s.titulo && !["Por confirmar antes de usarlo", ...mensaje.map((m) => m.titulo), ...(calendario.length ? ["Calendario de 2 semanas"] : [])].includes(s.titulo));
+  const demas = secciones.filter((s) => s.titulo && !["Por confirmar antes de usarlo", ...mensaje.map((m) => m.titulo), ...(calendario.length ? ["Calendario de 2 semanas", "Siguientes pasos"] : [])].includes(s.titulo));
+  const siguientes = calendario.length ? parte("Siguientes pasos") : null;
 
   return (
     <div className="u-redes-trabajo" data-patty="estratega-estrategia-resultado">
-      <Tarjeta titulo={`Estrategia de ${casa.titulo}`} apoyo={`Armada ${cuandoDicho(plan.fecha, new Date(), zona)}. Queda en este navegador: el PDF es tu copia para llevar.`}>
+      <Tarjeta titulo="Su estrategia" apoyo={`Armada ${cuandoDicho(plan.fecha, new Date(), zona)} · Guardada en este navegador: el PDF es tu copia para llevar`}>
         {avisos}
         {sinGuardar && (
           <Nota tono="ambar" Icono={IconoAlerta} rol="status">
@@ -125,11 +126,16 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
               marcar={(lugar, hecho) => poner({ ...plan, hechos: hecho ? [...(plan.hechos ?? []), lugar] : (plan.hechos ?? []).filter((x) => x !== lugar) })}
             />
           )}
+          {siguientes && (
+            <Tarjeta titulo="Siguientes pasos">
+              <Documento texto={siguientes} />
+            </Tarjeta>
+          )}
           {!calendario.length && demas.map((s) => <Seccion key={s.titulo} {...s} abierta />)}
         </Columna>
         <Columna>
           {porConfirmar && (
-            <Tarjeta titulo="Por confirmar antes de usarlo">
+            <Tarjeta titulo="Por confirmar antes de usarlo" numero={porConfirmar.match(/^\s*[-*] /gm)?.length} tonoNumero="ambar">
               <Documento texto={porConfirmar} />
             </Tarjeta>
           )}
@@ -143,16 +149,28 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
               ))}
             </Tarjeta>
           )}
-          {calendario.length > 0 && demas.map((s) => <Seccion key={s.titulo} {...s} />)}
+          {calendario.length > 0 &&
+            demas.map((s) => (
+              <Seccion key={s.titulo} {...s}>
+                {s.titulo === "Plan pagado" && (
+                  <span>
+                    <BotonEnlace href={rutaRedes("pautas", casa.id)} chico>
+                      Abrir su pauta
+                    </BotonEnlace>
+                  </span>
+                )}
+              </Seccion>
+            ))}
         </Columna>
       </Rejilla>
     </div>
   );
 }
 
-const Seccion = ({ titulo, cuerpo, abierta = false }: { titulo: string; cuerpo: string; abierta?: boolean }) => (
+const Seccion = ({ titulo, cuerpo, abierta = false, children }: { titulo: string; cuerpo: string; abierta?: boolean; children?: React.ReactNode }) => (
   <Plegable titulo={titulo} abierto={abierta}>
     <Documento texto={cuerpo} />
+    {children}
   </Plegable>
 );
 

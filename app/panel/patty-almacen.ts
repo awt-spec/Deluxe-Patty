@@ -104,14 +104,22 @@ const SIN_LEER: EstadoPatty = {
   archivos: [],
 };
 
-/** La conversación de este corredor y cómo va. */
-export function usePatty(corredor: string): { charla: CharlaPatty; estado: EstadoPatty } {
+/** La conversación de este corredor, para mandarle cosas sin volver a dibujarse con cada letra que se escribe. */
+export function useCharla(corredor: string): CharlaPatty {
   const router = useRouter();
   const charla = charlaDe(corredor);
-  const estado = useSyncExternalStore(charla.suscribir, charla.estado, () => SIN_LEER);
   useEffect(() => {
     refrescar = () => router.refresh();
     charla.iniciar();
   }, [charla, router]);
-  return { charla, estado };
+  return charla;
+}
+
+/** Lo que `leer` saca de cómo va: solo se vuelve a dibujar si eso cambia. */
+export function useDeCharla<T>(charla: CharlaPatty, leer: (e: EstadoPatty) => T): T {
+  return useSyncExternalStore(
+    charla.suscribir,
+    () => leer(charla.estado()),
+    () => leer(SIN_LEER),
+  );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { codigoLoEntiende, interpretarApartadoDemo, operacionDeCodigo, pideApartarLibre, revisarOperaciones, type OperacionApartarCruda } from "../lib/agenda/apartar-ia";
+import { cabeEnLoPedido, codigoLoEntiende, interpretarApartadoDemo, operacionDeCodigo, pideApartarLibre, revisarOperaciones, type OperacionApartarCruda } from "../lib/agenda/apartar-ia";
 import { describirBloqueo, describirQuitar, entenderBloqueo, leerPedido, pideBloqueo } from "../lib/agenda/bloquear";
 import { rangoBloqueo } from "../lib/agenda/formato";
 
@@ -187,6 +187,12 @@ describe("apartar: cómo lo pide", () => {
     ["no puedo ver clientes mañana", "el jueves 24 de diciembre todo el día"],
     ["no voy a ir a trabajar mañana", "el jueves 24 de diciembre todo el día"],
     ["agrega un bloqueo el viernes en la tarde", "el viernes 25 de diciembre en la tarde"],
+    ["ocupo que me apartes mañana", "el jueves 24 de diciembre todo el día"],
+    ["el viernes no breteo", "el viernes 25 de diciembre todo el día"],
+    ["mañana no voy a bretear", "el jueves 24 de diciembre todo el día"],
+    ["cierra mi agenda mañana en la tarde", "el jueves 24 de diciembre en la tarde"],
+    ["ciérrame la agenda del viernes", "el viernes 25 de diciembre todo el día"],
+    ["mañana no estoy disponible", "el jueves 24 de diciembre todo el día"],
     ["apartar mañana viernes 25", null],
   ] as [string, string | null][])("«%s» → %s", (frase, esperado) => {
     for (const t of variantes(frase)) {
@@ -270,6 +276,8 @@ describe("quitar: nunca aparta", () => {
   it.each([
     ["mañana sí puedo", "quita el jueves 24 de diciembre"],
     ["mañana ya puedo atender", "quita el jueves 24 de diciembre"],
+    ["mañana sí estoy disponible", "quita el jueves 24 de diciembre"],
+    ["ya estoy libre el viernes", "quita el viernes 25 de diciembre"],
     ["el viernes siempre sí puedo", "quita el viernes 25 de diciembre"],
     ["por favor, ¿me quitas lo del viernes?", "quita el viernes 25 de diciembre"],
     ["quita todo lo del viernes", "quita el viernes 25 de diciembre"],
@@ -323,6 +331,29 @@ describe("quitar: nunca aparta", () => {
       { tipo: "quitar", desde: "2026-12-25" },
       { tipo: "quitar", desde: "2026-12-28" },
     ]);
+    expect(interpretarApartadoDemo("quita lo del viernes, no puedo el lunes, gracias", AHORA, CR)).toMatchObject([
+      { tipo: "quitar", desde: "2026-12-25" },
+      { tipo: "apartar", desde: "2026-12-28" },
+    ]);
+  });
+
+  it.each([
+    "mañana ya puedo, menos de 2 a 4",
+    "ya puedo mañana, solo de 2 a 4 no",
+    "al final sí puedo mañana, pero en la tarde no",
+    "al final sí puedo mañana, excepto en la tarde",
+    "mañana ya puedo, el viernes no",
+    "quita lo de mañana y deja lo de la tarde",
+    "quita lo de mañana menos lo de la tarde",
+    "quita lo del viernes, el sábado sigue igual",
+    "quita lo del viernes y lo de mi mamá",
+    "quita lo de mañana y ponlo el viernes",
+  ])("«%s»: con una parte sin leer no se libera nada, ni en la demo", (frase) => {
+    for (const t of variantes(frase)) {
+      expect(leerPedido(t, AHORA, CR), t).toBeNull();
+      expect(entenderBloqueo(`apartar ${t}`, AHORA, CR), t).toBeNull();
+      expect(interpretarApartadoDemo(t, AHORA, CR).map((o) => o.tipo), t).toEqual(["duda"]);
+    }
   });
 });
 
@@ -434,6 +465,15 @@ describe("no es un pedido de agenda: sigue como pregunta normal", () => {
     "hola Laura, el viernes no puedo",
     "¿mañana sí puedo?",
     "¿estoy libre el viernes?",
+    "¿mañana libre?",
+    "qué tengo libre mañana",
+    "necesito saber si la casa está libre el viernes",
+    "mañana a qué hora tengo libre",
+    "la casa queda libre mañana",
+    "déjame ver mañana",
+    "cierra la agenda",
+    "abre la agenda del viernes",
+    "cierra el negocio mañana",
     "mándale a Laura las casas de Escazú mañana",
   ])("«%s»", (frase) => {
     for (const t of variantes(frase)) expect(esDeAgenda(t), t).toBe(false);
@@ -497,6 +537,11 @@ describe("con más de un día posible, el código pregunta", () => {
     ["apartar del miércoles al viernes", AHORA, /¿De qué día a qué día/, ["Del 23 al 25 de diciembre", "Del 30 de diciembre al 1 de enero"]],
     ["apartar del 20 al 27", AHORA, /¿De qué día a qué día/, ["Del 23 al 27 de diciembre", "Del 20 al 27 de enero"]],
     ["libérame el viernes", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
+    ["mañana estoy libre", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
+    ["déjame libre el viernes", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
+    ["¿me dejas el viernes libre?", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
+    ["ocupo mañana libre", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
+    ["quiero tener libre el viernes en la tarde", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
     ["cancela mi agenda del viernes", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
     ["cancela todo lo del viernes", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
     ["cancela todo mañana", AHORA, /apart/, ["Apartarlo", "Quitar lo apartado"]],
@@ -602,6 +647,26 @@ describe("la IA no puede dar vuelta el pedido ni cambiar de día", () => {
     const mal = revisar("quita lo del viernes de no sé qué hora", [{ tipo: "quitar", desde: "2026-12-25", rato: "horas", hora_inicio: "16:00", hora_fin: "14:00" }]);
     expect(mal.quitar).toEqual([]);
     expect(mal.notas).toHaveLength(1);
+  });
+
+  // La pantalla busca con esto qué quitar: «quita lo de mañana» no se lleva las vacaciones enteras.
+  it.each([
+    ["quita lo del viernes", "el viernes todo el día", true],
+    ["quita lo del viernes", "el viernes de 2 a 4", true],
+    ["quita lo del viernes", "del 24 al 28 de diciembre", false],
+    ["quita lo del viernes en la tarde", "el viernes de 2 a 4", true],
+    ["quita lo del viernes en la tarde", "el viernes todo el día", false],
+    ["quita lo del viernes de 2 a 4", "el viernes de 2 a 5", false],
+    ["quita lo del viernes a las 2", "el viernes de 2 a 5", true],
+    ["quita lo del viernes a las 3", "el viernes de 2 a 5", false],
+    ["quita lo de hoy", "hoy todo el día", true],
+    ["quita lo de hoy en la tarde", "hoy todo el día", false],
+    ["quita lo del 24 al 28 de diciembre", "del 24 al 28 de diciembre", true],
+  ])("«%s», con %s apartado: %s", (frase, apartado, se_quita) => {
+    const p = codigoLoEntiende(`apartar ${apartado}`, AHORA, CR)!;
+    const r = revisar(frase, []);
+    expect(r.quitar).toHaveLength(1);
+    expect(cabeEnLoPedido({ inicio: p.inicio.toISOString(), fin: p.fin.toISOString() }, r.quitar[0], AHORA)).toBe(se_quita);
   });
 
   it("una duda del código llega a la tarjeta con sus opciones", () => {

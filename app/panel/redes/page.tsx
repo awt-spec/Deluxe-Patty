@@ -16,7 +16,7 @@ import { IconoAlerta } from "../iconos";
 import type { OpcionElegir } from "../ui/elegir";
 import { Cabecera, Enlace, Nota, Pagina, Pestanas } from "../ui/piezas";
 import { Casas } from "./casas";
-import { ElegirCasa, EmpezarCon } from "./elegir-casa";
+import { ElegirCasa } from "./elegir-casa";
 import { Estrategia } from "./estrategia";
 import { AnalizarFotos } from "./fotos";
 import { Pautas } from "./pautas";
@@ -109,7 +109,7 @@ export default async function RedesSociales({ searchParams }: { searchParams: Pr
             <Nota tono="ambar" Icono={IconoAlerta}>
               {encontrada ? (
                 <>
-                  «{encontrada.titulo}» está {ETIQUETA_ESTADO[encontrada.estado as keyof typeof ETIQUETA_ESTADO].toLowerCase()}: aquí se trabaja con las casas en oferta o pausadas.{" "}
+                  La casa «{encontrada.titulo}» está {ETIQUETA_ESTADO[encontrada.estado as keyof typeof ETIQUETA_ESTADO].toLowerCase()}. Aquí se trabaja con las que están en oferta o pausadas.{" "}
                   <Enlace href={`/panel/propiedades/${encontrada.id}`}>Ver esa casa</Enlace>
                 </>
               ) : (
@@ -117,14 +117,16 @@ export default async function RedesSociales({ searchParams }: { searchParams: Pr
               )}
             </Nota>
           )}
-          <ElegirCasa key={parte} parte={parte} casa={elegida} opciones={casas.map(opcion)}>
+          <ElegirCasa
+            key={parte}
+            parte={parte}
+            casa={elegida}
+            opciones={casas.map(opcion)}
+            sinElegir={parte === "post" || elegida ? null : { ...SIN_ELEGIR[parte], sugeridas: paraEmpezar(casas, primero, parte === "fotos") }}
+          >
             {parte === "post" ? (
               <MejorarPost casa={elegida} corredorId={corredor.id} zona={corredor.zona_horaria} />
-            ) : !elegida ? (
-              <EmpezarCon parte={parte} titulo={SIN_ELEGIR[parte].titulo} sugeridas={paraEmpezar(casas, primero, parte === "fotos")}>
-                {SIN_ELEGIR[parte].texto}
-              </EmpezarCon>
-            ) : parte === "pautas" ? (
+            ) : !elegida ? null : parte === "pautas" ? (
               <Pautas casa={elegida} corredorId={corredor.id} zona={corredor.zona_horaria} comisionPct={corredor.comision_pct ?? null} />
             ) : parte === "estrategia" ? (
               <Estrategia casa={elegida} corredorId={corredor.id} zona={corredor.zona_horaria} asistente={asistente} />

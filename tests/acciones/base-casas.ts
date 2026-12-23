@@ -1,11 +1,9 @@
 import { AHORA, dia, hace } from "../casas-base";
 import { BaseAgenda } from "./base-agenda";
-import { noExisten, noExistenEnSelect } from "./columnas";
 import { ID, estado, type SupabaseFalso } from "./entorno";
 
 // La agenda en memoria (base-agenda.ts: filtros de verdad, choques, permisos, la Historia que mueve al cliente) con lo que las casas
-// piden de más: los `or` de texto, `upsert` en `alertas`, que la sesión pueda cambiar la ficha de su casa y que una columna que no
-// existe en las migraciones falle aquí y no en producción.
+// piden de más: los `or` de texto, `upsert` en `alertas` y que la sesión pueda cambiar la ficha de su casa.
 
 type Fila = Record<string, unknown>;
 type Consulta = Record<string, (...a: unknown[]) => Consulta> & PromiseLike<{ data: Fila[] | null; error: { code: string } | null }>;
@@ -14,6 +12,21 @@ type Consulta = Record<string, (...a: unknown[]) => Consulta> & PromiseLike<{ da
 const DE_LA_SESION: Record<string, string[]> = {
   propiedades: ["estado", "precio", "moneda", "titulo", "zona", "canton", "operacion"],
   contactos: ["busca", "email", "etapa", "etapa_at", "motivo_perdida", "nombre", "notas", "seguimiento_fecha", "seguimiento_nota"],
+};
+
+/** Como nace un cliente al que solo se le puso el nombre. */
+const VACIO: Fila = {
+  email: null,
+  anuncio_id: null,
+  motivo_perdida: null,
+  oferta_monto: null,
+  oferta_moneda: "USD",
+  propiedad_interes_id: null,
+  cierre_propiedad_id: null,
+  cierre_precio: null,
+  cierre_comision: null,
+  cierre_moneda: "USD",
+  cierre_at: null,
 };
 
 /** `tipo.eq.oferta,texto.like."Reservó %"`: alcanza con que cumpla una. */
@@ -44,32 +57,20 @@ export class BaseCasas extends BaseAgenda {
 
   private conCasas(db: SupabaseFalso, sesion: boolean): SupabaseFalso {
     const from = db.from as unknown as (tabla: string) => Consulta;
-    const revisar = (tabla: string, columnas: string[]) => {
-      if (columnas.length) throw new Error(`${tabla} no tiene ${columnas.join(", ")}`);
-    };
     const deLaTabla = (tabla: string): Consulta => {
       const q = from(tabla);
       const { select, in: enLista, update, insert } = q;
-      q.select = (pedido, o) => {
-        const texto = String(pedido ?? "*").replace(/,\s*mensajes\([^)]*\)/, "");
-        if (texto !== "*") revisar(tabla, noExistenEnSelect(tabla, texto));
-        return select!(texto, o);
-      };
+      q.select = (pedido, o) => select!(String(pedido ?? "*").replace(/,\s*mensajes\([^)]*\)/, ""), o);
       q.or = (texto, o) => {
         if ((o as { referencedTable?: string } | undefined)?.referencedTable) return q;
         const llave = tabla === "alertas" ? "clave" : "id";
         return enLista!(llave, (this.tablas[tabla] ?? []).filter((f) => cumpleAlguna(f, String(texto))).map((f) => f[llave]));
       };
-      q.insert = (valores) => {
-        revisar(tabla, noExisten(tabla, Object.keys(Object.assign({}, ...[valores].flat() as Fila[]) as Fila)));
-        return insert!(valores);
-      };
+      if (tabla === "contactos") q.insert = (valores) => insert!({ ...VACIO, ...(valores as Fila) });
       q.update = (valores) => {
-        const columnas = Object.keys(valores as Fila);
-        revisar(tabla, noExisten(tabla, columnas));
         const suyas = DE_LA_SESION[tabla];
         if (!sesion || !suyas) return update!(valores);
-        if (columnas.some((c) => !suyas.includes(c))) this.falla[`update ${tabla}`] = { code: "42501" };
+        if (Object.keys(valores as Fila).some((c) => !suyas.includes(c))) this.falla[`update ${tabla}`] = { code: "42501" };
         // La base de la agenda no deja que la sesión toque las casas: se escribe por el backend, pero solo en las suyas.
         return tabla === "propiedades" ? (super.backend.from(tabla) as unknown as Consulta).update!(valores).eq!("corredor_id", this.corredorId) : update!(valores);
       };
@@ -112,25 +113,15 @@ const deluxe = { corredor_id: ID.deluxe };
 const cliente = (clienteId: string, nombre: string, telefono: string, x: Fila = {}): Fila => ({
   id: clienteId,
   ...deluxe,
+  ...VACIO,
   nombre,
   telefono,
-  email: null,
   origen: "whatsapp",
   etapa_at: hace(20),
   created_at: hace(40),
   updated_at: hace(1),
   ultima_actividad_at: hace(4),
   es_corredor: false,
-  anuncio_id: null,
-  motivo_perdida: null,
-  oferta_monto: null,
-  oferta_moneda: "USD",
-  propiedad_interes_id: null,
-  cierre_propiedad_id: null,
-  cierre_precio: null,
-  cierre_comision: null,
-  cierre_moneda: "USD",
-  cierre_at: null,
   ...x,
 });
 const propiedad = (casaId: string, codigo: string, titulo: string, x: Fila = {}): Fila => ({

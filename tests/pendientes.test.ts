@@ -58,7 +58,7 @@ describe("la cola de lo que espera a la corredora", () => {
     const t = tablas();
     conChat(t, 1, [msj(9), propuesta(8)]);
     for (const errorEn of [["mensajes"], ["conversaciones"]]) {
-      await expect(pendientesDe(baseFalsa(t, { errorEn }).supabase, MIO, AHORA)).rejects.toMatchObject({ code: "57014" });
+      await expect(pendientesDe(baseFalsa(t, { errorEn }).supabase, MIO, AHORA)).rejects.toMatchObject({ name: "ErrorDatos", codigo: "57014" });
     }
   });
 });

@@ -2,11 +2,13 @@ import { etiquetaHorario } from "../agenda/formato";
 import { diasEntreFechas, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { enLista } from "../panel/ajustes-reglas";
 import { esCodigoDelSitio, type EstadoCasa } from "../sitio/casa-del-sitio";
+import type { AnuncioDeCasa } from "./casas";
 import type { DetalleCasa } from "./casas-detalle";
+import { textoReserva } from "./casas-historia";
 import { cuandoEs } from "./casas-reglas";
 import { montoAlto } from "./cierre";
-import { montoClaro } from "./contable";
-import { montoExacto, type Moneda } from "./dinero";
+import { montoClaro, porcentaje } from "./contable";
+import { monedaDe, montoExacto, type Moneda } from "./dinero";
 import type { Etapa } from "./perfil";
 import { ventanaDelCliente } from "./propuestas";
 
@@ -80,7 +82,10 @@ export interface AlrededorDeLaCasa {
 export const mensajeYaNoEsta = (v: { inicio: Date; casa: string; zona: string }) =>
   `Le escribo para avisarle que ${v.casa} ya no está disponible, así que la visita del ${etiquetaHorario(v.inicio, v.zona)} queda cancelada. Con gusto le ayudo a buscar otra opción.`;
 
-const SIGUE_PUESTO: string[] = ["publicado", "por_vencer", "vencido", "solo_enlace"];
+type SituacionDelAnuncio = AnuncioDeCasa["situacion"];
+const A_LA_VISTA: SituacionDelAnuncio[] = ["publicado", "por_vencer", "solo_enlace"];
+/** Uno vencido ya no lo ve nadie, pero sigue en la cuenta de Encuentra24. */
+const SIGUE_PUESTO: SituacionDelAnuncio[] = [...A_LA_VISTA, "vencido"];
 
 export function previaDe({ casa, interesados, tambien, visitas }: DetalleCasa, x: AlrededorDeLaCasa): PreviaDeVender {
   const hoy = fechaIso(fechaLocal(x.ahora, x.zona));
@@ -171,7 +176,7 @@ export function avisoDeVisitas(e: { canceladas: (Visita & { aviso: AvisoAlClient
   if (quedan.length) frases.push(quedan.length > 1 ? `Siguen en la agenda ${quedan.length} visitas a esta casa: ${quienes(quedan.map((v) => v.cliente))}.` : `Sigue en la agenda la visita de ${quedan[0]!.cliente}.`);
   if (suyas.length) {
     const de = suyas[0]!.cliente;
-    frases.push(quedan.length || canceladas.length ? `La de ${de}, que la compró, no la toqué.` : `La visita de ${de} sigue en la agenda.`);
+    frases.push(quedan.length || canceladas.length ? `La de ${de}, que se queda con la casa, no la toqué.` : `La visita de ${de} sigue en la agenda.`);
   }
   return frases.join(" ");
 }
@@ -185,8 +190,54 @@ export function avisoDeRecordatorios({ puestos, yaTenian }: { puestos: string[];
     .join(" ");
 }
 
+/** Encuentra24 no se puede cambiar desde aquí: siempre le queda algo por hacer allá. `hecho`, si pidió bajarlo; null si no. */
+export function avisoDelAnuncio(situacion: SituacionDelAnuncio, hecho: "pausado" | "fallo" | "ninguno" | null): string | null {
+  if (hecho === "pausado") return "Pausé el anuncio aquí: quítalo también de Encuentra24.";
+  if (hecho === "fallo") return "No pude pausar el anuncio: páusalo en Anuncios y quítalo de Encuentra24.";
+  return A_LA_VISTA.includes(situacion) ? "El anuncio sigue publicado: quítalo de Encuentra24." : null;
+}
+
 /** La nota del recordatorio de quien se quedó sin la casa. */
 export const notaOfrecerOtra = (casa: { titulo: string; operacion: string }) => `Ofrecerle otra casa: se ${casa.operacion === "alquiler" ? "alquiló" : "vendió"} ${casa.titulo}`;
+
+/** El precio nuevo, cuánto cambió, a quién vale la pena contárselo y dónde más hay que cambiarlo. */
+export function avisoDePrecio(nuevo: PrecioDeCasa, antes: CasaConPrecio, e: { interesados: string[]; anuncio: SituacionDelAnuncio }): string {
+  const quedo = `Listo: quedó en ${montoClaro(nuevo.precio, nuevo.moneda)}${antes.operacion === "alquiler" ? " al mes" : ""}`;
+  if (antes.precio === null) return `${quedo}.`;
+  const cambio = nuevo.moneda === antes.moneda ? Math.round((nuevo.precio / antes.precio - 1) * 1000) / 10 : 0;
+  const contarle = cambio < 0 && e.interesados.length ? `: puedes contárselo a ${quienes(e.interesados)}` : "";
+  return [
+    `${quedo} (antes ${montoClaro(antes.precio, antes.moneda)}).`,
+    cambio && `${cambio < 0 ? "Bajó" : "Subió"} ${porcentaje(Math.abs(cambio))}${contarle}.`,
+    A_LA_VISTA.includes(e.anuncio) && "El anuncio de Encuentra24 sigue con el de antes: cámbialo allá.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+interface AlDeshacer {
+  /** Quien se agregó a la lista con la acción. */
+  nuevo?: string | null;
+  /** Quien la compró o la reservó, si lo suyo no se pudo quitar. */
+  sinQuitar?: string | null;
+  avisados?: string[];
+  sinReponer?: { cliente: string; motivo: string }[];
+  anuncioSigue?: boolean;
+}
+
+/** Deshacer no llega a todo: un cliente agregado se queda y a quien ya se le avisó no se le repone la visita a escondidas. */
+export function avisoAlDeshacer({ nuevo, sinQuitar, avisados = [], sinReponer = [], anuncioSigue }: AlDeshacer): string {
+  const varios = avisados.length > 1;
+  return [
+    sinQuitar ? `La casa volvió a como estaba, pero no pude cambiar a ${sinQuitar}: revisa su ficha.` : "Listo, quedó como estaba.",
+    nuevo && `${nuevo} sigue en tus clientes.`,
+    avisados.length && (varios ? `Las visitas de ${quienes(avisados)} siguen canceladas: ya les había avisado.` : `La visita de ${avisados[0]} sigue cancelada: ya le había avisado.`),
+    ...sinReponer.map((v) => `La visita de ${v.cliente} sigue cancelada. ${v.motivo}`),
+    anuncioSigue && "El anuncio sigue pausado: cámbialo en Anuncios.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 // --- Lo que se escribe a mano --------------------------------------------------------------------------------------
 
@@ -199,15 +250,76 @@ export function leerHasta(escrito: string, hoy: string): { ok: true; valor: stri
   return { ok: true, valor: escrito };
 }
 
+interface PrecioDeCasa {
+  precio: number;
+  moneda: Moneda;
+}
+interface CasaConPrecio {
+  precio: number | null;
+  moneda: Moneda;
+  operacion: string;
+}
+
 /** Bajarle más de esto de una vez casi siempre es un cero de menos. */
 const REBAJA_RARA = 0.5;
 const EN_MONEDA: Record<Moneda, string> = { USD: "en dólares", CRC: "en colones" };
 
 /** Un precio que se entiende, pero que hay que confirmar contra el que ya tenía. null si es un cambio normal (o el primer precio). */
-export function dudaDePrecio(nuevo: { precio: number; moneda: Moneda }, casa: { precio: number | null; moneda: Moneda; operacion: string }): string | null {
+export function dudaDePrecio(nuevo: PrecioDeCasa, casa: CasaConPrecio): string | null {
   if (casa.precio === null) return montoAlto(nuevo.precio, nuevo.moneda, { operacion: casa.operacion });
   const [antes, ahora] = [montoClaro(casa.precio, casa.moneda), montoClaro(nuevo.precio, nuevo.moneda)];
   if (nuevo.moneda !== casa.moneda) return `Hoy está ${EN_MONEDA[casa.moneda]} (${antes}) y quedaría ${EN_MONEDA[nuevo.moneda]} (${ahora}).`;
   if (nuevo.precio < casa.precio * REBAJA_RARA) return `Entendí ${ahora} y hoy está en ${antes}: baja más de la mitad. Revisa que no falte un cero.`;
   return montoAlto(nuevo.precio, nuevo.moneda, { operacion: casa.operacion, lista: { precio: casa.precio, moneda: casa.moneda } });
+}
+
+interface QuienYaCerro {
+  nombre: string;
+  etapa: Etapa;
+  cierre_propiedad_id: string | null;
+  cierre_precio: number | string | null;
+  cierre_moneda: string | null;
+}
+
+/**
+ * Cada cliente guarda una sola venta. Si quien compra ya tiene una de otra casa, anotar esta borraría aquella; si no dice de cuál es,
+ * se pregunta si es esta. null: no tiene, o es la de esta misma casa.
+ */
+export function dudaDeOtraVenta(c: QuienYaCerro, casaId: string, otra: { titulo: string; operacion: string } | null): { esEsta: boolean; texto: string } | null {
+  if (c.etapa !== "cerrado" || c.cierre_propiedad_id === casaId) return null;
+  if (c.cierre_propiedad_id) {
+    const cual = otra?.operacion === "alquiler" ? "anotado el alquiler" : "anotada la venta";
+    return { esEsta: false, texto: `${c.nombre} ya tiene ${cual} de ${otra?.titulo ?? "otra casa"}, y cada cliente lleva una sola.` };
+  }
+  if (c.cierre_precio === null) return null;
+  return { esEsta: true, texto: `${c.nombre} ya tiene anotada una venta de ${montoClaro(Number(c.cierre_precio), monedaDe(c.cierre_moneda))} que no dice de qué casa es. ¿Es esta?` };
+}
+
+interface QuienReserva {
+  etapa: Etapa;
+  propiedad_interes_id: string | null;
+  oferta_monto: number | string | null;
+  oferta_moneda: string | null;
+}
+
+/** Quien reserva está negociando y quiere esa casa. `cliente` null: es nuevo. A quien ya cerró no se le mueve nada: de ahí sale su venta. */
+export function planearReserva(e: { cliente: QuienReserva | null; casa: { id: string; titulo: string; codigo: string }; hasta: string | null; ahora: string }): {
+  cambios: Record<string, unknown>;
+  historia: { tipo: "nota" | "etapa"; texto: string }[];
+  aviso: string | null;
+} {
+  const { cliente: c, casa } = e;
+  const reservo = { tipo: "nota" as const, texto: textoReserva(casa, e.hasta) };
+  if (c?.etapa === "cerrado") return { cambios: {}, historia: [reservo], aviso: null };
+  const otraCasa = c?.propiedad_interes_id !== casa.id;
+  const avanza = c?.etapa !== "negociando";
+  return {
+    cambios: {
+      ...(otraCasa ? { propiedad_interes_id: casa.id } : {}),
+      ...(avanza ? { etapa: "negociando", etapa_at: e.ahora } : {}),
+      ...(c?.etapa === "perdido" ? { motivo_perdida: null } : {}),
+    },
+    historia: [reservo, ...(avanza && c ? [{ tipo: "etapa" as const, texto: "Pasó a Negociando" }] : [])],
+    aviso: otraCasa && c && c.oferta_monto !== null ? `Su oferta de ${montoClaro(Number(c.oferta_monto), monedaDe(c.oferta_moneda))} sigue anotada: cámbiala si era por otra casa.` : null,
+  };
 }

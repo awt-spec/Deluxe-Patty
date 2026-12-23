@@ -6,7 +6,7 @@ import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
 import { NOMBRE_ESPACIO, resumirFotos, type FotoAnalizada, type ResumenFotos } from "@/lib/redes/analisis-fotos";
 import { claveEstratega, fotosGuardadas, guardarEnNavegador, type FotosGuardadas } from "@/lib/redes/guardado-estratega";
 import type { Pieza } from "@/lib/redes/material";
-import { rutaPieza } from "@/lib/redes/rutas";
+import { HACER_PIEZA, rutaPieza } from "@/lib/redes/rutas";
 import { IconoAlerta, IconoCamara, IconoInfo } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { BotonEnlace, Chip, Columna, Medidor, Nota, Rejilla, Tarjeta, Vacio, type Tono } from "../ui/piezas";
@@ -42,7 +42,7 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
 
   if (cuantas === 0) {
     return (
-      <Tarjeta titulo={`Las fotos de ${casa.titulo}`}>
+      <Tarjeta titulo="Sus fotos">
         <Vacio
           Icono={IconoCamara}
           titulo={casa.totalFotos ? "Las fotos de esta casa no están guardadas aquí" : "Esta casa todavía no tiene fotos"}
@@ -92,7 +92,7 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
 
   if (!guardadas || !resumen) {
     return (
-      <Tarjeta titulo={`Las fotos de ${casa.titulo}`}>
+      <Tarjeta titulo="Sus fotos">
         {avisos}
         <ul className="u-redes-tira" aria-label="Fotos que se analizan">
           {casa.fotos.map((f) => (
@@ -109,7 +109,7 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
 
   return (
     <div className="u-redes-trabajo" data-patty="estratega-fotos-resultado">
-      <Tarjeta titulo={`Las fotos de ${casa.titulo}`} accion={boton} pie={`Analizadas ${cuandoDicho(guardadas.fecha, new Date(), zona)}. Queda guardado en este navegador.${cuales}`}>
+      <Tarjeta titulo="Sus fotos" accion={boton} pie={`Analizadas ${cuandoDicho(guardadas.fecha, new Date(), zona)} · Guardado en este navegador${cuales && `.${cuales}`}`}>
         {avisos}
         {guardadas.demo && (
           <Nota tono="azul" Icono={IconoInfo}>
@@ -154,8 +154,8 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
 
 function Portadas({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }) {
   const portadas = [
-    { pieza: "post", nombre: "Para el feed", medida: "4:5", foto: resumen.portadaFeed, usar: "Usarla en el post" },
-    { pieza: "historia", nombre: "Para historias y reels", medida: "9:16", foto: resumen.portadaHistoria, usar: "Usarla en la historia" },
+    { pieza: "post", nombre: "Para el feed", medida: "4:5", foto: resumen.portadaFeed },
+    { pieza: "historia", nombre: "Para historias y reels", medida: "9:16", foto: resumen.portadaHistoria },
   ] as const;
   return (
     <Tarjeta titulo="Con cuál abrir">
@@ -171,8 +171,8 @@ function Portadas({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }
                 <span className="u-suave u-chico">
                   {p.foto.nombre} · {NOMBRE_ESPACIO[p.foto.espacio]}
                 </span>
-                <BotonEnlace href={conFoto(casaId, p.pieza, p.foto.url)} chico>
-                  {p.usar}
+                <BotonEnlace href={conFoto(casaId, p.pieza, p.foto.url)} chico etiqueta={`${HACER_PIEZA[p.pieza]} con esta foto`}>
+                  {HACER_PIEZA[p.pieza]}
                 </BotonEnlace>
               </>
             ) : (
@@ -202,7 +202,7 @@ function PorHacer({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }
                   </span>
                   <span className="u-redes-nota">{f.consejo || "Le falta luz o nitidez."}</span>
                 </span>
-                <BotonEnlace href={conFoto(casaId, "post", f.original)} chico etiqueta={`Mejorar la ${f.nombre.toLowerCase()}`} dataPatty="estratega-fotos-mejorar">
+                <BotonEnlace href={conFoto(casaId, "post", f.original)} chico etiqueta={`Mejorarla: ${f.nombre.toLowerCase()}`} dataPatty="estratega-fotos-mejorar">
                   Mejorarla
                 </BotonEnlace>
               </li>
@@ -253,7 +253,7 @@ function UnaFoto({ foto: f }: { foto: FotoAnalizada }) {
           {NOTAS.map(([clave, nombre]) => (
             <div key={clave} className="u-redes-notas-una">
               <dt className="u-suave">{nombre}</dt>
-              <dd className="u-num">{f.notas[clave]} de 5</dd>
+              <dd className="u-num">{f.notas[clave]}/5</dd>
             </div>
           ))}
         </dl>

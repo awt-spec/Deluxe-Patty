@@ -1,0 +1,187 @@
+"use client";
+
+import { useState } from "react";
+import { diaLargo, duracionTexto, horaCorta } from "@/lib/agenda/formato";
+import { mensajeVisita } from "@/lib/agenda/mensaje-visita";
+import { instanteLocal } from "@/lib/agenda/tiempo";
+import { normalizarTelefono } from "@/lib/panel/formularios";
+import { LIMITES } from "@/lib/panel/texto-libre";
+import { comoAvisar, mayuscula, primerNombre, queDecir, type CasaParaElegir, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
+import { BotonEnviar } from "../../boton-enviar";
+import { CampoArea, CampoFichas } from "../../ui/campos";
+import { Formulario } from "../../ui/formulario";
+import { AccionesFijas, Columna, Rejilla, Tarjeta } from "../../ui/piezas";
+import { agendarVisita, deshacerVisita } from "../acciones";
+import { AvisoAlCliente } from "../visita/aviso-al-cliente";
+import { Cuando, type HorasIniciales } from "../visita/cuando";
+import { ComoQueda, useDiaPrevisto } from "../visita/dia";
+import { ElegirCasa } from "../visita/elegir-casa";
+import { ElegirCliente } from "./elegir-cliente";
+
+// Agendar una visita en una sola pantalla: con quién, qué casa y cuándo; al lado, cómo queda ese día y las palabras exactas que le van a
+// llegar al cliente. Nada se da por elegido que no se vea.
+
+export interface Inicial {
+  cliente: string;
+  casa: string;
+  fecha: string;
+  hora: string;
+  minutos: number;
+}
+
+export function Agendar({
+  clientes,
+  casas,
+  inicial,
+  horas,
+  dia,
+  duraciones,
+  envio,
+  zona,
+  contacto,
+  hoy,
+  ahora,
+  volverA,
+}: {
+  clientes: ClienteParaElegir[];
+  casas: CasaParaElegir[];
+  inicial: Inicial;
+  horas: HorasIniciales;
+  /** El día desde el que se llegó. */
+  dia: string | null;
+  duraciones: { valor: string; nombre: string }[];
+  envio: string;
+  /** Zona horaria del corredor. */
+  zona: string;
+  /** Quién lo va a estar esperando: sale en el mensaje. */
+  contacto: string;
+  hoy: string;
+  /** La hora del servidor, para saber si todavía se le puede escribir. */
+  ahora: string;
+  /** El chat desde el que se llegó: ahí se vuelve al agendar. */
+  volverA: string | null;
+}) {
+  const [cliente, setCliente] = useState(inicial.cliente);
+  const [nuevo, setNuevo] = useState<{ nombre: string; telefono: string } | null>(clientes.length ? null : { nombre: "", telefono: "" });
+  const [casa, setCasa] = useState(inicial.casa);
+  const [eligioCasa, setEligioCasa] = useState(false);
+  const [minutos, setMinutos] = useState(inicial.minutos);
+  const [fecha, setFecha] = useState(inicial.fecha);
+  const [hora, setHora] = useState(inicial.hora);
+  const [avisar, setAvisar] = useState(true);
+  const [dijoQueSi, setDijoQueSi] = useState(false);
+
+  const dia_ = useDiaPrevisto({ fecha, hora, minutos, casa });
+  const elegido = nuevo ? null : (clientes.find((c) => c.id === cliente) ?? null);
+  const suCasa = casas.find((c) => c.id === casa) ?? null;
+  const quien = elegido ? primerNombre(elegido) : nuevo?.nombre.trim() ? primerNombre({ nombre: nuevo.nombre, telefono: "" }) : null;
+  const como = nuevo ? comoAvisar(null, new Date(ahora)) : elegido && comoAvisar({ nombre: quien!, chat: elegido.chat, escribio: elegido.escribio }, new Date(ahora));
+  const inicio = instanteLocal(fecha, hora, zona);
+  const mensaje = inicio && mensajeVisita(queDecir(false, dijoQueSi), { inicio, casa: suCasa?.titulo ?? null, zona, quien: contacto });
+  const leAviso = avisar && como?.puede === true;
+  // Lo que se iba a preguntar al guardar ya está a la vista: un toque alcanza.
+  const conDudas = dia_.alDia && !!dia_.dia?.dudas.length && !dia_.dia.problema;
+  const boton = conDudas ? "Agendar igual" : leAviso ? "Agendar y avisarle" : "Agendar";
+  const falta = [!elegido && !quien && "con quién", !inicio && "la hora"].filter(Boolean).join(" y ");
+
+  const alElegirCliente = (id: string) => {
+    setCliente(id);
+    // La casa que le interesa, si todavía no se eligió otra.
+    const suya = clientes.find((c) => c.id === id)?.interes;
+    if (!eligioCasa) setCasa(casas.some((c) => c.id === suya) ? suya! : inicial.casa);
+  };
+
+  return (
+    <Formulario
+      accion={async (f) => {
+        const r = await agendarVisita(f);
+        return r.ok && volverA ? { ...r, ir: volverA } : r;
+      }}
+      alDeshacer={deshacerVisita}
+      className="u-visita-armar"
+      etiqueta="Agendar visita"
+    >
+      <input type="hidden" name="envio" value={envio} />
+      {conDudas && <input type="hidden" name="seguro" value="si" />}
+      <Rejilla columnas="ancha" className="u-visita-armar-dos">
+        <Columna>
+          <Tarjeta
+            titulo="¿Con quién?"
+            className="u-visita-armar-quien"
+            accion={
+              clientes.length > 0 && (
+                <button type="button" className="u-boton" data-tipo="liso" data-tamano="chico" onClick={() => setNuevo(nuevo ? null : { nombre: "", telefono: "" })}>
+                  {nuevo ? "Elegirlo de la lista" : "Es alguien nuevo"}
+                </button>
+              )
+            }
+          >
+            <ElegirCliente clientes={clientes} valor={cliente} alCambiar={alElegirCliente} nuevo={nuevo} alCambiarNuevo={setNuevo} />
+          </Tarjeta>
+          <Tarjeta titulo="¿Qué casa?" className="u-visita-armar-casa">
+            <ElegirCasa
+              casas={casas}
+              cliente={elegido && { ...elegido, nombre: quien! }}
+              valor={casa}
+              alCambiar={(id) => {
+                setCasa(id);
+                setEligioCasa(true);
+              }}
+              sinEtiqueta
+            />
+          </Tarjeta>
+          <Tarjeta titulo="¿Cuándo?" className="u-visita-armar-cuando">
+            <Cuando
+              casa={casa}
+              minutos={minutos}
+              dia={dia}
+              iniciales={horas}
+              fecha={fecha}
+              hora={hora}
+              hoy={hoy}
+              alElegir={(f, h) => {
+                setFecha(f);
+                setHora(h);
+              }}
+            />
+            <CampoFichas nombre="minutos" etiqueta="Cuánto dura" opciones={duraciones} valor={String(inicial.minutos)} alCambiar={(v) => setMinutos(Number(v))} dataPatty="agenda-duracion" />
+          </Tarjeta>
+        </Columna>
+        <Columna className="u-visita-armar-lado">
+          <ComoQueda dia={dia_} quien={quien ?? "Esta visita"} />
+          <AvisoAlCliente
+            quien={quien ?? "tu cliente"}
+            como={como}
+            telefono={elegido?.telefono ?? (nuevo ? normalizarTelefono(nuevo.telefono) : null)}
+            mensaje={mensaje}
+            avisar={avisar}
+            alAvisar={setAvisar}
+            dijoQueSi={dijoQueSi}
+            alDecirQueSi={setDijoQueSi}
+          />
+          <Tarjeta titulo="Para no olvidar" className="u-visita-armar-nota">
+            <CampoArea nombre="notas" etiqueta="Nota de la visita" sinEtiqueta renglones={2} maximo={LIMITES.nota} marcador="Llevar el plano. Pide ver el cuarto de pilas." ayuda="Solo la ves tú." />
+          </Tarjeta>
+          <div className="u-solo-pc">
+            <BotonEnviar texto={boton} pendiente="Agendando…" tipo="primario" ancho="todo" />
+          </div>
+        </Columna>
+      </Rejilla>
+      <AccionesFijas etiqueta="Agendar">
+        <p className="u-visita-armar-resumen">
+          {falta ? (
+            <span className="u-suave">Falta {falta}</span>
+          ) : (
+            <>
+              <strong>{mayuscula(diaLargo(inicio!, zona))}</strong>
+              <span className="u-suave">
+                {horaCorta(inicio!, zona)} · {duracionTexto(minutos)}
+              </span>
+            </>
+          )}
+        </p>
+        <BotonEnviar texto={conDudas ? boton : "Agendar"} pendiente="Agendando…" tipo="primario" />
+      </AccionesFijas>
+    </Formulario>
+  );
+}

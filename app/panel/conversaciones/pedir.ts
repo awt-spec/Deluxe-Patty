@@ -11,9 +11,9 @@ export interface Huellas {
 }
 
 async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
-  const r = await fetch(`/panel/conversaciones/${ruta}`, { cache: "no-store", ...opciones });
-  // Con la sesión vencida el servidor manda a la entrada: eso llega bien, pero no es lo que se pidió.
-  if (!r.ok || r.redirected) throw new Error(`No se pudo leer (${r.redirected ? "sin sesión" : r.status})`);
+  // Con la sesión vencida el servidor manda a la entrada. No se sigue: preguntando cada 12 segundos, sería dibujar esa página toda la tarde.
+  const r = await fetch(`/panel/conversaciones/${ruta}`, { cache: "no-store", redirect: "manual", ...opciones });
+  if (!r.ok) throw new Error(`No se pudo leer (${r.status || "sin sesión"})`);
   return (await r.json()) as T;
 }
 

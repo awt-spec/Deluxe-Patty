@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CasaPropuesta, ClientePropuesta } from "@/lib/crm/propuestas";
+import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
+import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
 import type { Chat } from "@/lib/panel/chat";
-import { abrirEnFila, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, resumenRevisar, siguienteDe, textosPorChat, vistaDe, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, resumenRevisar, resumenSobre, siguienteDe, textosPorChat, vistaDe, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -109,8 +110,16 @@ describe("las casas para mostrar", () => {
   it("una casa que ya no le sirve a nadie no sale", () => expect(casasDeRevisar([grupo(casa("a"))], AHORA, ZONA)).toEqual([]));
   it("cada cliente con por qué le sirve; si no hay razones, lo que busca", () => {
     const [c] = casasDeRevisar([grupo(casa("a"), con(cliente("1")), con(cliente("2", { nombre: "  " }), []))], AHORA, ZONA);
-    expect(c!.clientes[0]).toMatchObject({ porque: ["Busca en Escazú"], cerrada: null, repetido: false });
-    expect(c!.clientes[1]).toMatchObject({ nombre: null, porque: ["Compra · Escazú"] });
+    expect(c!.clientes[0]).toMatchObject({ porque: [{ texto: "Busca en Escazú", ojo: false }], cerrada: null, repetido: false });
+    expect(c!.clientes[1]).toMatchObject({ nombre: null, porque: [{ texto: "Compra · Escazú", ojo: false }] });
+  });
+  it("si la casa se pasa de su presupuesto, esa razón va como advertencia", () => {
+    const porque = porQueEncaja({ operacion: "venta", zonas: ["Escazú"], presupuesto_max: 490_000, moneda: "USD" }, casa("a"));
+    const [c] = casasDeRevisar([grupo(casa("a"), con(cliente("1"), porque))], AHORA, ZONA);
+    expect(c!.clientes[0]!.porque).toEqual([
+      { texto: "Busca en Escazú", ojo: false },
+      { texto: "Se pasa 7 % de su presupuesto", ojo: true },
+    ]);
   });
   it("con WhatsApp cerrado dice por qué, y marca a los que se llaman igual aunque estén en otra casa", () => {
     const casas = casasDeRevisar(
@@ -123,15 +132,31 @@ describe("las casas para mostrar", () => {
   });
 });
 
+describe("«Sobre X» en una línea", () => {
+  const de = (cliente: Partial<Chat["cliente"]>, extra: object = {}) =>
+    resumenSobre({ recordatorio: null, casa: null, oferta: null, historia: [], ...extra, cliente: { notas: null, busca: {}, ...cliente } } as unknown as Chat);
+  it("primero lo que ella anotó de él", () => {
+    expect(de({ notas: "  Habla solo inglés.\nPaga de contado. ", busca: { operacion: "venta" } })).toBe("Habla solo inglés. Paga de contado.");
+    expect(de({}, { recordatorio: { fecha: "2026-12-24", nota: "Mandarle el plano" } })).toBe("Mandarle el plano");
+    expect(de({ notas: "a".repeat(200) })).toHaveLength(91);
+  });
+  it("sin notas, dice qué hay dentro", () => {
+    expect(de({})).toBe("Su teléfono");
+    expect(de({ busca: { operacion: "venta" } }, { casa: { titulo: "Villa" }, historia: [{}] })).toBe("Lo que busca, la casa que le interesa, lo último que pasó y su teléfono");
+  });
+});
+
 describe("la línea de arriba", () => {
   const casas = casasDeRevisar([grupo(casa("a"), con(cliente("1")), con(cliente("2"))), grupo(casa("b"), con(cliente("2")))], AHORA, ZONA);
-  it("cuenta personas, no pares: quien sale en dos casas cuenta una", () =>
-    expect(resumenRevisar({ esperan: 5, sinContestar: 2, casas })).toBe("5 clientes te esperan · 2 casas para 2 clientes"));
-  it("en singular", () => expect(resumenRevisar({ esperan: 1, sinContestar: 0, casas: casas.slice(1) })).toBe("1 cliente te espera · 1 casa para 1 cliente"));
-  it("sin nada por revisar, no calla a los que siguen sin contestar", () => {
-    expect(resumenRevisar({ esperan: 0, sinContestar: 3, casas: [] })).toBe("3 clientes sin contestar");
-    expect(resumenRevisar({ esperan: 0, sinContestar: 0, casas: [] })).toBe("Nada por revisar");
+  const dice = (d: Parameters<typeof resumenRevisar>[0]) => resumenRevisar(d).map((x) => x.texto).join(" · ");
+  it("cuenta personas, no pares: quien sale en dos casas cuenta una", () => expect(dice({ esperan: 5, sinContestar: 0, casas })).toBe("5 clientes te esperan · 2 casas para 2 clientes"));
+  it("en singular", () => expect(dice({ esperan: 1, sinContestar: 0, casas: casas.slice(1) })).toBe("1 cliente te espera · 1 casa para 1 cliente"));
+  it("los que siguen sin contestar no se callan, y llevan a Chats", () => {
+    expect(dice({ esperan: 5, sinContestar: 3, casas: [] })).toBe("5 por revisar · 3 sin contestar");
+    expect(dice({ esperan: 0, sinContestar: 1, casas: [] })).toBe("1 cliente sin contestar");
+    expect(resumenRevisar({ esperan: 5, sinContestar: 3, casas: [] })[1]!.href).toBe(direccionDeLista("esperan"));
   });
+  it("sin nadie", () => expect(dice({ esperan: 0, sinContestar: 0, casas: [] })).toBe("Nadie te espera"));
 });
 
 describe("lo que pesa para contestarle", () => {
@@ -144,8 +169,8 @@ describe("lo que pesa para contestarle", () => {
   it("sin oferta, la casa que le interesa y su visita en la hora de la corredora", () => {
     const [interes, cita] = de({ casa: villa, proximaVisita: visita });
     expect(interes).toBe("Le interesa Villa en Lindora");
-    expect(cita).toMatch(/^Visita sin confirmar el jueves 24 .*3:00 p\. m\.$/);
-    expect(de({ proximaVisita: { ...visita, confirmada: true } })[0]).toMatch(/^Visita el /);
+    expect(cita).toBe("Visita: jue 24 dic · 3:00 p. m., sin confirmar");
+    expect(de({ proximaVisita: { ...visita, confirmada: true } })[0]).toBe("Visita: jue 24 dic · 3:00 p. m.");
   });
   it("si no hay nada de eso, lo que busca; y si tampoco, nada", () => {
     expect(de({}, { operacion: "venta", zonas: ["Escazú"] })[0]).toMatch(/^Busca: /);

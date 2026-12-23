@@ -8,7 +8,7 @@ import { abrirEnFila, listaDeCodigos, nombresRepetidos, textosPorChat } from "@/
 import { IconoDesplegar, IconoFlecha } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { Hoja } from "../ui/hoja";
-import { Enlace, Nota, Plegable } from "../ui/piezas";
+import { Enlace, Nota } from "../ui/piezas";
 import { Atender, type AccionesChat } from "./atender";
 import { Cola } from "./cola";
 import type { Accion } from "./envio";
@@ -176,13 +176,7 @@ export function PorRevisar({
               alSalir={(si) => setSalieron((s) => [...s.filter((x) => x !== t.id), ...(si ? [t.id] : [])].slice(-50))}
               acciones={accionesDe(t)}
             />
-            <aside className="u-tarjeta u-revisar-lado u-solo-pc" aria-label={`Sobre ${aQuien(t.cliente)}`}>
-              <h2 className="u-tarjeta-titulo">Sobre {aQuien(t.cliente)}</h2>
-              <Sobre t={t} ahora={ahora} zona={zona} />
-            </aside>
-            <Plegable titulo={`Sobre ${aQuien(t.cliente)}`} className="u-solo-tel" key={`sobre-${t.id}`}>
-              <Sobre t={t} ahora={ahora} zona={zona} />
-            </Plegable>
+            <Sobre key={`sobre-${t.id}`} t={t} ahora={ahora} zona={zona} />
           </div>
         ) : (
           nada

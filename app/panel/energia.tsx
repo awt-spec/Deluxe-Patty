@@ -62,7 +62,7 @@ export function EnergiaTarjeta({ estado, id, asistente }: { estado: EstadoEnergi
           {tituloEnergia(asistente)}
         </>
       }
-      accion={<strong>{restante} %</strong>}
+      accion={<strong style={{ whiteSpace: "nowrap" }}>{restante} %</strong>}
     >
       <Medidor pct={restante} etiqueta="Energía que queda este mes" tono={tono} />
       {tono && <Nota tono={tono}>{subtextoEnergia(estado, asistente)}</Nota>}

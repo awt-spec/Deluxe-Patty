@@ -53,7 +53,7 @@ export interface EstadoPuesta {
   hechos: PasoPuesta[];
   listos: number;
   total: number;
-  /** Lo obligatorio está hecho: la tarjeta de Inicio y el enlace de Más ya no salen. */
+  /** Lo obligatorio está hecho: la tarjeta de Inicio ya no sale. */
   completa: boolean;
   /** Casas activas sin precio o sin fotos (para listarlas con su enlace). */
   incompletas: CasaPuesta[];

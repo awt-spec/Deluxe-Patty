@@ -1,6 +1,6 @@
 import type { Moneda } from "@/lib/crm/dinero";
 import { Columna, Dato, Datos, Tarjeta } from "../ui/piezas";
-import type { PropsSeccion } from "./datos";
+import { fallo, type PropsSeccion } from "./datos";
 import { FormularioComision, FormularioContacto, type CasaDeEjemplo } from "./formularios";
 
 const COLORES = [
@@ -12,7 +12,7 @@ const COLORES = [
 
 export async function SeccionNegocio({ sesion: { supabase, corredor } }: PropsSeccion) {
   // La casa en venta más nueva, para que el ejemplo de la comisión sea con algo suyo.
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("propiedades")
     .select("titulo, precio, moneda")
     .eq("corredor_id", corredor.id)
@@ -21,6 +21,7 @@ export async function SeccionNegocio({ sesion: { supabase, corredor } }: PropsSe
     .gt("precio", 0)
     .order("created_at", { ascending: false })
     .limit(1);
+  fallo("casa_de_ejemplo", corredor.id, error);
   const nueva = data?.[0] as { titulo: string; precio: number; moneda: Moneda } | undefined;
   const casa: CasaDeEjemplo | null = nueva ? { titulo: nueva.titulo, precio: Number(nueva.precio), moneda: nueva.moneda } : null;
   const marca = corredor.marca;

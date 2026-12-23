@@ -261,9 +261,9 @@ export async function procesarMensajeCorredor(
     }
     // Al tope de mensajes del mes no se llama a la IA: queda lo que entiende el código (frases simples). El tope de
     // gasto lo revisa `entenderPedidoApartado`.
-    const enteros = quitandoSoloLoQueCabe(repo, corredor, ahora);
-    const depsApartar = { repo: enteros.repo, cerebro: alTopeMensajes ? { ...deps.cerebro, entenderApartado: undefined } : deps.cerebro };
-    const r = await apartarPorWhatsApp(depsApartar, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
+    const cerebro = alTopeMensajes ? { ...deps.cerebro, entenderApartado: undefined } : deps.cerebro;
+    const enteros = quitandoSoloLoQueCabe({ repo, cerebro }, corredor, ahora);
+    const r = await apartarPorWhatsApp(enteros.deps, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
     await responder([r.texto, enteros.quedaron()].filter(Boolean).join("\n\n"));
     return { tipo: "corredor", accion: r.guardado ? "bloqueo" : "ayuda" };
   }

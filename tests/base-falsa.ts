@@ -18,6 +18,7 @@ interface Regla {
   filtros: Condicion[];
   orden: { columna: string; asc: boolean }[];
   limite?: number;
+  desde?: number;
 }
 
 /** Cómo se unen las tablas: una fila (por su llave) o varias (las que apuntan a ella). */
@@ -32,6 +33,7 @@ const RELACIONES: Record<string, Record<string, { propia: string; ajena: string;
     conversaciones: { propia: "id", ajena: "contacto_id", varias: true },
     citas: { propia: "id", ajena: "contacto_id", varias: true },
     actividades: { propia: "id", ajena: "contacto_id", varias: true },
+    anuncios_e24: { propia: "anuncio_id", ajena: "id" },
     "propiedades!contactos_propiedad_interes_fk": { propia: "propiedad_interes_id", ajena: "id" },
   },
   citas: { contactos: { propia: "contacto_id", ajena: "id" }, propiedades: { propia: "propiedad_id", ajena: "id" } },
@@ -225,7 +227,8 @@ export function baseFalsa(tablas: Record<string, Fila[]>, { errorEn = [], sesion
           return o.asc ? d : -d;
         });
       }
-      return vivas.slice(0, Math.min(r?.limite ?? Infinity, ruta.length ? Infinity : 1000)).map((x) => x.sale);
+      const desde = r?.desde ?? 0;
+      return vivas.slice(desde, desde + Math.min(r?.limite ?? Infinity, ruta.length ? Infinity : 1000)).map((x) => x.sale);
     };
 
     const escribir = (): { data: Fila[] | null; error: { code: string } | null } => {
@@ -293,6 +296,7 @@ export function baseFalsa(tablas: Record<string, Fila[]>, { errorEn = [], sesion
         regla(o.referencedTable?.split(".") ?? []).orden.push({ columna, asc: o.ascending !== false }), q
       ),
       limit: (n: number, o: { referencedTable?: string } = {}) => ((regla(o.referencedTable?.split(".") ?? []).limite = n), q),
+      range: (desde: number, hasta: number) => (Object.assign(regla([]), { desde, limite: hasta - desde + 1 }), q),
       maybeSingle: async () => {
         const r = resolver();
         return { ...r, data: r.data?.[0] ?? null };

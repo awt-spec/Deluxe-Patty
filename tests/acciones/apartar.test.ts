@@ -103,6 +103,60 @@ describe("Entender (no guarda nada)", () => {
   });
 });
 
+describe("Entender lo que dijo, y no lo contrario", () => {
+  const entender = async (texto: string, p?: string) => {
+    const r = await acciones.entenderApartadoPanel(texto, p);
+    if (!r.ok) throw new Error(r.motivo);
+    return r.propuesta;
+  };
+  /** La IA, equivocada: aparta todo lo que le pidan. */
+  const apartaTodo = () => entenderApartado.mockResolvedValueOnce({ operaciones: [{ tipo: "apartar", desde: "2026-11-20", rato: "todo" }], consumo: CONSUMO });
+
+  it.each(["con IA", "sin presupuesto", "en la demo"])("«borra el bloqueo del viernes» propone quitar lo propio y no aparta nada (%s)", async (caso) => {
+    if (caso === "con IA") apartaTodo();
+    if (caso === "sin presupuesto") presupuesto.gastoDia = 99;
+    if (caso === "en la demo") estado.sesion!.corredor.activo = false;
+    const p = await entender("borra el bloqueo del viernes");
+    expect(p.apartados).toEqual([]);
+    expect(p.dudas).toEqual([]);
+    expect(p.quitar.map((q) => [q.id, q.texto])).toEqual([[BL_PROPIO, "Viernes 20 de noviembre, todo el día"]]);
+    expect(estado.sesion!.supabase.escrituras).toEqual([]);
+  });
+
+  it("si ese día no hay nada propio, lo dice", async () => {
+    estado.sesion!.supabase = supabaseFalso({ ...tablas(), bloqueos_agenda: tablas().bloqueos_agenda.filter((b) => b.id === BL_AJENO) });
+    const p = await entender("quita lo del viernes");
+    expect(p.quitar).toEqual([]);
+    expect(p.notas).toEqual(["No tienes nada apartado el viernes 20 de noviembre."]);
+  });
+
+  it("«apartar mañana» es mañana entero, no hoy en la mañana", async () => {
+    const p = await entender("apartar mañana");
+    expect(p.apartados.map((a) => [a.desde, a.rato])).toEqual([["2026-11-14", "todo"]]);
+    expect(entenderApartado).not.toHaveBeenCalled();
+  });
+
+  it("una duda sale con sus opciones, y la frase con la opción tocada ya queda entera", async () => {
+    apartaTodo();
+    const duda = await entender("tengo médico mañana");
+    expect(duda.apartados).toEqual([]);
+    expect(duda.dudas).toEqual([{ pregunta: "¿A qué hora es lo del sábado 14 de noviembre?", opciones: ["En la mañana", "En la tarde", "Todo el día"] }]);
+    const p = await entender(`${duda.texto} (${duda.dudas[0].opciones[1]})`);
+    expect(p.dudas).toEqual([]);
+    expect(p.apartados.map((a) => a.texto)).toEqual(["Sábado 14 de noviembre · En la tarde (12 a 6) · médico"]);
+  });
+
+  it("el enlace de Patty para quitar vale igual abierto otro día", async () => {
+    // Lo pidió el jueves 19 («quita lo de mañana») y lo abre el viernes 20.
+    const p = empacarPropuesta("quita lo de mañana", [{ tipo: "quitar", desde: "2026-11-20", hasta: "2026-11-20", rato: null, leida: true }]);
+    vi.setSystemTime(new Date("2026-11-20T15:00:00Z"));
+    const propuesta = await entender("", p);
+    expect(propuesta).toMatchObject({ fuente: "patty", apartados: [], dudas: [], notas: [] });
+    expect(propuesta.quitar.map((q) => q.id)).toEqual([BL_PROPIO]);
+    expect(entenderApartado).not.toHaveBeenCalled();
+  });
+});
+
 describe("Guardar y deshacer", () => {
   const renglon = { desde: "2026-11-18", hasta: "2026-11-18", rato: "manana", hora_inicio: null, hora_fin: null, motivo: "Banco" };
 

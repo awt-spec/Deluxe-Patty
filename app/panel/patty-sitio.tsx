@@ -1,6 +1,5 @@
 "use client";
 
-import { Miniatura } from "./miniatura";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   filtrarCasas,
@@ -15,10 +14,14 @@ import {
   type EnvioSitio,
   type FotoEnvio,
 } from "@/lib/panel/sitio-fotos";
+import { IconoAbajo, IconoArriba } from "./iconos";
+import { Miniatura } from "./miniatura";
 import { achicar } from "./patty-casa";
 import { casasDelSitio, mejorarFotoSitio, prepararFotosSitio, subirFotosAlSitio } from "./patty-sitio-acciones";
+import { MarcoTarjeta, RenglonCasa } from "./patty-tarjeta";
+import { BotonEnlace, Nota } from "./ui/piezas";
 
-// Tarjeta del chat de Patty para subir fotos al sitio web: ¿a qué casa? → ¿mejorarlas con IA? → orden y portada →
+// Tarjeta de la conversación para subir fotos al sitio web: ¿a qué casa? → ¿mejorarlas con IA? → orden y portada →
 // "¿Las subo?" → resultado. Los archivos viven solo en memoria mientras la tarjeta está abierta; nada sale al sitio
 // hasta "Sí, subir al sitio". Reglas puras en lib/panel/sitio-fotos.ts; acciones en patty-sitio-acciones.ts.
 
@@ -26,7 +29,9 @@ export const MAX_FOTOS_SITIO = 12;
 
 export type FinEnvioSitio = { texto: string; sitio?: { fotos: string[]; url: string | null } };
 
-const VER_CASAS = 8;
+const VER_CASAS = 30;
+/** Mientras sube o mejora no se cierra: lo que va en camino quedaría sin decir cómo salió. */
+const TRABAJANDO = new Set<EnvioSitio["paso"]>(["subiendo", "mejorando", "enviando"]);
 
 export function SubirAlSitio({
   texto,
@@ -55,10 +60,18 @@ export function SubirAlSitio({
     resultado: null,
   }));
   const minis = useRef(e.fotos.map((f) => f.mini));
+  const montada = useRef(false);
 
   useEffect(() => {
     const lista = minis.current;
-    return () => lista.forEach((u) => URL.revokeObjectURL(u));
+    montada.current = true;
+    return () => {
+      montada.current = false;
+      // Solo si de verdad se quitó: en desarrollo React la desmonta y la vuelve a montar enseguida.
+      setTimeout(() => {
+        if (!montada.current) lista.forEach((u) => URL.revokeObjectURL(u));
+      }, 0);
+    };
   }, []);
 
   useEffect(() => {
@@ -78,7 +91,7 @@ export function SubirAlSitio({
     return () => {
       vivo = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir la tarjeta: la casa del mensaje se propone una vez
   }, []);
 
   const visibles = useMemo(() => filtrarCasas(casas ?? [], buscar).slice(0, VER_CASAS), [casas, buscar]);
@@ -195,193 +208,207 @@ export function SubirAlSitio({
   }
 
   const cancelar = () => alTerminar({ texto: "Listo, no subí nada al sitio." });
+  const usar = (id: string, version: FotoEnvio["usar"]) => setE((x) => ({ ...x, fotos: x.fotos.map((f) => (f.id === id ? { ...f, usar: version } : f)) }));
   const verFoto = (f: FotoEnvio) => (f.usar === "mejorada" && f.mejorada ? f.mejorada.url : f.mini);
   const portada = portadaDe(e);
+  const ocupada = TRABAJANDO.has(e.paso);
 
   return (
-    <div className="patty-burbuja suya patty-sitio" aria-live="polite">
-      <strong className="patty-sitio-titulo">Subir {e.fotos.length === 1 ? "1 foto" : `${e.fotos.length} fotos`} al sitio web</strong>
-      {e.demo && <small className="patty-sitio-demo">Demostración: no se manda nada al sitio.</small>}
-      {sobran > 0 && <small>Uso las primeras {MAX_FOTOS_SITIO}; las demás súbelas en otro envío.</small>}
+    <MarcoTarjeta
+      titulo={`Subir ${e.fotos.length === 1 ? "1 foto" : `${e.fotos.length} fotos`} al sitio web`}
+      detalle={e.demo ? "Demostración: no se manda nada" : e.paso === "casa" ? null : e.casa?.titulo}
+      alCerrar={ocupada ? undefined : cancelar}
+    >
+      {sobran > 0 && e.paso === "casa" && <p className="u-suave">Uso las primeras {MAX_FOTOS_SITIO}: las demás súbelas en otro envío.</p>}
 
-      {e.paso === "casa" && casas === null && <span>Buscando tus casas del sitio…</span>}
+      {e.paso === "casa" && casas === null && <p className="u-suave">Buscando tus casas del sitio…</p>}
 
       {e.paso === "casa" && casas && propuesta && (
-        <div className="patty-sitio-propuesta">
-          <span>¿Es esta casa?</span>
-          <TarjetaCasa casa={propuesta} />
-          <span className="patty-casa-botones">
-            <button type="button" className="primario" onClick={() => void elegir(propuesta)}>
+        <>
+          <p className="u-patty-pregunta">¿Es esta casa?</p>
+          <div className="u-patty-casa-una">
+            <LaCasa casa={propuesta} />
+          </div>
+          <div className="u-patty-tarjeta-botones">
+            <button type="button" className="u-boton" data-tipo="primario" onClick={() => void elegir(propuesta)}>
               Sí, esta
             </button>
-            <button type="button" onClick={() => setPropuesta(null)}>
+            <button type="button" className="u-boton" onClick={() => setPropuesta(null)}>
               Otra casa
             </button>
-          </span>
-        </div>
+          </div>
+        </>
       )}
 
       {e.paso === "casa" && casas && !propuesta && (
-        <div className="patty-sitio-casas">
-          <span>¿A qué casa del sitio?</span>
-          <input
-            type="search"
-            className="patty-sitio-buscar"
-            placeholder="Código, nombre o zona"
-            value={buscar}
-            onChange={(ev) => setBuscar(ev.target.value)}
-            aria-label="Buscar la casa"
-          />
-          <ul>
-            {visibles.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => void elegir(c)}>
-                  <TarjetaCasa casa={c} />
-                </button>
-              </li>
-            ))}
-            {visibles.length === 0 && <li className="patty-sitio-vacio">No encontré ninguna con eso.</li>}
-          </ul>
-        </div>
+        <>
+          <p className="u-patty-pregunta">¿A qué casa del sitio?</p>
+          {casas.length > 6 && (
+            <input type="search" className="u-entrada" placeholder="Busca por zona, título o código" value={buscar} onChange={(ev) => setBuscar(ev.target.value)} aria-label="Buscar la casa" />
+          )}
+          {visibles.length === 0 ? (
+            <p className="u-suave">Ninguna casa del sitio coincide con «{buscar.trim()}».</p>
+          ) : (
+            <ul className="u-patty-casas">
+              {visibles.map((c) => (
+                <li key={c.id} className="u-patty-casas-una">
+                  <button type="button" className="u-fila" onClick={() => void elegir(c)}>
+                    <LaCasa casa={c} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
-      {(e.paso === "subiendo" || e.paso === "mejorando" || e.paso === "enviando") && <span className="patty-sitio-trabajando">{trabajando ?? "Un momento…"}</span>}
+      {(e.paso === "subiendo" || e.paso === "mejorando") && (
+        <p className="u-suave" role="status">
+          {trabajando ?? "Un momento…"}
+        </p>
+      )}
 
-      {e.paso === "mejorar" && e.casa && (
-        <div>
-          <TarjetaCasa casa={e.casa} />
-          <span>¿Las mejoro con IA primero? Luz, color y nitidez, sin cambiar nada de la casa. La original queda guardada y eliges cuál va.</span>
-          <span className="patty-casa-botones">
-            <button type="button" onClick={() => void mejorar()}>
-              Sí, mejorarlas
-            </button>
-            <button type="button" className="primario" onClick={() => setE((x) => ({ ...x, paso: "orden" }))}>
+      {e.paso === "mejorar" && (
+        <>
+          <p className="u-patty-pregunta">¿Las mejoro con IA primero?</p>
+          <p className="u-suave">Luz, color y nitidez, sin cambiar nada de la casa. La original queda guardada y eliges cuál va.</p>
+          <div className="u-patty-tarjeta-botones">
+            <button type="button" className="u-boton" data-tipo="primario" onClick={() => setE((x) => ({ ...x, paso: "orden" }))}>
               No, así están
             </button>
-          </span>
-        </div>
+            <button type="button" className="u-boton" onClick={() => void mejorar()}>
+              Sí, mejorarlas
+            </button>
+          </div>
+        </>
       )}
 
       {e.paso === "orden" && (
-        <div>
-          <span>Ordénalas y elige la portada. Van al final de la galería; la portada pasa al frente.</span>
-          <ol className="patty-sitio-fotos">
+        <>
+          <p className="u-patty-pregunta">Ordénalas y elige la portada</p>
+          <p className="u-suave">Van al final de la galería; la portada pasa al frente.</p>
+          <ol className="u-patty-envio">
             {e.fotos.map((f, i) => (
-              <li key={f.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={verFoto(f)} alt={`Foto ${i + 1}`} />
-                <span className="patty-sitio-foto-datos">
-                  <b>Foto {i + 1}</b>
-                  {portada?.id === f.id ? <em className="patty-sitio-etiqueta">Portada</em> : null}
-                  {f.usar === "mejorada" && f.mejorada ? <em className="patty-sitio-etiqueta ia">Mejorada con IA</em> : null}
-                  {f.mejorada && (
-                    <span className="patty-sitio-version" role="group" aria-label={`Versión de la foto ${i + 1}`}>
-                      <button type="button" aria-pressed={f.usar === "original"} onClick={() => setE((x) => ({ ...x, fotos: x.fotos.map((y) => (y.id === f.id ? { ...y, usar: "original" } : y)) }))}>
-                        Original
-                      </button>
-                      <button type="button" aria-pressed={f.usar === "mejorada"} onClick={() => setE((x) => ({ ...x, fotos: x.fotos.map((y) => (y.id === f.id ? { ...y, usar: "mejorada" } : y)) }))}>
-                        Mejorada
-                      </button>
+              <li key={f.id} className="u-patty-envio-foto">
+                {/* eslint-disable-next-line @next/next/no-img-element -- la foto del teléfono (blob:) o la mejorada recién hecha */}
+                <img className="u-patty-envio-mini" src={verFoto(f)} alt="" />
+                <span className="u-patty-envio-datos">
+                  <span className="u-patty-envio-nombre">Foto {i + 1}</span>
+                  {portada?.id === f.id && (
+                    <span className="u-chip" data-tono="verde">
+                      Portada
+                    </span>
+                  )}
+                  {f.usar === "mejorada" && f.mejorada && (
+                    <span className="u-chip" data-tono="morado">
+                      Mejorada con IA
                     </span>
                   )}
                 </span>
-                <span className="patty-sitio-mover">
-                  <button type="button" aria-label={`Subir la foto ${i + 1}`} disabled={i === 0} onClick={() => setE((x) => ({ ...x, fotos: moverFotoEnvio(x.fotos, f.id, -1) }))}>
-                    ↑
+                <span className="u-patty-envio-mover">
+                  <button type="button" className="u-boton-icono" aria-label={`Subir la foto ${i + 1}`} disabled={i === 0} onClick={() => setE((x) => ({ ...x, fotos: moverFotoEnvio(x.fotos, f.id, -1) }))}>
+                    <IconoArriba tamano={18} />
                   </button>
-                  <button type="button" aria-label={`Bajar la foto ${i + 1}`} disabled={i === e.fotos.length - 1} onClick={() => setE((x) => ({ ...x, fotos: moverFotoEnvio(x.fotos, f.id, 1) }))}>
-                    ↓
+                  <button
+                    type="button"
+                    className="u-boton-icono"
+                    aria-label={`Bajar la foto ${i + 1}`}
+                    disabled={i === e.fotos.length - 1}
+                    onClick={() => setE((x) => ({ ...x, fotos: moverFotoEnvio(x.fotos, f.id, 1) }))}
+                  >
+                    <IconoAbajo tamano={18} />
                   </button>
-                  {portada?.id !== f.id && (
-                    <button type="button" onClick={() => setE((x) => ({ ...x, portada: f.id }))}>
-                      Portada
-                    </button>
-                  )}
-                  {e.fotos.length > 1 && (
-                    <button type="button" aria-label={`Quitar la foto ${i + 1}`} onClick={() => setE((x) => quitarFotoEnvio(x, f.id))}>
-                      Quitar
-                    </button>
-                  )}
                 </span>
+                {(f.mejorada || e.fotos.length > 1) && (
+                  <span className="u-patty-envio-pie">
+                    {f.mejorada && (
+                      <span className="u-patty-version" role="group" aria-label={`Versión de la foto ${i + 1}`}>
+                        <button type="button" className="u-patty-version-una" aria-pressed={f.usar === "original"} onClick={() => usar(f.id, "original")}>
+                          Original
+                        </button>
+                        <button type="button" className="u-patty-version-una" aria-pressed={f.usar === "mejorada"} onClick={() => usar(f.id, "mejorada")}>
+                          Mejorada
+                        </button>
+                      </span>
+                    )}
+                    {portada?.id !== f.id && (
+                      <button type="button" className="u-patty-accion" aria-label={`Poner la foto ${i + 1} de portada`} onClick={() => setE((x) => ({ ...x, portada: f.id }))}>
+                        Poner de portada
+                      </button>
+                    )}
+                    {e.fotos.length > 1 && (
+                      <button type="button" className="u-patty-accion" aria-label={`Quitar la foto ${i + 1}`} onClick={() => setE((x) => quitarFotoEnvio(x, f.id))}>
+                        Quitar
+                      </button>
+                    )}
+                  </span>
+                )}
               </li>
             ))}
           </ol>
-          <span className="patty-casa-botones">
-            <button type="button" className="primario" onClick={aConfirmar}>
+          <div className="u-patty-tarjeta-botones">
+            <button type="button" className="u-boton" data-tipo="primario" onClick={aConfirmar}>
               Listo, ver cómo queda
             </button>
-          </span>
-        </div>
+          </div>
+        </>
       )}
 
       {(e.paso === "confirmar" || e.paso === "enviando") && (
-        <div className="patty-casa">
-          {resumenEnvio(e).map((l, j) => (j === 0 ? <strong key={j}>{l}</strong> : <span key={j}>{l}</span>))}
-          <div className="patty-sitio-tira">
-            {e.fotos.map((f, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.id} src={verFoto(f)} alt={`Foto ${i + 1}`} className={portada?.id === f.id ? "portada" : undefined} />
+        <>
+          <div className="u-patty-resumen">
+            {resumenEnvio(e).map((l, j) => (
+              <span key={j} className={j === 0 ? "u-patty-resumen-titulo" : "u-patty-resumen-dato"}>
+                {l}
+              </span>
             ))}
           </div>
-          <span className="patty-casa-botones">
-            <button type="button" className="primario" onClick={() => void subir()} disabled={e.paso === "enviando"}>
-              {e.paso === "enviando" ? "Subiendo…" : "Sí, subir al sitio"}
+          <div className="u-patty-tira">
+            {e.fotos.map((f, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- la foto del teléfono (blob:) o la mejorada recién hecha
+              <img key={f.id} className="u-patty-tira-foto" data-portada={portada?.id === f.id ? "si" : undefined} src={verFoto(f)} alt={portada?.id === f.id ? `Foto ${i + 1}, la portada` : `Foto ${i + 1}`} />
+            ))}
+          </div>
+          <div className="u-patty-tarjeta-botones">
+            <button type="button" className="u-boton" data-tipo="primario" onClick={() => void subir()} disabled={ocupada}>
+              {ocupada ? "Subiendo al sitio…" : "Sí, subir al sitio"}
             </button>
-            <button type="button" onClick={() => setE((x) => ({ ...x, paso: "orden" }))} disabled={e.paso === "enviando"}>
+            <button type="button" className="u-boton" onClick={() => setE((x) => ({ ...x, paso: "orden" }))} disabled={ocupada}>
               Cambiar algo
             </button>
-          </span>
-        </div>
+          </div>
+        </>
       )}
 
       {nota && (
-        <small className="patty-sitio-nota" role="status">
+        <Nota tono="ambar" rol="status">
           {nota}
-        </small>
+        </Nota>
       )}
-
-      {e.paso !== "listo" && e.paso !== "enviando" && e.paso !== "subiendo" && e.paso !== "mejorando" && (
-        <button type="button" className="patty-mini" onClick={cancelar}>
-          No subir nada
-        </button>
-      )}
-      <span className="patty-sitio-pie">{nombre} no manda nada al sitio hasta que tocas «Sí, subir al sitio».</span>
-    </div>
+      {!ocupada && casas && <p className="u-patty-chiquito">{nombre} no manda nada al sitio hasta que tocas «Sí, subir al sitio».</p>}
+    </MarcoTarjeta>
   );
 }
 
-function TarjetaCasa({ casa }: { casa: CasaDelSitio }) {
-  return (
-    <span className="patty-sitio-casa">
-      {casa.foto ? <Miniatura src={casa.foto} ancho={160} /> : <span className="patty-sitio-sinfoto" aria-hidden />}
-      <span>
-        <b>{casa.titulo}</b>
-        <small>
-          {casa.codigo}
-          {casa.zona ? ` · ${casa.zona}` : ""}
-        </small>
-      </span>
-    </span>
-  );
-}
+const LaCasa = ({ casa }: { casa: CasaDelSitio }) => <RenglonCasa foto={casa.foto} titulo={casa.titulo} detalle={[casa.codigo, casa.zona].filter(Boolean).join(" · ")} />;
 
-/** Resultado que queda en el chat: las fotos como se ven en el sitio y el enlace a la casa allá. */
+/** Resultado que queda en la conversación: las fotos como se ven en el sitio y el enlace a la casa allá. */
 export function ResultadoSitio({ fotos, url }: { fotos: string[]; url: string | null }) {
   return (
-    <div className="patty-sitio-resultado">
+    <div className="u-patty-en-sitio">
       {fotos.length > 0 && (
-        <div className="patty-sitio-tira">
+        <div className="u-patty-tira">
           {fotos.map((f, i) => (
-            <a key={f} href={f} target="_blank" rel="noreferrer">
-              <Miniatura src={f} ancho={320} alt={`Foto ${i + 1} en el sitio`} loading="lazy" />
+            <a key={f} href={f} target="_blank" rel="noreferrer" className="u-patty-tira-enlace" aria-label={`Abrir la foto ${i + 1} del sitio`}>
+              <Miniatura className="u-patty-tira-foto" src={f} ancho={320} loading="lazy" />
             </a>
           ))}
         </div>
       )}
       {url && (
-        <a className="patty-sitio-enlace" href={url} target="_blank" rel="noreferrer">
+        <BotonEnlace href={url} fuera chico>
           Ver la casa en el sitio
-        </a>
+        </BotonEnlace>
       )}
     </div>
   );

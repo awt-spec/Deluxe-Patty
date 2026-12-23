@@ -188,9 +188,9 @@ describe("de quién es", () => {
     const t = tablas();
     conChat(t, 1, [msj(5)]);
     const { supabase } = baseFalsa(t, { errorEn: ["conversaciones", "mensajes"] });
-    await expect(chatDe(supabase, corredor(), id(3, 1), AHORA)).rejects.toMatchObject({ code: "57014" });
-    await expect(mensajesAntes(supabase, MIO, id(3, 1), `${hace(0)}|${id(4, 1)}`)).rejects.toMatchObject({ code: "57014" });
-    await expect(huellasDe(supabase, MIO, id(3, 1))).rejects.toMatchObject({ code: "57014" });
+    await expect(chatDe(supabase, corredor(), id(3, 1), AHORA)).rejects.toMatchObject({ name: "ErrorDatos", codigo: "57014" });
+    await expect(mensajesAntes(supabase, MIO, id(3, 1), `${hace(0)}|${id(4, 1)}`)).rejects.toMatchObject({ name: "ErrorDatos", codigo: "57014" });
+    await expect(huellasDe(supabase, MIO, id(3, 1))).rejects.toMatchObject({ name: "ErrorDatos", codigo: "57014" });
   });
 });
 

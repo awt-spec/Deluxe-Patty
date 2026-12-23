@@ -1,6 +1,6 @@
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { enTramo, nombreMes, rangoDe, type Periodo, type Rango, type Tramo } from "../panel/periodos";
-import { fechaCierre, ganado, totalesCartera, unoPorCasa, type Cliente, type FilaCasa, type FilaVisita } from "./cartera";
+import { casaYaCerrada, fechaCierre, ganado, totalesCartera, unoPorCasa, type Cliente, type FilaCasa, type FilaVisita } from "./cartera";
 import { listaComparable } from "./cierre";
 import { redondear } from "./contable";
 import { monedaDe, sumar, type Moneda, type Montos } from "./dinero";
@@ -83,8 +83,10 @@ export interface Resultados {
   terminaron: { cerraron: number; de: number; antes: { cerraron: number; de: number } | null };
   /** Hoy, sin importar el periodo. */
   puedeEntrar: {
-    /** Uno por casa, del más seguro al menos. */
+    /** Uno por casa, del más seguro al menos. Sin los de `casaCerrada`. */
     tratos: Trato[];
+    /** Siguen en Negociando con una casa que ya se vendió o se alquiló: no suman; falta cerrarlos, perderlos o anotarles otra. */
+    casaCerrada: Cliente[];
     /** Comisión si cierran todos. */
     todo: Montos;
     casiSeguro: Montos;
@@ -161,7 +163,7 @@ const operacionDe = (c: Cliente, casas: Map<string, FilaCasa>): Operacion =>
 /** Lo que negocian hoy, una vez por casa: primero lo reservado, después lo que tiene oferta y, entre iguales, el más interesado. */
 function tratosDe(clientes: Cliente[], casas: Map<string, FilaCasa>): Trato[] {
   const interes = (t: Trato) => t.cliente.interes?.puntos ?? 0;
-  return unoPorCasa(clientes.filter((c) => c.etapa === "negociando"))
+  return unoPorCasa(clientes.filter((c) => c.etapa === "negociando" && !casaYaCerrada(c)))
     .map((c): Trato => {
       const casa = casas.get(c.propiedad_interes_id ?? "") ?? null;
       const { moneda } = c.valor;
@@ -269,6 +271,7 @@ export function armarResultados(d: {
     terminaron: { ...terminaronEn(rango), antes: rango.antes && terminaronEn(rango.antes) },
     puedeEntrar: {
       tratos,
+      casaCerrada: clientes.filter((c) => c.etapa === "negociando" && casaYaCerrada(c)),
       todo: totalesCartera(clientes).comisionPosible,
       casiSeguro,
       historia: { cerraron: negociaronYTerminaron.filter((c) => c.etapa === "cerrado").length, de: negociaronYTerminaron.length },

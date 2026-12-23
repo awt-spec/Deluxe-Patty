@@ -7,8 +7,11 @@ import { avisar } from "../ui/aviso-flotante";
 
 type Accion = (f: FormData) => Promise<Resultado | void>;
 
-/** Corre una acción sin formulario: una a la vez, con su aviso y su «Deshacer». */
-export function useAccion(accion: Accion, { alDeshacer, alListo }: { alDeshacer?: Accion; alListo?: () => void } = {}) {
+/**
+ * Corre una acción sin formulario: una a la vez, con su aviso y su «Deshacer». `alDudar`: para la que puede contestar con una pregunta; se
+ * vuelve a correr con los mismos datos y `seguro: "si"`.
+ */
+export function useAccion(accion: Accion, { alDeshacer, alListo, alDudar }: { alDeshacer?: Accion; alListo?: () => void; alDudar?: (duda: { texto: string; seguir: string }) => void } = {}) {
   const ocupado = useRef(false);
   const [pendiente, empezar] = useTransition();
   const correr = (datos: Record<string, string>) => {
@@ -18,7 +21,7 @@ export function useAccion(accion: Accion, { alDeshacer, alListo }: { alDeshacer?
     empezar(async () => {
       try {
         const r = await accion(aFormulario(datos));
-        if (r && !r.ok) return avisar({ texto: r.error, tono: "mal" });
+        if (r && !r.ok) return r.seguir && alDudar ? alDudar({ texto: r.error, seguir: r.seguir }) : avisar({ texto: r.error, tono: "mal" });
         const vuelta = r?.deshacer;
         if (r?.aviso) avisar({ texto: r.aviso, deshacer: vuelta && alDeshacer ? () => alDeshacer(aFormulario(vuelta)) : undefined });
         alListo?.();
