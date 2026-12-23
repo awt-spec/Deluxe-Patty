@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { colorEInicial } from "../avatar";
-import { IconoAbajo, IconoArriba, IconoFlecha } from "../iconos";
+import { IconoAbajo, IconoArriba, IconoDesplegar, IconoFlecha } from "../iconos";
 import { NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
+import { EnlaceRapido as Link } from "./enlace-rapido";
 import { Mini } from "./mini";
 import { EnlaceMiga, VolverA } from "./rastro";
 
@@ -571,6 +571,18 @@ export function LineaTiempo({ eventos }: { eventos: Evento[] }) {
   );
 }
 
+/**
+ * Las 2 o 3 acciones de una ficha, pegadas abajo en el teléfono (encima de la barra de navegación). Va de última dentro de <Pagina>.
+ * En la computadora no sale: ahí esas acciones están en la cabecera.
+ */
+export function AccionesFijas({ children, etiqueta }: { children: React.ReactNode; etiqueta: string }) {
+  return (
+    <div className="u-acciones-fijas u-solo-tel" role="group" aria-label={etiqueta}>
+      {children}
+    </div>
+  );
+}
+
 /** Lo que se ve cuando no hay nada: qué pasa y qué hacer. */
 export function Vacio({ Icono, titulo, children, accion }: { Icono?: Icono; titulo: React.ReactNode; children?: React.ReactNode; accion?: React.ReactNode }) {
   return (
@@ -649,7 +661,7 @@ export function Plegable({
         {!!numero && <Numero>{numero}</Numero>}
         {resumen && <span className="u-plegable-resumen">{resumen}</span>}
         <span className="u-plegable-flecha" aria-hidden style={resumen ? undefined : { marginLeft: "auto" }}>
-          <IconoAbajo tamano={18} />
+          <IconoDesplegar tamano={18} />
         </span>
       </summary>
       <div className={sinRelleno ? undefined : "u-tarjeta-cuerpo"}>{children}</div>

@@ -21,7 +21,7 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 function useCampo(nombre: string, valor: string | undefined) {
   const id = useId();
   const { error } = use(ContextoFormulario);
-  const malo = error?.campo === nombre ? error.texto : null;
+  const malo = error?.campo === nombre && !error.seguir && !error.enlace ? error.texto : null;
   const ref = useRef<Control>(null);
   const puesto = useRef(valor);
   useEffect(() => {

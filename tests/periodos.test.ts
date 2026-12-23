@@ -67,9 +67,10 @@ describe("cambio contra el tramo anterior", () => {
     expect(cambioEntre(0, 0)).toMatchObject({ texto: "igual", tono: "igual" });
     expect(cambioEntre(0, 20)).toMatchObject({ texto: "100 %", tono: "mal" });
   });
-  it("que bajen los perdidos es bueno; el dinero va en porcentaje aunque sea poco", () => {
+  it("que bajen los perdidos es bueno; el dinero se dice en dinero", () => {
     expect(cambioEntre(1, 3, { menosEsMejor: true })).toMatchObject({ tono: "bien", sentido: "baja" });
-    expect(cambioEntre(8, 4, { dinero: true })).toMatchObject({ texto: "100 %" });
+    expect(cambioEntre(3400, 2000, { dinero: "USD" })).toMatchObject({ texto: "$1.400 más", tono: "bien" });
+    expect(cambioEntre(0, 900000, { dinero: "CRC" })).toMatchObject({ texto: "₡900.000 menos", tono: "mal" });
     expect(cambioEntre(1000, 1001)).toMatchObject({ texto: "casi igual", tono: "igual" });
   });
 });

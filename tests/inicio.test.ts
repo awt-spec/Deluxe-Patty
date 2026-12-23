@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
+import { cifrasInicio, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana } from "../lib/panel/inicio-reglas";
+import { hora } from "../lib/panel/formato-panel";
+
+const ZONA = "America/Costa_Rica";
+/** Miércoles 23 de diciembre, 9:00 a. m. en Costa Rica. */
+const AHORA = new Date("2026-12-23T15:00:00Z");
+const cr = (dia: string, h = "10:00") => new Date(`${dia}T${h}:00-06:00`).toISOString();
+
+const fila = (x: Partial<FilaCliente>): FilaCliente => ({
+  id: "c1", nombre: "Ana", telefono: "50688880001", etapa: "interesado", etapa_at: cr("2026-12-20"), created_at: cr("2026-11-02"), busca: null, origen: "whatsapp",
+  seguimiento_fecha: null, seguimiento_nota: null, motivo_perdida: null, ultima_actividad_at: null, oferta_monto: null, oferta_moneda: null, propiedad_interes_id: null,
+  cierre_precio: null, cierre_comision: null, cierre_moneda: null, cierre_at: null, ...x,
+});
+const CASAS: FilaCasa[] = [
+  { id: "k1", titulo: "Casa", codigo: "K-1", zona: "Escazú", precio: 500_000, moneda: "USD", operacion: "venta", estado: "activa" },
+  { id: "k2", titulo: "Apartamento", codigo: "K-2", zona: "Escazú", precio: 1_800, moneda: "USD", operacion: "alquiler", estado: "activa" },
+];
+const cartera = (clientes: Partial<FilaCliente>[], visitas: FilaVisita[] = []) =>
+  armarCartera({ clientes: clientes.map((c, i) => fila({ id: `c${i}`, ...c })), casas: CASAS, visitas, chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+
+describe("las cifras de Inicio", () => {
+  it("compara lo ganado con los mismos días del mes pasado, no con el mes entero", () => {
+    const cierre = (dia: string, comision: number) => ({ etapa: "cerrado" as const, cierre_at: cr(dia), cierre_comision: comision, cierre_moneda: "USD" });
+    const c = cifrasInicio(cartera([cierre("2026-12-10", 3_400), cierre("2026-11-10", 2_000), cierre("2026-11-28", 10_000)]), [], AHORA, ZONA);
+    expect(c.ganado.valor).toBe("$3.400");
+    // El del 28 de noviembre no entra: hoy es 23.
+    expect(c.ganado.cambio).toMatchObject({ sentido: "sube" });
+    expect(c.ganado.cambio?.texto).toContain("1.400");
+    expect(c.ganado.nota).toBe("1 cierre");
+  });
+
+  it("dólares y colones nunca se suman", () => {
+    expect(partesDinero({ USD: 100, CRC: 5_000 })).toEqual({ moneda: "USD", principal: "$100", ademas: "₡5.000" });
+    expect(partesDinero({ USD: 0, CRC: 5_000 })).toEqual({ moneda: "CRC", principal: "₡5.000", ademas: null });
+    expect(partesDinero({ USD: 0, CRC: 0 })).toMatchObject({ moneda: "USD", ademas: null });
+  });
+
+  it("una casa que negocian dos se cuenta una vez, y la renta de un mes no se suma al precio de una venta", () => {
+    const negocia = (casa: string, oferta?: number) => ({ etapa: "negociando" as const, propiedad_interes_id: casa, oferta_monto: oferta ?? null, oferta_moneda: oferta ? "USD" : null });
+    const c = cifrasInicio(cartera([negocia("k1", 450_000), negocia("k1"), negocia("k2")]), [], AHORA, ZONA);
+    expect(c.negociando.valor).toBe("$450.000");
+    expect(c.negociando.nota).toBe("3 clientes");
+    expect(cifrasInicio(cartera([negocia("k2")]), [], AHORA, ZONA).negociando).toMatchObject({ valor: "$1.800", nota: "al mes · 1 cliente" });
+  });
+
+  it("en las visitas no cuenta las canceladas ni a quien no llegó", () => {
+    const v = (dia: string, estado: string): FilaVisita => ({ contacto_id: "c0", propiedad_id: "k1", inicio: cr(dia), estado });
+    const c = cifrasInicio(cartera([{}]), [v("2026-12-28", "agendada"), v("2026-12-09", "realizada"), v("2026-12-08", "cancelada"), v("2026-12-07", "no_asistio")], AHORA, ZONA);
+    expect(c.visitas).toMatchObject({ valor: "1", nota: "1 más en agenda" });
+  });
+
+  it("sin nada que mostrar no dibuja tendencias ni comparaciones de dinero", () => {
+    const c = cifrasInicio([], [], AHORA, ZONA);
+    expect(c.ganado).toMatchObject({ valor: "$0", cambio: null, tendencia: undefined, nota: null });
+    expect(c.negociando.nota).toBe("Nadie está negociando");
+  });
+});
+
+describe("el resto de Inicio", () => {
+  it("lo de la semana va por día en la zona del corredor y hoy es el último", () => {
+    // 11:30 p. m. del 22 en Costa Rica es el 23 en UTC: cuenta para el 22.
+    const t = trabajoDeSemana({ mensajes: [cr("2026-12-22", "23:30"), cr("2026-12-23", "08:00"), cr("2026-12-01")], citasCreadas: [cr("2026-12-18"), cr("2026-12-01")], clientes: [{ created_at: cr("2026-12-21") }] }, AHORA, ZONA);
+    expect(t.dias).toHaveLength(7);
+    expect(t.dias.map((d) => d.valor)).toEqual([0, 0, 0, 0, 0, 1, 1]);
+    expect(t.dias.at(-1)?.nombre).toBe("hoy");
+    expect(t.dias.at(-2)?.nombre).toBe("mar");
+    expect(t).toMatchObject({ mensajes: 2, hoy: 1, visitas: 1, clientes: 1 });
+  });
+
+  it("la fecha corta es como en WhatsApp", () => {
+    const corto = (iso: string) => cuandoCorto(iso, AHORA, ZONA, (f) => hora(f, ZONA));
+    expect(corto(cr("2026-12-23", "07:05"))).toBe("7:05\u00a0a.\u00a0m.");
+    expect(corto(cr("2026-12-22", "23:30"))).toBe("Ayer");
+    expect(corto(cr("2026-12-20"))).toMatch(/domingo/i);
+    expect(corto(cr("2026-11-11"))).toMatch(/^11 nov/);
+  });
+
+  it("reparte las visitas en hoy, mañana y después", () => {
+    const v = (id: string, inicio: string) => ({ id, inicio, fin: inicio, estado: "agendada" });
+    const r = repartirVisitas([v("a", cr("2026-12-23", "08:00")), v("b", cr("2026-12-24")), v("c", cr("2026-12-27"))], AHORA, ZONA);
+    expect([r.hoy, r.manana, r.despues].map((l) => (Array.isArray(l) ? l : l ? [l] : []).map((x) => x.id))).toEqual([["a"], ["b"], ["c"]]);
+  });
+});

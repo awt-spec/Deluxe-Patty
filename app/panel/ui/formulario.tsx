@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { aFormulario, type Resultado } from "@/lib/panel/resultado";
@@ -67,7 +68,9 @@ export function Formulario({
       try {
         const r = await accion(f);
         if (r && !r.ok) {
-          setError({ texto: r.error, campo: r.campo });
+          // Si ese campo no está en la pantalla, el motivo va al pie: que nunca falle en silencio.
+          const esta = !!r.campo && !!ref.current?.elements.namedItem(r.campo);
+          setError({ texto: r.error, campo: esta ? r.campo : undefined, seguir: r.seguir, enlace: r.enlace });
           return;
         }
         if (limpiar) ref.current?.reset();
@@ -92,7 +95,9 @@ export function Formulario({
     if (!error) return;
     const form = ref.current;
     const campo = error.campo ? form?.elements.namedItem(error.campo) : null;
-    const control = campo instanceof RadioNodeList ? campo[0] : campo;
+    const suelto = campo instanceof RadioNodeList ? campo[0] : campo;
+    // El de elegir escribiendo manda su valor en un campo oculto: el que se ve es su vecino.
+    const control = suelto instanceof HTMLInputElement && suelto.type === "hidden" ? suelto.closest(".u-campo")?.querySelector<HTMLElement>("input:not([type='hidden'])") : suelto;
     const donde = control instanceof HTMLElement ? control : form?.querySelector<HTMLElement>("[data-error-general]");
     for (let d = donde?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     if (control instanceof HTMLElement) control.focus({ preventScroll: true });
@@ -100,7 +105,8 @@ export function Formulario({
   }, [error]);
 
   const estado = useMemo(() => ({ pendiente, datos, error }), [pendiente, datos, error]);
-  const suelto = error && !(error.campo && ref.current?.elements.namedItem(error.campo));
+  // Lo que no es de un campo, o pide una respuesta, va al pie: junto al botón que se acaba de tocar.
+  const alPie = error && (error.seguir || error.enlace || !error.campo);
 
   return (
     <ContextoFormulario value={estado}>
@@ -121,10 +127,29 @@ export function Formulario({
         }}
       >
         {children}
-        {suelto && (
-          <p className="u-nota" data-tono="rojo" role="alert" data-error-general>
-            {error.texto}
-          </p>
+        {alPie && (
+          <div className="u-nota u-formulario-pie" data-tono={error.seguir ? "ambar" : "rojo"} role="alert" data-error-general>
+            <span>{error.texto}</span>
+            {error.seguir && (
+              <button
+                type="button"
+                className="u-boton"
+                data-tamano="chico"
+                onClick={() => {
+                  const f = datos ?? new FormData();
+                  f.set("seguro", "si");
+                  mandar(f);
+                }}
+              >
+                {error.seguir}
+              </button>
+            )}
+            {error.enlace && (
+              <Link href={error.enlace.href} className="u-enlace">
+                {error.enlace.texto}
+              </Link>
+            )}
+          </div>
         )}
       </form>
       <Dialogo abierto={!!pregunta} alCerrar={() => setPregunta(null)} titulo={pregunta?.c.titulo ?? ""}>

@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { IconoAbajo, IconoArriba, IconoBuscar } from "../iconos";
 import { coincide, comparar } from "@/lib/panel/formato-panel";
+import { EnlaceRapido } from "./enlace-rapido";
 
 // Tabla del panel: se busca, se filtra y se ordena al instante en el navegador (las filas ya vienen todas del servidor) y lo
 // elegido queda en la dirección, para volver con "Atrás" y encontrarla igual. En el teléfono cada fila es una tarjeta.
@@ -273,9 +273,9 @@ export function CeldaPrincipal({ izquierda, titulo, detalle, href }: { izquierda
     <span className="u-tabla-principal">
       {izquierda}
       <span className="u-fila-texto">
-        <Link href={href} className="u-tabla-principal-enlace">
+        <EnlaceRapido href={href} className="u-tabla-principal-enlace">
           <span className="u-corto">{titulo}</span>
-        </Link>
+        </EnlaceRapido>
         {detalle && <span className="u-fila-detalle">{detalle}</span>}
       </span>
     </span>

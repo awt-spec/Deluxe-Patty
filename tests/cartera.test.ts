@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarCartera, fechaCierre, ganado, textoRecordatorio, totalesCartera, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../lib/crm/cartera";
+import { armarCartera, fechaCierre, ganado, interesDe, textoRecordatorio, totalesCartera, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../lib/crm/cartera";
 
 const AHORA = new Date("2026-12-23T15:00:00Z");
 const hace = (dias: number) => new Date(AHORA.getTime() - dias * 86_400_000).toISOString();
@@ -85,7 +85,7 @@ describe("la cartera de clientes", () => {
     expect(uno({}, { visitas })).toMatchObject({ casa: { id: "k2" }, valor: { monto: 0 }, operacion: null, visitas: 2 });
   });
 
-  it("suma por etapa sin mezclar dólares con colones", () => {
+  it("suma por etapa sin mezclar dólares con colones ni ventas con rentas de un mes", () => {
     const t = totalesCartera(
       armar([
         fila({ id: "a", etapa: "negociando", propiedad_interes_id: "k1", etapa_at: hace(0) }),
@@ -95,10 +95,19 @@ describe("la cartera de clientes", () => {
       ]),
     );
     expect(t.activos).toBe(2);
-    expect(t.etapas.negociando).toEqual({ n: 2, valor: { USD: 500_000, CRC: 850_000 } });
+    expect(t.etapas.negociando).toEqual({ n: 2, ventas: { USD: 500_000, CRC: 0 }, rentas: { USD: 0, CRC: 850_000 } });
     expect(t.comisionPosible).toEqual({ USD: 25_000, CRC: 850_000 });
-    expect(t.etapas.cerrado).toEqual({ n: 1, valor: { USD: 300_000, CRC: 0 } });
+    expect(t.etapas.cerrado.n).toBe(1);
     expect(t.etapas.nuevo.n).toBe(0);
+  });
+
+  it("una casa que quieren tres se cuenta una vez, por la oferta de verdad", () => {
+    const quiere = (id: string, x: Partial<FilaCliente> = {}) => fila({ id, nombre: id, etapa: "negociando", propiedad_interes_id: "k1", etapa_at: hace(0), ...x });
+    const lista = armar([quiere("a"), quiere("b", { oferta_monto: 450_000, oferta_moneda: "USD" }), quiere("c", { etapa: "visita" })]);
+    const t = totalesCartera(lista);
+    expect(t.etapas.negociando).toMatchObject({ n: 2, ventas: { USD: 450_000 } });
+    expect(t.comisionPosible.USD).toBe(22_500);
+    expect(lista[0]!.compiten.map((x) => x.id)).toEqual(["b", "c"]);
   });
 
   it("la fecha de un cierre viejo sin anotar es la de su etapa", () => {
@@ -110,5 +119,56 @@ describe("la cartera de clientes", () => {
   it("dice los recordatorios en palabras", () => {
     const r = (cuando: "atrasado" | "hoy" | "futuro", dias: number) => textoRecordatorio({ cuando, dias, nota: null });
     expect([r("hoy", 0), r("atrasado", 1), r("atrasado", 4), r("futuro", 1), r("futuro", 6)]).toEqual(["Hoy", "Era para ayer", "Atrasado 4 días", "Mañana", "En 6 días"]);
+  });
+});
+
+describe("el próximo paso de cada cliente", () => {
+  const visita = (dias: number, estado = "agendada", id = "v1"): FilaVisita => ({ id, contacto_id: "c1", propiedad_id: "k1", inicio: hace(-dias), fin: hace(-dias - 0.04), estado });
+  const espera = (e: FilaUltimo["espera"]): FilaUltimo => ({ contacto_id: "c1", conversacion_id: "v1", ultimo: { created_at: hace(0.1), direccion: "entrante" }, espera: e, escribio: hace(0.1) });
+
+  it("contestarle va antes que todo: nunca «todo al día» con el cliente esperando", () => {
+    const c = uno({ seguimiento_fecha: "2026-12-20" }, { chats: [espera("sin_contestar")], visitas: [visita(1)] });
+    expect(c.paso).toEqual({ tipo: "contestar", que: "sin_contestar", desde: hace(0.1) });
+  });
+
+  it("luego anotar la visita, el recordatorio vencido, la visita que viene y el recordatorio de después", () => {
+    expect(uno({ seguimiento_fecha: "2026-12-20" }, { visitas: [visita(3, "confirmada", "v2"), visita(-1)] }).paso).toMatchObject({ tipo: "resultado", visita: "v1" });
+    expect(uno({ seguimiento_fecha: "2026-12-20", seguimiento_nota: "Mandarle el plano" }, { visitas: [visita(3)] }).paso).toMatchObject({ tipo: "recordatorio", cuando: "atrasado", dias: 3, nota: "Mandarle el plano" });
+    expect(uno({ seguimiento_fecha: "2026-12-28" }, { visitas: [visita(6, "agendada", "v3"), visita(3, "confirmada", "v2")] }).paso).toMatchObject({ tipo: "visita", visita: "v2", confirmada: true });
+    expect(uno({ seguimiento_fecha: "2026-12-28" }).paso).toMatchObject({ tipo: "recordatorio", cuando: "futuro", dias: 5 });
+  });
+
+  it("quien no tiene nada por delante se cuenta como «sin próximo paso»", () => {
+    const lista = armar([fila({ id: "a", etapa_at: hace(1) }), fila({ id: "b", etapa_at: hace(20) }), fila({ id: "c", seguimiento_fecha: "2026-12-28" }), fila({ id: "d", etapa: "perdido" })]);
+    expect(lista.map((c) => c.paso?.tipo ?? null)).toEqual(["ninguno", "enfriado", "recordatorio", null]);
+    expect(totalesCartera(lista).sinPaso).toBe(2);
+  });
+
+  it("con una visita por delante no está enfriado aunque lleve días callado", () => {
+    expect(uno({ etapa_at: hace(20) }, { visitas: [visita(2)] })).toMatchObject({ estancado: false, atencion: false, visitas: 1, visitasHechas: 0 });
+  });
+});
+
+describe("el interés, con su porqué", () => {
+  const base = { etapa: "interesado" as const, busca: {}, ofrecio: false, casaDisponible: false, visitasHechas: 0, vaAVer: false, falto: false, escribioHace: null };
+
+  it("ordena como lo haría una corredora", () => {
+    const completa = { operacion: "venta" as const, zonas: ["Escazú"], presupuesto_max: 500_000 };
+    const ofertando = interesDe({ ...base, etapa: "negociando", ofrecio: true, visitasHechas: 2, vaAVer: true, escribioHace: 0, busca: completa, casaDisponible: true });
+    expect(ofertando).toEqual({ puntos: 100, nivel: "caliente", razones: ["Ofertó", "Hizo 2 visitas", "Tiene visita", "Escribió hoy"] });
+    const curioso = interesDe({ ...base, etapa: "nuevo", escribioHace: 30 });
+    expect(curioso).toEqual({ puntos: 5, nivel: "frio", razones: ["Escribió hace 30 días", "No sabemos cuánto puede pagar"] });
+    expect(interesDe({ ...base, etapa: "visita", visitasHechas: 1, escribioHace: 5, busca: completa }).nivel).toBe("tibio");
+  });
+
+  it("no llegar a la última visita baja, salvo que ya tenga otra", () => {
+    const v = (vaAVer: boolean) => interesDe({ ...base, etapa: "visita", falto: true, vaAVer });
+    expect(v(false).puntos).toBe(15);
+    expect(v(false).razones).toContain("No llegó a la última visita");
+    expect(v(true).puntos).toBe(30);
+  });
+
+  it("los que ya cerraron o se perdieron no tienen interés ni próximo paso", () => {
+    expect(uno({ etapa: "cerrado" })).toMatchObject({ interes: null, paso: null });
   });
 });

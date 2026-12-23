@@ -107,6 +107,13 @@ export const IconoFlecha = (p: Props) => (
   </Icono>
 );
 
+/** Punta hacia abajo: lo que se abre (listas, plegados, menús). */
+export const IconoDesplegar = (p: Props) => (
+  <Icono {...p}>
+    <path d="m6 9.5 6 6 6-6" />
+  </Icono>
+);
+
 export const IconoCorreo = (p: Props) => (
   <Icono {...p}>
     <rect x="3.5" y="5.5" width="17" height="13" rx="2" />

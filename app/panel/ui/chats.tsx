@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import type { ChatEnLista, EstadoChat } from "@/lib/panel/bandeja-reglas";
 import { IconoDobleCheck } from "../iconos";
+import { EnlaceRapido } from "./enlace-rapido";
 import { Chip, FotoRedonda, type Tono } from "./piezas";
 
 // Un chat en una lista (Inicio y Chats): foto, nombre, lo último que se dijo, hace cuánto y en qué está.
@@ -37,7 +37,7 @@ export function FilaChat({ chat, cuando, actual = false }: { chat: ChatEnLista; 
   const urge = chat.estado === "hablar" || chat.estado === "sin_contestar" || chat.estado === "respuesta";
   return (
     <li className="u-lista-item">
-      <Link href={`/panel/conversaciones/${chat.id}`} className="u-fila u-chat-fila" prefetch={false} aria-current={actual ? "page" : undefined}>
+      <EnlaceRapido href={`/panel/conversaciones/${chat.id}`} className="u-fila u-chat-fila" aria-current={actual ? "page" : undefined}>
         <FotoRedonda nombre={contacto.nombre} telefono={contacto.telefono} />
         <span className="u-fila-texto">
           <span className="u-chat-renglon">
@@ -61,7 +61,7 @@ export function FilaChat({ chat, cuando, actual = false }: { chat: ChatEnLista; 
             <ChipChat estado={chat.estado} />
           </span>
         </span>
-      </Link>
+      </EnlaceRapido>
     </li>
   );
 }

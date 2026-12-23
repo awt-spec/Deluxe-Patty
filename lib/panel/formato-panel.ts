@@ -1,4 +1,9 @@
+import { horaCorta } from "../agenda/formato";
+
 // Ayudas puras de texto y números para las pantallas del panel (tablas, buscador, gráficos), sin React, para probarlas solas.
+
+/** "9:30 a. m." con espacios que no se cortan: en una columna angosta no queda la "m." sola en otro renglón. */
+export const hora = (cuando: string | Date, zona: string) => horaCorta(new Date(cuando), zona).replace(/ /g, "\u00a0");
 
 /** Sin tildes y en minúsculas, para buscar «mendez» y encontrar «Méndez». */
 export function paraBuscar(t: string): string {

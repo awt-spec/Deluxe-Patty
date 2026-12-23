@@ -41,9 +41,11 @@ export interface FilaCasa {
 }
 
 export interface FilaVisita {
+  id?: string;
   contacto_id: string;
   propiedad_id: string | null;
   inicio: string;
+  fin?: string;
   estado: string;
 }
 
@@ -52,9 +54,33 @@ export interface FilaUltimo {
   contacto_id: string;
   conversacion_id: string;
   ultimo: { created_at: string; direccion: "entrante" | "saliente" } | null;
+  /** Lo que ese chat espera del corredor (lib/panel/bandeja-reglas.ts); null si nada. */
+  espera?: "hablar" | "respuesta" | "sin_contestar" | null;
+  /** Cuándo escribió el cliente por última vez. */
+  escribio?: string | null;
 }
 
 export type Atraso = "atrasado" | "hoy" | "futuro";
+
+/**
+ * Lo próximo que toca con un cliente, de lo más urgente a lo menos: contestarle, anotar cómo salió la visita, el recordatorio que
+ * venció, la visita que viene, el recordatorio de más adelante. "enfriado" y "ninguno" son los que se olvidan: hay que ponerles uno.
+ */
+export type Paso =
+  | { tipo: "contestar"; que: "hablar" | "respuesta" | "sin_contestar"; desde: string }
+  | { tipo: "resultado"; visita: string | null; inicio: string }
+  | { tipo: "recordatorio"; cuando: Atraso; dias: number; fecha: string; nota: string | null }
+  | { tipo: "visita"; visita: string | null; inicio: string; confirmada: boolean }
+  | { tipo: "enfriado"; dias: number }
+  | { tipo: "ninguno" };
+
+export interface Interes {
+  /** De 0 a 100: sirve para ordenar dentro de un grupo, nunca para esconder a nadie. */
+  puntos: number;
+  nivel: "caliente" | "tibio" | "frio";
+  /** Por qué, en palabras: "Ofertó", "2 visitas", "Escribió hoy". */
+  razones: string[];
+}
 
 export interface Cliente extends Omit<FilaCliente, "busca"> {
   busca: Busca;
@@ -62,7 +88,9 @@ export interface Cliente extends Omit<FilaCliente, "busca"> {
   /** Compra o alquiler: lo que dijo que busca o, si no, lo que se ofrece de la casa que le interesa. */
   operacion: "venta" | "alquiler" | null;
   /** La casa que le interesa: la anotada o, si no hay, la última que fue (o va) a ver. */
-  casa: Pick<FilaCasa, "id" | "titulo" | "codigo"> | null;
+  casa: Pick<FilaCasa, "id" | "titulo" | "codigo" | "estado"> | null;
+  /** Otros clientes activos que quieren esa misma casa. */
+  compiten: { id: string; nombre: string | null }[];
   /** Lo que vale el negocio: su oferta o el precio de esa casa. 0 si no se sabe. */
   valor: { monto: number; moneda: Moneda };
   comision: { monto: number; moneda: Moneda };
@@ -76,7 +104,13 @@ export interface Cliente extends Omit<FilaCliente, "busca"> {
   /** Pide algo del corredor: recordatorio vencido o de hoy, o estancado. */
   atencion: boolean;
   chat: string | null;
+  /** Citas no canceladas. */
   visitas: number;
+  /** Las que sí hizo. */
+  visitasHechas: number;
+  /** null en los que ya cerraron o se perdieron. */
+  paso: Paso | null;
+  interes: Interes | null;
   ultimoMovimiento: string;
 }
 
@@ -88,6 +122,45 @@ export const ESTANCADO: Record<"venta" | "alquiler", Partial<Record<Etapa, numbe
 };
 
 export const esActivo = (etapa: string) => etapa !== "cerrado" && etapa !== "perdido";
+
+const PUNTOS_ETAPA: Partial<Record<Etapa, number>> = { nuevo: 5, interesado: 15, visita: 25, negociando: 35 };
+
+/** Qué tan en serio va, con sus razones. Cuenta de código: lo que ha hecho pesa más que lo que dice. */
+export function interesDe(c: {
+  etapa: Etapa;
+  busca: Busca;
+  ofrecio: boolean;
+  casaDisponible: boolean;
+  visitasHechas: number;
+  /** Tiene otra agendada. */
+  vaAVer: boolean;
+  /** A la última que le tocaba no llegó. */
+  falto: boolean;
+  /** Días desde que escribió él; null si nunca. */
+  escribioHace: number | null;
+}): Interes {
+  let puntos = PUNTOS_ETAPA[c.etapa] ?? 0;
+  const razones: string[] = [];
+  if (c.ofrecio) {
+    puntos += 10;
+    razones.push("Ofertó");
+  }
+  if (c.visitasHechas > 0) razones.push(c.visitasHechas === 1 ? "Hizo 1 visita" : `Hizo ${c.visitasHechas} visitas`);
+  if (c.vaAVer) razones.push("Tiene visita");
+  puntos += Math.min(20, (c.visitasHechas >= 2 ? 15 : c.visitasHechas === 1 ? 10 : 0) + (c.vaAVer ? 5 : 0));
+  if (c.falto && !c.vaAVer) {
+    puntos -= 10;
+    razones.push("No llegó a la última visita");
+  }
+  if (c.escribioHace !== null) {
+    puntos += c.escribioHace <= 2 ? 20 : c.escribioHace <= 7 ? 14 : c.escribioHace <= 14 ? 7 : 0;
+    razones.push(c.escribioHace === 0 ? "Escribió hoy" : c.escribioHace === 1 ? "Escribió ayer" : `Escribió hace ${c.escribioHace} días`);
+  }
+  puntos += (c.busca.operacion ? 2 : 0) + (c.busca.zonas?.length ? 3 : 0) + (c.busca.presupuesto_max ? 5 : 0) + (c.casaDisponible ? 5 : 0);
+  if (!c.busca.presupuesto_max && !c.ofrecio) razones.push("No sabemos cuánto puede pagar");
+  puntos = Math.max(0, Math.min(100, puntos));
+  return { puntos, nivel: puntos >= 75 ? "caliente" : puntos >= 45 ? "tibio" : "frio", razones };
+}
 
 export function armarCartera(d: {
   clientes: FilaCliente[];
@@ -101,18 +174,33 @@ export function armarCartera(d: {
   ahora: Date;
 }): Cliente[] {
   const casas = new Map(d.casas.map((c) => [c.id, c]));
+  const ahora = d.ahora.getTime();
   const casaVista = new Map<string, string>();
-  const cuantasVisitas = new Map<string, number>();
+  const deCliente = new Map<string, { total: number; hechas: number; proxima: FilaVisita | null; sinResultado: FilaVisita | null; ultima: string | null }>();
   for (const v of d.visitas) {
     if (v.propiedad_id && !casaVista.has(v.contacto_id)) casaVista.set(v.contacto_id, v.propiedad_id);
-    if (v.estado !== "cancelada") cuantasVisitas.set(v.contacto_id, (cuantasVisitas.get(v.contacto_id) ?? 0) + 1);
+    const suyas = deCliente.get(v.contacto_id) ?? { total: 0, hechas: 0, proxima: null, sinResultado: null, ultima: null };
+    deCliente.set(v.contacto_id, suyas);
+    if (v.estado === "cancelada") continue;
+    suyas.total++;
+    if (v.estado === "realizada") suyas.hechas++;
+    const viva = v.estado === "agendada" || v.estado === "confirmada";
+    // Vienen de la más nueva a la más vieja: la última que se ve por delante es la más próxima.
+    if (viva && Date.parse(v.inicio) > ahora) suyas.proxima = v;
+    else if (viva && Date.parse(v.fin ?? v.inicio) <= ahora) suyas.sinResultado ??= v;
+    if (Date.parse(v.inicio) <= ahora) suyas.ultima ??= v.estado;
+  }
+  // Quién más quiere cada casa.
+  const quieren = new Map<string, { id: string; nombre: string | null }[]>();
+  for (const c of d.clientes) {
+    if (!c.propiedad_interes_id || !esActivo(c.etapa)) continue;
+    quieren.set(c.propiedad_interes_id, [...(quieren.get(c.propiedad_interes_id) ?? []), { id: c.id, nombre: c.nombre }]);
   }
   const chats = new Map<string, FilaUltimo>();
   for (const c of d.chats) {
     const antes = chats.get(c.contacto_id);
     if (!antes || (c.ultimo?.created_at ?? "") > (antes.ultimo?.created_at ?? "")) chats.set(c.contacto_id, c);
   }
-  const ahora = d.ahora.getTime();
 
   return d.clientes.map((c) => {
     const busca = c.busca ?? {};
@@ -128,13 +216,27 @@ export function armarCartera(d: {
     const activo = esActivo(c.etapa);
     const dias = c.seguimiento_fecha ? diasEntreFechas(c.seguimiento_fecha, d.hoy) : null;
     const recordatorio = dias === null ? null : { cuando: (dias > 0 ? "atrasado" : dias === 0 ? "hoy" : "futuro") as Atraso, dias: Math.abs(dias), nota: c.seguimiento_nota };
-    const estancado = activo && quieto >= (ESTANCADO[operacion ?? "venta"][c.etapa] ?? 99) && recordatorio?.cuando !== "futuro";
+    const suyas = deCliente.get(c.id);
+    const proxima = suyas?.proxima ?? null;
+    const estancado = activo && quieto >= (ESTANCADO[operacion ?? "venta"][c.etapa] ?? 99) && recordatorio?.cuando !== "futuro" && !proxima;
+    const paso = ((): Paso | null => {
+      if (!activo) return null;
+      if (chat?.espera) return { tipo: "contestar", que: chat.espera, desde: chat.escribio ?? chat.ultimo?.created_at ?? c.created_at };
+      if (suyas?.sinResultado) return { tipo: "resultado", visita: suyas.sinResultado.id ?? null, inicio: suyas.sinResultado.inicio };
+      const deRecordatorio = recordatorio && { tipo: "recordatorio" as const, ...recordatorio, fecha: c.seguimiento_fecha! };
+      if (deRecordatorio && deRecordatorio.cuando !== "futuro") return deRecordatorio;
+      if (proxima) return { tipo: "visita", visita: proxima.id ?? null, inicio: proxima.inicio, confirmada: proxima.estado === "confirmada" };
+      if (deRecordatorio) return deRecordatorio;
+      return estancado ? { tipo: "enfriado", dias: quieto } : { tipo: "ninguno" };
+    })();
+    const escribio = chat?.escribio ?? (chat?.ultimo?.direccion === "entrante" ? chat.ultimo.created_at : null);
     return {
       ...c,
       busca,
       activo,
       operacion,
-      casa: casa && { id: casa.id, titulo: casa.titulo, codigo: casa.codigo },
+      casa: casa && { id: casa.id, titulo: casa.titulo, codigo: casa.codigo, estado: casa.estado },
+      compiten: (quieren.get(c.propiedad_interes_id ?? "") ?? []).filter((x) => x.id !== c.id),
       valor,
       comision: { monto: comisionEstimada(valor.monto, d.comisionPct, operacion), moneda: valor.moneda },
       quieto,
@@ -143,33 +245,75 @@ export function armarCartera(d: {
       recordatorio,
       atencion: estancado || (recordatorio !== null && recordatorio.cuando !== "futuro"),
       chat: chat?.conversacion_id ?? null,
-      visitas: cuantasVisitas.get(c.id) ?? 0,
+      visitas: suyas?.total ?? 0,
+      visitasHechas: suyas?.hechas ?? 0,
+      paso,
+      interes: activo
+        ? interesDe({
+            etapa: c.etapa,
+            busca,
+            ofrecio: oferta > 0,
+            casaDisponible: interes?.estado === "activa",
+            visitasHechas: suyas?.hechas ?? 0,
+            vaAVer: !!proxima,
+            falto: suyas?.ultima === "no_asistio",
+            escribioHace: escribio ? Math.max(0, Math.floor((ahora - Date.parse(escribio)) / DIA)) : null,
+          })
+        : null,
       ultimoMovimiento: new Date(ultimo).toISOString(),
     };
   });
 }
 
+/** El negocio de una casa se cuenta una sola vez aunque la quieran varios: el de quien va más adelante; luego, el que más ofreció. */
+export function unoPorCasa(clientes: Cliente[]): Cliente[] {
+  const mejor = new Map<string, Cliente>();
+  for (const c of clientes) {
+    const clave = c.propiedad_interes_id ?? c.id;
+    const otro = mejor.get(clave);
+    if (!otro || va(c, otro) > 0) mejor.set(clave, c);
+  }
+  return [...mejor.values()];
+}
+// Una oferta es dinero de verdad: gana al precio de lista de quien todavía no ofrece, aunque sea menor.
+const va = (a: Cliente, b: Cliente) =>
+  ETAPAS.indexOf(a.etapa) - ETAPAS.indexOf(b.etapa) || Number(a.oferta_monto ?? 0) - Number(b.oferta_monto ?? 0) || a.valor.monto - b.valor.monto;
+
+/** Las ventas y las rentas no se suman: una es el precio de la casa y la otra, lo de un mes. */
+export interface Valores {
+  ventas: Montos;
+  rentas: Montos;
+}
+export const valoresDe = (clientes: Cliente[]): Valores => ({
+  ventas: sumar(clientes.filter((c) => c.operacion !== "alquiler").map((c) => c.valor)),
+  rentas: sumar(clientes.filter((c) => c.operacion === "alquiler").map((c) => c.valor)),
+});
+
 export interface TotalesCartera {
   activos: number;
   atencion: number;
-  /** Por etapa: cuántos y cuánto suman (en Cerró, el precio final). Dólares y colones por separado. */
-  etapas: Record<Etapa, { n: number; valor: Montos }>;
-  /** Comisión que dejarían los que están negociando. */
+  /** Activos sin nada por delante: se están olvidando. */
+  sinPaso: number;
+  /** Por etapa: cuántos y cuánto valen (cada casa una vez). En Cerró no va dinero: eso es lo ganado (`ganado`). */
+  etapas: Record<Etapa, { n: number } & Valores>;
+  /** Comisión que dejarían los que están negociando, cada casa una vez. */
   comisionPosible: Montos;
 }
 
+export const estaSinPaso = (c: Cliente) => c.paso?.tipo === "ninguno" || c.paso?.tipo === "enfriado";
+
 export function totalesCartera(clientes: Cliente[]): TotalesCartera {
-  const valorDe = (c: Cliente) => (c.etapa === "cerrado" ? { monto: Number(c.cierre_precio ?? 0), moneda: monedaDe(c.cierre_moneda) } : c.valor);
   return {
     activos: clientes.filter((c) => c.activo).length,
     atencion: clientes.filter((c) => c.atencion).length,
+    sinPaso: clientes.filter(estaSinPaso).length,
     etapas: Object.fromEntries(
       ETAPAS.map((e) => {
         const lista = clientes.filter((c) => c.etapa === e);
-        return [e, { n: lista.length, valor: sumar(lista.map(valorDe)) }];
+        return [e, { n: lista.length, ...valoresDe(e === "cerrado" || e === "perdido" ? [] : unoPorCasa(lista)) }];
       }),
     ) as TotalesCartera["etapas"],
-    comisionPosible: sumar(clientes.filter((c) => c.etapa === "negociando").map((c) => c.comision)),
+    comisionPosible: sumar(unoPorCasa(clientes.filter((c) => c.etapa === "negociando")).map((c) => c.comision)),
   };
 }
 

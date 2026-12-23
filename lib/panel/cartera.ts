@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fechaIso, fechaLocal } from "../agenda/tiempo";
 import { armarCartera, type Cliente, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../crm/cartera";
 import type { Corredor } from "../datos/tipos";
+import { estadoDe, type UltimoMensaje } from "./bandeja-reglas";
 
 export interface Cartera {
   /** Del que se movió más recientemente al más quieto. */
@@ -19,7 +20,7 @@ export interface Cartera {
  */
 export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corredor, momento?: Date): Promise<Cartera> => {
   const ahora = momento ?? new Date();
-  const [clientes, casas, visitas, chats] = await Promise.all([
+  const [clientes, casas, visitas, chats, borradores] = await Promise.all([
     supabase
       .from("contactos")
       .select(
@@ -32,14 +33,14 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
     supabase.from("propiedades").select("id, titulo, codigo, zona, precio, moneda, operacion, estado").eq("corredor_id", corredor.id).limit(1000),
     supabase
       .from("citas")
-      .select("contacto_id, propiedad_id, inicio, estado")
+      .select("id, contacto_id, propiedad_id, inicio, fin, estado")
       .eq("corredor_id", corredor.id)
       .order("inicio", { ascending: false })
       .limit(1000),
     // El último mensaje de verdad de cada chat (los borradores no cuentan).
     supabase
       .from("conversaciones")
-      .select("id, contacto_id, contactos!inner(es_corredor), mensajes(created_at, direccion)")
+      .select("id, contacto_id, estado, control, ultimo_mensaje_cliente_at, contactos!inner(es_corredor), mensajes(created_at, direccion)")
       .eq("corredor_id", corredor.id)
       .eq("contactos.es_corredor", false)
       .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)", { referencedTable: "mensajes" })
@@ -47,19 +48,27 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
       .order("created_at", { referencedTable: "mensajes", ascending: false })
       .limit(1, { referencedTable: "mensajes" })
       .limit(1000),
+    supabase.from("mensajes").select("conversacion_id").eq("corredor_id", corredor.id).eq("estado_borrador", "pendiente").limit(1000),
   ]);
-  const fallo = clientes.error ?? casas.error ?? visitas.error ?? chats.error;
+  const fallo = clientes.error ?? casas.error ?? visitas.error ?? chats.error ?? borradores.error;
   if (fallo) throw fallo;
+  const conBorrador = new Set((borradores.data ?? []).map((m) => m.conversacion_id as string));
 
   const lista = armarCartera({
     clientes: (clientes.data ?? []) as unknown as FilaCliente[],
     casas: (casas.data ?? []) as FilaCasa[],
     visitas: (visitas.data ?? []) as FilaVisita[],
-    chats: (chats.data ?? []).map((c) => ({
-      contacto_id: c.contacto_id as string,
-      conversacion_id: c.id as string,
-      ultimo: ((c.mensajes ?? []) as NonNullable<FilaUltimo["ultimo"]>[])[0] ?? null,
-    })),
+    chats: (chats.data ?? []).map((c): FilaUltimo => {
+      const ultimo = ((c.mensajes ?? []) as NonNullable<FilaUltimo["ultimo"]>[])[0] ?? null;
+      const estado = estadoDe({ estado: c.estado as string, control: c.control as string, conBorrador: conBorrador.has(c.id as string), ultimo: ultimo as UltimoMensaje | null }, ahora);
+      return {
+        contacto_id: c.contacto_id as string,
+        conversacion_id: c.id as string,
+        ultimo,
+        espera: estado === "hablar" || estado === "respuesta" || estado === "sin_contestar" ? estado : null,
+        escribio: (c.ultimo_mensaje_cliente_at as string | null) ?? null,
+      };
+    }),
     comisionPct: corredor.comision_pct,
     hoy: fechaIso(fechaLocal(ahora, corredor.zona_horaria)),
     ahora,

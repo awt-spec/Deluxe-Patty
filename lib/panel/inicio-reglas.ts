@@ -44,7 +44,9 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
 
   const totales = totalesCartera(clientes);
   const negociando = totales.etapas.negociando;
-  const enJuego = partesDinero(negociando.valor);
+  // Si solo negocia alquileres, la cifra es la renta de un mes y la nota lo dice.
+  const soloRentas = !hayMonto(negociando.ventas) && hayMonto(negociando.rentas);
+  const enJuego = partesDinero(soloRentas ? negociando.rentas : negociando.ventas);
 
   // Ocho semanas para ver la tendencia de lo que se cuenta.
   const hoy = fechaLocal(ahora, zona);
@@ -62,13 +64,13 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
     ganado: {
       valor: plata.principal,
       nota: [plata.ademas && `y ${plata.ademas}`, deEste.length ? cuenta(deEste.length, "cierre", "cierres") : null].filter(Boolean).join(" · ") || null,
-      cambio: este[moneda] || antes[moneda] ? { ...cambioEntre(este[moneda], antes[moneda], { dinero: true }), contra } : null,
+      cambio: este[moneda] || antes[moneda] ? { ...cambioEntre(este[moneda], antes[moneda], { dinero: moneda }), contra } : null,
       tendencia: conMovimiento(ultimosMeses(ahora, zona, 6).map((clave) => comisiones(delMes(cerrados, clave, zona, fechaCierre))[moneda])),
     },
     negociando: {
       valor: enJuego.principal,
       nota: negociando.n
-        ? [enJuego.ademas && `y ${enJuego.ademas}`, cuenta(negociando.n, "cliente", "clientes")].filter(Boolean).join(" · ")
+        ? [enJuego.ademas && `y ${enJuego.ademas}`, soloRentas && "al mes", cuenta(negociando.n, "cliente", "clientes")].filter(Boolean).join(" · ")
         : "Nadie está negociando",
       cambio: null,
       tendencia: undefined,

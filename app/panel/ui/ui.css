@@ -745,8 +745,7 @@
     outline-offset: -1px;
     border-color: var(--u-verde);
   }
-  select.u-entrada,
-  .u-elegir {
+  select.u-entrada {
     appearance: none;
     padding-right: 34px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2354656f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -876,6 +875,7 @@
     flex-direction: row-reverse;
     justify-content: space-between;
     align-items: center;
+    max-width: 560px;
   }
   .u-casilla[data-forma="interruptor"] > .u-casilla-marca {
     width: 44px;
@@ -938,6 +938,154 @@
     }
   }
 
+  /* ---- Elegir escribiendo (app/panel/ui/elegir.tsx) ---- */
+  .u-escoger {
+    position: relative;
+  }
+  .u-escoger-entrada {
+    padding-right: 42px;
+    text-overflow: ellipsis;
+  }
+  .u-escoger-entrada[data-foto="si"] {
+    padding-left: 52px;
+  }
+  .u-escoger-foto {
+    flex: none;
+    width: 44px;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--u-relleno);
+  }
+  .u-escoger-foto img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .u-escoger > .u-escoger-foto {
+    position: absolute;
+    top: 50%;
+    left: 7px;
+    width: 36px;
+    height: 26px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .u-escoger-boton {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: var(--u-control);
+    border-radius: 9px;
+    color: var(--u-tinta-3);
+  }
+  span.u-escoger-boton {
+    pointer-events: none;
+  }
+  button.u-escoger-boton:hover {
+    color: var(--u-tinta);
+  }
+  .u-escoger-lista {
+    position: absolute;
+    z-index: 45;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 240px;
+    max-height: 316px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 5px;
+    border: 1px solid var(--u-borde);
+    border-radius: 10px;
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-escoger-opcion {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    min-height: var(--u-control);
+    padding: 5px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .u-escoger-opcion[data-marcada="si"] {
+    background: var(--u-relleno);
+  }
+  .u-escoger-opcion[aria-selected="true"] {
+    background: var(--u-verde-suave);
+  }
+  .u-escoger-opcion[aria-disabled] {
+    cursor: default;
+    color: var(--u-tinta-3);
+  }
+  .u-escoger-opcion[data-grupo]::before {
+    content: attr(data-grupo);
+    flex: 0 0 100%;
+    padding: 6px 0 5px;
+    font-size: var(--u-letra-mini);
+    font-weight: 600;
+    color: var(--u-tinta-3);
+  }
+  .u-escoger-texto {
+    display: grid;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .u-escoger-nombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 550;
+  }
+  .u-escoger-detalle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+  }
+  .u-escoger-nada {
+    padding: 10px;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+  }
+
+  /* ---- Acciones de una ficha, siempre a mano en el teléfono ---- */
+  @media (max-width: 899px) {
+    .u-acciones-fijas {
+      position: sticky;
+      z-index: 27;
+      bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--u-borde);
+      border-radius: 16px;
+      background: var(--u-superficie);
+      box-shadow: var(--u-sombra-alta);
+    }
+    .u-acciones-fijas > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .u-acciones-fijas > .u-menu {
+      flex: none;
+    }
+  }
+
+  .u-formulario-pie {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
   /* ---- Lo secundario, plegado con su resumen a la vista ---- */
   .u-plegable {
     overflow: clip;
@@ -960,6 +1108,10 @@
   .u-plegable-cabeza:focus-visible {
     outline: 2px solid var(--u-verde);
     outline-offset: -2px;
+  }
+  .u-plegable-cabeza > .u-tarjeta-titulo {
+    flex: none;
+    max-width: 75%;
   }
   .u-plegable-resumen {
     margin-left: auto;
@@ -1406,16 +1558,22 @@
   .u-medidor[data-tono="gris"] .u-medidor-lleno {
     background: var(--u-gris);
   }
+  /* Las filas comparten columnas: así todas las barras miden contra el mismo largo. */
   .u-barras {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    grid-template-columns: minmax(84px, max-content) minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .u-barra-item {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
   }
   .u-barra-fila {
     display: grid;
-    grid-template-columns: minmax(96px, 30%) minmax(0, 1fr) auto;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 12px;
     min-height: 34px;
     padding: 3px 8px;
     margin: 0 -8px;
@@ -1426,6 +1584,7 @@
   }
   .u-barra-nombre {
     min-width: 0;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

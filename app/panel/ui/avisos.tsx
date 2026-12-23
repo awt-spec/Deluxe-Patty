@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { AvisoPanel, TipoAviso, Urgencia } from "@/lib/panel/atencion-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
@@ -18,6 +17,7 @@ import {
   IconoReloj,
   IconoTelefono,
 } from "../iconos";
+import { EnlaceRapido } from "./enlace-rapido";
 import { Hoja } from "./hoja";
 import { CajaIcono, Numero, Vacio, type Icono, type Tono } from "./piezas";
 
@@ -66,9 +66,9 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
           {dentro}
         </a>
       ) : (
-        <Link href={a.href} className="u-fila u-aviso-fila" onClick={alTocar} prefetch={false}>
+        <EnlaceRapido href={a.href} className="u-fila u-aviso-fila" onClick={alTocar}>
           {dentro}
-        </Link>
+        </EnlaceRapido>
       )}
       {a.telefono && (
         <a href={`tel:${telefonoE164(a.telefono)}`} className="u-boton-icono u-aviso-llamar" aria-label={`${a.titulo} por teléfono`}>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { diaLargo, horaCorta } from "@/lib/agenda/formato";
+import { diaLargo } from "@/lib/agenda/formato";
 import { destino, enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
 import { fechaIso, fechaLocal, sumarDias } from "@/lib/agenda/tiempo";
 import { hayMonto, montoExacto } from "@/lib/crm/dinero";
 import { totalesCartera } from "@/lib/crm/cartera";
 import { ETAPAS, NOMBRE_ETAPA, resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
 import { precio } from "@/lib/formato";
+import { hora } from "@/lib/panel/formato-panel";
 import { datosInicio, type VisitaInicio } from "@/lib/panel/inicio";
 import { cuandoCorto, partesDinero, saludo } from "@/lib/panel/inicio-reglas";
 import { PASOS_PUESTA } from "@/lib/panel/puesta";
@@ -29,21 +30,22 @@ export const metadata: Metadata = { title: "Inicio" };
 
 const nombre = (c: { nombre: string | null; telefono: string } | null) => (c ? (c.nombre ?? telefonoBonito(c.telefono)) : "un cliente");
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-/** "10:00 a. m." que no se parte en dos renglones. */
-const hora = (iso: string, zona: string) => horaCorta(new Date(iso), zona).replace(/ /g, "\u00a0");
 const CASAS_A_LA_VISTA = 4;
 
-function Visita({ v, zona }: { v: VisitaInicio; zona: string }) {
+function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date }) {
   const lugar = v.casa ? destino(v.casa) : null;
   const hecha = v.estado === "realizada";
+  // Ya terminó: el mapa sobra y lo que falta es anotar cómo salió.
+  const paso = !hecha && Date.parse(v.fin) < ahora.getTime();
+  const chip = hecha ? { tono: "gris" as const, texto: "Hecha" } : paso ? { tono: "morado" as const, texto: "Falta anotar" } : v.estado === "confirmada" ? { tono: "verde" as const, texto: "Confirmada" } : { tono: "ambar" as const, texto: "Por confirmar" };
   return (
-    <li className="u-inicio-visita" data-hecha={hecha ? "si" : undefined}>
+    <li className="u-inicio-visita" data-hecha={hecha || paso ? "si" : undefined}>
       <span className="u-inicio-hora">{hora(v.inicio, zona)}</span>
       <div className="u-inicio-visita-texto">
         <Enlace href={`/panel/agenda/visita/${v.id}`}>{nombre(v.cliente)}</Enlace>
         {v.casa && <span className="u-suave">{[v.casa.titulo, v.casa.zona].filter(Boolean).join(" · ")}</span>}
         {v.salida && <span className="u-inicio-salida">{v.salida}</span>}
-        {!hecha && lugar && (
+        {!hecha && !paso && lugar && (
           <span className="u-inicio-mapas">
             <a href={enlaceWaze(lugar)} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Waze a la casa de ${nombre(v.cliente)}`}>
               Waze
@@ -54,8 +56,8 @@ function Visita({ v, zona }: { v: VisitaInicio; zona: string }) {
           </span>
         )}
       </div>
-      <Chip tono={hecha ? "gris" : v.estado === "confirmada" ? "verde" : "ambar"} punto>
-        {hecha ? "Hecha" : v.estado === "confirmada" ? "Confirmada" : "Por confirmar"}
+      <Chip tono={chip.tono} punto>
+        {chip.texto}
       </Chip>
     </li>
   );
@@ -125,7 +127,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             {d.chats.length ? (
               <Lista etiqueta="Chats recientes">
                 {d.chats.map((c) => (
-                  <FilaChat key={c.id} chat={c} cuando={cuandoCorto(c.cuando, ahora, zona, (f) => horaCorta(f, zona))} />
+                  <FilaChat key={c.id} chat={c} cuando={cuandoCorto(c.cuando, ahora, zona, (f) => hora(f, zona))} />
                 ))}
               </Lista>
             ) : (
@@ -168,7 +170,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             {d.hoy.length ? (
               <ul className="u-inicio-visitas">
                 {d.hoy.map((v) => (
-                  <Visita key={v.id} v={v} zona={zona} />
+                  <Visita key={v.id} v={v} zona={zona} ahora={ahora} />
                 ))}
               </ul>
             ) : (
@@ -222,12 +224,18 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               embudo
               etiqueta="Clientes por etapa"
               filas={ETAPAS.filter((e) => e !== "perdido" && e !== "cerrado").map((e) => {
-                const { n, valor } = totales.etapas[e];
+                const { n, ventas } = totales.etapas[e];
                 return {
                   clave: e,
                   nombre: NOMBRE_ETAPA[e],
                   valor: n,
-                  detalle: valor.USD > 0 ? montoExacto(valor.USD, "USD") : valor.CRC > 0 ? montoExacto(valor.CRC, "CRC") : undefined,
+                  // Solo lo de ventas: la renta de un mes al lado del precio de una casa confunde.
+                  detalle: hayMonto(ventas) ? (
+                    <span className="u-inicio-montos">
+                      {ventas.USD > 0 && <span>{montoExacto(ventas.USD, "USD")}</span>}
+                      {ventas.CRC > 0 && <span>{montoExacto(ventas.CRC, "CRC")}</span>}
+                    </span>
+                  ) : undefined,
                   href: `/panel/clientes?etapa=${e}`,
                 };
               })}

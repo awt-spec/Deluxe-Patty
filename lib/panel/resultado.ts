@@ -3,17 +3,24 @@
 
 export type Resultado =
   | { ok: true; aviso?: string; deshacer?: Record<string, string>; ir?: string }
-  | { ok: false; error: string; campo?: string };
+  | { ok: false; error: string; campo?: string; seguir?: string; enlace?: { href: string; texto: string } };
 
 /** `deshacer`: lo que hay que mandar para volver atrás. `ir`: pantalla del panel a la que se pasa. */
 export function bien(aviso?: string, extra: { deshacer?: Record<string, string>; ir?: string } = {}): Resultado {
   return { ok: true, ...(aviso ? { aviso } : {}), ...extra };
 }
 
-/** `campo`: el `name` del campo con el problema; sin él, el motivo sale al pie del formulario. */
-export function mal(error: string, campo?: string): Resultado {
-  return { ok: false, error, ...(campo ? { campo } : {}) };
+/**
+ * `campo`: el `name` del campo con el problema; sin él, el motivo sale al pie del formulario.
+ * `seguir`: no es un error sino una duda ("Llegarías 25 min tarde"): sale un botón con ese texto y, al tocarlo, se manda lo mismo
+ * con `seguro=si` (ver `esSeguro`). `enlace`: adónde ir a arreglarlo ("Abrir su ficha").
+ */
+export function mal(error: string, campo?: string, extra: { seguir?: string; enlace?: { href: string; texto: string } } = {}): Resultado {
+  return { ok: false, error, ...(campo ? { campo } : {}), ...extra };
 }
+
+/** La persona ya leyó la duda y dijo que sí. */
+export const esSeguro = (f: FormData) => f.get("seguro") === "si";
 
 export function aFormulario(datos: Record<string, string>): FormData {
   const f = new FormData();

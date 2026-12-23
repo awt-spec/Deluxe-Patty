@@ -55,7 +55,8 @@ export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, 
       .gte("created_at", semana)
       .order("created_at", { ascending: false })
       .limit(1000),
-    supabase.from("citas").select("created_at").eq("corredor_id", corredor.id).gte("created_at", semana).limit(200),
+    // Las que salieron de un chat: las que agenda el corredor a mano no son trabajo de la asistente.
+    supabase.from("citas").select("created_at").eq("corredor_id", corredor.id).not("conversacion_id", "is", null).gte("created_at", semana).limit(200),
   ]);
   const fallo = citas.error ?? mensajes.error ?? creadas.error;
   if (fallo) throw fallo;
