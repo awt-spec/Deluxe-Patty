@@ -3,7 +3,9 @@
 /** El trato solo no dice a quién: va con el nombre que sigue. */
 const TRATO = /^(don|doña|señora?|señorita|familia)$/i;
 const TRATO_CORTO = /^(sra?|srta|dra?|lic|licda|ing|arq)\.?$/i;
-const EMPRESA = /^(inversiones|bienes|grupo|inmobiliaria|propiedades|realty|constructora|desarrollos|corporación|sociedad)$/i;
+const EMPRESA = /^(inversiones|bienes|grupo|inmobiliaria|propiedades|realty|constructora|desarrollos|corporación|sociedad|el|la|los|las|the)$/i;
+/** «El Roble S.A.», «Casa Verde SRL»: termina como el nombre de una sociedad. */
+const SOCIEDAD = /[\s,](s\.?\s?a|s\.?\s?r\.?\s?l|s\.?\s?a\.?\s?s|ltda|limitada|inc|llc|corp)\.?$/i;
 
 /** "MARÍA" y "maría" → "María"; "" si no parece el nombre de una persona. */
 function deNombre(palabra: string): string {
@@ -14,7 +16,9 @@ function deNombre(palabra: string): string {
 
 /** null si no hay un nombre que sirva: mejor «Hola.» que un saludo raro. */
 export function nombreParaSaludar(nombre: string | null | undefined): string | null {
-  const [primera = "", segunda = ""] = (nombre ?? "").trim().split(/\s+/);
+  const completo = (nombre ?? "").trim();
+  if (SOCIEDAD.test(completo)) return null;
+  const [primera = "", segunda = ""] = completo.split(/\s+/);
   const trato = TRATO.test(primera) ? primera.toLowerCase() : TRATO_CORTO.test(primera) ? primera : null;
   const quien = deNombre(trato ? segunda : primera);
   if (!quien) return null;

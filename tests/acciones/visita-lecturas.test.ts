@@ -15,7 +15,7 @@ vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 
 const { casasParaVisita, comoQuedaElDia, horasParaElegir } = await import("@/app/panel/agenda/visita/acciones");
-const { casasParaElegir, clienteDelChat, clientesParaElegir, leerFichaDeVisita } = await import("@/lib/panel/visita-datos");
+const { casasParaElegir, clienteDelChat, clientesParaElegir, leerFichaDeVisita, visitasPorDelante } = await import("@/lib/panel/visita-datos");
 
 const corredor = patricia as unknown as Corredor;
 const PAUSADA = "60000000-0000-4000-8000-000000000013";
@@ -79,6 +79,18 @@ describe("Entre quiénes y qué casas se elige", () => {
     expect(await clienteDelChat(sesion(), corredor, ID.conversacion)).toBe(ID.cliente);
     expect(await clienteDelChat(sesion(), corredor, ID.conversacionAjena)).toBeNull();
     expect(await clienteDelChat(sesion(), corredor, "nada")).toBeNull();
+  });
+
+  it("las visitas que ya tienen por delante: la más cercana primero, sin las que pasaron, las canceladas ni las de otro corredor", async () => {
+    const otra = (id: string, inicio: string, estado: string) => ({ id: `50000000-0000-4000-8000-0000000000${id}`, corredor_id: ID.deluxe, contacto_id: ID.cliente, inicio: local(inicio), fin: local(inicio), estado });
+    db.agregar("citas", otra("11", "2026-11-20T10:00", "confirmada"), otra("12", "2026-11-18T10:00", "cancelada"), otra("13", "2026-11-13T10:00", "agendada"), otra("14", "2026-11-16T15:30", "agendada"));
+    foto = db.foto();
+    const suyas = await visitasPorDelante(sesion(), corredor, new Date());
+    expect(suyas.map((v) => ({ ...v, cuando: v.cuando.replaceAll("\u00a0", " ") }))).toEqual([
+      { id: "50000000-0000-4000-8000-000000000014", cliente: ID.cliente, cuando: "lunes 16 de noviembre, 3:30 p. m.", casa: null },
+      { id: ID.cita, cliente: "20000000-0000-4000-8000-000000000004", cuando: "martes 17 de noviembre, 2:00 p. m.", casa: "Casa en Río Oro" },
+      { id: "50000000-0000-4000-8000-000000000011", cliente: ID.cliente, cuando: "viernes 20 de noviembre, 10:00 a. m.", casa: null },
+    ]);
   });
 
   it("«Cambiar la casa» trae también la que ya tiene la visita, aunque esté pausada; de una visita ajena, nada", async () => {

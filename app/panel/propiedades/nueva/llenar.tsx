@@ -26,6 +26,7 @@ import { AccionesFijas, Columna, Rejilla, Tarjeta } from "../../ui/piezas";
 import { BloqueDescripcion, BloqueMedidas, BloqueOtros, BloquePrecio, BloqueTipo, reponerEscrito } from "../formulario-bloques";
 import { crearCasa } from "./acciones";
 import { FichaViva, comoQueda } from "./ficha-viva";
+import { yaTocado } from "./ya-escrito";
 
 // Llenar la ficha: los cinco bloques seguidos. Lo escrito queda apuntado en la misma casa que se está contando, así se puede pasar de una
 // forma a la otra sin perder nada. En el teléfono cada bloque se pliega y deja a la vista lo que ya tiene.
@@ -61,7 +62,6 @@ function Campos({ alta, codigo, asistente, apuntar }: { alta: Alta; codigo: stri
   const [semilla, setSemilla] = useState(alta.casa);
   const [sueltos] = useState(alta.sueltos);
   const [abiertos, setAbiertos] = useState<readonly Bloque[]>(() => [BLOQUES.find((b) => loQueTiene(b, alta.casa, codigo).falta) ?? "tipo"]);
-  const [elegido, setElegido] = useState({ operacion: alta.casa.operacion, tipo: alta.casa.tipo });
 
   const apuntarAhora = useRef(apuntar);
   useEffect(() => {
@@ -75,22 +75,25 @@ function Campos({ alta, codigo, asistente, apuntar }: { alta: Alta; codigo: stri
   };
   useEffect(() => {
     const form = caja.current?.closest("form");
+    const empezada = !!form && yaTocado(form);
     reponerEscrito(form, sueltos);
+    if (empezada) leer(form);
     // Al irse a otra forma de agregarla, lo último que se escribió también queda.
     return () => {
       if (reloj.current !== undefined) leer(form);
     };
   }, [sueltos]);
 
-  const casa = { ...alta.casa, ...elegido };
+  const casa = alta.casa;
+  /** Venta o alquiler y qué es cambian los otros bloques: se apuntan de una vez. */
   const elegir = (c: { operacion?: string; tipo?: string }) => {
-    setElegido((e) => ({ ...e, ...c }));
-    // Otro tipo pide otras medidas y otras comodidades: las que ya había puesto pasan a las que siguen.
     const form = caja.current?.closest("form");
+    // Otro tipo pide otras medidas y otras comodidades: las que ya había puesto pasan a las que siguen.
     if (c.tipo && form) {
       const e = escritoEnFormulario(new FormData(form));
-      setSemilla((s) => ({ ...s, tipo: c.tipo, amenidades: e.amenidades?.split("\n").filter(Boolean) ?? [] }));
+      setSemilla((s) => ({ ...s, amenidades: e.amenidades?.split("\n").filter(Boolean) ?? [] }));
     }
+    leer(form);
   };
 
   const abrir = (b: Bloque) => setAbiertos((a) => (a.includes(b) ? a : [...a, b]));
@@ -107,14 +110,14 @@ function Campos({ alta, codigo, asistente, apuntar }: { alta: Alta; codigo: stri
     });
   };
 
-  const { boton, nota, puede } = comoQueda({ ...alta, casa }, asistente);
+  const { boton, nota, puede } = comoQueda(alta, asistente);
   const { van, total } = progresoDe(casa);
   const bloques: Record<Bloque, React.ReactNode> = {
     tipo: <BloqueTipo casa={semilla} alCambiar={elegir} />,
-    precio: <BloquePrecio casa={semilla} operacion={elegido.operacion} />,
-    medidas: <BloqueMedidas casa={sinSobrantes({ ...semilla, tipo: elegido.tipo })} />,
-    descripcion: <BloqueDescripcion casa={semilla} tipo={elegido.tipo} titulo={casa.tipo ? tituloSolo({ ...casa, titulo: null }) : "Casa en Escazú"} />,
-    otros: <BloqueOtros casa={semilla} operacion={elegido.operacion} codigoLibre={codigo} />,
+    precio: <BloquePrecio casa={semilla} operacion={casa.operacion} />,
+    medidas: <BloqueMedidas casa={sinSobrantes({ ...semilla, tipo: casa.tipo })} />,
+    descripcion: <BloqueDescripcion casa={semilla} tipo={casa.tipo} titulo={casa.tipo ? tituloSolo({ ...casa, titulo: null }) : "Casa en Escazú"} />,
+    otros: <BloqueOtros casa={semilla} operacion={casa.operacion} codigoLibre={codigo} />,
   };
   return (
     <div
@@ -131,7 +134,7 @@ function Campos({ alta, codigo, asistente, apuntar }: { alta: Alta; codigo: stri
             const { texto, falta } = loQueTiene(b, casa, codigo);
             const siguiente = BLOQUES[i + 1];
             return (
-              <section key={b} className="u-tarjeta u-casanueva-seccion" data-bloque={b} data-abierta={abierto ? "si" : "no"} aria-labelledby={`${id}-${b}`} onFocus={() => abrir(b)}>
+              <section key={b} className="u-tarjeta u-casanueva-seccion" data-bloque={b} data-abierta={abierto ? "si" : "no"} aria-labelledby={`${id}-${b}`}>
                 <h2 className="u-casanueva-seccion-cabeza" id={`${id}-${b}`}>
                   <span className="u-tarjeta-titulo u-solo-pc">{NOMBRE_BLOQUE[b]}</span>
                   <button type="button" className="u-casanueva-seccion-boton u-solo-tel" aria-expanded={abierto} aria-controls={`${id}-${b}-campos`} onClick={() => setAbiertos((a) => (a.includes(b) ? a.filter((x) => x !== b) : [...a, b]))}>
@@ -144,7 +147,8 @@ function Campos({ alta, codigo, asistente, apuntar }: { alta: Alta; codigo: stri
                     <IconoDesplegar tamano={18} />
                   </button>
                 </h2>
-                <div className="u-casanueva-seccion-campos" id={`${id}-${b}-campos`}>
+                {/* Abierta por un error, sigue abierta mientras se corrige. Solo los campos: el foco en su encabezado la abriría y el toque la volvería a cerrar. */}
+                <div className="u-casanueva-seccion-campos" id={`${id}-${b}-campos`} onFocus={() => abrir(b)}>
                   {bloques[b]}
                   {siguiente && (
                     <button
@@ -165,7 +169,7 @@ function Campos({ alta, codigo, asistente, apuntar }: { alta: Alta; codigo: stri
         </Columna>
         <aside className="u-casanueva-lado u-solo-pc" aria-label="Así va la ficha">
           <Tarjeta titulo="Así va la ficha" className="u-casanueva-asi-va">
-            <FichaViva alta={{ ...alta, casa }} codigo={codigo} alTocar={(campo) => llevarA(bloqueDe(campo)!, campo)} />
+            <FichaViva alta={alta} codigo={codigo} alTocar={(campo) => llevarA(bloqueDe(campo)!, campo)} />
             <div className="u-casanueva-guardar">
               <BotonEnviar tipo="primario" ancho="todo" texto={boton} pendiente="Guardando…" dataPatty="casa-nueva-guardar" />
               {hayAlgo(alta) && (

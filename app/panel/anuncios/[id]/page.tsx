@@ -37,6 +37,7 @@ import { Aviso } from "../../aviso";
 import { IconoAgenda, IconoAlerta, IconoChats, IconoCheck, IconoPersonas, IconoResumen } from "../../iconos";
 import { Columnas } from "../../ui/graficos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, ChipEtapa, Cifra, Cifras, Columna, Enlace, Fila, FotoRedonda, Lista, Nota, Pagina, Rejilla, Tarjeta, Vacio } from "../../ui/piezas";
+import { Preguntar } from "../../ui/preguntar";
 import { BotonAnuncio, BotonPreparar, BotonVolver, MenuAnuncio } from "../botones";
 import { CopiarAnuncio } from "../copiar";
 import { Comision, FotoCasa, OrdenDeFotos, paraAbrir, Vence } from "../piezas";
@@ -263,7 +264,8 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
             {texto.es && (
               <Tarjeta
                 titulo="Texto del anuncio"
-                apoyo={texto.enlace ? `La descripción termina con tu enlace de WhatsApp, con la referencia ${a.referencia}` : "Va sin tu enlace de WhatsApp: falta el número de tu asistente. Pídeselo a soporte."}
+                apoyo={texto.enlace ? `La descripción termina con tu enlace de WhatsApp, con la referencia ${a.referencia}` : `Va sin tu enlace de WhatsApp: falta el número de ${asistente}. Pídeselo a soporte.`}
+                pie={!quitado && !cerrada && <Preguntar texto="¿Cómo lo mejoro?" pregunta={`¿Cómo mejoro el anuncio «${a.nombre}»?`} />}
               >
                 <CopiarAnuncio es={texto.es} en={texto.en} />
               </Tarjeta>

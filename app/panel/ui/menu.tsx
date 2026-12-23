@@ -2,9 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Icono = (p: { tamano?: number }) => React.ReactNode;
+
+/** Se abre hacia abajo; si ahí no cabe y arriba hay más sitio, hacia arriba. Si no cabe en ninguno, se achica y se desliza por dentro. */
+function acomodar(lista: HTMLElement, boton: HTMLElement) {
+  const { top, bottom } = boton.getBoundingClientRect();
+  const barra = document.querySelector(".navegacion")?.getBoundingClientRect();
+  const abajo = (barra?.height ? Math.min(barra.top, window.innerHeight) : window.innerHeight) - bottom - 12;
+  const arriba = top - 12;
+  const alto = lista.offsetHeight;
+  const sube = alto > abajo && arriba > abajo;
+  if (sube) lista.dataset.arriba = "si";
+  const cabe = sube ? arriba : abajo;
+  if (alto > cabe) lista.style.maxHeight = `${Math.max(160, cabe)}px`;
+}
 
 /** Botón que abre una lista corta de opciones. Se cierra con Escape, al tocar fuera, al elegir o al cambiar de pantalla. */
 export function Menu({
@@ -29,10 +42,15 @@ export function Menu({
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLSpanElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
   const id = useId();
   const ruta = usePathname();
   const [rutaAbierta, setRutaAbierta] = useState(ruta);
   if (abierto && rutaAbierta !== ruta) setAbierto(false);
+
+  useLayoutEffect(() => {
+    if (abierto && lista.current && disparador.current) acomodar(lista.current, disparador.current);
+  }, [abierto]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -82,6 +100,7 @@ export function Menu({
       </button>
       {abierto && (
         <div
+          ref={lista}
           id={id}
           className="u-menu-caja"
           data-lado={lado}

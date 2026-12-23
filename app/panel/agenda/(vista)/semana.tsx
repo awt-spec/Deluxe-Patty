@@ -217,7 +217,9 @@ function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: Visi
       <span className="u-agenda-bloque-hora">{deAnoche ? `Hasta ${horaConArticulo(new Date(v.fin), zona)}` : hora(v.inicio, zona)}</span>
       <span className="u-agenda-bloque-nombre">{nombre}</span>
       <span className={alto === "entero" ? "u-agenda-bloque-dato" : "u-oculto"}>{donde}</span>
-      <span className={alto === "entero" ? "u-agenda-bloque-estado" : "u-oculto"}>{tarde > 0 ? `${tarde} min tarde` : texto}</span>
+      <span className={alto === "entero" ? "u-agenda-bloque-estado" : "u-oculto"} data-mal={tarde > 0 ? "si" : undefined}>
+        {tarde > 0 ? `${tarde} min tarde` : texto}
+      </span>
     </EnlaceRapido>
   );
 }

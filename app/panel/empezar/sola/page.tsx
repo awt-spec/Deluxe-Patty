@@ -21,7 +21,11 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
   const asistente = corredor.nombre_asistente ?? "Patty";
   const sola = corredor.respuesta_automatica;
   const temas = corredor.reglas_escalamiento ?? [];
-  const [v, d] = await Promise.all([veredictoSola(supabase, corredor.id, asistente), datosSola(supabase, corredor.id)]);
+  const ahora = new Date();
+  const [v, d] = await Promise.all([
+    veredictoSola(supabase, corredor.id, asistente, ahora, corredor.zona_horaria),
+    datosSola(supabase, corredor.id, ahora, corredor.zona_horaria),
+  ]);
   const barras = v && [
     ...(sola || d.solas ? [{ clave: "sola", nombre: "Contestó sola", valor: d.solas, color: "var(--u-azul)" }] : []),
     { clave: "bien", nombre: "Aprobaste", valor: v.aprobadas },
@@ -68,8 +72,8 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
               <details data-patty="sola-ayuda">
                 <summary className="u-enlace">¿De dónde salen estas cifras?</summary>
                 <p className="u-suave u-empezar-ayuda">
-                  «Aprobaste» son las que mandaste tal cual desde Revisar; «Corregiste», las que cambiaste antes de mandar. Se cuentan una por una: nada es
-                  estimado.
+                  «Aprobaste» son las que mandaste tal cual desde Revisar; «Corregiste», las que cambiaste antes de mandar. Se cuentan una por una, sin las
+                  que no le llegaron al cliente.
                 </p>
               </details>
             </Tarjeta>

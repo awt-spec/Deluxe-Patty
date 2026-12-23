@@ -5,6 +5,8 @@ import { leerVista, type Vista } from "./opciones";
 // En la computadora la ficha se ve entera; en el teléfono, por pestañas. Aquí, cuál se ve y cómo se llega a una parte desde un enlace.
 
 const TEL = "(max-width: 899px)";
+/** Lo que tapan abajo, en el teléfono, las acciones y la barra de navegación. */
+const BARRAS = 150;
 const enTelefono = () => window.matchMedia(TEL).matches;
 function alCambiarDeTamano(avisar: () => void) {
   const m = window.matchMedia(TEL);
@@ -40,7 +42,9 @@ export function usePestanas(inicial: Vista, alAnotar: () => void) {
       const suya = destino.closest<HTMLElement>("[data-tab]")?.dataset.tab;
       // Ya dibujada: si no, no hay a dónde bajar.
       if (telefono && suya) flushSync(() => cambiar(leerVista(suya)));
-      destino.scrollIntoView({ block: "start" });
+      // Si ya se ve entera, la pantalla no se mueve.
+      const { top, bottom } = destino.getBoundingClientRect();
+      if (top < parseFloat(getComputedStyle(destino).scrollMarginTop) || bottom > window.innerHeight - (telefono ? BARRAS : 0)) destino.scrollIntoView({ block: "start" });
       if (ancla === "anotar") destino.querySelector("textarea")?.focus({ preventScroll: true });
     },
     [cambiar, alAnotar],

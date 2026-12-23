@@ -93,6 +93,9 @@ export function tituloDeVisita(texto: string): string | null {
   return null;
 }
 
+/** ¿Ese renglón dice que la visita se canceló? Lo que contó ahí es por qué no fue, no lo que le pareció la casa. */
+export const seCancelo = (renglon: string) => / cancelada$|, corregida: se canceló(?: \(.+\))?$/su.test(renglon.trim());
+
 /** ¿Es lo que contó de una visita al anotar cómo salió? */
 export const esComoFue = (texto: string) => texto.startsWith(COMO_FUE);
 

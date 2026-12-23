@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { IconoAlerta, IconoCasa, IconoChats } from "../../iconos";
 import { Miniatura } from "../../miniatura";
-import { Dato, Datos, Nota, Tarjeta } from "../../ui/piezas";
+import { Dato, Datos, Enlace, Nota, Tarjeta } from "../../ui/piezas";
 import { cerrarVenta } from "../acciones";
 import type { Cierre, Ficha, Perdida } from "./armar";
 import { useFicha } from "./contexto";
@@ -90,7 +90,11 @@ export function SePerdio({ f }: { f: Pick<Ficha, "alias" | "chat"> & { perdida: 
             {motivo ? "Cambiar" : "Anotarlo"}
           </button>
         </Dato>
-        {casa && <Dato nombre="La casa que miraba">{casa}</Dato>}
+        {casa && (
+          <Dato nombre="La casa que miraba">
+            <Enlace href={`/panel/propiedades/${casa.id}`}>{casa.titulo}</Enlace>
+          </Dato>
+        )}
       </Datos>
       {volvio && (
         <Nota tono="verde" Icono={IconoChats}>

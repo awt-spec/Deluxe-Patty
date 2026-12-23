@@ -147,7 +147,7 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
         />
       )}
 
-      <Dialogo abierto={!!duda} alCerrar={() => setDuda(null)} titulo="Antes de moverlo">
+      <Dialogo abierto={!!duda} alCerrar={() => setDuda(null)} titulo="Antes de cambiar la etapa">
         <p className="u-dialogo-texto">{duda?.texto}</p>
         <div className="u-dialogo-botones">
           <button type="button" className="u-boton" onClick={() => setDuda(null)}>

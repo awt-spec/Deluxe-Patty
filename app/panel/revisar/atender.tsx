@@ -5,6 +5,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { haceRato } from "@/lib/panel/atencion-reglas";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
 import type { Tarjeta as Espera } from "@/lib/panel/pendientes";
+import { aFormulario, esSeguro } from "@/lib/panel/resultado";
 import { altoDeCaja, desdeCual, hechosDe, RENGLONES_DE_AVISO } from "@/lib/panel/revisar-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { mayuscula } from "@/lib/panel/visita-reglas";
@@ -22,7 +23,7 @@ import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { BotonEnlace, ChipEtapa, FotoRedonda, Nota } from "../ui/piezas";
-import { conLoDeAhora, useUnaVez, type Accion } from "./envio";
+import { useDudaLeida, useUnaVez, type Accion } from "./envio";
 
 // Una persona que espera: lo que dijo, la respuesta lista para corregirla (o la caja para escribirle) y qué hacer con ella.
 
@@ -54,7 +55,7 @@ export function Atender({
   ahora: Date;
   zona: string;
   asistente: string;
-  /** Otra persona que espera se llama igual: el teléfono va a la vista. */
+  /** Otro cliente se llama igual: el teléfono va a la vista. */
   repetido: boolean;
   /** Lo que ella lleva escrito, por respuesta (o por chat, si le escribe ella). */
   escritos: Record<string, string>;
@@ -70,6 +71,7 @@ export function Atender({
   const [todo, setTodo] = useState(false);
   const [atendiendo, setAtendiendo] = useState(false);
   const escribir = useUnaVez(acciones.escribir);
+  const atendido = useDudaLeida(acciones.atendido);
 
   // Si la hora de la visita que propuso ya pasó, esa respuesta no sirve ni corregida: se le escribe otra.
   const lista = t.tipo === "respuesta" && (!propuesta?.impedimento || !ventana.abierta) ? propuesta : null;
@@ -81,18 +83,15 @@ export function Atender({
   const texto = escritos[clave] ?? deAntes ?? lista?.texto ?? "";
   const ponerTexto = (nuevo: string) => alEscribir(clave, nuevo);
 
-  const mandar: Accion = (f) => {
-    const laSuya = sugerida && f.get("que") === "sugerida" ? sugerida : null;
-    if (laSuya) f.set("mensaje", laSuya.mensaje);
-    // «Mandarla igual» repite lo del primer intento: va lo que diga la caja ahora, por si la corrigió al leer la duda.
-    f.set("texto", laSuya ? laSuya.texto : texto);
-    return lista || laSuya ? acciones.aprobar(f) : escribir(f);
-  };
+  const mandar = useDudaLeida((f) => {
+    // La que sugirió la asistente va tal cual; lo que ella lleve escrito en la caja se queda ahí.
+    if (sugerida && f.get("que") === "sugerida") return acciones.aprobar(aFormulario({ mensaje: sugerida.mensaje, texto: sugerida.texto, ...(esSeguro(f) && { seguro: "si" }) }));
+    return lista ? acciones.aprobar(f) : escribir(f);
+  });
 
   const dichos = t.mensajes.filter((m) => !m.descartado);
-  const desde = todo ? 0 : desdeCual(dichos, t.desde);
   // Lo último que se le dijo, si va delante de lo que escribió: donde hay poco sitio también se guarda (revisar.css).
-  const previo = !todo && dichos.length > desde + 1 && Date.parse(dichos[desde]!.cuando) < Date.parse(t.desde);
+  const { desde, previo } = todo ? { desde: 0, previo: false } : desdeCual(dichos, t.desde);
   const hechos = hechosDe(t, zona);
   // Lo que conviene saber antes de escribirle.
   const aviso =
@@ -206,7 +205,7 @@ export function Atender({
                   onInput={(e) => e.target instanceof HTMLTextAreaElement && ponerTexto(e.target.value)}
                   // Enter baja de renglón; con Ctrl o ⌘ se manda, igual que en la respuesta ya lista.
                   onKeyDown={(e) => {
-                    if (!ventana.abierta || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || !(e.target instanceof HTMLTextAreaElement)) return;
+                    if (!ventana.abierta || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.nativeEvent.isComposing || !(e.target instanceof HTMLTextAreaElement)) return;
                     e.preventDefault();
                     e.target.form?.requestSubmit();
                   }}
@@ -302,10 +301,9 @@ export function Atender({
 
       <Dialogo abierto={atendiendo} alCerrar={() => setAtendiendo(false)} titulo={`¿Quién sigue con ${corto}?`}>
         <Formulario
-          accion={(f) => acciones.atendido(conLoDeAhora(f, `atendido-${t.id}`))}
+          accion={atendido}
           alDeshacer={acciones.deshacer}
           alListo={() => setAtendiendo(false)}
-          id={`atendido-${t.id}`}
           className="u-revisar-atendido"
           etiqueta={`Ya atendiste a ${nombre}`}
         >

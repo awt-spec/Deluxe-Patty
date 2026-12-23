@@ -2,6 +2,7 @@
 
 import { use, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { conPunto } from "@/lib/agenda/formato";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { ACEPTA_ADJUNTOS } from "@/lib/panel/adjuntos-chat";
 import type { Chat, MensajeChat } from "@/lib/panel/chat";
 import { aQuien, enviadoA } from "@/lib/panel/chat-reglas";
@@ -133,7 +134,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
       <input type="hidden" name="conversacion" value={chat.id} />
       {!ventana.abierta && (
         <Nota tono="ambar" Icono={IconoReloj}>
-          {ventana.dice}
+          {sinPartirHora(ventana.dice)}
         </Nota>
       )}
       {ventana.abierta && !hay && !voz && (
@@ -234,7 +235,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
       {ventana.abierta && !voz && (
         <p className="u-chat-escribir-pie" id={`${CAJA}-pie`}>
           <span className="u-chat-escribir-hasta">
-            {conPunto(ventana.dice)}
+            {sinPartirHora(conPunto(ventana.dice))}
             {(quien.valor === "sola" || quien.valor === "propone") && ` Si le escribes tú, ${asistente} te deja el chat.`}
           </span>
           {falta < AVISA_CON && (

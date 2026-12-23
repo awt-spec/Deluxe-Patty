@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, armar, DIBUJO, encimados, ESCALA_MINIMA, limites, ramasDelMapa, RECOGIDAS, vistaInicial, VISTA_SIN_MEDIR, type Rama } from "@/lib/panel/cerebro-mapa";
+import { acomodar, armar, DIBUJO, encimados, ESCALA_MINIMA, limites, nombreCorto, ramasDelMapa, RECOGIDAS, vistaInicial, VISTA_SIN_MEDIR, type Rama } from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe la asistente: ramas, orden y qué se ve al abrir.
 
@@ -11,6 +11,20 @@ const ramas: Rama[] = [
   { clave: "temas", nombre: "Te los pasa", tono: "gris", hojas: hojas(4) },
 ];
 const todas = new Set(ramas.map((r) => r.clave));
+
+describe("El nombre de cada círculo", () => {
+  it("se corta en palabra entera: lo que se ve es parte de lo que se lee en voz alta", () => {
+    expect(nombreCorto("Villa blanca con piscina en Lindora", 24)).toBe("Villa blanca con…");
+    expect(nombreCorto("¿La casa de Curridabat acepta perros grandes?", 24)).toBe("¿La casa de Curridabat…");
+    expect(nombreCorto("Gracias por contarnos, Natalia", 23)).toBe("Gracias por contarnos…");
+  });
+
+  it("si cabe queda igual, y una palabra larguísima se parte", () => {
+    expect(nombreCorto("Quejas", 24)).toBe("Quejas");
+    expect(nombreCorto("x".repeat(40), 10)).toBe(`${"x".repeat(9)}…`);
+    expect(nombreCorto("A " + "b".repeat(40), 12)).toBe(`A ${"b".repeat(9)}…`);
+  });
+});
 
 describe("Las ramas", () => {
   const nada = { casas: [], sabe: [], preguntas: [], correcciones: [], franjas: [], temas: [] };

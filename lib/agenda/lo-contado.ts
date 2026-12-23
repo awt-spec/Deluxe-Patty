@@ -1,4 +1,4 @@
-import { tituloDeVisita } from "../crm/casas-historia";
+import { seCancelo, tituloDeVisita } from "../crm/casas-historia";
 import type { EstadoCita } from "../datos/tipos";
 import { COMO_FUE } from "./estado-visita";
 import { etiquetaHorario } from "./formato";
@@ -31,8 +31,8 @@ function deCual(comentario: Anotado, visitas: Visita[], renglones: Anotado[], zo
   const t = Date.parse(comentario.created_at);
   const junto = renglones.find((r) => Date.parse(r.created_at) <= t);
   const renglon = junto && t - Date.parse(junto.created_at) <= JUNTOS_MS ? junto.texto : null;
-  const seCancelo = renglon?.endsWith(" cancelada") ?? false;
-  const comoDice = (v: Visita) => (v.estado === "cancelada") === seCancelo;
+  const cancelada = !!renglon && seCancelo(renglon);
+  const comoDice = (v: Visita) => (v.estado === "cancelada") === cancelada;
   // Con la misma fecha puede haber dos: la que canceló y la que volvió a agendar a esa hora.
   const deEseDia = renglon ? visitas.filter((v) => renglon.includes(etiquetaHorario(new Date(v.inicio), zona))) : [];
   if (deEseDia.length) return deEseDia.find(comoDice) ?? deEseDia[0];

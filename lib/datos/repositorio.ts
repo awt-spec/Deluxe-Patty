@@ -3,7 +3,7 @@ import { ocupadoEnGoogle } from "../google/calendario";
 import { errorSeguro } from "../monitoreo/errores";
 import { reportarFalla } from "../monitoreo/fallas";
 import { conexionDe } from "../google/conexion";
-import type { Busca, Etapa } from "../crm/perfil";
+import { telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PresupuestoIA,
   AnuncioPorVencer,
@@ -894,7 +894,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       verificar(duenos.error, "datosPlan (dueños)");
       verificar(dudas.error, "datosPlan (dudas)");
       function nombre(c: Persona | null) {
-        return c?.nombre ?? c?.telefono ?? "Cliente";
+        return c ? c.nombre?.trim() || telefonoBonito(c.telefono) : "Cliente";
       }
       return {
         citasHoy: (citas.data ?? []).map((c) => {

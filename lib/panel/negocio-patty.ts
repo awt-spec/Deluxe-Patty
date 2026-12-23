@@ -95,11 +95,11 @@ export function seccionNegocio(r: ResumenNegocio): string {
   const embudo = r.embudo.filter((x) => x.n > 0).map((x) => `${NOMBRE_ETAPA[x.etapa]} ${x.n}`);
   const c = r.casas;
   const casas = [
-    c.activas ? `${c.activas} activas` : null,
-    c.reservadas ? `${c.reservadas} reservadas` : null,
-    c.pausadas ? `${c.pausadas} pausadas` : null,
-    c.vendidas ? `${c.vendidas} vendidas` : null,
-    c.alquiladas ? `${c.alquiladas} alquiladas` : null,
+    c.activas ? veces(c.activas, "activa", "activas") : null,
+    c.reservadas ? veces(c.reservadas, "reservada", "reservadas") : null,
+    c.pausadas ? veces(c.pausadas, "pausada", "pausadas") : null,
+    c.vendidas ? veces(c.vendidas, "vendida", "vendidas") : null,
+    c.alquiladas ? veces(c.alquiladas, "alquilada", "alquiladas") : null,
   ].filter(Boolean);
   const plataOfertas = montos(r.ofertas.montos);
   const lineas = [
@@ -109,7 +109,7 @@ export function seccionNegocio(r: ResumenNegocio): string {
     embudo.length ? `- Clientes por etapa: ${embudo.join(", ")}.` : null,
     r.ofertas.n ? `- Ofertas en negociación: ${r.ofertas.n}${plataOfertas ? `, por ${plataOfertas} en total` : ""}.` : null,
     r.visitasProximas || r.visitasHechas
-      ? `- Visitas: ${[r.visitasProximas ? `${r.visitasProximas} en los próximos 7 días` : null, r.visitasHechas ? `${r.visitasHechas} hechas en los últimos 7 días` : null].filter(Boolean).join(", ")}.`
+      ? `- Visitas: ${[r.visitasProximas ? `${r.visitasProximas} en los próximos 7 días` : null, r.visitasHechas ? `${veces(r.visitasHechas, "hecha", "hechas")} en los últimos 7 días` : null].filter(Boolean).join(", ")}.`
       : null,
     casas.length ? `- Casas: ${casas.join(", ")}.` : null,
     r.duenosNuevos ? `- Dueños directos nuevos en los últimos 7 días: ${r.duenosNuevos}.` : null,

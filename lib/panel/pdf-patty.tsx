@@ -2,7 +2,7 @@ import "server-only";
 import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
 import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas } from "../fichas/diseno";
-import { registrarFuentes } from "../fichas/ficha";
+import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
 import {
   EncabezadoDelgado,
@@ -16,7 +16,7 @@ import {
   tipografiaDe,
 } from "../fichas/piezas-pdf";
 import { rutaDeMarca } from "../marcas/archivo";
-import { bloques, trozos, type Bloque } from "./markdown";
+import { bloques, trozos, type Bloque, type Lista } from "./markdown";
 
 // Documento PDF con lo que preparó Patty (un informe, una comparación, un resumen para un cliente), con la marca
 // del corredor: portada ligera (o completa si pasa de 2 páginas), resumen destacado, cifras clave en tarjetas,
@@ -127,6 +127,26 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
     return 2;
   };
 
+  // Lo de adentro va aparte de su punto: así una lista larga puede seguir en la página siguiente.
+  const puntos = ({ ordenada, desde, puntos: suyos }: Lista): ReactElement[] =>
+    suyos.map((p, j) => (
+      <View key={j}>
+        <View wrap={false} style={{ flexDirection: "row", marginBottom: 4, paddingRight: 8 }}>
+          {ordenada ? (
+            <Text style={{ width: 16, color: c.principal, fontWeight: 600, fontSize: 9.5 }}>{desde + j}.</Text>
+          ) : (
+            <View style={{ width: 14 }}>
+              <Rombo color={c.principal} arriba={5} />
+            </View>
+          )}
+          <Text style={{ flex: 1, fontSize: 10.2, lineHeight: 1.45 }}>
+            <Linea texto={p.texto} color={c.profundo} />
+          </Text>
+        </View>
+        {p.dentro && <View style={{ marginLeft: ordenada ? 16 : 14 }}>{puntos(p.dentro)}</View>}
+      </View>
+    ));
+
   const elementos: ReactElement[] = [];
   for (let i = 0; i < lista.length; i++) {
     const n = cuantosJuntos(i);
@@ -186,20 +206,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
       case "lista":
         return (
           <View key={i} style={{ marginBottom: 9, marginTop: 1 }}>
-            {b.items.map((it, j) => (
-              <View key={j} wrap={false} style={{ flexDirection: "row", marginBottom: 4, paddingRight: 8 }}>
-                {b.ordenada ? (
-                  <Text style={{ width: 16, color: c.principal, fontWeight: 600, fontSize: 9.5 }}>{j + 1}.</Text>
-                ) : (
-                  <View style={{ width: 14 }}>
-                    <Rombo color={c.principal} arriba={5} />
-                  </View>
-                )}
-                <Text style={{ flex: 1, fontSize: 10.2, lineHeight: 1.45 }}>
-                  <Linea texto={it} color={c.profundo} />
-                </Text>
-              </View>
-            ))}
+            {puntos(b)}
           </View>
         );
       case "tabla":
@@ -300,7 +307,7 @@ function documento(datos: DatosPdfPatty, portadaCompleta: boolean) {
 }
 
 export async function generarPdfPatty(datos: DatosPdfPatty): Promise<Buffer> {
-  registrarFuentes();
+  await prepararLetras();
   // El logo: una URL https tal cual o un archivo de marcas/ (solo dentro de esa carpeta).
   const archivo = datos.marca?.logoSobreProfundo || null;
   const logo = datos.logo ?? (archivo ? (/^https:\/\//.test(archivo) ? archivo : rutaDeMarca(archivo)) : null);

@@ -5,8 +5,9 @@ import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/pa
 import { filtrar } from "@/app/panel/clientes/[id]/opciones";
 import { cuandoOfrecio, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
 import { comoLlego, despuesDePerderse, faltaSaber, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
-import { queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
+import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "@/app/panel/clientes/[id]/reglas/visitas";
+import { etiquetaHorario } from "@/lib/agenda/formato";
 import type { Cliente, FilaVisita } from "@/lib/crm/cartera";
 
 const ZONA = "America/Costa_Rica";
@@ -36,6 +37,22 @@ describe("visitas del cliente", () => {
     const actividades = [act("nota", "Cómo fue la visita: Le encantó la cocina", 3), act("nota", "Cómo fue la visita: Le pareció lejos", 9)];
     const suyas = visitasSuyas({ cliente: C, visitas, casas, actividades, zona: ZONA });
     expect(suyas.map((v) => [v.id, v.comoFue])).toEqual([["b", "Le encantó la cocina"], ["a", "Le pareció lejos"]]);
+  });
+
+  it("canceló y volvió a agendar a la misma hora: por qué no fue queda en la cancelada y lo que le pareció, en la que sí hizo", () => {
+    // La misma casa y la misma hora: solo cómo quedó cada una dice de cuál habla lo que contó.
+    const visitas = [fila("cancelada", E, hace(3), "cancelada"), fila("hecha", E, hace(3), "realizada")];
+    const laVisita = `Visita a Casa en Escazú del ${etiquetaHorario(new Date(hace(3)), ZONA)}`;
+    const actividades = [
+      act("nota", "Cómo fue la visita: Le encantó la cocina", 3.1),
+      act("visita", `${laVisita}, corregida: se hizo antes de esa hora`, 3.1),
+      act("nota", "Cómo fue la visita: Se le enfermó un hijo", 4),
+      act("visita", `${laVisita} cancelada`, 4),
+    ];
+    for (const orden of [visitas, [...visitas].reverse()]) {
+      const suyas = visitasSuyas({ cliente: C, visitas: orden, casas, actividades, zona: ZONA });
+      expect(Object.fromEntries(suyas.map((v) => [v.id, v.comoFue]))).toEqual({ cancelada: "Se le enfermó un hijo", hecha: "Le encantó la cocina" });
+    }
   });
 
   it("separa las que vienen (la más próxima primero) de las que ya pasaron, y marca la que falta anotar", () => {
@@ -73,6 +90,18 @@ describe("qué sigue", () => {
     expect(tipos({})).toEqual(["ninguno"]);
     expect(tipos({ cliente: cliente({ activo: false, etapa: "cerrado", paso: null }) })).toEqual([]);
     expect(tipos({ cliente: cliente({ activo: false, etapa: "perdido", paso: null }), espera: { tipo: "contestar", que: "sin_contestar", desde: hace(0) } })).toEqual(["contestar"]);
+  });
+});
+
+describe("pedirle que recomiende a quien cerró", () => {
+  const dice = (cerro: string | null, textos: string[] = [], dias = 1) => pedirRecomendado(cerro, textos.map((t) => act("nota", t, dias)), AHORA);
+
+  it("espera un mes, y no insiste con quien ya recomendó o a quien ya se le pidió", () => {
+    expect([dice(null), dice(hace(3)), dice(hace(130))]).toEqual([null, "luego", "ya"]);
+    expect(dice(hace(130), ["Todo bien. Me recomendó con un compañero"])).toBeNull();
+    expect(dice(hace(130), ["Hecho: Pedirle que te recomiende"])).toBeNull();
+    // Cómo llegó él no cuenta: eso fue antes de cerrar.
+    expect(dice(hace(130), ["Lo recomendó su hermana"], 200)).toBe("ya");
   });
 });
 
@@ -267,7 +296,7 @@ describe("resumen", () => {
 
   it("recuerda sus notas y, sin ellas, lo que resumió la asistente, dicho así", () => {
     expect(queRecordar("Habla inglés.\n\nCompra de contado.\nTercera", [], "Patty")).toEqual({ texto: "Habla inglés. · Compra de contado.", segun: null });
-    expect(queRecordar(" ", [{ resumen: null }, { resumen: "Busca para vivir con su mamá" }], "Patty")).toEqual({ texto: "Busca para vivir con su mamá", segun: "Según Patty" });
+    expect(queRecordar(" ", [{ resumen: null }, { resumen: "Busca para vivir con su mamá" }], "Patty")).toEqual({ texto: "Busca para vivir con su mamá", segun: "según Patty" });
     expect(queRecordar(null, [], "Patty")).toBeNull();
   });
 

@@ -13,6 +13,7 @@ const CASAS_A_LA_VISTA = 3;
 export function Nada({ avisos, casas }: { avisos: AvisoPanel[]; casas: CasaDeRevisar[] }) {
   const sinContestar = avisos.filter((a) => a.tipo === "sin_contestar").length;
   const sigue = avisos.filter((a) => a.tipo !== "sin_contestar" && a.tipo !== "respuesta" && a.tipo !== "hablar");
+  const hayMas = sigue.length > 0 || casas.length > 0;
   return (
     <>
       <Tarjeta sinRelleno>
@@ -29,12 +30,12 @@ export function Nada({ avisos, casas }: { avisos: AvisoPanel[]; casas: CasaDeRev
             No hay respuestas listas para ellos.
           </Vacio>
         ) : (
-          <Vacio Icono={IconoCheck} titulo="Estás al día">
+          <Vacio Icono={IconoCheck} titulo="Estás al día" accion={hayMas ? undefined : <BotonEnlace href="/panel/conversaciones">Ver los chats</BotonEnlace>}>
             Nadie espera tu respuesta.
           </Vacio>
         )}
       </Tarjeta>
-      {(sigue.length > 0 || casas.length > 0) && (
+      {hayMas && (
         <Rejilla columnas={sigue.length > 0 && casas.length > 0 ? "2" : "ancha"}>
           {sigue.length > 0 && (
             <Columna>

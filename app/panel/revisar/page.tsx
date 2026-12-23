@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { todas } from "@/lib/datos/todas";
 import { atencionDe } from "@/lib/panel/atencion";
 import { huellasDe } from "@/lib/panel/chat";
 import { porRevisar } from "@/lib/panel/pendientes";
 import { casasConClientes } from "@/lib/panel/propuestas";
-import { casasDeRevisar, resumenRevisar } from "@/lib/panel/revisar-reglas";
+import { casasDeRevisar, nombresRepetidos, resumenRevisar } from "@/lib/panel/revisar-reglas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aprobar, atendido, descartar, deshacerChat, escribir, yoLeEscribo } from "../conversaciones/acciones";
@@ -25,13 +26,18 @@ export default async function Revisar({ searchParams }: { searchParams: Promise<
   const { supabase, corredor } = await sesionConCorredor();
   const ahora = new Date();
   const zona = corredor.zona_horaria;
-  const [cola, grupos, huellas, avisos] = await Promise.all([
+  const [cola, grupos, huellas, avisos, nombres] = await Promise.all([
     porRevisar(supabase, corredor, { chat: typeof chat === "string" ? chat : null, ahora }),
     casasConClientes(supabase, createAdminClient(), corredor.id, ahora),
     huellasDe(supabase, corredor.id, null),
     atencionDe(supabase, corredor),
+    todas<{ id: string; nombre: string | null }>("revisar (nombres)", (desde, hasta) =>
+      supabase.from("contactos").select("id, nombre").eq("corredor_id", corredor.id).eq("es_corredor", false).not("nombre", "is", null).order("id").range(desde, hasta),
+    ),
   ]);
-  const casas = casasDeRevisar(grupos, ahora, zona);
+  // Entre todos sus clientes: la otra «Natalia Quesada» puede no estar aquí, y ella igual tiene que saber a cuál le escribe.
+  const repetidos = nombresRepetidos(nombres);
+  const casas = casasDeRevisar(grupos, ahora, zona, repetidos);
   const sinContestar = avisos.filter((a) => a.tipo === "sin_contestar").length;
 
   return (
@@ -47,6 +53,7 @@ export default async function Revisar({ searchParams }: { searchParams: Promise<
             total={cola.total}
             elegida={cola.elegida}
             yaNoEspera={cola.yaNoEspera}
+            repetidos={cola.tarjetas.map((t) => t.cliente.id).filter((id) => repetidos.has(id))}
             nada={cola.tarjetas.length ? null : <Nada avisos={avisos} casas={casas} />}
             ahora={ahora.toISOString()}
             zona={zona}

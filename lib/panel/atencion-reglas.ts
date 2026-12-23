@@ -1,4 +1,4 @@
-import { diaLargo, horaCorta } from "../agenda/formato";
+import { horaCorta } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { monedaDe, montoExacto } from "../crm/dinero";
 import { telefonoBonito } from "../crm/perfil";
@@ -290,9 +290,3 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
   // Lo urgente primero; dentro de cada grupo se queda el orden de arriba.
   return avisos.map((a, i) => ({ a, i })).sort((x, y) => ORDEN[x.a.urgencia] - ORDEN[y.a.urgencia] || pesoDe(x.a) - pesoDe(y.a) || x.i - y.i).map((x) => x.a);
 }
-
-/** "miércoles 23 de diciembre" con mayúscula al principio, para los títulos. */
-export const fechaTitulo = (fecha: Date, zona: string) => {
-  const t = diaLargo(fecha, zona);
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};

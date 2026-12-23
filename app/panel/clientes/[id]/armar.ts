@@ -18,7 +18,7 @@ import { casasDelCliente, paraComparar, precioDeCasa } from "./reglas/casas";
 import type { VisitaSuya } from "./reglas/filas";
 import { cuandoOfrecio, historiaDe, ofertasDe, type OfertaPasada } from "./reglas/historia";
 import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "./reglas/resumen";
-import { queSigue, type PasoDeFicha } from "./reglas/sigue";
+import { pedirRecomendado, queSigue, type PasoDeFicha } from "./reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "./reglas/visitas";
 
 // De lo que se leyó de un cliente (leer.ts) a lo que enseña su ficha: todo en palabras y en datos planos, que también viajan al
@@ -56,6 +56,8 @@ export interface VisitaEnPantalla {
 }
 
 export interface Juego {
+  /** Es un alquiler: los montos son de cada mes. */
+  alMes: boolean;
   casa: { id: string; titulo: string; foto: string | null; zona: string | null; aviso: string | null; pide: string | null } | null;
   /** Está anotada como la que le interesa; si no, es la última que vio. */
   segura: boolean;
@@ -81,7 +83,7 @@ export interface Cierre {
 export interface Perdida {
   motivo: string | null;
   cuando: string;
-  casa: string | null;
+  casa: { id: string; titulo: string } | null;
   /** Cuándo volvió a escribir, si lo hizo. */
   volvio: string | null;
   nuevas: { id: string; titulo: string; precio: string | null }[];
@@ -170,7 +172,7 @@ export function armarFicha(l: Leido, ahora: Date) {
     interes: interesEn(c.interes),
     asistente,
     chat: c.chat,
-    llego: { frase: llego.frase, hace: haceTiempo(diasEntreFechas(dia(c.created_at), hoy)), cuando: nombreDelDia(dia(c.created_at), hoy), anuncio: l.anuncio && { id: l.anuncio.id, titulo: l.anuncio.titulo?.trim() || "Ver el anuncio" } },
+    llego: { como: llego.corto, frase: llego.frase, hace: haceTiempo(diasEntreFechas(dia(c.created_at), hoy)), cuando: nombreDelDia(dia(c.created_at), hoy), anuncio: l.anuncio && { id: l.anuncio.id, titulo: l.anuncio.titulo?.trim() || "Ver el anuncio" } },
     repetido: l.repetido && { id: l.repetido.otro.id, nombre: comoSeLlama(l.repetido.otro), telefono: telefonoBonito(l.repetido.otro.telefono), por: l.repetido.por },
     busca: c.busca,
     quiere: queQuiere(c.busca),
@@ -184,6 +186,7 @@ export function armarFicha(l: Leido, ahora: Date) {
     recuerda: queRecordar(l.notas, l.chats, asistente),
     enJuego: queHayEnJuego(c, suCasa),
     pasos,
+    recomendado: pedirRecomendado(fechaCierre(c), l.actividades, ahora),
     juego: loQueEstaEnJuego(l, relaciones.suyas.find((x) => x.id === suCasa?.id)?.aviso ?? null, ofrecio, ahora),
     historia: historiaDe({
       actividades: l.actividades,
@@ -207,10 +210,10 @@ export function armarFicha(l: Leido, ahora: Date) {
 
 export type Ficha = ReturnType<typeof armarFicha>;
 
-function loUltimoQueDijo(l: Leido, ahora: Date): { texto: string; cuando: string; href: string } | null {
-  const suyos = l.chats.flatMap((c) => c.mensajes.filter((m) => m.direccion === "entrante").slice(0, 1).map((m) => ({ m, chat: c.id })));
-  const [ultimo] = suyos.sort((a, b) => Date.parse(b.m.created_at) - Date.parse(a.m.created_at));
-  return ultimo ? { texto: citar(resumenCuerpo(cuerpoDe(ultimo.m)), 160), cuando: haceRato(ultimo.m.created_at, ahora, l.corredor.zona_horaria), href: `/panel/conversaciones/${ultimo.chat}` } : null;
+function loUltimoQueDijo(l: Leido, ahora: Date): { texto: string; cuando: string } | null {
+  const suyos = l.chats.flatMap((c) => c.mensajes.filter((m) => m.direccion === "entrante"));
+  const [ultimo] = suyos.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  return ultimo ? { texto: citar(resumenCuerpo(cuerpoDe(ultimo)), 160), cuando: haceRato(ultimo.created_at, ahora, l.corredor.zona_horaria) } : null;
 }
 
 function loQueEstaEnJuego(l: Leido, aviso: string | null, ofrecio: string | null, ahora: Date): Juego | null {
@@ -218,15 +221,15 @@ function loQueEstaEnJuego(l: Leido, aviso: string | null, ofrecio: string | null
   if (!c.activo) return null;
   const zona = corredor.zona_horaria;
   const casa = l.casas.find((x) => x.id === c.casa?.id) ?? null;
-  const alMes = c.operacion === "alquiler" ? " al mes" : "";
   const monto = Number(c.oferta_monto ?? 0);
   const moneda = monedaDe(c.oferta_moneda);
   const lista = Number(casa?.precio ?? 0);
   const ofertas = ofertasDe(l.actividades, ahora, zona);
-  const actual = monto > 0 ? `${montoClaro(monto, moneda)}${alMes}` : null;
+  const actual = monto > 0 ? montoClaro(monto, moneda) : null;
   const cerrada = casaYaCerrada(c);
   return {
-    casa: casa && { id: casa.id, titulo: casa.titulo.trim(), foto: casa.foto, zona: casa.zona ?? casa.canton, aviso: aviso ?? COMO_ESTA[casa.estado] ?? null, pide: precioDeCasa(casa) },
+    alMes: (casa?.operacion ?? c.operacion) === "alquiler",
+    casa: casa && { id: casa.id, titulo: casa.titulo.trim(), foto: casa.foto, zona: casa.zona ?? casa.canton, aviso: aviso ?? COMO_ESTA[casa.estado] ?? null, pide: lista > 0 ? montoClaro(lista, monedaDe(casa.moneda)) : null },
     segura: !!casa && c.propiedad_interes_id === casa.id,
     yaCerrada: cerrada,
     oferta: actual ? { monto: actual, contra: lista > 0 && moneda === monedaDe(casa?.moneda) ? contraLista((monto - lista) / lista) : null, cuando: ofrecio && haceRato(ofrecio, ahora, zona) } : null,
@@ -235,7 +238,7 @@ function loQueEstaEnJuego(l: Leido, aviso: string | null, ofrecio: string | null
         ? { monto: montoClaro(c.comision.monto, c.comision.moneda), regla: c.operacion === "alquiler" ? "un mes de renta" : `${porcentaje(corredor.comision_pct ?? 5)} de ${actual ? "lo que ofreció" : "lo que pide"}` }
         : null,
     // La primera es la que está en pie: arriba ya sale con su monto.
-    antes: actual && ofertas[0]?.monto === montoClaro(monto, moneda) ? ofertas.slice(1) : ofertas,
+    antes: actual && ofertas[0]?.monto === actual ? ofertas.slice(1) : ofertas,
     otros: c.compiten.flatMap(({ id }) => {
       const otro = l.clientes.find((x) => x.id === id);
       if (!otro) return [];
@@ -281,7 +284,7 @@ function comoSePerdio(l: Leido, ahora: Date): Perdida | null {
   return {
     motivo: c.motivo_perdida?.trim() || null,
     cuando: nombreDelDia(fechaIso(fechaLocal(new Date(c.etapa_at), zona)), fechaIso(fechaLocal(ahora, zona))),
-    casa: c.casa?.titulo.trim() ?? null,
+    casa: c.casa ? { id: c.casa.id, titulo: c.casa.titulo.trim() } : null,
     volvio: volvio && haceRato(volvio, ahora, zona),
     nuevas: nuevas.slice(0, 3).map((x) => ({ id: x.id, titulo: x.titulo.trim(), precio: precioDeCasa(x) })),
   };

@@ -16,6 +16,7 @@ import {
   opcionesDeCliente,
   primerNombre,
   queDecir,
+  yaTieneVisita,
   type CasaParaElegir,
   type ClienteParaElegir,
 } from "@/lib/panel/visita-reglas";
@@ -71,6 +72,15 @@ describe("Elegir al cliente", () => {
       ["Pedro", "Cerraron o se perdieron"],
     ]);
     expect(opciones.every((o) => !o.apagada)).toBe(true);
+  });
+
+  it("si ya tiene una visita en pie se dice, con el día y la casa; con varias, cuántas y cuál es la próxima", () => {
+    const jueves = { cuando: "jueves 31 de diciembre, 2:00 p. m.", casa: "Casa moderna" };
+    expect(yaTieneVisita("doña Cecilia", [])).toBeNull();
+    expect(yaTieneVisita("doña Cecilia", [jueves])).toBe("Doña Cecilia ya tiene visita el jueves 31 de diciembre, 2:00 p. m., para ver Casa moderna.");
+    // Sin casa termina en «p. m.», que ya trae su punto.
+    expect(yaTieneVisita("Laura", [{ ...jueves, casa: null }])).toBe("Laura ya tiene visita el jueves 31 de diciembre, 2:00 p. m.");
+    expect(yaTieneVisita("Laura", [jueves, { cuando: "lunes 4 de enero, 9:00 a. m.", casa: null }])).toBe("Laura ya tiene 2 visitas. La próxima es el jueves 31 de diciembre, 2:00 p. m., para ver Casa moderna.");
   });
 
   it("los que escribieron hace poco van a la mano; nunca los que cerraron ni los que no han escrito", () => {
@@ -177,7 +187,10 @@ describe("Cómo queda ese día", () => {
   ]);
   const visita = (id: string, de: string, a: string, zona: string | null, extra: Partial<VisitaAgenda> = {}) =>
     ({ id, inicio: local(`2026-12-24T${de}`), fin: local(`2026-12-24T${a}`), estado: "confirmada", cliente: { nombre: `Cliente ${id}`, telefono: "+50688880001" }, casa: zona && { zona, canton: null }, ...extra }) as unknown as VisitaAgenda;
-  const dia = (hora: string, casaZona: string | null, agenda: Partial<Agenda> = {}, extra: { minutos?: number; mover?: string; fecha?: string } = {}) =>
+  // Las horas salen con espacios que no se parten («9:00 a. m.» nunca queda en dos renglones); aquí se comparan las palabras.
+  const plano = <T,>(x: T): T => JSON.parse(JSON.stringify(x).replaceAll("\u00a0", " "));
+  const dia = (...x: Parameters<typeof conEspaciosDuros>) => plano(conEspaciosDuros(...x));
+  const conEspaciosDuros = (hora: string, casaZona: string | null, agenda: Partial<Agenda> = {}, extra: { minutos?: number; mover?: string; fecha?: string } = {}) =>
     diaPrevisto({
       agenda: { visitas: [], apartado: [], horarios, ...agenda },
       corredor,
@@ -218,6 +231,14 @@ describe("Cómo queda ese día", () => {
     const apartado = [{ id: "b", inicio: local("2026-12-24T18:00"), fin: local("2026-12-24T20:00"), motivo: null }];
     expect(dia("18:30", "Escazú", { apartado }).dudas).toEqual(["Eso cae fuera de tu horario de visitas y en un rato que apartaste."]);
     expect(dia("18:30", "Escazú", { apartado }).apartado).toHaveLength(1);
+  });
+
+  it("ninguna hora se parte en dos renglones", () => {
+    const apartado = [{ id: "b", inicio: local("2026-12-24T10:00"), fin: local("2026-12-24T12:00"), motivo: null }];
+    const d = conEspaciosDuros("10:30", "Escazú", { visitas: [visita("a", "10:00", "11:00", "Escazú"), visita("b", "15:00", "16:00", "Santa Ana")], apartado });
+    const textos = [d.problema, d.vuelta, ...d.apartado, ...d.paradas.flatMap((p) => [p.hora, p.hasta, p.salida])].filter((t) => t !== null);
+    expect(textos.length).toBeGreaterThan(8);
+    for (const t of textos) expect(t).not.toMatch(/\d [ap]\. ?m\./);
   });
 
   it("al mover, la de antes no cuenta ni choca con ella misma", () => {

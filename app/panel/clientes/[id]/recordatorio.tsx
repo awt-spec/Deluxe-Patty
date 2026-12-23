@@ -16,7 +16,24 @@ import { DIAS } from "./opciones";
 type Recordatorio = Ficha["recordatorio"];
 
 /** Qué hay que hacer y para cuándo: con tocar un día queda puesto. */
-export function PonerRecordatorio({ cliente, hoy, actual = null, alListo, children, dataPatty }: { cliente: string; /** AAAA-MM-DD */ hoy: string; actual?: Recordatorio; alListo?: () => void; /** Otra salida, junto a los días. */ children?: React.ReactNode; dataPatty?: string }) {
+export function PonerRecordatorio({
+  cliente,
+  hoy,
+  actual = null,
+  enSuTarjeta = false,
+  alListo,
+  children,
+}: {
+  cliente: string;
+  /** AAAA-MM-DD */
+  hoy: string;
+  actual?: Recordatorio;
+  /** El de la tarjeta Recordatorio: es al que lleva la guía de la asistente. */
+  enSuTarjeta?: boolean;
+  alListo?: () => void;
+  /** Otra salida, junto a los días. */
+  children?: React.ReactNode;
+}) {
   const [otro, setOtro] = useState(false);
   const conFecha = otro || !!actual;
   const listo = () => {
@@ -26,7 +43,7 @@ export function PonerRecordatorio({ cliente, hoy, actual = null, alListo, childr
   return (
     <Formulario accion={guardarSeguimiento} alDeshacer={deshacerCambio} alListo={listo} limpiar={!actual} className="u-cliente-recordar">
       <input type="hidden" name="cliente" value={cliente} />
-      <CampoTexto nombre="nota" etiqueta="Qué tienes que hacer" opcional valor={actual?.nota ?? ""} maximo={LIMITES.nota} marcador="Llamarlo por la oferta" dataPatty={dataPatty} />
+      <CampoTexto nombre="nota" etiqueta="Qué tienes que hacer" opcional valor={actual?.nota ?? ""} maximo={LIMITES.nota} marcador="Llamar por la oferta" dataPatty={enSuTarjeta ? "cliente-recordatorio-texto" : undefined} />
       {conFecha && (
         <div className="u-cliente-recordar-dia">
           <CampoTexto nombre="fecha" etiqueta="Día" tipo="date" minimo={actual && actual.fecha < hoy ? actual.fecha : hoy} valor={actual?.fecha ?? ""} />
@@ -52,7 +69,7 @@ export function PonerRecordatorio({ cliente, hoy, actual = null, alListo, childr
 export function DejarloPara({ alias }: { alias: string }) {
   const { hacer, irA } = useFicha();
   return (
-    <Menu boton="Dejarlo para…" etiqueta={`Dejar para otro día lo de ${alias}`} chico lado="izquierda">
+    <Menu boton="Dejarlo para…" etiqueta={`Dejarlo para otro día: lo de ${alias}`} chico lado="izquierda">
       {DIAS.map((d) => (
         <OpcionMenu key={d.valor} Icono={IconoReloj} alTocar={() => hacer(posponerSeguimiento, { dias: d.valor })}>
           {d.nombre}
@@ -93,7 +110,7 @@ export function TarjetaRecordatorio({ f }: { f: Pick<Ficha, "id" | "alias" | "re
       )}
       <details ref={plegado} id="recordatorio-dia" className="u-cliente-cambiar">
         <summary className="u-enlace">{r ? "Cambiarlo" : "Ponerle uno"}</summary>
-        <PonerRecordatorio key={r?.fecha} cliente={f.id} hoy={f.hoy} actual={r} alListo={cerrar} dataPatty="cliente-recordatorio-texto">
+        <PonerRecordatorio key={r?.fecha} cliente={f.id} hoy={f.hoy} actual={r} enSuTarjeta alListo={cerrar}>
           {r && (
             <button type="button" className="u-boton" data-tamano="chico" data-tipo="peligro" disabled={ocupado} onClick={() => hacer(guardarSeguimiento, { quitar: "si" }, { alListo: cerrar })}>
               Quitarlo

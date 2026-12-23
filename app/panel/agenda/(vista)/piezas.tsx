@@ -58,7 +58,7 @@ export function ChipVisita({ v, ahora }: { v: VisitaAgenda; ahora: Date }) {
 /** "Curridabat · Casa moderna cerca de Plaza del Sol" */
 export const dondeEs = (v: VisitaAgenda) => (v.casa ? [zonaDeCasa(v.casa), v.casa.titulo].filter(Boolean).join(" · ") : "Sin casa todavía");
 
-/** Una visita en un renglón, para la lista de un día (Semana en el teléfono y Mes). Toda la fila la abre; el nombre no comparte su línea. */
+/** Una visita en un renglón, para la lista de un día (Semana en el teléfono y Mes). Toda la fila la abre; el título de la casa no cabe: va la zona. */
 export function RenglonVisita({ v, ahora, zona }: { v: VisitaAgenda; ahora: Date; zona: string }) {
   const { tono, texto } = estadoDeVisita(v, ahora);
   return (
@@ -68,7 +68,7 @@ export function RenglonVisita({ v, ahora, zona }: { v: VisitaAgenda; ahora: Date
         <span className="u-fila-texto">
           <span className="u-fila-titulo">{nombreDe(v.cliente)}</span>
           <span className="u-fila-detalle">
-            <span className="u-agenda-estado">{texto}</span> · {dondeEs(v)}
+            <span className="u-agenda-estado">{texto}</span> · {(v.casa && zonaDeCasa(v.casa)) ?? dondeEs(v)}
           </span>
         </span>
         <IconoFlecha tamano={16} />

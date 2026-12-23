@@ -5,9 +5,9 @@ import { useEffect, useId, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { fechaCortaEn } from "@/lib/formato";
 import { haceCuanto, MAX_NOTAS_DUENO, medidorConfianza, nombreEtapa } from "@/lib/panel/duenos";
-import { medidasDueno, porMetro, precioDueno, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { medidasDueno, porMetro, precioDueno, quePlegar, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
 import { BotonEnviar } from "../boton-enviar";
-import { IconoAlerta, IconoBuscar } from "../iconos";
+import { IconoAlerta, IconoEnlace } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { CampoArea, CampoTexto } from "../ui/campos";
 import { Formulario } from "../ui/formulario";
@@ -38,13 +38,39 @@ export function FichaDueno({ id, aMensajes, alCerrar }: { id: string | null; /**
   );
 }
 
-function Seccion({ titulo, id, children }: { titulo: string; id?: string; children: React.ReactNode }) {
+function Seccion({
+  titulo,
+  id,
+  plegada = false,
+  resumen,
+  children,
+}: {
+  titulo: string;
+  id?: string;
+  /** Solo su título, con el resumen al lado; lo demás, al tocarlo. */
+  plegada?: boolean;
+  resumen?: string;
+  children: React.ReactNode;
+}) {
   const suyo = useId();
+  const cabeza = (
+    <h3 className="u-duenos-seccion-titulo" id={suyo}>
+      {titulo}
+    </h3>
+  );
+  if (plegada)
+    return (
+      <details className="u-duenos-plegado" id={id}>
+        <summary className="u-duenos-plegado-cabeza">
+          {cabeza}
+          {resumen && <span className="u-suave u-chico">{resumen}</span>}
+        </summary>
+        <div className="u-duenos-plegado-cuerpo">{children}</div>
+      </details>
+    );
   return (
     <section className="u-duenos-seccion" aria-labelledby={suyo} id={id}>
-      <h3 className="u-duenos-seccion-titulo" id={suyo}>
-        {titulo}
-      </h3>
+      {cabeza}
       {children}
     </section>
   );
@@ -54,6 +80,7 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
   const { ahora, zona, marca } = useDuenos();
   const { principal, segunda } = queSigue(d, ahora, zona);
   const m = medidorConfianza(d.puntaje, d.esDueno);
+  const plegar = quePlegar(d.estado);
   const mensajes = useId();
   useEffect(() => {
     if (aMensajes) document.getElementById(mensajes)?.scrollIntoView({ block: "start" });
@@ -73,7 +100,7 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         <div className="u-duenos-ficha-chips">
           <ChipDueno d={d} />
           <DesdeCuando d={d} />
-          <BotonEnlace href={d.url} fuera chico Icono={IconoBuscar} dataPatty="duenos-ver-e24">
+          <BotonEnlace href={d.url} fuera chico Icono={IconoEnlace} dataPatty="duenos-ver-e24">
             Ver en Encuentra24
           </BotonEnlace>
         </div>
@@ -87,7 +114,7 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         <SusDatos d={d} />
       </Seccion>
 
-      <Seccion titulo="Por qué creemos que es el dueño">
+      <Seccion titulo="Por qué creemos que es el dueño" plegada={plegar.razones} resumen={m.etiqueta}>
         <div className="u-duenos-seguro" data-tono={m.tono}>
           <p className="u-duenos-seguro-texto">
             <strong>{m.etiqueta}</strong>
@@ -98,15 +125,14 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         <Razones d={d} />
       </Seccion>
 
-      <Seccion titulo="Mensajes para escribirle" id={mensajes}>
+      <Seccion titulo="Mensajes para escribirle" id={mensajes} plegada={plegar.mensajes && !aMensajes}>
         <MensajesDueno d={d} deUna={aMensajes} />
       </Seccion>
 
       {d.fotos[0] && (
-        <details className="u-duenos-plegado">
-          <summary className="u-duenos-plegado-titulo">Así se vería en tu Instagram</summary>
+        <Seccion titulo="Así se vería en tu Instagram" plegada>
           <InstagramDueno foto={d.fotos[0]} marca={marca} precio={precioDueno(d)} lugar={d.lugar} alquiler={d.operacion === "alquiler"} />
-        </details>
+        </Seccion>
       )}
 
       {d.buscan.length > 0 && (
@@ -135,8 +161,8 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
       </Seccion>
 
       <div className="u-duenos-ficha-pie" role="group" aria-label="Qué sigue">
-        <BotonDueno d={d} accion={principal} tipo="primario" corto="telefono" />
-        <BotonDueno d={d} accion={segunda} corto="telefono" />
+        <BotonDueno d={d} accion={principal} tipo="primario" corto="angosto" />
+        <BotonDueno d={d} accion={segunda} corto="angosto" />
         <MenuDueno d={d} enFicha />
       </div>
     </div>

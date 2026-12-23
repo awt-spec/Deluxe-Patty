@@ -4,7 +4,7 @@ import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { bandejaDe } from "@/lib/panel/bandeja";
 import { carteraDe } from "@/lib/panel/cartera";
-import { chatDe } from "@/lib/panel/chat";
+import { chatDe, huellasDe } from "@/lib/panel/chat";
 import { casasParaMandar } from "@/lib/panel/propuestas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,6 +23,17 @@ export const leerLista = cache(async () => {
   } catch (error) {
     reportarFalla("error_lista_chats", { corredorId: corredor.id, error: errorSeguro(error) });
     return null;
+  }
+});
+
+/** Con qué se compara para saber si la lista cambió. "" si no se pudo: a la siguiente pregunta se vuelve a leer todo. */
+export const leerHuella = cache(async (): Promise<string> => {
+  const { supabase, corredor } = await sesionConCorredor();
+  try {
+    return (await huellasDe(supabase, corredor.id, null)).lista;
+  } catch (error) {
+    reportarFalla("error_huella_de_chats", { corredorId: corredor.id, error: errorSeguro(error) });
+    return "";
   }
 });
 

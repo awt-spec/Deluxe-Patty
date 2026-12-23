@@ -1,7 +1,7 @@
 import { etiquetaHorario, horaCorta } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { textoDeHistoria } from "@/lib/crm/actividades";
-import { esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, tituloDeOferta } from "@/lib/crm/casas-historia";
+import { esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, seCancelo, tituloDeOferta } from "@/lib/crm/casas-historia";
 import { citar, cuerpoDe, resumenCuerpo } from "@/lib/panel/chat-reglas";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import type { Filtro } from "../opciones";
@@ -138,11 +138,11 @@ export function historiaDe(e: {
   const diasDe = (tipo: string) => new Set(e.actividades.filter((a) => a.tipo === tipo).map((a) => dia(a.created_at)));
   const [ofertas, cierres, correos] = [diasDe("oferta"), diasDe("cierre"), new Set(e.correos.map((c) => dia(c.created_at)))];
 
-  const canceladas = e.actividades.filter((a) => a.tipo === "visita" && a.texto.trim().endsWith(" cancelada"));
-  const seCancelo = (v: VisitaSuya) => canceladas.find((a) => a.texto.includes(etiquetaHorario(new Date(v.inicio), zona)))?.created_at ?? null;
+  const cancelaciones = e.actividades.filter((a) => a.tipo === "visita" && seCancelo(a.texto));
+  const cuandoCancelo = (v: VisitaSuya) => cancelaciones.find((a) => a.texto.includes(etiquetaHorario(new Date(v.inicio), zona)))?.created_at ?? null;
 
   const hechos: SinFecha[] = [
-    ...repartirVisitas(e.visitas, ahora).pasadas.flatMap((v) => deVisita(v, v.estado === "cancelada" ? seCancelo(v) : null, ahora, zona) ?? []),
+    ...repartirVisitas(e.visitas, ahora).pasadas.flatMap((v) => deVisita(v, v.estado === "cancelada" ? cuandoCancelo(v) : null, ahora, zona) ?? []),
     ...e.actividades.flatMap((a): SinFecha[] => {
       const suDia = dia(a.created_at);
       const hecho = deActividad(a, {

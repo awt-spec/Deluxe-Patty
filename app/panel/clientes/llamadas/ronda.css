@@ -21,7 +21,10 @@
 .u-clientes-llamada-titulo:focus {
   outline: none;
 }
-.u-clientes-llamada-titulo > a:hover,
+.u-clientes-llamada-enlace {
+  color: var(--u-tinta);
+}
+.u-clientes-llamada-enlace:hover,
 .u-clientes-llamada-casa:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -105,9 +108,17 @@
 .u-clientes-llamada-pie {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 14px;
   padding: 16px var(--u-tarjeta-relleno) 18px;
   border-top: 1px solid var(--u-borde);
+  border-radius: 0 0 var(--u-radio) var(--u-radio);
+  background: var(--u-superficie);
+}
+/* Llamar y cómo le fue, siempre a mano aunque haya mucho que leer arriba. Al anotar vuelve a su lugar: con el formulario es alto. */
+.u-clientes-llamada-pie[data-fijo] {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
 }
 .u-clientes-llamada-llamar,
 .u-clientes-llamada-respuestas {
@@ -135,7 +146,18 @@
 .u-clientes-llamada-form > .u-campo {
   width: 100%;
 }
+.u-clientes-llamada-renglon {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  width: 100%;
+  min-height: 24px;
+}
+.u-clientes-llamada-renglon > .u-enlace {
+  flex: none;
+}
 .u-clientes-llamada-pregunta {
+  min-width: 0;
   font-size: 15px;
   font-weight: 650;
   overflow-wrap: anywhere;
@@ -188,9 +210,39 @@
   color: var(--u-tinta-3);
 }
 
+/* El aviso de lo que se acaba de anotar no puede tapar los botones de la siguiente llamada: sale a un lado; en el teléfono, encima. */
+@media (min-width: 900px) {
+  .marco.tema:has(.u-clientes-llamada) > .u-flotante {
+    justify-content: flex-end;
+  }
+  .marco.tema:has(.u-clientes-llamada) > .u-flotante > .u-flotante-aviso {
+    max-width: 380px;
+  }
+}
 @media (max-width: 899px) {
+  .marco.tema:has(.u-clientes-llamada-pie[data-fijo]) > .u-flotante {
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 196px + env(safe-area-inset-bottom));
+  }
   .u-clientes-llamada-quien {
     padding-top: 14px;
+  }
+  .u-clientes-llamada-pie {
+    gap: 8px;
+  }
+  .u-clientes-llamada-pie[data-fijo] {
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
+    margin: 0 8px 8px;
+    padding: 10px;
+    border: 1px solid var(--u-borde);
+    border-radius: 16px;
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-clientes-llamada-fue {
+    gap: 4px;
+  }
+  .u-clientes-llamada-renglon {
+    justify-content: space-between;
+    min-height: 44px;
   }
   .u-clientes-llamada-llamar > .u-boton,
   .u-clientes-llamada-respuestas > .u-boton {

@@ -87,9 +87,9 @@ export function dependenciasExtension(): DependenciasExtension {
 export const MENSAJES: Record<string, string> = {
   codigo: "Ese código no sirve: puede haber vencido (dura 10 minutos) o ya se usó. Pide otro en el panel.",
   intentos: "Hubo muchos intentos seguidos. Espera unos segundos y vuelve a probar el código.",
-  permiso: "La extensión ya no está conectada. Conéctala de nuevo desde el panel, en Más y luego Dueños directos.",
-  sin_corredor: "La extensión ya no está conectada. Conéctala de nuevo desde el panel, en Más y luego Dueños directos.",
-  sin_zonas: "Primero escribe tus zonas de Encuentra24 en el panel, en Más y luego Ajustes, en Búsqueda de dueños.",
+  permiso: "La extensión ya no está conectada. Conéctala de nuevo desde el panel, en Dueños directos.",
+  sin_corredor: "La extensión ya no está conectada. Conéctala de nuevo desde el panel, en Dueños directos.",
+  sin_zonas: "Primero elige en qué zonas buscar: en el panel, en Ajustes, en Búsqueda de dueños.",
   sin_presupuesto: SIN_PRESUPUESTO,
   tope_dia: "Hoy ya leí 24 páginas de Encuentra24, el máximo del día. Sigo mañana.",
   no_encontrada: "La búsqueda se interrumpió. Vuelve a empezarla.",

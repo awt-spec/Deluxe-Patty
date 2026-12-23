@@ -53,6 +53,9 @@ function planDeHoy(contexto: string): string[] {
     .filter((p) => p && !p.startsWith("¿Tienes algún compromiso"));
 }
 
+/** «Hola», «¿por dónde empiezo?», «¿qué tengo mañana?»: para eso basta el plan de hoy. */
+const ES_DEL_PLAN = /^[\s¡]*(hola|buen[oa]s?)(?!\p{L})|(?<!\p{L})(hoy|mañana|plan|pendientes?|empiezo|qu[eé] (visitas )?tengo|salgo|salir)(?!\p{L})/iu;
+
 /** Respuesta de Patty sin IA: dónde está algo del panel (con su paso de guía), cómo va el mes, a quién llamar o el plan de hoy. */
 export function respuestaPattyDemo(contexto: string, mensaje: string): string {
   const donde = /d[oó]nde|c[oó]mo (cambio|hago|veo|agrego)|ll[eé]vame|ens[eé]ñame/i.test(mensaje);
@@ -71,7 +74,7 @@ export function respuestaPattyDemo(contexto: string, mensaje: string): string {
       const cifras = (seccion(contexto, /^Negocio \([^\n]*:\n/m) ?? "")
         .split("\n")
         .filter((l) => l.startsWith("- ") && !l.includes("está en cero"))
-        .map((l) => l.replace(/^- ([^:]+):/, "- **$1:**"));
+        .map((l) => l.replace("Energía de la asistente este mes: le queda", "Mi energía este mes: me queda").replace(/^- ([^:]+):/, "- **$1:**"));
       if (cifras.length) return `Así va tu negocio:\n\n${cifras.join("\n")}\n\nEl detalle está en [Resultados](/panel/negocio).`;
     }
     if (/\bllamar|\bllamo\b|escribirle|qui[eé]n(es)? (me )?(espera|falta)/i.test(mensaje)) {
@@ -80,6 +83,7 @@ export function respuestaPattyDemo(contexto: string, mensaje: string): string {
         ? `Con quién hablar hoy${deHoy}:\n\n${paraElChat(llamadas.join("\n\n"))}`
         : `Hoy${deHoy} no tienes llamadas pendientes ni clientes esperando.`;
     }
+    if (!ES_DEL_PLAN.test(mensaje)) return "Para contestar eso necesito la IA. Sin ella sí te puedo decir qué tienes hoy, a quién llamar y cómo va el mes.";
     return plan.length ? `Esto es lo que tienes hoy${deHoy}:\n\n${paraElChat(plan.join("\n\n"))}` : `Hoy${deHoy} no veo nada pendiente en tu agenda.`;
   };
   return [MARCA_MUESTRA, cuerpo(), "Pregúntame dónde está algo del panel (por ejemplo, «¿dónde cambio mi horario?») y te llevo."].join("\n\n");

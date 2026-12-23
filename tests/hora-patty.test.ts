@@ -97,6 +97,20 @@ describe("la demo cuenta el plan de verdad", () => {
     expect(respuestaPattyDemo(contexto, "¿qué hago con los mesones?")).not.toContain("$12.000");
   });
 
+  it("la energía es de quien habla", () => {
+    expect(respuestaPattyDemo("Negocio (lo arma el código):\n- Energía de la asistente este mes: le queda 61 %.\n\nClientes:\n- Laura", "¿Cómo va el mes?")).toContain("- **Mi energía este mes:** me queda 61 %.");
+  });
+
+  // Falla: a «¿Qué te parece esta oferta?», con el archivo adjunto, contestaba con las visitas de hoy.
+  it.each(["¿Qué te parece esta oferta?", "¿Qué foto pongo de portada?", "¿Qué le pregunto en la visita?"])("«%s» no se contesta con el plan de hoy", async (pregunta) => {
+    const r = respuestaPattyDemo(await contexto(plan), pregunta);
+    expect(r).toContain("necesito la IA");
+    expect(r).not.toContain("Laura Ficticia");
+  });
+  it.each(["Hola", "¿Por dónde empiezo?", "¿Qué visitas tengo?", "¿A qué hora salgo a la primera visita?"])("«%s» sí", async (pregunta) => {
+    expect(respuestaPattyDemo(await contexto(plan), pregunta)).toContain("Laura Ficticia");
+  });
+
   it("un día sin nada lo dice con sus palabras", async () => {
     const r = respuestaPattyDemo(await contexto({ ...plan, citasHoy: [], borradoresPendientes: 0, conversacionesEscaladas: [], seguimientos: [], seguimientosTotal: 0 }), "¿Qué tengo hoy?");
     expect(r).toContain("Hoy no tienes visitas agendadas.");

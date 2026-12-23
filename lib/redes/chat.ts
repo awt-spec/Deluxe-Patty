@@ -59,18 +59,30 @@ const LUCES: [RegExp, string][] = [
   [/cocina/i, "la cocina"],
 ];
 
-/**
- * Ideas para tocar en el chat, con lo que esa casa tiene (a un lote no se le amuebla la sala). En la demostración nadie mira las
- * fotos: ahí se piden por su número, si hay más de una.
- */
-export function sugerenciasDe(pestana: PestanaChat, casa: { tipo: string; titulo: string; amenidades: string[] }, demo?: { fotos: number }): string[] {
+/** Lo que se puede pedir en esa casa y en esa cuenta. */
+export interface AlcanceChat {
+  /** Fotos que se pueden usar: con una sola no hay otra que elegir. */
+  fotos?: number;
+  /** false: la cuenta no puede hacer imágenes con IA. */
+  imagenesConIA?: boolean;
+  /** En la demostración nadie mira las fotos: se piden por su número. */
+  demo?: boolean;
+}
+
+/** Ideas para tocar en el chat, con lo que esa casa tiene (a un lote no se le amuebla la sala) y lo que de verdad se puede hacer. */
+export function sugerenciasDe(pestana: PestanaChat, casa: { tipo: string; titulo: string; amenidades: string[] }, { fotos = 2, imagenesConIA = true, demo = false }: AlcanceChat = {}): string[] {
   const dicho = [...casa.amenidades, casa.titulo].join(" · ");
   const vivienda = casa.tipo === "casa" || casa.tipo === "apartamento";
   const luce = LUCES.find(([re]) => re.test(dicho))?.[1] ?? (vivienda ? "la fachada" : "la ubicación");
   const vista = luce === "la ubicación" ? "la entrada" : luce;
-  const foto = !demo ? `la foto de ${vista}` : demo.fotos > 1 ? "la foto 2" : null;
-  if (pestana === "imagen") return [...(foto ? [`Usa ${foto}`] : []), "Quita el carro", ...(vivienda ? ["Amuebla la sala estilo moderno"] : []), "Mejora esta foto"];
-  if (pestana === "video") return ["Hazlo de 15 segundos", ...(foto ? [`Pon ${demo ? foto : vista} de primera`] : []), "Cámbialo a estilo Moderno", "Hazlo cuadrado"];
+  const hayOtra = fotos > 1;
+  if (pestana === "imagen") {
+    // Sin IA de imágenes solo queda elegir la foto: se ofrecen varias.
+    const cuales = imagenesConIA ? [vista] : [...new Set([vista, "la entrada", vivienda ? "la cocina" : "el frente"])];
+    const elegir = !hayOtra ? [] : demo ? ["Usa la foto 2"] : cuales.map((x) => `Usa la foto ${x.startsWith("el ") ? `del ${x.slice(3)}` : `de ${x}`}`);
+    return [...elegir, ...(imagenesConIA ? ["Quita el carro", ...(vivienda ? ["Amuebla la sala estilo moderno"] : []), "Mejora esta foto"] : [])];
+  }
+  if (pestana === "video") return ["Hazlo de 15 segundos", ...(hayOtra ? [`Pon ${demo ? "la foto 2" : vista} de primera`] : []), "Cámbialo a estilo Moderno", "Hazlo cuadrado"];
   return ["Hazlo más corto", `Resalta ${luce}`, "Ponlo en inglés", ...(vivienda ? ["Agrégale que acepta mascotas"] : ["Quítale los hashtags"])];
 }
 

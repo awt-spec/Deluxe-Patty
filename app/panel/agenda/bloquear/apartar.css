@@ -171,13 +171,11 @@
   overflow-wrap: anywhere;
 }
 .u-horario-demas {
-  border-top: 1px solid var(--u-borde);
-}
-.u-horario-demas > summary {
   display: flex;
   align-items: center;
   min-height: 44px;
   padding: 0 var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
   color: var(--u-verde-fuerte);
   font-weight: 600;
   cursor: pointer;
@@ -193,24 +191,34 @@
   .u-horario-partes > :first-child {
     grid-column: 1 / -1;
   }
-  .u-horario-fechas > .u-campo {
-    flex: 1 1 130px;
+  .u-horario-fechas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .u-horario-fechas[data-de="horas"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-horario-fechas > .u-boton {
+    justify-self: start;
+    margin-left: -13px;
   }
   .u-horario-apartado-fila > .u-boton {
     margin-right: -13px;
   }
-  /* Siempre a mano: también dice qué va a guardar y qué falta. */
-  .u-horario-enviar {
+  /* A mano apenas hay algo escrito o elegido: dice qué va a guardar y qué falta. Antes no tapa los días. */
+  .u-horario-enviar[data-fijo] {
     position: sticky;
     z-index: 27;
     bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-horario-enviar {
     justify-content: center;
     margin-inline: calc(8px - var(--u-tarjeta-relleno));
     padding: 8px;
     border: 1px solid var(--u-borde);
     border-radius: 16px;
     background: var(--u-superficie);
-    box-shadow: var(--u-sombra-alta);
   }
   .u-horario-enviar > .u-boton {
     flex: 1 1 100%;

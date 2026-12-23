@@ -40,7 +40,6 @@ export function HablarHoy({ hoy }: { hoy: ParaHablarHoy[] }) {
                 </span>
               </a>
               <span className="u-duenos-hoy-botones">
-                <BotonDueno d={d} accion={accion} tipo="suave" chico corto="telefono" />
                 {d.estado === "nuevo" && (
                   <a
                     href={`#dueno-${d.id}`}
@@ -54,6 +53,7 @@ export function HablarHoy({ hoy }: { hoy: ParaHablarHoy[] }) {
                     <IconoAsistente tamano={19} />
                   </a>
                 )}
+                <BotonDueno d={d} accion={accion} tipo="suave" chico corto="angosto" />
               </span>
             </li>
           ))}

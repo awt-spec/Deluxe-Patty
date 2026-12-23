@@ -53,47 +53,50 @@ function Campos({ clientes, escrito, alListo, alCerrar }: { clientes: { id: stri
     return { ok: true };
   };
   return (
-    <Formulario accion={guardar} className="u-campos" etiqueta="Agregar cliente">
-      <div className="u-clientes-nuevo-telefono">
-        <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" marcador="8888 8888" ayuda="Si es de otro país, empieza con el signo + y su código." obligatorio valor={escrito.telefono} alCambiar={setTelefono} />
-        <div className="u-clientes-nuevo-ya" role="status">
-          {ya && (
-            <p className="u-nota" data-tono="ambar">
-              <span className="u-clientes-nuevo-quien">Ya tienes a {ya.nombre} con ese teléfono.</span>
-              <Link href={`/panel/clientes/${ya.id}`} className="u-enlace">
-                Abrir su ficha
-              </Link>
-            </p>
-          )}
+    <Formulario accion={guardar} className="u-clientes-nuevo-form" etiqueta="Agregar cliente">
+      <div className="u-campos">
+        <div className="u-clientes-nuevo-telefono" data-ya={ya ? "si" : undefined}>
+          <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" marcador="8888 8888" ayuda="Si es de otro país, empieza con el signo + y su código." obligatorio valor={escrito.telefono} alCambiar={setTelefono} />
+          <div className="u-clientes-nuevo-ya" role="status">
+            {ya && (
+              <p className="u-nota" data-tono="ambar">
+                <span className="u-clientes-nuevo-quien">Ya tienes a {ya.nombre} con ese teléfono.</span>
+                <Link href={`/panel/clientes/${ya.id}`} className="u-enlace">
+                  Abrir su ficha
+                </Link>
+              </p>
+            )}
+          </div>
         </div>
+        <CampoTexto nombre="nombre" etiqueta="Nombre" marcador="Laura Méndez" maximo={LIMITES.nombre} valor={escrito.nombre} />
+        <CampoTexto nombre="email" etiqueta="Correo" tipo="email" modo="email" marcador="laura@ejemplo.com" opcional />
+        <CampoLista nombre="origen" etiqueta="¿Cómo llegó?" opciones={[...ORIGENES]} valor="referido" />
       </div>
-      <CampoTexto nombre="nombre" etiqueta="Nombre" marcador="Laura Méndez" maximo={LIMITES.nombre} valor={escrito.nombre} />
-      <CampoTexto nombre="email" etiqueta="Correo" tipo="email" modo="email" marcador="laura@ejemplo.com" opcional />
-      <CampoLista nombre="origen" etiqueta="¿Cómo llegó?" opciones={[...ORIGENES]} valor="referido" />
-      <CampoArea nombre="notas" etiqueta="Lo que quieras recordar" opcional marcador="La recomendó Ana. Prefiere que la llamen en la tarde." maximo={LIMITES.notas} />
 
-      <Plegable titulo="Qué busca" resumen="Casa, zona y cuánto puede pagar" className="u-clientes-nuevo-mas">
-        <div className="u-campos">
-          <CampoFichas
-            nombre="operacion"
-            etiqueta="¿Compra o alquila?"
-            valor={[""]}
-            opciones={[
-              { valor: "venta", nombre: "Compra" },
-              { valor: "alquiler", nombre: "Alquila" },
-              { valor: "", nombre: "No sé" },
-            ]}
-          />
-          <CampoLista nombre="tipo" etiqueta="Qué tipo" opciones={TIPOS} vacia="Cualquiera" />
-          <CampoZonas />
-          <CampoDinero nombre="presupuesto" nombreMoneda="moneda" etiqueta="Hasta cuánto puede pagar" marcador="250.000" />
-          <CampoTexto nombre="cuartos" etiqueta="Cuartos" modo="numeric" marcador="3" ayuda={`De 1 a ${MAXIMO_CUARTOS}.`} />
-        </div>
-      </Plegable>
-
-      <Plegable titulo="Cuándo le hablo" resumen={CUANDO.find((c) => c.valor === cuando)?.nombre} className="u-clientes-nuevo-mas">
-        <CampoFichas nombre="seguimiento_dias" etiqueta="Te lo recuerdo ese día" opciones={CUANDO} valor="1" alCambiar={setCuando} />
-      </Plegable>
+      <div className="u-campos">
+        <CampoArea nombre="notas" etiqueta="Lo que quieras recordar" opcional marcador="La recomendó Ana. Prefiere que la llamen en la tarde." maximo={LIMITES.notas} />
+        <Plegable titulo="Qué busca" resumen="Casa, zona y cuánto puede pagar" className="u-clientes-nuevo-mas">
+          <div className="u-campos">
+            <CampoFichas
+              nombre="operacion"
+              etiqueta="¿Compra o alquila?"
+              valor={[""]}
+              opciones={[
+                { valor: "venta", nombre: "Compra" },
+                { valor: "alquiler", nombre: "Alquila" },
+                { valor: "", nombre: "No sé" },
+              ]}
+            />
+            <CampoLista nombre="tipo" etiqueta="Qué tipo" opciones={TIPOS} vacia="Cualquiera" />
+            <CampoZonas />
+            <CampoDinero nombre="presupuesto" nombreMoneda="moneda" etiqueta="Hasta cuánto puede pagar" marcador="250.000" />
+            <CampoTexto nombre="cuartos" etiqueta="Cuartos" modo="numeric" marcador="3" ayuda={`De 1 a ${MAXIMO_CUARTOS}.`} />
+          </div>
+        </Plegable>
+        <Plegable titulo="Cuándo le hablo" resumen={CUANDO.find((c) => c.valor === cuando)?.nombre} className="u-clientes-nuevo-mas">
+          <CampoFichas nombre="seguimiento_dias" etiqueta="Te lo recuerdo ese día" opciones={CUANDO} valor="1" alCambiar={setCuando} />
+        </Plegable>
+      </div>
 
       <div className="u-campos-pie u-clientes-nuevo-pie">
         <BotonEnviar tipo="primario" texto="Agregar cliente" pendiente="Agregando…" />

@@ -214,24 +214,24 @@ interface Pistas {
  */
 const nombreNormal = (cliente: string | null): string | null => palabrasDe(cliente ?? "").find((p) => p.length >= 2 && !TRATOS.has(p) && !GENERICAS.has(p)) ?? null;
 
-function nombraCasa(texto: string, casa: string | null): boolean {
-  if (!casa) return false;
-  const t = normal(casa);
-  if (t.length >= 4 && texto.includes(t)) return true;
-  return palabrasDe(casa).some((p) => p.length >= 5 && !GENERICAS.has(p) && contiene(texto, p));
+/** Lo que el texto dice de esa casa: su título o las palabras que la distinguen. */
+function senasDeCasa(texto: string, casa: string | null): string[] {
+  const titulo = normal(casa ?? "");
+  const palabras = palabrasDe(titulo).filter((p) => p.length >= 5 && !GENERICAS.has(p) && contiene(texto, p));
+  return titulo.length >= 4 && texto.includes(titulo) ? [titulo, ...palabras] : palabras;
 }
 
-/** ¿El texto nombra esta visita (al cliente o la casa)? */
-function nombraVisita(texto: string, cita: CitaTerminada): boolean {
-  const n = nombreNormal(cita.cliente);
-  return (!!n && contiene(texto, n)) || nombraCasa(texto, cita.propiedad);
-}
-
-/** De cuáles habla. Si el nombre es de varias (el mismo cliente vio dos casas), la que diga por su casa. */
+/**
+ * De cuáles visitas habla: las que nombra por el cliente o por la casa. Si de una dice lo mismo que de otra y algo más, es esa:
+ * «Robert, la de Escazú» cuando Robert vio dos casas, o cuando la vieron dos clientes.
+ */
 function lasQueNombra(texto: string, citas: CitaTerminada[]): CitaTerminada[] {
-  const porCasa = citas.filter((c) => nombraCasa(texto, c.propiedad));
-  const suCasa = new Set(porCasa.map((c) => nombreNormal(c.cliente)));
-  return citas.filter((c) => porCasa.includes(c) || (nombraVisita(texto, c) && !suCasa.has(nombreNormal(c.cliente))));
+  const con = citas.flatMap((cita) => {
+    const nombre = nombreNormal(cita.cliente);
+    const senas = new Set([...(nombre && contiene(texto, nombre) ? [nombre] : []), ...senasDeCasa(texto, cita.propiedad)]);
+    return senas.size ? [{ cita, senas }] : [];
+  });
+  return con.filter((x) => !con.some((o) => o.senas.size > x.senas.size && [...x.senas].every((s) => o.senas.has(s)))).map((x) => x.cita);
 }
 
 /**
@@ -246,7 +246,7 @@ export function puedeSerResumen(texto: string, conAdjuntos: boolean, pistas: Pis
   const n = normal(texto);
   if (VOCABULARIO.test(n)) return true;
   if ((pistas.nombres ?? []).some((x) => x.length >= 2 && contiene(n, normal(x)))) return true;
-  if ((pistas.casas ?? []).some((c) => nombraCasa(n, c))) return true;
+  if ((pistas.casas ?? []).some((c) => senasDeCasa(n, c).length > 0)) return true;
   return resto.length >= PALABRAS_MINIMAS;
 }
 

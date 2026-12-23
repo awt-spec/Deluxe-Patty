@@ -15,7 +15,6 @@ import { useAccion } from "../ui/usar-accion";
 import { archivar, deshacerChat, escribir } from "./acciones";
 import { bajarArchivo, useAdjuntos } from "./adjuntos";
 import { useAhora } from "./ahora";
-import { useAlDia } from "./al-dia";
 import { Atendido } from "./atendido";
 import { conDuda } from "./boton-accion";
 import { Cabecera } from "./cabecera";
@@ -25,6 +24,7 @@ import { EnlaceWhatsApp } from "./enlace-whatsapp";
 import { FichaEnPdf } from "./ficha-pdf";
 import { useSalieron } from "./guardados";
 import { marcasDe, sumarAnteriores, unirHilo, type Cargado } from "./hilo";
+import { useChatsAlDia } from "./huella-lista";
 import { MandarCasa } from "./mandar-casa";
 import { Mensajes } from "./mensajes";
 import { verAnteriores } from "./pedir";
@@ -145,7 +145,7 @@ export function ChatAbierto({
   ficha,
 }: {
   chat: Chat;
-  /** La huella de la lista de al lado: también se pone al día. */
+  /** La huella de la lista de al lado (`leerHuella`): también se pone al día. */
   lista: string;
   ahora: string;
   zona: string;
@@ -157,7 +157,7 @@ export function ChatAbierto({
   const { id, cliente } = chat;
   const persona = aQuien(cliente);
   const ahora = useAhora(iso);
-  useAlDia({ chat: id, huellas: { chat: chat.huella, lista } });
+  useChatsAlDia(chat, lista);
 
   // Lo que llega se suma a lo que ya se había traído con «Ver anteriores».
   const [estado, setEstado] = useState<{ visto: Chat; hilo: Cargado }>({ visto: chat, hilo: chat });

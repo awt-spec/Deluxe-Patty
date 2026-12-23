@@ -60,8 +60,9 @@
   gap: 8px 16px;
 }
 
-/* Dos renglones: lo demás se lee en el chat. */
-.u-cerebro-dos {
+/* Dos renglones antes de cortarse: en las tablas lo demás se lee en el chat; en las listas casi siempre alcanza. */
+.u-cerebro-dos,
+.u-cerebro :is(.u-fila-titulo, .u-fila-detalle) {
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -248,10 +249,6 @@
 }
 .u-cerebro-completa .u-lista {
   border-top: 1px solid var(--u-borde);
-}
-/* Lo que falta se lee entero: baja de renglón en vez de cortarse. */
-.u-cerebro-completa :is(.u-fila-titulo, .u-fila-detalle) {
-  white-space: normal;
 }
 .u-cerebro-accion {
   font-size: var(--u-letra-chica);
@@ -453,10 +450,14 @@
   background: var(--u-verde-suave);
 }
 
-/* El mapa. */
+/* El mapa, con los botones encima. */
 .u-cerebro-mapa-caja {
-  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
+}
+.u-cerebro-mapa-caja > * {
+  grid-area: 1 / 1;
 }
 .u-cerebro-mapa-todo {
   display: grid;
@@ -474,20 +475,21 @@
   overflow: hidden;
 }
 .u-cerebro-mapa-filtros {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--u-borde);
+  background: var(--u-superficie);
 }
-/* Encima del mapa, arriba: en el teléfono, abajo está la barra. */
 .u-cerebro-mapa-zoom {
-  position: absolute;
-  top: 10px;
-  right: 10px;
   z-index: 1;
   display: flex;
+  place-self: start end;
   gap: 6px;
+  margin: 10px;
 }
 :is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo) {
   --c: var(--u-verde);
@@ -727,8 +729,11 @@
   .u-cerebro-mapa-todo > .u-cabecera {
     padding: 14px 14px 0;
   }
+  /* «Cerrar el mapa» al lado del título: el mapa empieza más arriba. */
+  .u-cerebro-mapa-todo .u-cabecera-texto {
+    flex-basis: 150px;
+  }
   .u-cerebro-mapa {
-    position: relative;
     grid-template-rows: auto auto auto;
     margin-bottom: 14px;
     border-inline: 0;

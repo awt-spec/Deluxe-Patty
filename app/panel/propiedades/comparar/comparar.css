@@ -1,0 +1,339 @@
+/* Comparar casas: una columna por casa, con lo que gana marcado, y al lado cómo agregar otra o decir para quién son. */
+@layer legado, u-base, u-kit;
+
+.u-comparar-partes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--u-hueco);
+}
+.u-comparar-lado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  min-width: 0;
+}
+.u-comparar-elegir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.u-comparar-elegir > .u-boton {
+  justify-self: start;
+}
+
+/* ---- Lado a lado ---- */
+.u-comparar-caja {
+  min-width: 0;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-comparar-marco:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-comparar-tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.u-comparar-casa {
+  padding: 14px 12px 12px;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.u-comparar-foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 9px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-comparar-foto > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-comparar-quitar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  color: var(--u-tinta-2);
+  box-shadow: 0 1px 3px rgb(17 27 33 / 22%);
+}
+.u-comparar-quitar:hover {
+  background: #fff;
+  color: var(--u-tinta);
+}
+.u-comparar-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  border-radius: 4px;
+  color: var(--u-tinta);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.u-comparar-titulo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-comparar-codigo {
+  display: block;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-comparar-casa > .u-chip {
+  margin: 5px 5px 0 0;
+}
+.u-comparar-parte {
+  padding: 16px 16px 7px;
+  border-top: 1px solid var(--u-borde-fuerte);
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  font-weight: 700;
+  text-align: left;
+}
+.u-comparar-parte > small {
+  margin-left: 8px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+}
+.u-comparar-dato {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 500;
+  text-align: left;
+  vertical-align: top;
+}
+.u-comparar-valor {
+  color: var(--u-tinta-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+  vertical-align: top;
+}
+.u-comparar-texto {
+  display: block;
+}
+.u-comparar-detalle {
+  display: block;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  line-height: 1.4;
+}
+.u-comparar-valor[data-mejor="si"] > .u-comparar-texto {
+  color: var(--u-tinta);
+  font-weight: 700;
+}
+.u-comparar-valor[data-mejor="si"] > .u-comparar-detalle {
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+}
+.u-comparar-marca {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 7px;
+  border-radius: 999px;
+  background: var(--u-gris-suave);
+  color: var(--u-gris-tinta);
+  font-size: 12.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.u-comparar-valor[data-cumple="si"] .u-comparar-marca {
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+}
+.u-comparar-valor[data-cumple="casi"] .u-comparar-marca {
+  background: var(--u-ambar-suave);
+  color: var(--u-ambar-tinta);
+}
+.u-comparar-notas {
+  display: grid;
+  gap: 10px;
+  padding: 13px 16px 15px;
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-tinta-2);
+}
+
+@media (min-width: 900px) {
+  .u-comparar-partes:is([data-cuantas="1"], [data-cuantas="2"], [data-cuantas="3"]) {
+    grid-template-columns: minmax(0, 1fr) 296px;
+  }
+  .u-comparar-partes[data-cuantas="4"] > .u-comparar-lado {
+    grid-template-columns: minmax(0, 420px);
+  }
+  .u-comparar-partes[data-cuantas="0"] > .u-comparar-lado {
+    grid-template-columns: minmax(0, 1fr) 296px;
+    align-items: start;
+  }
+  .u-comparar-esquina,
+  .u-comparar-dato {
+    width: 158px;
+  }
+  .u-comparar-dato {
+    padding: 8px 12px 8px 16px;
+  }
+  .u-comparar-valor {
+    padding: 7px 12px;
+  }
+  .u-comparar-fila:hover > :is(.u-comparar-dato, .u-comparar-valor) {
+    background: var(--u-pasar);
+  }
+  tfoot > .u-comparar-fila > .u-comparar-valor {
+    padding-block: 12px 16px;
+  }
+}
+
+/* ---- Las que se pueden agregar ---- */
+.u-comparar-sugeridas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin-inline: -8px;
+}
+.u-comparar-sugerida {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 60px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  color: var(--u-tinta);
+}
+.u-comparar-sugerida:hover {
+  background: var(--u-pasar);
+}
+.u-comparar-sugerida > svg {
+  flex: none;
+  color: var(--u-verde-fuerte);
+}
+.u-comparar-mini {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-comparar-mini > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-comparar-sugerida-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.u-comparar-sugerida-texto > strong {
+  font-weight: 600;
+}
+.u-comparar-sugerida-texto > span {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-comparar-sugerida-texto > small {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+}
+.u-comparar-quien {
+  font-weight: 650;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-comparar-quien:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 900px) {
+  .u-comparar-partes[data-cuantas="0"] .u-comparar-sugeridas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+  }
+}
+
+/* ---- En el teléfono ---- */
+@media (max-width: 899px) {
+  /* Todavía no hay qué comparar: primero, con cuál. */
+  .u-comparar-partes[data-cuantas="1"] > .u-comparar-lado {
+    order: -1;
+  }
+  .u-comparar-marco[data-varias="si"] {
+    overflow-x: auto;
+  }
+  .u-comparar-tabla {
+    display: block;
+    min-width: calc(var(--n) * 122px);
+  }
+  .u-comparar-tabla > * {
+    display: block;
+  }
+  .u-comparar-fila {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    padding: 0 6px;
+  }
+  .u-comparar-esquina {
+    display: none;
+  }
+  .u-comparar-casa {
+    padding: 12px 6px 10px;
+  }
+  .u-comparar-parte {
+    grid-column: 1 / -1;
+    margin-inline: -6px;
+    padding: 14px 12px 4px;
+  }
+  .u-comparar-dato {
+    position: sticky;
+    left: 0;
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 9px 6px 0;
+  }
+  .u-comparar-valor {
+    padding: 0 6px 1px;
+  }
+  tfoot > .u-comparar-fila > .u-comparar-valor {
+    padding-block: 14px;
+  }
+  .u-comparar-quitar {
+    width: 36px;
+    height: 36px;
+  }
+  /* El dedo necesita más que el dibujo. */
+  .u-comparar-quitar::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+  .u-comparar-sugerida > svg {
+    margin-right: 4px;
+  }
+}

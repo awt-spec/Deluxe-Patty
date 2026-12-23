@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE_DEMO } from "@/lib/panel/entrada";
 import { COOKIE_VOLVER, destinoTrasEnlace, opcionesBorrarVolver } from "@/lib/panel/volver-enlace";
 import { clienteConSesion } from "@/lib/supabase/servidor";
 
@@ -30,5 +31,7 @@ export async function GET(req: NextRequest) {
   }
   const respuesta = NextResponse.redirect(destino);
   respuesta.cookies.delete({ name: COOKIE_VOLVER, ...opcionesBorrarVolver });
+  // Ya entró a lo suyo: con la marca de la demo, /entrar le seguiría ofreciendo entrar.
+  if (!error) respuesta.cookies.delete({ name: COOKIE_DEMO, path: "/" });
   return respuesta;
 }

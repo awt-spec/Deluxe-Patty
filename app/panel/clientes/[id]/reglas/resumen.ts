@@ -59,7 +59,7 @@ export function queRecordar(notas: string | null, chats: Pick<FilaChat, "resumen
   const renglones = (notas ?? "").split("\n").map((r) => r.trim()).filter(Boolean).slice(0, 2);
   if (renglones.length > 0) return { texto: corto(renglones.join(" · "), 180), segun: null };
   const resumen = chats.map((c) => c.resumen?.trim()).find(Boolean);
-  return resumen ? { texto: corto(resumen, 180), segun: `Según ${asistente}` } : null;
+  return resumen ? { texto: corto(resumen, 180), segun: `según ${asistente}` } : null;
 }
 
 /** "Ofreció $1.100.000, 12 % menos de lo que pide. Ganas $55.000". null si todavía no hay nada en juego. */

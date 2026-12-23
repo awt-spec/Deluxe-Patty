@@ -11,7 +11,7 @@ import {
   TAM_MASCOTA,
   acotar,
   aPixeles,
-  asomoDe,
+  anchoRecogida,
   avisadoHoy,
   conAnimacion,
   desdePixeles,
@@ -46,6 +46,9 @@ function limitesAhora(): Limites {
   return limitesMascota(document.documentElement.clientWidth, window.innerHeight, lateral, { arriba });
 }
 
+/** Dónde termina la pantalla (sin la barra de desplazamiento). */
+const orillaDerecha = (l: Limites) => l.maxX + TAM_MASCOTA + MARGEN_MASCOTA;
+
 type Caja = { x: number; y: number; ancho: number; alto: number };
 const UTIL = "a, button, input, select, textarea, label, summary, [role=button], [role=tab], img, video, canvas, svg";
 
@@ -72,7 +75,7 @@ function tapaAlgo(c: Caja, propio: Element | null): boolean {
 /**
  * Patty flotante (solo computadora): avisa cuando hay clientes esperando, se duerme sola, se arrastra (o se mueve con las
  * flechas) a cualquier borde y al tocarla abre el chat. Nunca se queda encima de un botón o de un texto: si su lugar está
- * ocupado, asoma por el borde y al acercarse sale entera. Las reglas están en lib/panel/mascota.ts.
+ * ocupado, se recoge en una pestaña junto al borde y al acercarse sale entera. Las reglas están en lib/panel/mascota.ts.
  */
 export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
   const ruta = usePathname();
@@ -106,12 +109,11 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     if (gesto.current || yo?.matches(":hover, :focus-within")) return;
     const { posicion } = leerMascota();
     const p = aPixeles(posicion, l);
-    const asomo = asomoDe(window.innerWidth);
-    const orilla = posicion.lado === "der" ? document.documentElement.clientWidth - asomo : l.minX - MARGEN_MASCOTA;
+    const orilla = anchoRecogida(orillaDerecha(l));
     setPuesto(
       puestoDe({
         entera: () => tapaAlgo({ x: p.x, y: p.y, ancho: TAM_MASCOTA, alto: TAM_MASCOTA }, yo),
-        asomada: () => tapaAlgo({ x: orilla, y: p.y, ancho: asomo, alto: TAM_MASCOTA }, yo),
+        recogida: () => tapaAlgo({ x: posicion.lado === "der" ? orillaDerecha(l) - orilla : l.minX - MARGEN_MASCOTA, y: p.y, ancho: orilla, alto: TAM_MASCOTA }, yo),
       }),
     );
     const arriba = p.y - l.minY > GLOBO.alto + GLOBO.aire;
@@ -287,7 +289,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
       data-anima={conAnimacion(reducido, visible) ? "si" : undefined}
       data-estado={estado}
       data-globo={px.y - limites.minY > GLOBO.alto + GLOBO.aire ? "arriba" : "abajo"}
-      style={{ "--x": `${px.x}px`, "--y": `${px.y}px` } as React.CSSProperties}
+      style={{ "--x": `${px.x}px`, "--y": `${px.y}px`, "--recogida": `${anchoRecogida(orillaDerecha(limites))}px` } as React.CSSProperties}
     >
       {globo && (
         <div className="u-mascota-globo">

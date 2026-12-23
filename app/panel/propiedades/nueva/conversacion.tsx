@@ -10,6 +10,7 @@ import { COMPUTADORA, suavidad } from "../../redes/navegador";
 import { useNotaDeVoz } from "../[id]/redes/nota-de-voz";
 import { contarCasa, type ComoSeEntendio } from "./acciones";
 import { leerAlta, type CambiarAlta } from "./en-curso";
+import { useLoYaEscrito } from "./ya-escrito";
 
 // Contar la casa: ella escribe o habla, y se le contesta qué se anotó y qué falta (lib/propiedades/contar-casa.ts). Lo corto lo resuelve el
 // navegador al instante; lo demás se manda a entender. Un mensaje sin contestar (falló, o se recargó la página) se puede volver a intentar.
@@ -88,6 +89,7 @@ export function Conversacion({ alta, charla, zonas, asistente, demo, alRevisar }
   const caja = useRef<HTMLTextAreaElement>(null);
   const idCaja = useId();
   useBorradorTexto("casa-contada", texto, setTexto);
+  useLoYaEscrito(caja, setTexto);
   const { pensando, falla, como } = charla;
 
   const escribir = (t: string) => {

@@ -34,7 +34,7 @@ export default async function Todo() {
               href="/panel/empezar"
               izquierda={<CajaIcono Icono={IconoCheck} tono="verde" />}
               titulo="Puesta en marcha"
-              detalle={`${puesta.listos} de ${puesta.total} listos: termina de preparar a ${asistente}`}
+              detalle={`${puesta.listos} de ${puesta.total} listos${puesta.completa ? " · Google es opcional" : `: termina de preparar a ${asistente}`}`}
               derecha={flecha}
               dataPatty="mas-empezar"
             />

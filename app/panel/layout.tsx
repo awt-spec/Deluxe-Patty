@@ -43,10 +43,10 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
     if (await esSuperadmin(usuario)) redirect("/admin");
     return (
       <PantallaEntrada marca={await marcaDeEntrada()}>
-        <h1>Todavía no tienes acceso</h1>
-        <p className="suave">Tu correo entró bien, pero aún no está enlazado a tu cuenta. Escríbele a soporte y te lo activan.</p>
+        <h1 className="u-entrar-titulo">Todavía no tienes acceso</h1>
+        <p className="u-entrar-texto">Tu correo entró bien, pero aún no está enlazado a tu cuenta. Escríbele a soporte y te lo activan.</p>
         <form action={salir}>
-          <button type="submit" className="grande">
+          <button type="submit" className="u-boton" data-ancho="todo">
             Entrar con otro correo
           </button>
         </form>

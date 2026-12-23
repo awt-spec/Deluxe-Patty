@@ -59,7 +59,7 @@ export default async function Cliente({ params, searchParams }: Props) {
             <Pestanas />
             {juego && (
               <Seccion tab="resumen" className="u-cliente-s-juego">
-                <EnJuego f={{ ...f, juego }} />
+                <EnJuego f={{ juego }} />
               </Seccion>
             )}
             <Seccion tab="historia" className="u-cliente-s-historia">

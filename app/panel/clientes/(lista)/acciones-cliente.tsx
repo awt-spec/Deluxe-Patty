@@ -4,7 +4,7 @@ import { createContext, use, useCallback, useMemo, useState } from "react";
 import { ANOTAR, TEXTO_MAXIMO } from "@/lib/crm/actividades";
 import type { FilaLista } from "@/lib/crm/lista-clientes";
 import { nombreCorto } from "@/lib/crm/etapas";
-import type { Etapa } from "@/lib/crm/perfil";
+import { ETAPAS, type Etapa } from "@/lib/crm/perfil";
 import type { Resultado } from "@/lib/panel/resultado";
 import { HojaComoTeFue } from "../../agenda/como-te-fue";
 import { BotonEnviar } from "../../boton-enviar";
@@ -43,6 +43,9 @@ export function useAcciones(): AccionesDeCliente {
 
 export const aliasDe = (f: FilaLista) => nombreCorto(f.c.nombre) ?? f.telefono;
 
+/** A quien ya cerró, y a quien se regresa con una oferta puesta, `cambiarEtapa` los pregunta: no se mueven hasta que diga que sí. */
+const seVaAPreguntar = ({ c }: FilaLista, etapa: Etapa) => c.etapa === "cerrado" || (c.oferta_monto !== null && ETAPAS.indexOf(etapa) < ETAPAS.indexOf(c.etapa as Etapa));
+
 export function AccionesDeClientes({ hoy, alMover, children }: { /** AAAA-MM-DD */ hoy: string; /** Para ponerlo en su columna mientras se guarda. */ alMover?: (id: string, etapa: Etapa) => void; children: React.ReactNode }) {
   const [menu, setMenu] = useState<MenuAbierto | null>(null);
   const [ventana, setVentana] = useState<{ cual: Ventana; fila: FilaLista } | null>(null);
@@ -51,17 +54,16 @@ export function AccionesDeClientes({ hoy, alMover, children }: { /** AAAA-MM-DD 
 
   const hacer = useCallback<AccionesDeCliente["hacer"]>((accion, datos) => mandar(accion, datos, { alDeshacer: deshacerCambio }), [mandar]);
   const pasar = useCallback(
-    function pasar(id: string, etapa: Etapa, seguro = false) {
+    function pasar(f: FilaLista, etapa: Etapa, seguro = false) {
       hacer(
-        async (f) => {
-          alMover?.(id, etapa);
-          const r = await cambiarEtapa(f);
+        async (datos) => {
+          if (seguro || !seVaAPreguntar(f, etapa)) alMover?.(f.c.id, etapa);
+          const r = await cambiarEtapa(datos);
           if (r.ok || !r.seguir) return r;
-          // Regresarlo con una oferta puesta, o sacarlo de Cerró: primero se dice qué se pierde. Mientras contesta, sigue donde estaba.
-          setDuda({ texto: r.error, seguir: r.seguir, hacer: () => pasar(id, etapa, true) });
+          setDuda({ texto: r.error, seguir: r.seguir, hacer: () => pasar(f, etapa, true) });
           return { ok: true };
         },
-        { cliente: id, etapa, ...(seguro ? { seguro: "si" } : {}) },
+        { cliente: f.c.id, etapa, ...(seguro ? { seguro: "si" } : {}) },
       );
     },
     [hacer, alMover],
@@ -74,7 +76,7 @@ export function AccionesDeClientes({ hoy, alMover, children }: { /** AAAA-MM-DD 
       mover: (f, etapa) => {
         if (etapa === "cerrado") abrir("cerrar", f);
         else if (etapa === "perdido") abrir("perder", f);
-        else if (etapa !== f.c.etapa) pasar(f.c.id, etapa);
+        else if (etapa !== f.c.etapa) pasar(f, etapa);
       },
       hacer,
       ocupado,
@@ -119,7 +121,7 @@ export function AccionesDeClientes({ hoy, alMover, children }: { /** AAAA-MM-DD 
         alCerrar={cerrar}
         cliente={cierre?.c.id ?? ""}
         nombre={cierre ? aliasDe(cierre) : ""}
-        despues={cierre && cierre.c.etapa !== "cerrado" ? () => pasar(cierre.c.id, "cerrado") : undefined}
+        despues={cierre && cierre.c.etapa !== "cerrado" ? () => pasar(cierre, "cerrado") : undefined}
       />
       <PerderCliente
         abierta={!!perder}

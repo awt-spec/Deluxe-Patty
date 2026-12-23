@@ -33,7 +33,7 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/panel$/, "Inicio"],
   [/^\/panel\/conversaciones$/, "Chats"],
   [/^\/panel\/conversaciones\/./, "El chat"],
-  [/^\/panel\/revisar/, "Por contestar"],
+  [/^\/panel\/revisar/, "Revisar"],
   [/^\/panel\/agenda\/visita\//, "La visita"],
   [/^\/panel\/agenda/, "Agenda"],
   [/^\/panel\/clientes$/, "Clientes"],

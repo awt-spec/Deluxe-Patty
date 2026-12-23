@@ -5,7 +5,8 @@ import { useEffect } from "react";
 // Tiras de chips y pestañas que se deslizan de lado en el teléfono (etapas de Clientes y de Dueños, filtros de Mis
 // casas, respuestas rápidas…). Una sola pieza para todas: marca hacia dónde hay más (`data-desliza`, que el CSS
 // "Teléfono v4" vuelve un desvanecido en ese borde) y, si el chip elegido quedó fuera de la vista al cargar, lo trae.
-// Para una tira nueva basta la clase `tira-desliza`.
+// Para una tira nueva basta la clase `tira-desliza` y `suppressHydrationWarning`: `data-desliza` se pone por fuera de React,
+// a veces antes de que esa parte termine de cargar.
 export const SELECTOR_TIRAS = ".tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas";
 const ELEGIDO = '[aria-current="page"], [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], .activo';
 

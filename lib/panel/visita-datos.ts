@@ -1,5 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { etiquetaHorario } from "../agenda/formato";
+import { sinPartirHora } from "../crm/lista-clientes";
 import type { Busca } from "../crm/perfil";
 import { todas } from "../datos/todas";
 import type { Corredor, Foto } from "../datos/tipos";
@@ -7,7 +9,7 @@ import { fotosPropias } from "../fotos/origen";
 import { ErrorDatos } from "../monitoreo/errores";
 import type { CasaEditable } from "../propiedades/datos-casa";
 import { horasBuenas, type DiaConHoras, type PedidoHoras } from "./horas-buenas";
-import type { CasaParaElegir, ClienteParaElegir } from "./visita-reglas";
+import type { CasaParaElegir, ClienteParaElegir, VisitaPorDelante } from "./visita-reglas";
 
 // Lo que leen la visita, agendar y mover además de lib/panel/agenda-datos.ts: entre quiénes y qué casas se elige, y los datos de la
 // casa y del chat que la agenda no trae. Con la sesión del corredor (RLS) y su corredor_id en cada consulta.
@@ -66,6 +68,21 @@ export async function clientesParaElegir(supabase: SupabaseClient, corredor: Cor
     chat: conversaciones[0]?.id ?? null,
     escribio: conversaciones[0]?.ultimo_mensaje_cliente_at ?? null,
   }));
+}
+
+/** Las visitas en pie de aquí en adelante, la más cercana primero. */
+export async function visitasPorDelante(supabase: SupabaseClient, corredor: Corredor, ahora: Date): Promise<VisitaPorDelante[]> {
+  const { data, error } = await supabase
+    .from("citas")
+    .select("id, contacto_id, inicio, propiedades(titulo)")
+    .eq("corredor_id", corredor.id)
+    .in("estado", ["agendada", "confirmada"])
+    .gte("inicio", ahora.toISOString())
+    .order("inicio")
+    .limit(500);
+  if (error) throw new ErrorDatos("leer las visitas por delante", error.code, "");
+  const filas = (data ?? []) as unknown as { id: string; contacto_id: string; inicio: string; propiedades: { titulo: string } | { titulo: string }[] | null }[];
+  return filas.map((v) => ({ id: v.id, cliente: v.contacto_id, cuando: sinPartirHora(etiquetaHorario(new Date(v.inicio), corredor.zona_horaria)), casa: uno(v.propiedades)?.titulo ?? null }));
 }
 
 const esId = (v: string | null | undefined): v is string => !!v && /^[0-9a-f-]{36}$/.test(v);

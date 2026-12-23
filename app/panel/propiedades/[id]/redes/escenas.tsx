@@ -92,13 +92,13 @@ export function Escenas({
   const agarrar = (ev: React.PointerEvent, desde: number) => {
     if (ocupado || ev.button !== 0 || !lista.current) return;
     ev.preventDefault();
-    const { pointerId, pageY } = ev;
+    const { pointerId, pageY, clientY: desdeY } = ev;
     const filas = [...lista.current.children].map((li) => {
       const r = li.getBoundingClientRect();
       return { arriba: r.top + window.scrollY, alto: r.height };
     });
     const paso = filas[desde].alto + Math.max(0, filas[1].arriba - filas[0].arriba - filas[0].alto);
-    let y = ev.clientY;
+    let y = desdeY;
     let hasta = desde;
     let cuadro = 0;
     const seguir = () => {
@@ -107,7 +107,8 @@ export function Escenas({
       setArrastre({ desde, hasta, dy, paso });
     };
     const bordes = () => {
-      const corre = y < BORDE ? -9 : y > window.innerHeight - BORDE ? 9 : 0;
+      // Solo hacia donde se arrastra: agarrar una escena que ya está junto al borde no corre la página.
+      const corre = y < Math.min(BORDE, desdeY) ? -9 : y > Math.max(window.innerHeight - BORDE, desdeY) ? 9 : 0;
       if (corre) {
         window.scrollBy(0, corre);
         seguir();

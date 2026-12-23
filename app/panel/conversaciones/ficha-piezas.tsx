@@ -77,6 +77,7 @@ export function Recordatorio({ cliente, fecha, nota, dia, hoy }: { cliente: stri
         <p className={fecha ? "u-chat-parte-dato" : "u-chat-parte-nada"}>{fecha ? `${nota?.trim() || "Llamar"} · ${dia}` : "No tiene."}</p>
         <button type="button" className="u-enlace" onClick={() => setAbierto(true)}>
           {fecha ? "Cambiarlo" : "Ponerle uno"}
+          <span className="u-oculto">: recordatorio</span>
         </button>
       </div>
     );

@@ -184,14 +184,27 @@ describe("Demo: el número de la foto es el que se ve en pantalla", () => {
     const casa = { tipo: "casa", titulo: "Casa con piscina", amenidades: ["piscina"] };
     const escenas = guionPorDefecto([1, 2, 3].map((n) => ({ url: `https://b/${n}.jpg`, ilustrativa: false })), { titulo: "Casa" });
     for (const pestana of ["imagen", "video"] as const) {
-      const ideas = sugerenciasDe(pestana, casa, { fotos: 3 });
+      const ideas = sugerenciasDe(pestana, casa, { fotos: 3, demo: true });
       expect(ideas).toHaveLength(4);
       for (const idea of ideas) expect(interpretarDemo(pestana, idea, { escenas, fotos: conVersiones }).operaciones, idea).not.toEqual([]);
     }
-    // Con una sola foto no se ofrece «la foto 2».
-    expect(sugerenciasDe("imagen", casa, { fotos: 1 }).join(" ")).not.toMatch(/foto 2/);
     // Con la cuenta de verdad se sigue pidiendo por lo que se ve.
     expect(sugerenciasDe("imagen", casa)[0]).toBe("Usa la foto de la piscina");
+  });
+
+  it("no ofrece lo que esa casa o esa cuenta no puede", () => {
+    const casa = { tipo: "casa", titulo: "Casa con piscina", amenidades: ["piscina"] };
+    // Con una sola foto no hay otra que elegir ni que poner de primera.
+    for (const demo of [true, false]) {
+      expect(sugerenciasDe("imagen", casa, { fotos: 1, demo }).join(" ")).not.toMatch(/usa la foto/i);
+      expect(sugerenciasDe("video", casa, { fotos: 1, demo }).join(" ")).not.toMatch(/de primera/);
+    }
+    // Con las imágenes de IA apagadas solo se elige la foto.
+    const sinIA = sugerenciasDe("imagen", casa, { fotos: 6, imagenesConIA: false });
+    expect(sinIA.length).toBeGreaterThanOrEqual(2);
+    for (const idea of sinIA) expect(idea).toMatch(/^Usa la foto de /);
+    expect(new Set(sinIA).size).toBe(sinIA.length);
+    expect(sugerenciasDe("imagen", { tipo: "lote", titulo: "Lote plano", amenidades: [] }, { fotos: 4, imagenesConIA: false }).join(" ")).not.toMatch(/cocina|sala/);
   });
 });
 

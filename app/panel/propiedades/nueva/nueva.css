@@ -2,8 +2,10 @@
 /* Agregar casa y los bloques de sus datos (formulario-bloques.tsx). Prefijo: u-casanueva-. */
 
 /* ---------- Bloques de datos ---------- */
+/* En las de una columna, minmax(0, 1fr): con la automática, un título largo ensanchaba la página en el teléfono. */
 .u-casanueva-campos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -16,11 +18,13 @@
 .u-casanueva-precio,
 .u-casanueva-zona {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
 .u-casanueva-asi {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-2);
@@ -225,6 +229,7 @@
 }
 .u-casanueva-pie {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .u-casanueva-opciones {
@@ -431,6 +436,7 @@
 }
 .u-casanueva-aqui {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
   padding: 14px;
@@ -446,6 +452,7 @@
 }
 .u-casanueva-renglones {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .u-casanueva-renglon {
   display: flex;
@@ -482,6 +489,7 @@
 }
 .u-casanueva-guardar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 @media (min-width: 900px) {

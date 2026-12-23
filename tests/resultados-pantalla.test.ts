@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PERIODOS_RESULTADOS, type Tipo } from "@/lib/crm/resultados";
 import type { ListaDe } from "@/lib/panel/resultados-reglas";
 import { baseFalsa } from "./base-falsa";
-import { AHORA, corredor, tablas, type Fila } from "./resultados-ejemplo";
+import { AHORA, CLIENTES, contacto, corredor, tablas, type Fila } from "./resultados-ejemplo";
 
 // La pantalla entera, dibujada como en el servidor: qué enlaza cada cifra y cómo se ve el dinero.
 
@@ -34,7 +34,6 @@ async function dibujar(filtro: { periodo?: string; tipo?: Tipo } = {}, mas: Reco
 }
 const enlaces = (html: string) => new Set([...html.matchAll(/href="#lista-([^"]+)"/g)].map((m) => m[1]!));
 
-
 beforeEach(() => {
   listas.clear();
   vi.useFakeTimers({ now: AHORA, toFake: ["Date"] });
@@ -48,6 +47,26 @@ describe("cada cifra abre a los que cuenta", () => {
     expect([...abren].filter((clave) => !listas.has(clave))).toEqual([]);
     // Las de cada anuncio se abren desde la de Encuentra24.
     expect([...listas].filter((clave) => !abren.has(clave) && !clave.startsWith("anuncio-"))).toEqual([]);
+  });
+});
+
+describe("lo que falta anotar", () => {
+  const leer = (html: string) => html.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const con = (cambia: (c: (typeof CLIENTES)[number]) => Partial<(typeof CLIENTES)[number]>) => ({ contactos: CLIENTES.map((c) => contacto({ ...c, ...cambia(c) })) });
+
+  it("un cierre sin comisión se dice arriba, en su renglón y en el total: no se queda en cero sin avisar", async () => {
+    const html = await dibujar({ periodo: "anio" }, con((c) => (c.id === "Carlos" || c.id === "Paola" ? { cierre_comision: null } : {})));
+    const texto = leer(html);
+    expect(texto).toContain("2 cierres sin tu comisión anotada");
+    expect(enlaces(html).has("sin-comision") && listas.has("sin-comision")).toBe(true);
+    // Los dos renglones y el total en colones, donde es el único cierre.
+    expect(texto.match(/Falta la comisión/g)).toHaveLength(3);
+    expect(texto).toContain("1 sin comisión anotada");
+    expect(texto).not.toMatch(/₡0(?!\d)/);
+  });
+  it("con todo anotado no hay aviso", async () => {
+    const texto = leer(await dibujar({ periodo: "anio" }, con((c) => (c.id === "Nadia" ? { motivo_perdida: "Se arrepintió" } : {}))));
+    expect(texto).not.toMatch(/sin tu comisión|sin motivo/);
   });
 });
 

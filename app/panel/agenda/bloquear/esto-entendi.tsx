@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { rangoHorasTexto } from "@/lib/agenda/apartar-ia";
 import { minutosDe } from "@/lib/agenda/tiempo";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { bien, mal, type Resultado } from "@/lib/panel/resultado";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoCerrar, IconoCheck } from "../../iconos";
@@ -70,7 +71,7 @@ export function EstoEntendi({
           <ul className="u-horario-renglones">
             {apartados.map((a) => (
               <li key={a.clave}>
-                <Renglon texto={a.texto} alSacar={() => sacar(a.clave)} etiqueta={`No apartar ${a.texto}`} />
+                <Renglon texto={sinPartirHora(a.texto)} alSacar={() => sacar(a.clave)} etiqueta={`No apartar ${a.texto}`} />
                 {a.hora_supuesta && a.hora_inicio && a.hora_fin && (
                   <p className="u-horario-supuesta">
                     Entendí {rangoHorasTexto(minutosDe(a.hora_inicio), minutosDe(a.hora_fin))}
@@ -81,7 +82,7 @@ export function EstoEntendi({
                 )}
                 {a.choques.map((c) => (
                   <p key={c.id} className="u-horario-choque">
-                    {c.texto} <Enlace href={`/panel/agenda/visita/${c.id}`}>Ver la visita</Enlace>
+                    {sinPartirHora(c.texto)} <Enlace href={`/panel/agenda/visita/${c.id}`}>Ver la visita</Enlace>
                   </p>
                 ))}
               </li>
@@ -96,7 +97,7 @@ export function EstoEntendi({
           <ul className="u-horario-renglones">
             {quitar.map((q) => (
               <li key={q.id}>
-                <Renglon texto={q.texto} alSacar={() => sacar(q.id)} etiqueta={`Dejar apartado ${q.texto}`} />
+                <Renglon texto={sinPartirHora(q.texto)} alSacar={() => sacar(q.id)} etiqueta={`Dejar apartado ${q.texto}`} />
               </li>
             ))}
           </ul>

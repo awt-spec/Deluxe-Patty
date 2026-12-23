@@ -68,7 +68,7 @@
 .u-visita-otra {
   min-width: 0;
 }
-.u-visita-otra > summary {
+.u-visita-abre {
   display: inline-flex;
   align-items: center;
   min-height: var(--u-control);

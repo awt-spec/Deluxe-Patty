@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { telefonoBonito } from "@/lib/crm/perfil";
 import { todas } from "@/lib/datos/todas";
 import { fechaCortaEn } from "@/lib/formato";
-import { nombreConocido, seReconocePor, type Conocido } from "@/lib/panel/duenos-conocidos";
+import { comoSeLlama, seReconocePor, type Conocido } from "@/lib/panel/duenos-conocidos";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../aviso";
@@ -115,12 +114,11 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
 }
 
 function fila(c: Conocido, zona: string): FilaTabla {
-  const nombre = nombreConocido(c);
-  const telefono = c.telefono ? telefonoBonito(c.telefono) : "";
+  const { nombre, empresa, telefono } = comoSeLlama(c);
   const por = seReconocePor(c);
   return {
     id: c.id,
-    texto: paraBuscar([c.nombre, c.empresa, telefono].filter(Boolean).join(" ")),
+    texto: paraBuscar([nombre, empresa, telefono].filter(Boolean).join(" ")),
     orden: { nombre, reconoce: por, agregado: c.created_at },
     filtros: { dato: por ? "" : "falta" },
     celdas: {
@@ -130,8 +128,8 @@ function fila(c: Conocido, zona: string): FilaTabla {
           <span className="u-fila-texto">
             <span className="u-duenos-conocido-nombre">{nombre}</span>
             <span className="u-duenos-conocido-detalle u-duenos-conocido-datos">
-              {c.empresa && <span>{c.empresa}</span>}
-              {c.nombre && telefono && <span className="u-num">{telefono}</span>}
+              {empresa && <span>{empresa}</span>}
+              {telefono && <span className="u-num">{telefono}</span>}
             </span>
           </span>
         </span>

@@ -6,7 +6,7 @@ import { mensajeVisita } from "@/lib/agenda/mensaje-visita";
 import { instanteLocal } from "@/lib/agenda/tiempo";
 import { normalizarTelefono } from "@/lib/panel/formularios";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import { comoAvisar, primerNombre, queDecir, type CasaParaElegir, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
+import { comoAvisar, primerNombre, queDecir, type CasaParaElegir, type ClienteParaElegir, type VisitaPorDelante } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { CampoArea, CampoFichas } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
@@ -32,6 +32,7 @@ export interface Inicial {
 export function Agendar({
   clientes,
   casas,
+  porDelante,
   inicial,
   horas,
   dia,
@@ -45,6 +46,8 @@ export function Agendar({
 }: {
   clientes: ClienteParaElegir[];
   casas: CasaParaElegir[];
+  /** Las visitas que ya están en pie, para avisar si ese cliente tiene una. */
+  porDelante: VisitaPorDelante[];
   inicial: Inicial;
   horas: HorasIniciales;
   /** El día desde el que se llegó. */
@@ -72,10 +75,13 @@ export function Agendar({
   const [dijoQueSi, setDijoQueSi] = useState(false);
 
   const dia_ = useDiaPrevisto({ fecha, hora, minutos, casa });
-  const elegido = nuevo ? null : (clientes.find((c) => c.id === cliente) ?? null);
+  // Si el teléfono de «alguien nuevo» ya es de un cliente suyo, la visita va a quedar con esa persona: se dice desde aquí.
+  const numero = nuevo && normalizarTelefono(nuevo.telefono);
+  const elegido = clientes.find((c) => (nuevo ? c.telefono === numero : c.id === cliente)) ?? null;
   const suCasa = casas.find((c) => c.id === casa) ?? null;
-  const quien = elegido ? primerNombre(elegido) : nuevo?.nombre.trim() ? primerNombre({ nombre: nuevo.nombre, telefono: "" }) : null;
-  const como = nuevo ? comoAvisar(null, new Date(ahora)) : elegido && comoAvisar({ nombre: quien!, chat: elegido.chat, escribio: elegido.escribio }, new Date(ahora));
+  const escrito = nuevo?.nombre.trim();
+  const quien = elegido?.nombre || (elegido && !escrito) ? primerNombre(elegido!) : escrito ? primerNombre({ nombre: escrito, telefono: "" }) : null;
+  const como = elegido ? comoAvisar({ nombre: quien!, chat: elegido.chat, escribio: elegido.escribio }, new Date(ahora)) : nuevo && comoAvisar(null, new Date(ahora));
   const inicio = instanteLocal(fecha, hora, zona);
   const mensaje = inicio && mensajeVisita(queDecir(false, dijoQueSi), { inicio, casa: suCasa?.titulo ?? null, zona, quien: contacto });
   const leAviso = avisar && como?.puede === true;
@@ -83,11 +89,12 @@ export function Agendar({
   const conDudas = dia_.alDia && !!dia_.dia?.dudas.length && !dia_.dia.problema;
   const boton = conDudas ? "Agendar igual" : leAviso ? "Agendar y avisarle" : "Agendar";
   // En la barra del teléfono cabe poco: solo lo primero que falta y el día corto, para que nunca se corte.
-  const falta = !elegido && !quien ? "Falta con quién" : "Falta la hora";
+  const falta = quien ? "Falta la hora" : "Falta con quién";
   const [diaCorto, horaElegida] = inicio ? etiquetaCorta(inicio, zona).split(" · ") : [];
 
   const alElegirCliente = (id: string) => {
     setCliente(id);
+    setNuevo(null);
     // La casa que le interesa, si todavía no se eligió otra.
     const suya = clientes.find((c) => c.id === id)?.interes;
     if (!eligioCasa) setCasa(casas.some((c) => c.id === suya) ? suya! : inicial.casa);
@@ -118,7 +125,7 @@ export function Agendar({
               )
             }
           >
-            <ElegirCliente clientes={clientes} valor={cliente} alCambiar={alElegirCliente} nuevo={nuevo} alCambiarNuevo={setNuevo} />
+            <ElegirCliente clientes={clientes} elegido={elegido} suyas={porDelante.filter((v) => v.cliente === elegido?.id)} alCambiar={alElegirCliente} nuevo={nuevo} alCambiarNuevo={setNuevo} />
           </Tarjeta>
           <Tarjeta titulo="¿Qué casa?" className="u-visita-armar-casa">
             <ElegirCasa
@@ -157,7 +164,7 @@ export function Agendar({
           <AvisoAlCliente
             quien={quien ?? "tu cliente"}
             como={como}
-            telefono={elegido?.telefono ?? (nuevo ? normalizarTelefono(nuevo.telefono) : null)}
+            telefono={elegido?.telefono ?? numero}
             mensaje={mensaje}
             avisar={avisar}
             alAvisar={setAvisar}

@@ -21,7 +21,7 @@ export function lineaDeHoy(avisos: AvisoPanel[]): ParteDeHoy[] {
     ...parte(esperan, "cliente te espera", "clientes te esperan", "/panel/revisar", true),
     ...parte(dirs(de("no_llego")), "mensaje no llegó", "mensajes no llegaron", "/panel/conversaciones", true),
     ...parte(dirs(de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy")), "visita hoy", "visitas hoy", "/panel/agenda?vista=dia"),
-    ...parte(dirs(de("visita_sin_resultado")), "visita por anotar", "visitas por anotar", "/panel/agenda?vista=lista"),
+    ...parte(dirs(de("visita_sin_resultado")), "visita por anotar", "visitas por anotar", "/panel/agenda?vista=lista&ver=sin_anotar"),
     ...parte(dirs(de("seguimiento")), "llamada", "llamadas", "/panel/clientes?ver=atencion"),
     ...parte(dirs(de("anuncio")), "anuncio por renovar", "anuncios por renovar", "/panel/anuncios"),
     ...(dudas ? [{ texto: cuantos(dudas.cuantos ?? 1, "pregunta para ti", "preguntas para ti"), href: dudas.href }] : []),

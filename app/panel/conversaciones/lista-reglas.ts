@@ -31,10 +31,15 @@ export const cuantosPorFiltro = (chats: ChatEnLista[]): Cuantos =>
 export const filtrosALaVista = (cuantos: Cuantos, actual: FiltroChat) =>
   FILTROS_CHAT.filter(({ valor }) => valor === "todos" || valor === "esperan" || valor === actual || cuantos[valor] > 0);
 
+/** Hasta aquí cabe entero delante de un mensaje o en un botón chico. */
+const NOMBRE_CHICO = 14;
+/** «Patty»; de un nombre largo («Valentina Guadalupe de Deluxe»), el primero: si no, en una fila no queda lugar para lo que se dijo. */
+export const nombreChico = (asistente: string): string => (asistente.length > NOMBRE_CHICO ? asistente.split(/\s+/)[0]! : asistente);
+
 /** Quién dijo lo último, para ponerlo delante. Lo del cliente no lleva nada: se entiende. */
 export function quienLoDijo(ultimo: ChatEnLista["ultimo"], asistente: string): string | null {
   if (!ultimo || ultimo.direccion === "entrante") return null;
-  return ultimo.autor === "asistente" ? asistente : ultimo.autor === "sistema" ? "Aviso" : "Tú";
+  return ultimo.autor === "asistente" ? nombreChico(asistente) : ultimo.autor === "sistema" ? "Aviso" : "Tú";
 }
 
 // ---------- Buscar ----------

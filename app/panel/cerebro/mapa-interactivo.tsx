@@ -6,12 +6,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { acomodar, armar, DIBUJO, haciaLaDerecha, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
+import { acomodar, armar, DIBUJO, haciaLaDerecha, nombreCorto, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe: la asistente al centro y alrededor cada fuente de la que aprende con sus elementos. Se arrastran los
 // círculos, se mueve y se acerca (rueda, dos dedos, botones o teclado), se prenden o apagan fuentes y cada una se abre o se recoge.
 
-const corto = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 /** Un decimal alcanza, y así el servidor y cualquier navegador escriben el mismo número. */
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const con = (s: ReadonlySet<string>, clave: string) => {
@@ -291,7 +290,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
                     <circle r={22} className="u-cerebro-mapa-toque" />
                     <circle r={DIBUJO.hoja} />
                     <text aria-hidden x={14 * lado} y={5} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
-                      {corto(n.texto, foco === n.id ? 80 : DIBUJO.letras)}
+                      {nombreCorto(n.texto, foco === n.id ? 80 : DIBUJO.letras)}
                     </text>
                   </>
                 ) : (
@@ -303,7 +302,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
                       </text>
                     )}
                     <text aria-hidden textAnchor="middle" y={n.tipo === "rama" ? 17 : 6} fontSize={n.tipo === "rama" ? 12.5 : 17} fontWeight={n.tipo === "rama" ? 600 : 700}>
-                      {corto(n.texto, n.tipo === "rama" ? 13 : 10)}
+                      {nombreCorto(n.texto, n.tipo === "rama" ? 13 : 10)}
                     </text>
                   </>
                 )}

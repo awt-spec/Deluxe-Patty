@@ -1,6 +1,7 @@
 import type { VisitaAgenda, Renglon } from "@/lib/panel/agenda-datos";
 import { NOMBRE_ESTADO } from "@/lib/agenda/estado-visita";
 import { diaConAnio, diaLargo } from "@/lib/agenda/formato";
+import { fechaLocal } from "@/lib/agenda/tiempo";
 import type { TipoActividad } from "@/lib/crm/actividades";
 import { porcentaje } from "@/lib/crm/contable";
 import { montoExacto } from "@/lib/crm/dinero";
@@ -28,7 +29,7 @@ type Con = { v: VisitaAgenda; ficha: FichaDeVisita; zona: string; ahora: Date };
 /** "12 de diciembre"; con el año si no es el de hoy. */
 const dia = (iso: string, ahora: Date, zona: string) => {
   const d = new Date(iso);
-  const largo = d.getUTCFullYear() === ahora.getUTCFullYear() ? diaLargo(d, zona) : diaConAnio(d, zona);
+  const largo = fechaLocal(d, zona).anio === fechaLocal(ahora, zona).anio ? diaLargo(d, zona) : diaConAnio(d, zona);
   return mayuscula(largo);
 };
 const hace = (iso: string, ahora: Date, zona: string) => cuandoCorto(iso, ahora, zona, (d) => hora(d, zona));

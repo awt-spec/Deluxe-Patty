@@ -6,7 +6,7 @@ import { fechaCorta } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
 import { textoRecordatorio, type Cliente, type FilaVisita } from "./cartera";
 import { agrupar, metrosDe, nombreCliente, type Casa, type DatosCasas, type FilaActividad, type Oferta } from "./casas";
-import { casasDeOferta, esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, tituloDeVisita } from "./casas-historia";
+import { casasDeOferta, esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, seCancelo, tituloDeVisita } from "./casas-historia";
 import { cuandoEs, diasDesde } from "./casas-reglas";
 import { montoExacto } from "./dinero";
 import { buscaVacia, encaja, resumenBusca, type Etapa } from "./perfil";
@@ -202,7 +202,9 @@ export function detalleDeCasa(id: string, d: DatosDetalle): DetalleCasa | null {
     const [t, dia] = [Date.parse(a.created_at), diaDe(a.created_at)];
     // "Cómo fue la visita" va pegado al renglón de su visita, que dice de qué casa era.
     const junto = esComoFue(a.texto) ? ultimaVisita.get(a.contacto_id) : undefined;
-    const nombrada = junto && t - Date.parse(junto.created_at) <= JUNTOS_MS ? tituloDeVisita(junto.texto) : null;
+    const renglon = junto && t - Date.parse(junto.created_at) <= JUNTOS_MS ? junto.texto : null;
+    if (renglon && seCancelo(renglon)) continue;
+    const nombrada = renglon && tituloDeVisita(renglon);
     if (nombrada && nombrada !== casa.titulo.trim() && [...titulos.values()].includes(nombrada)) continue;
     const segura = nombrada === casa.titulo.trim();
     // Vienen de la más nueva a la más vieja: la primera que ya había empezado es la última que hizo.

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { IconoCasa, IconoCheck } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { Dialogo } from "../../ui/dialogo";
+import { Chip } from "../../ui/piezas";
+import { useFicha } from "./contexto";
 import { comparar, MAXIMO, MINIMO, type CasaParaComparar } from "./reglas/comparar";
 import "./comparar.css";
 
@@ -18,8 +20,9 @@ export function CompararCasas({ abierta, alCerrar, casas }: { abierta: boolean; 
 }
 
 function Comparacion({ casas }: { casas: CasaParaComparar[] }) {
+  const { tel, mandar, mandando } = useFicha();
   // En el teléfono caben dos sin tener que mover la tabla.
-  const [ids, setIds] = useState(() => casas.slice(0, window.matchMedia("(max-width: 899px)").matches ? 2 : 3).map((c) => c.id));
+  const [ids, setIds] = useState(() => casas.slice(0, tel ? 2 : 3).map((c) => c.id));
   const elegidas = casas.filter((c) => ids.includes(c.id));
   const lleno = ids.length >= MAXIMO;
   return (
@@ -57,6 +60,7 @@ function Comparacion({ casas }: { casas: CasaParaComparar[] }) {
                       {c.titulo}
                     </Link>
                     <span className="u-suave u-chico">{c.codigo}</span>
+                    {c.aviso && <Chip tono="ambar">{c.aviso}</Chip>}
                   </th>
                 ))}
               </tr>
@@ -80,6 +84,19 @@ function Comparacion({ casas }: { casas: CasaParaComparar[] }) {
                   ))}
                 </tr>
               ))}
+              <tr className="u-cliente-comparar-fila">
+                <td className="u-cliente-comparar-dato" />
+                {elegidas.map((c) => (
+                  <td key={c.id} className="u-cliente-comparar-valor">
+                    {c.activa && (
+                      <button type="button" className="u-boton" data-tamano="chico" disabled={!!mandando} onClick={() => mandar(c.id)}>
+                        {mandando?.casa === c.id ? "Abriendo…" : "Mandársela"}
+                        <span className="u-oculto">: {c.titulo}</span>
+                      </button>
+                    )}
+                  </td>
+                ))}
+              </tr>
             </tbody>
           </table>
         </div>

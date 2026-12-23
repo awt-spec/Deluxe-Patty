@@ -43,18 +43,21 @@ export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: 
       className="u-agenda-ruta"
       sinRelleno
       titulo={
-        <span className="u-agenda-hechos">
-          {/* El punto se queda con lo de antes: ningún renglón empieza por él. */}
-          {hechos.map((h, i) => (
-            <Fragment key={h}>
-              {i > 0 && " "}
-              <span>
-                {i === 0 ? <strong>{h}</strong> : h}
-                {i < hechos.length - 1 && " ·"}
-              </span>
-            </Fragment>
-          ))}
-        </span>
+        // Sin visitas, lo dice abajo el lugar vacío: no hace falta dos veces.
+        visitas.length > 0 && (
+          <span className="u-agenda-hechos">
+            {/* El punto se queda con lo de antes: ningún renglón empieza por él. */}
+            {hechos.map((h, i) => (
+              <Fragment key={h}>
+                {i > 0 && " "}
+                <span>
+                  {i === 0 ? <strong>{h}</strong> : h}
+                  {i < hechos.length - 1 && " ·"}
+                </span>
+              </Fragment>
+            ))}
+          </span>
+        )
       }
       pie={
         mapa ? (

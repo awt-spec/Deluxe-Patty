@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type Ref } from "react";
 import { MAX_FOTOS_POR_CASA } from "@/lib/panel/patty-charla-casa";
-import type { TurnoPatty } from "@/lib/panel/patty-conversaciones";
+import { nombreArchivo } from "@/lib/panel/nombre-archivo";
+import { tituloDelDocumento, type TurnoPatty } from "@/lib/panel/patty-conversaciones";
 import { IconoAgregar, IconoAtras, IconoCerrar, IconoReloj } from "./iconos";
 import { marcaParaLamina, pdfDePatty } from "./patty-acciones";
 import { useCharla, useDeCharla } from "./patty-almacen";
@@ -31,8 +32,7 @@ export type ManijaPatty = {
   enfocar: (escribir?: boolean) => void;
 };
 
-/** Cómo se llama el documento: su primer título. */
-const tituloDe = (texto: string) => /^#{1,3}\s+(.+)$/m.exec(texto)?.[1]?.replace(/[*_`]/g, "").trim().slice(0, 100) || "Documento";
+const archivoDe = (base64: string, nombre: string, tipo: string) => new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], nombre, { type: tipo });
 const fechaLarga = () => new Date().toLocaleDateString("es-CR", { weekday: "long", day: "numeric", month: "long" });
 
 export function ChatPatty({
@@ -178,32 +178,31 @@ export function ChatPatty({
     setArmando({ turno: turno.id, que });
     const falla = que === "pdf" ? "No pude armar el PDF. Inténtalo de nuevo." : "No pude armar la imagen. Inténtalo de nuevo.";
     try {
-      const titulo = (que === "pdf" ? turno.pdf : turno.png) ?? tituloDe(turno.texto);
+      const titulo = (que === "pdf" ? turno.pdf : turno.png) ?? tituloDelDocumento(charla.estado().turnos, turno.id);
+      const mostrar = (archivo: File) => setDocumento({ url: URL.createObjectURL(archivo), archivo, tipo: que });
       if (que === "pdf") {
         const r = await pdfDePatty(titulo, turno.texto, await diagramasComoPng(mensaje));
         if (!r.ok) avisar({ texto: r.motivo, tono: "mal" });
-        else {
-          const bytes = Uint8Array.from(atob(r.datos), (c) => c.charCodeAt(0));
-          setDocumento({ url: URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), nombre: r.nombre, tipo: "pdf" });
-        }
+        else mostrar(archivoDe(r.datos, r.nombre, "application/pdf"));
       } else {
         const contenido = mensaje?.querySelector<HTMLElement>(".u-patty-contenido");
         if (!contenido) throw new Error("sin contenido");
         marca.current ??= await marcaParaLamina();
-        setDocumento({ url: await laminaPng(contenido, titulo, marca.current, fechaLarga()), nombre: titulo, tipo: "png" });
+        const png = await laminaPng(contenido, titulo, marca.current, fechaLarga());
+        mostrar(archivoDe(png.slice(png.indexOf(",") + 1), nombreArchivo(titulo, "png", "Imagen"), "image/png"));
       }
     } catch {
       avisar({ texto: falla, tono: "mal" });
     }
     armandoYa.current = false;
     setArmando(null);
-  }, []);
+  }, [charla]);
 
   function cerrarDocumento() {
     const url = documento?.url;
     setDocumento(null);
     // «Abrir aparte» lo dejó en otra pestaña, que puede estar terminando de leerlo.
-    if (url?.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   // ---- A dónde se desplaza ----
@@ -314,7 +313,7 @@ export function ChatPatty({
         void recibir(archivosDe(e.dataTransfer), "caja");
       }}
     >
-      <header className="u-patty-cabeza">
+      <div className="u-patty-cabeza">
         {grande && (
           <Link href="/panel" className="u-boton-icono u-patty-volver u-solo-tel" aria-label="Volver al inicio">
             <IconoAtras tamano={20} />
@@ -353,7 +352,7 @@ export function ChatPatty({
             </button>
           )}
         </div>
-      </header>
+      </div>
 
       {enLista ? (
         <ListaConversaciones lista={lista} actual={actual} trabajando={ocupada?.conversacion ?? null} alAbrir={abrirConversacion} alBorrar={charla.borrar} />

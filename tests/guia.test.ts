@@ -4,16 +4,18 @@ import { describe, expect, it } from "vitest";
 import { separarPasos } from "../app/panel/guia";
 import { VISTAS } from "../lib/panel/agenda-vista";
 import { VISTAS_AJUSTES } from "../lib/panel/ajustes-secciones";
+import { SEMANA } from "../lib/panel/horario-reglas";
+import { PASOS_PUESTA } from "../lib/panel/puesta";
 import { PARTES_REDES } from "../lib/redes/rutas";
 
 describe("Patty guía en pantalla", () => {
   it("separa los pasos del texto que se lee", () => {
-    const r = separarPasos("Se cambia en Ajustes. Te llevo.\n<<ir /panel/ajustes>>\n<<señalar ajustes-hora-plan | Aquí eliges la hora>>\n<<escribir ajustes-hora-plan | 06:30>>");
+    const r = separarPasos("Se cambia en Ajustes. Te llevo.\n<<ir /panel/ajustes>>\n<<señalar ajustes-hora-plan | Aquí eliges la hora>>\n<<escribir ajustes-nombre | Sofi>>");
     expect(r.texto).toBe("Se cambia en Ajustes. Te llevo.");
     expect(r.pasos).toEqual([
       { tipo: "ir", ruta: "/panel/ajustes" },
       { tipo: "señalar", lugar: "ajustes-hora-plan", texto: "Aquí eliges la hora" },
-      { tipo: "escribir", lugar: "ajustes-hora-plan", texto: "06:30" },
+      { tipo: "escribir", lugar: "ajustes-nombre", texto: "Sofi" },
     ]);
   });
 
@@ -50,29 +52,70 @@ const secciones = [...leer("app/panel/ui/secciones.tsx").matchAll(/ruta: "(\/pan
 const ARMADOS: [archivo: string, molde: string, valores: readonly string[]][] = [
   ["app/panel/agenda/(vista)/pantalla.tsx", "agenda-vista-${v.id}", VISTAS.map((v) => v.id)],
   ["app/panel/agenda/calendario/guia.tsx", "calendario-${a}", ["iphone", "android", "computadora"]],
+  ["app/panel/agenda/horario/semana.tsx", "horario-cambiar-${dia}", SEMANA.map(String)],
   ["app/panel/ajustes/indice.tsx", "ajustes-ver-${v}", VISTAS_AJUSTES],
-  ...["respuesta-automatica", "tono", "tono-ejemplo", "temas"].map((campo): [string, string, readonly string[]] => ["app/panel/ajustes/asistente-campos.tsx", `\${lugar}-${campo}`, ["ajustes", "empezar", "cerebro"]]),
+  ["app/panel/ajustes/asistente-campos.tsx", "${lugar}-respuesta-automatica", ["ajustes", "cerebro"]],
+  ["app/panel/ajustes/asistente-campos.tsx", "${lugar}-temas", ["ajustes", "cerebro"]],
+  ["app/panel/ajustes/asistente-campos.tsx", "${lugar}-tono", ["ajustes", "empezar", "cerebro"]],
+  ["app/panel/ajustes/asistente-campos.tsx", "${lugar}-tono-ejemplo", ["ajustes", "empezar", "cerebro"]],
   ["app/panel/anuncios/copiar.tsx", "anuncio-${lugar}", ["espanol", "ingles", "copiar-titulo", "copiar-descripcion", "copiar-fotos"]],
   ["app/panel/duenos/buscador.tsx", "duenos-${orden}", ["pausar", "seguir", "detener"]],
+  ["app/panel/empezar/page.tsx", "empezar-paso-${r.paso}", PASOS_PUESTA],
   ["app/panel/mas/page.tsx", 'mas-${s.ruta.split("/").pop()}', secciones],
+  ["app/panel/propiedades/[id]/redes/panel-imagen.tsx", "redes-descargar-${f}", ["cuadrado", "historia"]],
   ["app/panel/propiedades/[id]/redes/pestanas-estudio.tsx", "redes-pestana-${p.id}", ["imagen", "video", "texto"]],
   ["app/panel/propiedades/[id]/redes/subir/guia.tsx", "subir-${d}", ["reels", "historias", "estado", "tiktok"]],
   ["app/panel/redes/page.tsx", "estratega-pestana-${p.id}", PARTES_REDES.map((p) => p.id)],
 ];
 
+const armados = new Set(ARMADOS.flatMap(([, molde, valores]) => valores.map((v) => molde.replace(/\$\{[^}]*\}/, v))));
+
+/** Los que no hace falta señalar. Todo lugar nuevo va en el catálogo de prompts/patty.md o aquí. */
+const FUERA_DEL_CATALOGO = [
+  // El marco de algo que ya tiene sus lugares.
+  ..."empezar-guia sola-guia sola-paso-como sola-paso-temas sola-paso-encender extension-paso".split(" "),
+  // Salen solos después de hacer algo: no hay a dónde ir a buscarlos.
+  ..."aviso-flotante apartar-ia-manana estratega-post-resultado estratega-pauta-resultado estratega-estrategia-resultado estratega-fotos-resultado".split(" "),
+  // Empezar de nuevo, volver o irse a otra pantalla: para eso está <<ir>>.
+  ..."empezar-empezar-de-nuevo inicio-puesta-luego extension-primera-vez extension-conectar-estado duenos-abrir-e24".split(" "),
+  ..."cerebro-empezar cerebro-cerrar-mapa probar-ir-ajustes probar-ver-cerebro pregunta-bloqueo-dimelo".split(" "),
+  // Es decir que sí a gastar en la IA: eso lo decide la persona.
+  "redes-chat-si",
+];
+
 const PROMPT = leer("prompts/patty.md");
+const CATALOGO = PROMPT.slice(PROMPT.indexOf("Lugares que existen:"), PROMPT.indexOf("Ejemplo, si pregunta dónde"));
+const LUGARES = new Set([...CATALOGO.replace(/\/panel[\w\-/<>?=&.…]*/g, " ").matchAll(/(?<![\w>/<-])[a-z]+(?:-[a-z0-9]+)+/g)].map((m) => m[0]));
+
+/** Las piezas que tienen ese lugar: "textarea", "CampoLista"… El buscador de una tabla lo recibe en `buscarPatty`. */
+function piezasDe(lugar: string): string[] {
+  const molde = lugar.replace(/^[a-z]+-/, "");
+  const atributo = new RegExp(`(data-patty|dataPatty|buscarPatty)=(?:"${lugar}"|\\{[^}\\n]*"${lugar}"[^}\\n]*\\}|\\{\`\\$\\{lugar\\}-${molde}\`\\})`, "g");
+  return CODIGO.flatMap(({ texto }) =>
+    [...texto.matchAll(atributo)].map((m) => (m[1] === "buscarPatty" ? "input" : ([...texto.slice(0, m.index).matchAll(/<([A-Za-z]\w*)(?=\s)/g)].at(-1)?.[1] ?? ""))),
+  );
+}
 
 describe("lo que la asistente sabe del panel (prompts/patty.md)", () => {
   it("cada lugar del catálogo existe en alguna pantalla", () => {
-    const catalogo = PROMPT.slice(PROMPT.indexOf("Lugares que existen:"), PROMPT.indexOf("Ejemplo, si pregunta dónde"));
-    const lugares = new Set([...catalogo.replace(/\/panel[\w\-/<>?=&.…]*/g, " ").matchAll(/(?<![\w>/<-])[a-z]+(?:-[a-z0-9]+)+/g)].map((m) => m[0]));
     // Que de verdad haya leído la lista, y no un pedazo vacío porque cambió el título.
-    expect(lugares.size).toBeGreaterThan(150);
-
+    expect(LUGARES.size).toBeGreaterThan(150);
     for (const [archivo, molde] of ARMADOS) expect(leer(archivo), `${archivo} ya no arma ${molde}`).toContain(`\`${molde}\``);
-    const armados = new Set(ARMADOS.flatMap(([, molde, valores]) => valores.map((v) => molde.replace(/\$\{[^}]*\}/, v))));
+    expect([...LUGARES].filter((l) => !ESCRITOS.has(l) && !armados.has(l))).toEqual([]);
+  });
 
-    expect([...lugares].filter((l) => !ESCRITOS.has(l) && !armados.has(l))).toEqual([]);
+  it("y al revés: cada lugar de las pantallas está en el catálogo, o se dijo que no hace falta", () => {
+    // Un pedazo de un molde ("copiar-titulo" de "anuncio-copiar-titulo") no es un lugar.
+    const pedazos = new Set(ARMADOS.flatMap(([, , valores]) => valores));
+    const faltan = [...ESCRITOS, ...armados].filter((l) => !LUGARES.has(l) && !pedazos.has(l) && !FUERA_DEL_CATALOGO.includes(l));
+    expect(faltan, "Ponlos en «Lugares que existen» de prompts/patty.md, o en FUERA_DEL_CATALOGO si no hace falta señalarlos").toEqual([]);
+    expect(FUERA_DEL_CATALOGO.filter((l) => !ESCRITOS.has(l) || LUGARES.has(l)), "Sobran en FUERA_DEL_CATALOGO").toEqual([]);
+  });
+
+  it("donde dice «campo» se puede escribir: una lista o un botón solo se señalan", () => {
+    const campos = [...CATALOGO.matchAll(/([a-z]+(?:-[a-z0-9]+)+)\s*\(campo/g)].map((m) => m[1]!);
+    expect(campos.length).toBeGreaterThan(10);
+    expect(campos.filter((l) => !piezasDe(l).some((p) => /^(input|textarea|CampoTexto|CampoArea|CampoDinero)$/.test(p)))).toEqual([]);
   });
 
   it("cada pantalla que menciona existe", () => {

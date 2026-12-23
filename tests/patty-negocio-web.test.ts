@@ -73,11 +73,18 @@ describe("sección Negocio de Patty", () => {
     expect(texto).toContain("- Clientes por etapa: Nuevo 1, Negociando 3.");
     expect(texto).toContain("- Ofertas en negociación: 2, por $250.000 y ₡90.000.000 en total.");
     expect(texto).toContain("- Visitas: 3 en los próximos 7 días.");
-    expect(texto).toContain("- Casas: 2 activas, 1 pausadas, 1 vendidas.");
+    expect(texto).toContain("- Casas: 2 activas, 1 pausada, 1 vendida.");
     expect(texto).toContain("- Dueños directos nuevos en los últimos 7 días: 2.");
     expect(texto).toContain("- Mensajes de WhatsApp que llegaron este mes: 140.");
     expect(texto).toContain("le queda 62 %");
-    expect(texto).not.toMatch(/Interesado|reservadas|alquiladas|hechas/);
+    expect(texto).not.toMatch(/Interesado|reservada|alquilada|hecha/);
+  });
+
+  it("de una sola cosa habla en singular", () => {
+    const una = seccionNegocio(resumirNegocio(base({ casas: ["activa", "reservada", "alquilada"].map((estado) => ({ estado })), visitasHechas: 1 }), AHORA, CR));
+    expect(una).toContain("- Casas: 1 activa, 1 reservada, 1 alquilada.");
+    expect(una).toContain("- Visitas: 1 hecha en los últimos 7 días.");
+    expect(seccionNegocio(resumirNegocio(base({ visitasHechas: 2 }), AHORA, CR))).toContain("2 hechas en los últimos 7 días");
   });
 
   it("sin datos: solo lo ganado (sin cierres) y la aclaración del cero", () => {

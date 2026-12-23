@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { activa } from "@/lib/agenda/estado-visita";
 import { duracionTexto, horaCorta } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { leerVisita } from "@/lib/panel/agenda-datos";
 import { diaDe, tituloDeDia } from "@/lib/panel/agenda-vista";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -32,7 +33,7 @@ export default async function MoverVisita({ params }: { params: Promise<{ id: st
   const minutos = Math.round((fin.getTime() - inicio.getTime()) / 60_000);
   const hoy = fechaIso(fechaLocal(ahora, zona));
   const quien = primerNombre(v.cliente);
-  const estaba = `${tituloDeDia(diaDe(inicio, zona), hoy, zona)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`;
+  const estaba = sinPartirHora(`${tituloDeDia(diaDe(inicio, zona), hoy, zona)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`);
   const suVisita = `/panel/agenda/visita/${v.id}`;
   const cabecera = (
     <Cabecera

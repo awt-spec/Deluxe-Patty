@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerAjustes, leerBloqueo, leerPropiedad } from "../lib/panel/formularios";
+import { leerBloqueo, leerPropiedad } from "../lib/panel/formularios";
 import { LIMITES, limpiarTexto, textoLibre } from "../lib/panel/texto-libre";
 import { leerPedido } from "../lib/sitio/publico";
 
@@ -34,20 +34,6 @@ describe("topes y limpieza en los formularios", () => {
   it("el motivo de un rato apartado tiene tope de 300", () => {
     const f = { fecha_desde: "2030-01-10", motivo: "m".repeat(301) };
     expect(leerBloqueo(campos(f), "America/Costa_Rica", new Date("2026-11-15T12:00:00Z"))).toMatchObject({ ok: false, motivo: expect.stringMatching(/motivo/) });
-  });
-
-  it("ajustes: tono con tope, comisión 0 es 0 y vacía es 5, precios con formato de Costa Rica", () => {
-    const base = { tono: "Cordial", comision_pct: "0", precio_min: "150.000", precio_max: "1.250.000,00", hora_plan: "07:30" };
-    expect(leerAjustes(campos(base))).toMatchObject({
-      errores: {},
-      valores: { comision_pct: 0, precio_busqueda_min: 150_000, precio_busqueda_max: 1_250_000, hora_plan_dia: "07:30" },
-    });
-    expect(leerAjustes(campos({ ...base, comision_pct: "" })).valores.comision_pct).toBe(5);
-    expect(leerAjustes(campos({ ...base, tono: "x".repeat(1501) })).errores.tono).toMatch(/1\.500/);
-    expect(leerAjustes(campos({ ...base, comision_pct: "50" })).errores.comision_pct).toMatch(/0 a 20/);
-    expect(leerAjustes(campos({ ...base, precio_min: "2000000" })).errores.precio_busqueda_min).toMatch(/mínimo/);
-    expect(leerAjustes(campos({ ...base, hora_plan: "25:00" })).errores.hora_plan_dia).toBeTruthy();
-    expect(leerAjustes(campos({ ...base, reglas: Array.from({ length: 31 }, (_, i) => `tema ${i}`).join("\n") })).errores.reglas_escalamiento).toBeTruthy();
   });
 });
 

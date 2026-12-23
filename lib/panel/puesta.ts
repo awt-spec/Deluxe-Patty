@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { diasDelHorario, listaPreparacion, resumenHorario } from "@/app/panel/cerebro/resumen";
 import { ErrorDatos, errorSeguro } from "../monitoreo/errores";
 import { EJEMPLOS_TONO } from "./ajustes-reglas";
+import { rangoDe } from "./periodos";
 
 export const PASOS_PUESTA = ["casas", "fichas", "horario", "tono", "temas", "google"] as const;
 export type PasoPuesta = (typeof PASOS_PUESTA)[number];
@@ -215,18 +216,28 @@ export function comoLeHaIdo(r: Revisadas, nombre: string): Veredicto {
   };
 }
 
-const haceTreintaDias = (ahora: Date) => new Date(ahora.getTime() - 30 * 24 * 60 * 60_000).toISOString();
+const COSTA_RICA = "America/Costa_Rica";
+
+/**
+ * Lo que la asistente les escribió a clientes en los últimos 30 días y no falló, contado igual que en Cerebro de IA e Inicio: días
+ * completos en la zona del corredor, sin lo que le escribe al propio corredor (el plan, los avisos) y sin lo que WhatsApp no
+ * entregó, que el cliente nunca leyó.
+ */
+const respuestasDelMes = (supabase: SupabaseClient, corredorId: string, ahora: Date, zona: string) =>
+  supabase
+    .from("mensajes")
+    .select("id, conversaciones!inner(contactos!inner(es_corredor))", { count: "exact", head: true })
+    .eq("corredor_id", corredorId)
+    .eq("conversaciones.contactos.es_corredor", false)
+    .eq("direccion", "saliente")
+    .eq("autor", "asistente")
+    .or("estado_entrega.is.null,estado_entrega.neq.fallido")
+    .gte("created_at", rangoDe("30", ahora, zona).desde.toISOString());
 
 /** Cuenta las respuestas revisadas de los últimos 30 días con la sesión del corredor. */
-export async function revisadas(supabase: SupabaseClient, corredorId: string, ahora = new Date()): Promise<Revisadas> {
-  const desde = haceTreintaDias(ahora);
+export async function revisadas(supabase: SupabaseClient, corredorId: string, ahora = new Date(), zona = COSTA_RICA): Promise<Revisadas> {
   const contar = async (estado: string) => {
-    const { count, error } = await supabase
-      .from("mensajes")
-      .select("id", { count: "exact", head: true })
-      .eq("corredor_id", corredorId)
-      .eq("estado_borrador", estado)
-      .gte("created_at", desde);
+    const { count, error } = await respuestasDelMes(supabase, corredorId, ahora, zona).eq("estado_borrador", estado);
     if (error) throw new ErrorDatos("contar_revisadas", error.code, "no se pudieron contar las respuestas revisadas");
     return count ?? 0;
   };
@@ -235,9 +246,15 @@ export async function revisadas(supabase: SupabaseClient, corredorId: string, ah
 }
 
 /** Las cifras y lo que dicen, para el interruptor de «contesta sola». null si no se pudo leer: no es lo mismo que «ninguna». */
-export async function veredictoSola(supabase: SupabaseClient, corredorId: string, asistente: string, ahora = new Date()): Promise<(Revisadas & Veredicto) | null> {
+export async function veredictoSola(
+  supabase: SupabaseClient,
+  corredorId: string,
+  asistente: string,
+  ahora = new Date(),
+  zona = COSTA_RICA,
+): Promise<(Revisadas & Veredicto) | null> {
   try {
-    const r = await revisadas(supabase, corredorId, ahora);
+    const r = await revisadas(supabase, corredorId, ahora, zona);
     return { ...r, ...comoLeHaIdo(r, asistente) };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_contar_revisadas", corredorId, error: errorSeguro(e) }));
@@ -246,11 +263,10 @@ export async function veredictoSola(supabase: SupabaseClient, corredorId: string
 }
 
 /** Lo demás de «¿Lista para contestar sola?»: lo que espera en Revisar, lo que contestó sola en 30 días y lo último que se le corrigió. */
-export async function datosSola(supabase: SupabaseClient, corredorId: string, ahora = new Date()) {
-  const mensajes = () => supabase.from("mensajes").select("id", { count: "exact", head: true }).eq("corredor_id", corredorId);
+export async function datosSola(supabase: SupabaseClient, corredorId: string, ahora = new Date(), zona = COSTA_RICA) {
   const [espera, solas, correcciones] = await Promise.all([
-    mensajes().eq("estado_borrador", "pendiente"),
-    mensajes().eq("direccion", "saliente").eq("autor", "asistente").is("estado_borrador", null).gte("created_at", haceTreintaDias(ahora)),
+    supabase.from("mensajes").select("id", { count: "exact", head: true }).eq("corredor_id", corredorId).eq("estado_borrador", "pendiente"),
+    respuestasDelMes(supabase, corredorId, ahora, zona).is("estado_borrador", null),
     supabase.from("correcciones").select("id, original, corregido").eq("corredor_id", corredorId).order("created_at", { ascending: false }).limit(3),
   ]);
   const error = espera.error ?? solas.error ?? correcciones.error;

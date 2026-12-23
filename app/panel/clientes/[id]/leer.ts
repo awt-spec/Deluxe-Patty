@@ -53,7 +53,8 @@ type Chat = {
   control: string;
   resumen: string | null;
   ultimo_mensaje_cliente_at: string | null;
-  mensajes: UltimoMensaje[] | null;
+  /** Lo que se dijeron, del más nuevo al más viejo. */
+  hilo: UltimoMensaje[] | null;
   pendientes: { id: string }[] | null;
 };
 
@@ -82,13 +83,14 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
       "chats",
       supabase
         .from("conversaciones")
-        .select("id, estado, control, resumen, ultimo_mensaje_cliente_at, mensajes(direccion, autor, tipo, contenido, estado_entrega, created_at), pendientes:mensajes(id)")
+        // Las dos salen de la misma tabla: cada una con su alias, o el orden y el filtro le caen a la otra.
+        .select("id, estado, control, resumen, ultimo_mensaje_cliente_at, hilo:mensajes(direccion, autor, tipo, contenido, estado_entrega, created_at), pendientes:mensajes(id)")
         .eq("corredor_id", corredor.id)
         .eq("contacto_id", id)
         // Lo que espera el visto bueno, o no se mandó, no es algo que se dijeron.
-        .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)", { referencedTable: "mensajes" })
-        .order("created_at", { referencedTable: "mensajes", ascending: false })
-        .limit(MENSAJES, { referencedTable: "mensajes" })
+        .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)", { referencedTable: "hilo" })
+        .order("created_at", { referencedTable: "hilo", ascending: false })
+        .limit(MENSAJES, { referencedTable: "hilo" })
         .eq("pendientes.estado_borrador", "pendiente")
         .limit(1, { referencedTable: "pendientes" })
         .order("updated_at", { ascending: false })
@@ -131,7 +133,7 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
     anuncio: anuncio && { id: anuncio.id, titulo: anuncio.titulo, casa: anuncio.propiedad_id },
     actividades,
     correos,
-    chats: chats.map((c) => ({ id: c.id, resumen: c.resumen, mensajes: c.mensajes ?? [] })),
+    chats: chats.map((c) => ({ id: c.id, resumen: c.resumen, mensajes: c.hilo ?? [] })),
     escribio: chats.reduce<string | null>((u, c) => (c.ultimo_mensaje_cliente_at && (!u || Date.parse(c.ultimo_mensaje_cliente_at) > Date.parse(u)) ? c.ultimo_mensaje_cliente_at : u), null),
     espera: loQueEspera(cliente, chats, new Date()),
     repetido: par && otro ? { ...par, otro } : null,
@@ -150,7 +152,7 @@ function loQueEspera(cliente: Cliente, chats: Chat[], ahora: Date): Leido["esper
   if (cliente.paso?.tipo === "contestar") return cliente.paso;
   if (cliente.activo) return null;
   for (const c of chats) {
-    const ultimo = c.mensajes?.[0] ?? null;
+    const ultimo = c.hilo?.[0] ?? null;
     const que = estadoDe({ estado: c.estado, control: c.control, conBorrador: !!c.pendientes?.length, ultimo }, ahora);
     if (que === "hablar" || que === "respuesta" || que === "sin_contestar") return { tipo: "contestar", que, desde: c.ultimo_mensaje_cliente_at ?? ultimo?.created_at ?? ahora.toISOString() };
   }

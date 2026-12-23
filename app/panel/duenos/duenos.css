@@ -7,8 +7,15 @@
 .u-duenos .u-cabecera-acciones {
   flex: none;
 }
+/* Con una búsqueda corriendo no hay botón arriba: que no quede su hueco. */
+.u-duenos .u-cabecera-acciones > :empty {
+  display: none;
+}
 
 /* ---- La búsqueda: una línea; si falta algo o está corriendo, una tarjeta ---- */
+.u-duenos-estado {
+  container-type: inline-size;
+}
 .u-duenos-linea {
   display: flex;
   flex-wrap: wrap;
@@ -81,7 +88,7 @@
 
 .u-duenos-vivo {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 14px 24px;
   padding: 18px var(--u-tarjeta-relleno);
@@ -91,6 +98,7 @@
   align-items: center;
   gap: 18px;
   min-width: 0;
+  min-height: 90px;
 }
 .u-duenos-vivo-texto {
   display: grid;
@@ -117,9 +125,10 @@
 }
 .u-duenos-vivo-pasos {
   grid-column: 1 / -1;
-  display: grid;
+  box-sizing: border-box;
+  min-height: 87px;
   border-top: 1px solid var(--u-borde);
-  padding-top: 10px;
+  padding-top: 11px;
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
@@ -127,11 +136,36 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 3px 0;
+  height: 25px;
+  line-height: 25px;
+}
+.u-duenos-vivo-paso > .u-num {
+  flex: none;
 }
 .u-duenos-vivo-paso:first-child {
-  color: var(--u-tinta);
-  font-weight: 600;
+  color: var(--u-tinta-2);
+}
+@container (min-width: 560px) {
+  .u-duenos-vivo {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@container (min-width: 820px) {
+  .u-duenos-vivo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .u-duenos-vivo-pasos {
+    grid-area: 1 / 2;
+    display: grid;
+    align-content: center;
+    min-height: 75px;
+    border-top: 0;
+    border-left: 1px solid var(--u-borde);
+    padding: 0 0 0 24px;
+  }
+  .u-duenos-vivo-botones {
+    grid-column: 3;
+  }
 }
 .u-duenos-anillo {
   position: relative;
@@ -198,6 +232,20 @@
 }
 
 /* ---- A quién hablarle hoy ---- */
+.u-duenos-hoy {
+  container: duenos-hoy / inline-size;
+}
+.u-duenos-breve {
+  display: none;
+}
+@container duenos-hoy (max-width: 600px) {
+  .u-duenos-largo {
+    display: none;
+  }
+  .u-duenos-breve {
+    display: inline;
+  }
+}
 .u-duenos-hoy-fila {
   display: flex;
   align-items: center;
@@ -229,6 +277,7 @@
   -webkit-line-clamp: 3;
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-2);
+  text-wrap: pretty;
 }
 .u-duenos-hoy-botones {
   display: flex;
@@ -243,13 +292,18 @@
 }
 .u-duenos-pedido {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 12px;
+  gap: 2px 12px;
   padding: 11px var(--u-tarjeta-relleno);
   border-top: 1px solid var(--u-borde);
 }
 .u-duenos-pedido:first-child {
   border-top: 0;
+}
+/* Si los dos no caben en un renglón, cuántos dueños hay va debajo. */
+.u-duenos-pedido > .u-fila-texto {
+  flex: 1 1 200px;
 }
 .u-duenos-pedido-titulo {
   font-weight: 600;
@@ -395,6 +449,17 @@
 .u-duenos-desde[data-quieto="si"] {
   color: var(--u-ambar-tinta);
   font-weight: 600;
+}
+/* El menú «⋯» entero, sin deslizar y con cada explicación en un renglón. */
+.u-duenos-tabla .u-menu-caja,
+.u-duenos-tarjeta .u-menu-caja,
+.u-duenos-ficha-pie .u-menu-caja {
+  text-align: left;
+}
+.u-duenos-tabla .u-menu-caja:has(> .u-menu-raya),
+.u-duenos-tarjeta .u-menu-caja,
+.u-duenos-ficha-pie .u-menu-caja {
+  min-width: 276px;
 }
 .u-duenos-porque {
   border-radius: 999px;
@@ -646,8 +711,7 @@
   padding: 18px var(--u-tarjeta-relleno);
   border-top: 1px solid var(--u-borde);
 }
-.u-duenos-seccion-titulo,
-.u-duenos-plegado-titulo {
+.u-duenos-seccion-titulo {
   font-size: 15px;
   font-weight: 650;
 }
@@ -689,15 +753,20 @@
 .u-duenos-plegado {
   border-top: 1px solid var(--u-borde);
 }
-.u-duenos-plegado-titulo {
+.u-duenos-plegado-cabeza {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   min-height: 52px;
-  padding: 0 var(--u-tarjeta-relleno);
+  padding: 6px var(--u-tarjeta-relleno);
 }
-.u-duenos-plegado-titulo::after {
+.u-duenos-plegado-cabeza > .u-duenos-seccion-titulo {
+  flex: 1;
+  min-width: 0;
+}
+.u-duenos-plegado-cabeza::after {
   content: "";
+  flex: none;
   width: 8px;
   height: 8px;
   margin-right: 4px;
@@ -705,14 +774,19 @@
   border-width: 0 2px 2px 0;
   transform: translateY(-2px) rotate(45deg);
 }
-.u-duenos-plegado[open] > .u-duenos-plegado-titulo::after {
+.u-duenos-plegado[open] > .u-duenos-plegado-cabeza::after {
   transform: translateY(2px) rotate(225deg);
+}
+.u-duenos-plegado-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 var(--u-tarjeta-relleno) 18px;
 }
 .u-duenos-insta {
   display: grid;
   gap: 8px;
-  max-width: 360px;
-  padding: 0 var(--u-tarjeta-relleno) 18px;
+  max-width: 340px;
 }
 .u-duenos-insta-post {
   overflow: hidden;
@@ -797,10 +871,6 @@
 .u-duenos-ficha-pie > .u-menu {
   margin-left: auto;
 }
-.u-duenos-ficha-pie .u-menu-caja {
-  top: auto;
-  bottom: calc(100% + 8px);
-}
 .u-duenos-mas {
   width: var(--u-control);
   padding: 0;
@@ -851,11 +921,6 @@
   }
   .u-duenos-tabla .u-tabla-filtro {
     max-width: 150px;
-  }
-  /* Los de las últimas filas se abren hacia arriba, para no alargar la página. */
-  .u-duenos-tabla .u-tabla-fila:nth-child(n + 6):nth-last-child(-n + 4) .u-menu-caja {
-    top: auto;
-    bottom: calc(100% + 6px);
   }
 }
 @media (min-width: 1280px) {
@@ -917,7 +982,11 @@
     display: none;
   }
   .u-duenos-etapa {
-    padding-inline: 10px;
+    padding-inline: 8px;
+  }
+  .u-duenos-etapa-nombre {
+    font-size: var(--u-letra-mini);
+    white-space: nowrap;
   }
   .u-duenos-etapa-nota {
     display: none;
@@ -929,6 +998,12 @@
 
 /* En el teléfono: a quién hablarle, la lista y, después, lo que se consulta de vez en cuando. */
 @media (max-width: 899px) {
+  .u-duenos-largo {
+    display: none;
+  }
+  .u-duenos-breve {
+    display: inline;
+  }
   .u-duenos .u-cabecera-fila {
     flex-wrap: nowrap;
     align-items: flex-start;
@@ -964,9 +1039,6 @@
     flex-basis: 100%;
     flex-wrap: wrap;
     gap: 6px 10px;
-  }
-  .u-duenos-vivo {
-    grid-template-columns: minmax(0, 1fr);
   }
   /* El nombre comparte renglón con sus botones; el motivo va debajo, a todo el ancho. */
   .u-duenos-hoy-fila {
@@ -1053,13 +1125,38 @@
     display: none;
   }
   .u-duenos-tabla .u-duenos-foto {
-    width: 64px;
-    height: 64px;
+    width: 72px;
+    height: 72px;
+  }
+  .u-duenos-tabla .u-fila-detalle > strong {
+    color: var(--u-tinta);
+  }
+  .u-duenos-zona {
+    display: flex;
+    gap: 5px;
+  }
+  .u-duenos-duda {
+    flex: none;
+    font-weight: 600;
+    color: var(--u-tinta-2);
+  }
+  .u-duenos-duda[data-tono="verde"] {
+    color: var(--u-verde-fuerte);
+  }
+  .u-duenos-duda[data-tono="azul"] {
+    color: var(--u-azul-tinta);
+  }
+  .u-duenos-duda[data-tono="ambar"] {
+    color: var(--u-ambar-tinta);
   }
   .u-duenos-titulo {
     display: block;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .u-duenos-tabla .u-tabla-principal-enlace {
+    margin-block: -12px;
+    padding-block: 12px;
   }
   /* Cuántos hay ya lo dice la etapa: aquí solo si se buscó o se filtró. */
   .u-duenos-tabla .u-tabla-barra:not(:has(> .u-enlace)) > .u-tabla-cuantos {

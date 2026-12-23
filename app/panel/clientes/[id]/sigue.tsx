@@ -23,13 +23,13 @@ const ICONO: Record<PasoEnPantalla["tipo"], Icono> = {
   ninguno: IconoIdea,
 };
 
-type DeQueSigue = Pick<Ficha, "id" | "alias" | "telefono" | "etapa" | "chat" | "pasos" | "hoy"> & { /** Tiene casas que le sirven y no conoce. */ hayCasas: boolean };
+type DeQueSigue = Pick<Ficha, "id" | "alias" | "telefono" | "chat" | "pasos" | "recomendado" | "hoy"> & { /** Tiene casas que le sirven y no conoce. */ hayCasas: boolean };
 
 export function QueSigue({ f }: { f: DeQueSigue }) {
   const [listo, setListo] = useState(false);
   // Con la pregunta abierta, «ponle un próximo paso» diría lo mismo dos veces.
   const pasos = listo ? f.pasos.filter((p) => p.tipo !== "ninguno") : f.pasos;
-  if (pasos.length === 0 && !listo && f.etapa !== "cerrado") return null;
+  if (pasos.length === 0 && !listo && !f.recomendado) return null;
   return (
     <Tarjeta titulo="Qué sigue" sinRelleno className="u-cliente-sigue">
       {listo && (
@@ -51,7 +51,7 @@ export function QueSigue({ f }: { f: DeQueSigue }) {
           ))}
         </ol>
       )}
-      {pasos.length === 0 && !listo && <Recomendado />}
+      {pasos.length === 0 && !listo && f.recomendado && <Recomendado cuando={f.recomendado} />}
     </Tarjeta>
   );
 }
@@ -156,18 +156,22 @@ function Paso({ p, f, principal, alHacer }: { p: PasoEnPantalla; f: DeQueSigue; 
   );
 }
 
-/** Quien ya compró: el mejor momento para pedirle un recomendado es cuando ya se instaló. */
-function Recomendado() {
+/** Quien ya cerró es quien mejor recomienda, y el mejor momento es cuando ya se instaló. */
+function Recomendado({ cuando }: { cuando: NonNullable<Ficha["recomendado"]> }) {
   const { hacer, ocupado } = useFicha();
+  const luego = cuando === "luego";
   return (
     <div className="u-cliente-paso">
       <CajaIcono Icono={IconoIdea} tono="verde" />
       <div className="u-cliente-paso-texto">
         <p className="u-cliente-paso-que">Pídele que te recomiende</p>
-        <p className="u-suave">Mejor dentro de un mes, cuando ya se haya instalado.</p>
+        <p className="u-suave">{luego ? "Mejor dentro de un mes, cuando ya se haya instalado." : "Ya tuvo tiempo de instalarse: es buen momento."}</p>
         <div className="u-cliente-botones">
-          <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(guardarSeguimiento, { dias: "30", nota: "Pedirle que te recomiende" })}>
-            Recordármelo en un mes
+          <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(guardarSeguimiento, { dias: luego ? "30" : "1", nota: "Pedirle que te recomiende" })}>
+            {luego ? "Recordármelo en un mes" : "Recordármelo mañana"}
+          </button>
+          <button type="button" className="u-boton" data-tamano="chico" data-tipo="liso" disabled={ocupado} onClick={() => hacer(anotarActividad, { tipo: "nota", texto: "Le pedí que me recomiende" })}>
+            Ya se lo pedí
           </button>
         </div>
       </div>

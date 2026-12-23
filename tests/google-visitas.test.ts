@@ -75,6 +75,14 @@ describe("visitas en Google Calendar", () => {
     expect(anotadas).toEqual([{ calendario_sincronizado_at: AHORA.toISOString() }]);
   });
 
+  it("dice con quién es; sin nombre, el teléfono una sola vez y con espacios", async () => {
+    const { db } = base([visita(), visita({ id: ID.replace("0f", "1f"), contactos: { nombre: null, telefono: "+50688000005", email: null } })]);
+    await sincronizarVisitas(db, conexion, corredor);
+    expect(pedidos[0]!.cuerpo!.description).toContain("Visita con Laura (+506 8800 0001).");
+    expect(pedidos[1]!.cuerpo).toMatchObject({ summary: "Visita: Casa en Escazú · +506 8800 0005" });
+    expect(pedidos[1]!.cuerpo!.description).toContain("Visita con +506 8800 0005.\n");
+  });
+
   it("si ya estaba allá y no había quedado anotada, se pone al día en vez de duplicarla", async () => {
     contesta = [409];
     const { db } = base([visita()]);

@@ -2,10 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
-import { huellasDe } from "@/lib/panel/chat";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { ChatAbierto } from "../chat";
-import { leerCasas, leerChat } from "../datos";
+import { leerCasas, leerChat, leerHuella } from "../datos";
 import { Ficha, FichaCargando } from "../ficha";
 
 type Props = { params: Promise<{ id: string }> };
@@ -20,8 +19,7 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default async function PaginaChat({ params }: Props) {
   const { id } = await params;
-  const { supabase, corredor } = await sesionConCorredor();
-  const [chat, { lista }] = await Promise.all([leerChat(id), huellasDe(supabase, corredor.id, null)]);
+  const [{ corredor }, chat, lista] = await Promise.all([sesionConCorredor(), leerChat(id), leerHuella()]);
   if (!chat) notFound();
   return (
     <ChatAbierto

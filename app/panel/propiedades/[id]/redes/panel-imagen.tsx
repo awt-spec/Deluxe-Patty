@@ -250,8 +250,15 @@ export function PanelImagen({
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="imagen"
-          sugerencias={sugerenciasDe("imagen", d.casa, d.demo ? { fotos: grupos.length } : undefined)}
-          ayuda="Dime qué foto usar («la de la entrada») o qué hacerle. Con IA solo quito cosas sueltas (carros, basureros, personas) o pongo muebles: nunca cambio la casa ni tapo daños. Antes de gastar te pregunto."
+          sugerencias={sugerenciasDe("imagen", d.casa, { fotos: grupos.length, imagenesConIA: d.demo || !d.sinMejorar, demo: d.demo })}
+          ayuda={[
+            grupos.length > 1 && `Dime qué foto usar, por ejemplo «${d.demo ? "la foto 2" : "la de la entrada"}».`,
+            d.demo || !d.sinMejorar
+              ? "Con IA quito cosas sueltas (carros, basureros, personas), pongo muebles o mejoro la luz: nunca cambio la casa ni tapo daños. Antes de gastar te pregunto."
+              : d.sinMejorar,
+          ]
+            .filter(Boolean)
+            .join(" ")}
           pedir={alChat}
           deshacer={ultimo}
         />

@@ -14,7 +14,7 @@ import { DesdeCuando, MenuDueno, tituloDe } from "./piezas";
 const A_LA_VISTA = 12;
 
 export function Tablero() {
-  const { duenos, mover, ocupado } = useDuenos();
+  const { duenos, mover, guardando } = useDuenos();
   const [lleva, setLleva] = useState<string | null>(null);
   const [encima, setEncima] = useState<EtapaDueno | null>(null);
 
@@ -29,7 +29,7 @@ export function Tablero() {
     <div className="u-duenos-tablero">
       <p className="u-suave u-chico">Arrastra una casa a otra columna, o muévela desde su botón «Más».</p>
       <div className="u-duenos-columnas">
-        {ETAPAS_DUENO.map(({ clave }) => {
+        {ETAPAS_DUENO.map(({ clave }, i) => {
           const signo = ordenDeLista(clave) === "asc" ? 1 : -1;
           const suyos = duenos.filter((d) => d.estado === clave).sort((a, b) => signo * (Date.parse(a.estadoAt) - Date.parse(b.estadoAt)));
           const valor = plataMontos(sumar(suyos.flatMap((d) => (d.precio && d.operacion === "venta" ? [{ monto: d.precio, moneda: monedaDe(d.moneda) }] : []))));
@@ -60,8 +60,10 @@ export function Tablero() {
                   <Casa
                     key={d.id}
                     d={d}
+                    // Las columnas van de seis o de tres en tres: la que queda contra el menú del panel abre su «⋯» hacia la derecha.
+                    ladoMenu={i % 3 === 0 ? "izquierda" : "derecha"}
                     seLleva={lleva === d.id}
-                    quieta={ocupado}
+                    quieta={guardando.includes(d.id)}
                     alTomar={(e) => {
                       e.dataTransfer.setData("text/plain", d.id);
                       e.dataTransfer.effectAllowed = "move";
@@ -88,12 +90,26 @@ export function Tablero() {
   );
 }
 
-function Casa({ d, seLleva, quieta, alTomar, alSoltar }: { d: DuenoVista; seLleva: boolean; quieta: boolean; alTomar: (e: React.DragEvent) => void; alSoltar: () => void }) {
+function Casa({
+  d,
+  ladoMenu,
+  seLleva,
+  quieta,
+  alTomar,
+  alSoltar,
+}: {
+  d: DuenoVista;
+  ladoMenu: "izquierda" | "derecha";
+  seLleva: boolean;
+  quieta: boolean;
+  alTomar: (e: React.DragEvent) => void;
+  alSoltar: () => void;
+}) {
   return (
     <li className="u-duenos-tarjeta" draggable={!quieta} data-lleva={seLleva ? "si" : undefined} onDragStart={alTomar} onDragEnd={alSoltar}>
       <span className="u-duenos-tarjeta-arriba">
         <FotoDueno fotos={d.fotos} />
-        <MenuDueno d={d} />
+        <MenuDueno d={d} lado={ladoMenu} />
       </span>
       <a href={`#dueno-${d.id}`} data-dueno={d.id} className="u-duenos-tarjeta-titulo" draggable={false}>
         {tituloDe(d)}

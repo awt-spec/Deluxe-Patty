@@ -12,6 +12,8 @@ export type AccionHero =
   | { tipo: "abrir_e24"; texto: string }
   | { tipo: "demo"; texto: string }
   | { tipo: "en_computadora"; texto: string }
+  /** No se pudo leer cómo está: se vuelve a cargar la página. */
+  | { tipo: "reintentar"; texto: string }
   | { tipo: "ninguna" };
 
 export interface EntradaHero {
@@ -33,6 +35,7 @@ export interface EntradaHero {
 export function accionHero(e: EntradaHero): AccionHero {
   if (e.demo) return { tipo: "demo", texto: "Ver cómo se instala" };
   if (e.enCurso || e.conectando || e.estado.tipo === "buscando") return { tipo: "ninguna" };
+  if (e.estado.tipo === "sin_leer") return { tipo: "reintentar", texto: "Volver a revisar" };
   const conectadaServidor = e.estado.tipo === "conectada";
   if (e.lugar && e.lugar !== "aqui") {
     // En el teléfono (o Safari) no hay extensión: si ya está conectada en la computadora, nada que hacer aquí.
@@ -72,7 +75,7 @@ export function pasosHero(e: { estado: EstadoExtension; version: string; semanal
     t === "sin_conectar" || t === "nueva_version" || t === "vieja" || (t === "conectada" && e.vista) ? "ok" : t === "no_instalada" ? "falta" : "no_se";
   const alDia: Marca = t === "nueva_version" || t === "vieja" ? "falta" : t === "sin_conectar" || (t === "conectada" && e.vista) ? "ok" : t === "no_instalada" ? "falta" : "no_se";
   const conectada: Marca =
-    t === "conectada" || t === "vieja" || (e.estado.tipo === "nueva_version" && e.estado.conectada) ? "ok" : t === "buscando" ? "no_se" : "falta";
+    t === "conectada" || t === "vieja" || (e.estado.tipo === "nueva_version" && e.estado.conectada) ? "ok" : t === "buscando" || t === "sin_leer" ? "no_se" : "falta";
   const semanal: Marca = conectada !== "ok" ? "no_se" : e.semanal === true ? "ok" : e.semanal === false ? "falta" : "no_se";
   // El texto afirma solo lo que dice el signo: antes "Instalada en Chrome" salía igual con un signo de que faltaba.
   const segun = (marca: Marca, textos: Record<Marca, string>) => textos[marca];
@@ -80,14 +83,14 @@ export function pasosHero(e: { estado: EstadoExtension; version: string; semanal
   return [
     { clave: "instalada", marca: instalada, texto: segun(instalada, { ok: "Instalada en Chrome", falta: "Falta instalarla en Chrome", no_se: buscando ? "Buscándola en Chrome" : "No la veo en este navegador" }) },
     { clave: "al_dia", marca: alDia, texto: segun(alDia, { ok: `Al día · ${e.version}`, falta: `Falta la ${e.version}`, no_se: buscando ? "Revisando la versión" : "Versión sin revisar" }) },
-    { clave: "conectada", marca: conectada, texto: segun(conectada, { ok: "Conectada a tu panel", falta: "Falta conectarla a tu panel", no_se: "Revisando la conexión" }) },
+    { clave: "conectada", marca: conectada, texto: segun(conectada, { ok: "Conectada a tu panel", falta: "Falta conectarla a tu panel", no_se: buscando ? "Revisando la conexión" : "No se pudo leer si está conectada" }) },
     {
       clave: "semanal",
       marca: semanal,
       texto: segun(semanal, {
         ok: "Busca sola cada semana",
         falta: "Búsqueda semanal apagada",
-        no_se: buscando ? "Revisando la búsqueda semanal" : conectada === "ok" ? "La búsqueda semanal se ve en la extensión" : "Al conectarla, busca sola cada semana",
+        no_se: buscando ? "Revisando la búsqueda semanal" : conectada === "falta" ? "Al conectarla, busca sola cada semana" : "La búsqueda semanal se ve en la extensión",
       }),
     },
   ];
@@ -96,8 +99,9 @@ export function pasosHero(e: { estado: EstadoExtension; version: string; semanal
 export const DIAS_ENTRE_BUSQUEDAS = 7;
 const DIA = 86_400_000;
 
-/** "Hoy", "Ayer", "Hace 3 días" o "Todavía no ha buscado". */
-export function textoUltimaBusqueda(ultima: string | null, ahora: number): string {
+/** "Hoy", "Ayer", "Hace 3 días" o "Todavía no ha buscado". `undefined` es que no se pudo leer. */
+export function textoUltimaBusqueda(ultima: string | null | undefined, ahora: number): string {
+  if (ultima === undefined) return "No se pudo leer";
   const t = ultima ? Date.parse(ultima) : NaN;
   if (!Number.isFinite(t)) return "Todavía no ha buscado";
   const dias = Math.max(0, Math.floor((ahora - t) / DIA));
@@ -108,9 +112,10 @@ export function textoUltimaBusqueda(ultima: string | null, ahora: number): strin
  * Cuándo toca la próxima búsqueda sola: 7 días después de la última terminada, mientras Chrome esté abierto (la
  * extensión despierta cada ~6 horas). Apagada o sin conectar, lo dice.
  */
-export function textoProximaBusqueda(o: { ultima: string | null; ahora: number; conectada: boolean; semanal: boolean | null }): string {
-  if (!o.conectada) return "Cuando la conectes";
+export function textoProximaBusqueda(o: { ultima: string | null | undefined; ahora: number; conectada: boolean | undefined; semanal: boolean | null }): string {
+  if (o.conectada === false) return "Cuando la conectes";
   if (o.semanal === false) return "Apagada, enciéndela en el panel de la extensión";
+  if (o.conectada === undefined || o.ultima === undefined) return "No se pudo leer";
   const t = o.ultima ? Date.parse(o.ultima) : NaN;
   if (!Number.isFinite(t)) return "Hoy, con Chrome abierto";
   const faltan = Math.ceil((t + DIAS_ENTRE_BUSQUEDAS * DIA - o.ahora) / DIA);
@@ -120,7 +125,7 @@ export function textoProximaBusqueda(o: { ultima: string | null; ahora: number; 
 }
 
 /** Cuántos dueños trajo la última búsqueda: los guardados en las 12 horas antes de que terminara. */
-export function duenosDeLaUltima(creados: readonly string[], ultima: string | null): number {
+export function duenosDeLaUltima(creados: readonly string[], ultima: string | null | undefined): number {
   const fin = ultima ? Date.parse(ultima) : NaN;
   if (!Number.isFinite(fin)) return 0;
   return creados.filter((c) => {
@@ -193,6 +198,13 @@ export function encabezadoHero(o: {
         tono: "ambar",
         titulo: "Conectada, pero no la veo en este Chrome",
         detalle: `Si la instalaste en esta computadora, es una versión anterior: actualízala a la ${o.version}.`,
+      };
+    case "sin_leer":
+      return {
+        palabra: "No se pudo leer",
+        tono: "gris",
+        titulo: "No se pudo leer cómo está la extensión",
+        detalle: "Si ya la tenías, sigue instalada. Vuelve a revisar en un momento.",
       };
     case "no_instalada":
     case "sin_conectar_servidor":

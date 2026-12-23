@@ -2,6 +2,7 @@
 
 import { useCallback, useRef } from "react";
 import type { Resultado } from "@/lib/panel/resultado";
+import { sinPreguntarDosVeces, type DudaLeida } from "@/lib/panel/revisar-reglas";
 
 export type Accion = (f: FormData) => Promise<Resultado>;
 
@@ -23,9 +24,8 @@ export function useUnaVez(accion: Accion): Accion {
   );
 }
 
-/** «Ya lo atendí igual» repite lo del primer intento: si cambió algo en ese formulario mientras leía la duda, va lo de ahora. */
-export function conLoDeAhora(f: FormData, id: string): FormData {
-  const formulario = document.getElementById(id);
-  if (f.get("seguro") === "si" && formulario instanceof HTMLFormElement) new FormData(formulario).forEach((valor, campo) => f.set(campo, valor));
-  return f;
+/** Una duda se pregunta una vez, aunque al leerla corrija lo que iba a mandar (`sinPreguntarDosVeces`). */
+export function useDudaLeida(accion: Accion): Accion {
+  const leida = useRef<DudaLeida | null>(null);
+  return useCallback((f) => sinPreguntarDosVeces(accion, f, leida), [accion]);
 }

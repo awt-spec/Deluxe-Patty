@@ -83,8 +83,8 @@ export const textoAviso = (n: number) => (n === 1 ? "1 cliente te espera" : `${n
 
 export const TAM_MASCOTA = 64;
 export const MARGEN_MASCOTA = 16;
-/** Lo que se le ve cuando asoma por el borde: cabe en el margen libre de las pantallas (32 px, o 22 en las angostas). */
-export const asomoDe = (ancho: number) => (ancho >= 1200 ? 30 : 20);
+/** El ancho de la pestaña en que se recoge junto al borde: cabe en el margen libre de las pantallas (32 px, o 22 en las angostas). */
+export const anchoRecogida = (ancho: number) => (ancho >= 1200 ? 30 : 21);
 
 export type Lado = "izq" | "der";
 /** Posición guardada: el borde donde está pegada y qué tan abajo (0 arriba, 1 abajo, del recorrido posible). */
@@ -139,15 +139,15 @@ export function moverConTecla(p: PosicionMascota, tecla: string): PosicionMascot
   return null;
 }
 
-export type Puesto = "entera" | "asomada" | "aparte";
+export type Puesto = "entera" | "recogida" | "aparte";
 
 /**
- * Nunca encima de un botón o de un texto: entera si en su lugar no tapa nada; si tapa, asoma por el borde (al acercarse sale
- * entera); y si ni ahí cabe, se aparta hasta que haya lugar.
+ * Nunca encima de un botón o de un texto: entera si en su lugar no tapa nada; si tapa, recogida en una pestaña del ancho del
+ * margen (al acercarse sale entera); y si ni ahí cabe, se aparta hasta que haya lugar.
  */
-export function puestoDe(tapa: { entera: () => boolean; asomada: () => boolean }): Puesto {
+export function puestoDe(tapa: { entera: () => boolean; recogida: () => boolean }): Puesto {
   if (!tapa.entera()) return "entera";
-  return tapa.asomada() ? "aparte" : "asomada";
+  return tapa.recogida() ? "aparte" : "recogida";
 }
 
 export const POSICION_INICIAL: PosicionMascota = { lado: "der", y: 0.9 };

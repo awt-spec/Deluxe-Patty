@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { bloques, esCifra, esEnlaceExterno, esRutaDelPanel, textoParaCopiar, trozos, type Bloque, type Trozo } from "@/lib/panel/markdown";
+import { bloques, esCifra, esEnlaceExterno, esRutaDelPanel, textoParaCopiar, trozos, type Bloque, type Lista, type Trozo } from "@/lib/panel/markdown";
 import { IconoCheck } from "./iconos";
 import { IconoCopiar, IconoDescargar } from "./patty-iconos";
 import "./patty-contenido.css";
@@ -76,15 +76,31 @@ function Linea({ texto }: { texto: string }) {
 }
 
 /** Texto con saltos de línea respetados. */
-function Parrafo({ texto }: { texto: string }) {
+function Renglones({ texto }: { texto: string }) {
+  return texto.split("\n").map((renglon, i) => (
+    <span key={i} className="u-patty-renglon">
+      <Linea texto={renglon} />
+    </span>
+  ));
+}
+
+const Parrafo = ({ texto }: { texto: string }) => (
+  <p className="u-patty-parrafo">
+    <Renglones texto={texto} />
+  </p>
+);
+
+function Puntos({ lista }: { lista: Lista }) {
+  const Etiqueta = lista.ordenada ? "ol" : "ul";
   return (
-    <p className="u-patty-parrafo">
-      {texto.split("\n").map((renglon, i) => (
-        <span key={i} className="u-patty-renglon">
-          <Linea texto={renglon} />
-        </span>
+    <Etiqueta className="u-patty-puntos" {...(lista.desde !== 1 && { start: lista.desde })}>
+      {lista.puntos.map((p, i) => (
+        <li key={i} className="u-patty-punto">
+          <Renglones texto={p.texto} />
+          {p.dentro && <Puntos lista={p.dentro} />}
+        </li>
       ))}
-    </p>
+    </Etiqueta>
   );
 }
 
@@ -280,18 +296,8 @@ function Pieza({ b }: { b: Bloque }) {
     }
     case "parrafo":
       return <Parrafo texto={b.texto} />;
-    case "lista": {
-      const Etiqueta = b.ordenada ? "ol" : "ul";
-      return (
-        <Etiqueta className="u-patty-puntos">
-          {b.items.map((it, i) => (
-            <li key={i} className="u-patty-punto">
-              <Linea texto={it} />
-            </li>
-          ))}
-        </Etiqueta>
-      );
-    }
+    case "lista":
+      return <Puntos lista={b} />;
     case "tabla":
       return <Tabla cabecera={b.cabecera} filas={b.filas} />;
     case "cita":

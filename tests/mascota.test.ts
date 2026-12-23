@@ -5,6 +5,7 @@ import {
   SUENO_NOCHE_MS,
   TAM_MASCOTA,
   acotar,
+  anchoRecogida,
   aPixeles,
   avisadoHoy,
   conAnimacion,
@@ -132,10 +133,15 @@ describe("posición", () => {
 describe("no estorba", () => {
   const libre = () => false;
   const siempre = () => true;
-  it("entera donde no tapa nada; si tapa, solo asoma por el borde; si ni así cabe, se aparta", () => {
-    expect(puestoDe({ entera: libre, asomada: libre })).toBe("entera");
-    expect(puestoDe({ entera: siempre, asomada: libre })).toBe("asomada");
-    expect(puestoDe({ entera: siempre, asomada: siempre })).toBe("aparte");
+  it("entera donde no tapa nada; si tapa, recogida junto al borde; si ni así cabe, se aparta", () => {
+    expect(puestoDe({ entera: libre, recogida: libre })).toBe("entera");
+    expect(puestoDe({ entera: siempre, recogida: libre })).toBe("recogida");
+    expect(puestoDe({ entera: siempre, recogida: siempre })).toBe("aparte");
+  });
+  it("recogida cabe en el margen de las pantallas: 32 px, o 22 en las angostas", () => {
+    expect(anchoRecogida(1440)).toBeLessThan(32);
+    expect(anchoRecogida(1200)).toBeLessThan(32);
+    expect(anchoRecogida(1199)).toBeLessThan(22);
   });
 });
 

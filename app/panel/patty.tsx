@@ -101,7 +101,9 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
     },
     [esconder],
   );
-  const { guiar, terminar, capa } = useGuia({ nombre, alEmpezar, apartar, alVerChat: abrirPatty });
+  const { guiar, terminar, quitarGlobo, capa } = useGuia({ nombre, alEmpezar, apartar, alVerChat: abrirPatty });
+  /** El chat vuelve a verse: la respuesta ya está ahí, y en el teléfono tapa lo que se estaba señalando. */
+  const alVolverAlChat = useCallback(() => (esTelefono() ? terminar() : quitarGlobo()), [terminar, quitarGlobo]);
 
   // ---- Lo que piden las demás pantallas ----
 
@@ -110,6 +112,7 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
       // En la pantalla grande contesta ella misma.
       if (esLaGrande(window.location.pathname)) return;
       const pregunta = (e as CustomEvent<string | null>).detail;
+      alVolverAlChat();
       abrir();
       if (pregunta) charla.enviar(pregunta, { paraPatty: true });
     };
@@ -124,7 +127,7 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
       window.removeEventListener("abrir-patty", alAbrir);
       window.removeEventListener("guiar-patty", alGuiar);
     };
-  }, [abrir, charla, guiar, terminar]);
+  }, [abrir, alVolverAlChat, charla, guiar, terminar]);
 
   // «Atrás» en el teléfono lo cierra; volver a la entrada donde estaba abierto lo abre otra vez.
   useEffect(() => {
@@ -132,6 +135,7 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
       if (!esTelefono()) return;
       if (window.history.state?.patty) {
         empujada.current = window.location.href;
+        alVolverAlChat();
         mostrar();
       } else {
         foco.current = "cerrar";
@@ -140,7 +144,7 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
     };
     window.addEventListener("popstate", alVolver);
     return () => window.removeEventListener("popstate", alVolver);
-  }, [mostrar, esconder]);
+  }, [mostrar, esconder, alVolverAlChat]);
 
   /** En el teléfono, tocar un enlace del chat lleva a esa pantalla: el chat se quita. «Atrás» vuelve a él. */
   function alTocarEnlace(e: MouseEvent) {
@@ -233,7 +237,7 @@ export function PattyPagina({ nombre, corredor }: { nombre: string; corredor: st
       <div className="u-patty-lado">
         <div className="u-patty-lado-cabeza">
           <h2 className="u-patty-lado-titulo">Conversaciones</h2>
-          <button type="button" className="u-boton" data-tipo="suave" data-tamano="chico" onClick={() => abrir(null)}>
+          <button type="button" className="u-boton" data-tipo="suave" data-tamano="chico" aria-label="Conversación nueva" onClick={() => abrir(null)}>
             <IconoAgregar tamano={16} /> Nueva
           </button>
         </div>

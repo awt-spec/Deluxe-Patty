@@ -136,10 +136,22 @@ export function MenuAnuncio({ acciones, anuncio, ver = false }: { acciones: Acci
 }
 
 /** «Preparar un anuncio»: abre la hoja para elegir la casa. */
-export function BotonPreparar({ casa = null, texto = "Preparar un anuncio", tipo = "primario", chico = false }: { casa?: string | null; texto?: string; tipo?: "primario" | "suave"; chico?: boolean }) {
+export function BotonPreparar({
+  casa = null,
+  texto = "Preparar un anuncio",
+  tipo = "primario",
+  chico = false,
+  dataPatty,
+}: {
+  casa?: string | null;
+  texto?: string;
+  tipo?: "primario" | "suave";
+  chico?: boolean;
+  dataPatty?: string;
+}) {
   const abrir = useVentanas();
   return (
-    <button type="button" className="u-boton" data-tipo={tipo} data-tamano={chico ? "chico" : undefined} onClick={() => abrir({ ventana: "preparar", casa })}>
+    <button type="button" className="u-boton" data-tipo={tipo} data-tamano={chico ? "chico" : undefined} data-patty={dataPatty} onClick={() => abrir({ ventana: "preparar", casa })}>
       {!chico && <IconoAgregar tamano={18} />}
       {texto}
     </button>

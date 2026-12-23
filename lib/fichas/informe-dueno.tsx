@@ -2,7 +2,7 @@ import "server-only";
 import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement, ReactNode } from "react";
 import { contarPaginas } from "./diseno";
-import { registrarFuentes } from "./ficha";
+import { prepararLetras } from "./letras";
 import type { CifraInforme, ElegidoInforme, InformeDueno } from "./informe-texto";
 import { marcaNeutra, type Marca } from "./marca";
 import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, Rombo, TarjetaCifra, tipografiaDe } from "./piezas-pdf";
@@ -133,7 +133,7 @@ function DocumentoInforme({ informe, elegido, marca: marcaDato, corredor, dueno,
 }
 
 export async function pdfInforme(datos: DatosPdfInforme): Promise<Buffer> {
-  registrarFuentes();
+  await prepararLetras();
   const versiones: Buffer[] = [];
   const version = async (i: number) => (versiones[i] ??= await renderToBuffer((<DocumentoInforme {...datos} medida={MEDIDAS[i]!} />) as unknown as ReactElement<DocumentProps>));
   // Por unas líneas de más no se abre otra página; y si no cabe en una, con el aire que alcance para que nunca pase de dos.

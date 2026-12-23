@@ -566,8 +566,8 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="video"
-          sugerencias={sugerenciasDe("video", d.casa, d.demo ? { fotos: reales.length } : undefined)}
-          ayuda="Dime qué cambiar con tus palabras: «pon la fachada de primera», «quita la escena 3», «hazlo de 20 segundos». Puedes nombrar las fotos o usar el número de la escena. El precio y los datos los pone la ficha; la música se elige con su botón."
+          sugerencias={sugerenciasDe("video", d.casa, { fotos: reales.length, demo: d.demo })}
+          ayuda={`Dime qué cambiar con tus palabras: ${reales.length > 1 ? `«pon ${d.demo ? "la foto 2" : "la fachada"} de primera», «quita la escena 3» o ` : ""}«hazlo de 20 segundos». El precio y los datos los pone la ficha; la música se elige con su botón.`}
           pedir={alChat}
           deshacer={ultimo}
           apagado={ocupado ? "Cuando termine de grabarse el video me puedes pedir cambios." : null}

@@ -124,7 +124,8 @@ async function avisar(deps: Dependencias, db: SupabaseClient, corredor: Corredor
     if ((que === "confirmar" || que === "agendar_confirmada") && (await yaConfirmado(db, corredor, conv.id as string, d.inicio))) {
       return { texto: " Ya se lo habías confirmado.", avisado: true };
     }
-    const r = await escribirComoCorredor(deps, corredor, conv.id as string, mensajeVisita(que, { ...d, zona: corredor.zona_horaria, quien: corredor.nombre_contacto }));
+    // Sin quitarle el chat a la asistente: si pregunta «¿Le queda bien?», ella atiende el «sí» y confirma la visita.
+    const r = await escribirComoCorredor(deps, corredor, conv.id as string, mensajeVisita(que, { ...d, zona: corredor.zona_horaria, quien: corredor.nombre_contacto }), { tomarControl: false });
     if (!r.ok) return { texto: ` No le pude avisar: ${r.motivo}`, avisado: false };
     return { texto: r.sinAnotar ? " Le avisé por WhatsApp, pero no quedó anotado en su chat." : " Le avisé por WhatsApp.", avisado: true };
   } catch (e) {
@@ -440,7 +441,7 @@ export async function corregirVisita(db: SupabaseClient, corredor: Corredor, cit
     if (!data?.length) return YA_CAMBIO;
   }
   // El renglón sale siempre, también si solo se cuenta cómo fue: dice de cuál visita es, por si después tuvo otra.
-  const que = mismo ? "se contó cómo fue" : `${EN_QUE_QUEDO[estado]} (antes decía «${EN_QUE_QUEDO[cita.estado]}»)`;
+  const que = mismo ? (estado === "cancelada" ? "se canceló (se contó por qué)" : "se contó cómo fue") : `${EN_QUE_QUEDO[estado]} (antes decía «${EN_QUE_QUEDO[cita.estado]}»)`;
   const { ids, movio } = await anotar(db, corredor, cita.contacto_id, cita.cliente?.ultima_actividad_at, [
     ["visita", corregida(cita, etiquetaHorario(new Date(cita.inicio), corredor.zona_horaria), que)],
     ...(comoFue ? ([["nota", notaComoFue(comoFue)]] as [TipoActividad, string][]) : []),

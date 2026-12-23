@@ -8,6 +8,7 @@ import {
   filtrosALaVista,
   hallarAqui,
   juntarHallados,
+  nombreChico,
   quienLoDijo,
   resumenDeChats,
 } from "../app/panel/conversaciones/lista-reglas";
@@ -85,6 +86,11 @@ describe("quién dijo lo último", () => {
     expect(quienLoDijo(null, "Sofía")).toBeNull();
     expect(quienLoDijo(ultimo(), "Sofía")).toBeNull();
     expect([de({ autor: "corredor" }), de({ autor: "asistente" }), de({ autor: "sistema" })]).toEqual(["Tú", "Sofía", "Aviso"]);
+  });
+
+  it("un nombre larguísimo de la asistente no se come el mensaje", () => {
+    expect(quienLoDijo(ultimo({ direccion: "saliente", autor: "asistente" }), "Valentina Guadalupe Asistente de Deluxe")).toBe("Valentina");
+    expect(["Patty", "Ana Sofía", "Asistente Ana", "Patty de Deluxe"].map(nombreChico)).toEqual(["Patty", "Ana Sofía", "Asistente Ana", "Patty"]);
   });
 });
 

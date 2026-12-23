@@ -253,7 +253,7 @@ async function marcarPublicado(d: DependenciasAnuncio, corredor: Corredor, p: Pa
   }
   const r = await d.db.from("anuncios_e24").update(cambios).eq("corredor_id", corredor.id).eq("id", anuncio.id);
   if (r.error?.code === "23505") {
-    return { ok: false, motivo: "ocupado", mensaje: "Ese anuncio de Encuentra24 ya está enlazado a otro de tus anuncios. Revísalo en el panel, en Más y luego Anuncios." };
+    return { ok: false, motivo: "ocupado", mensaje: "Ese anuncio de Encuentra24 ya está enlazado a otro de tus anuncios. Revísalo en el panel, en Anuncios." };
   }
   verificar(r.error, "marcarPublicado (actualizar)");
 

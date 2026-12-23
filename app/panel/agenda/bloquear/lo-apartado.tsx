@@ -1,4 +1,5 @@
 import { etiquetaHorario } from "@/lib/agenda/formato";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { VisitaEnPie } from "@/lib/panel/horario-datos";
 import { juntarApartado, visitasEncima, type GrupoApartado, type RatoApartado } from "@/lib/panel/horario-reglas";
 import { BotonEnviar } from "../../boton-enviar";
@@ -21,13 +22,13 @@ export function LoApartado({ apartado, visitas, zona }: { apartado: RatoApartado
             <input type="hidden" name="ids" value={g.ids.join(",")} />
             <p className="u-horario-apartado-texto">
               <strong>{g.cuando}</strong>
-              <span className="u-suave">{[g.horas, g.motivo].filter(Boolean).join(" · ")}</span>
+              <span className="u-suave">{[sinPartirHora(g.horas), g.motivo].filter(Boolean).join(" · ")}</span>
             </p>
             <BotonEnviar texto="Quitar" pendiente="Quitando…" tipo="liso" chico ariaLabel={`Quitar ${g.cuando}, ${g.horas}`} />
           </Formulario>
           {visitasEncima(g.ratos, visitas).map((v) => (
             <p key={v.id} className="u-horario-choque">
-              Sigue en pie la visita con {v.quien}, {etiquetaHorario(new Date(v.inicio), zona)} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla</Enlace>
+              Sigue en pie la visita con {v.quien}, {sinPartirHora(etiquetaHorario(new Date(v.inicio), zona))} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla</Enlace>
             </p>
           ))}
         </li>
@@ -39,8 +40,8 @@ export function LoApartado({ apartado, visitas, zona }: { apartado: RatoApartado
     <>
       {lista(grupos.slice(0, A_LA_VISTA))}
       {demas > 0 && (
-        <details className="u-horario-demas">
-          <summary>{demas === 1 ? "Ver el otro" : `Ver los otros ${demas}`}</summary>
+        <details>
+          <summary className="u-horario-demas">{demas === 1 ? "Ver el otro" : `Ver los otros ${demas}`}</summary>
           {lista(grupos.slice(A_LA_VISTA))}
         </details>
       )}

@@ -33,7 +33,7 @@
     table-layout: fixed;
   }
   .u-duenos-conocidos .u-tabla-titulo:nth-child(2) {
-    width: 214px;
+    width: 222px;
   }
   .u-duenos-conocidos .u-tabla-titulo:nth-child(3) {
     width: 142px;
@@ -58,5 +58,9 @@
   /* «Por su teléfono» ya dice qué es. */
   .u-duenos-conocidos .u-tabla-celda[data-tel="todo"]::before {
     display: none;
+  }
+  /* Debajo del nombre, no de la foto. */
+  .u-duenos-conocidos .u-tabla-celda[data-tel="todo"] {
+    padding-left: 47px;
   }
 }

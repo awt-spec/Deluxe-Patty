@@ -315,6 +315,15 @@ describe("Mover una visita", () => {
     expect(alCliente()).toEqual(["Le escribo para cambiar su visita a Casa en Río Oro: en vez del martes 17 de noviembre, 2:00 p. m., sería el miércoles 18 de noviembre, 10:00 a. m. ¿Le queda bien?"]);
   });
 
+  it("el aviso no le quita el chat a la asistente: ella atiende el «sí»; si ya lo llevaba la corredora, sigue siendo suyo", async () => {
+    for (const control of ["asistente", "corredor"]) {
+      db.tablas.conversaciones = [{ id: "c-marta", corredor_id: ID.deluxe, contacto_id: MARTA, control, ultimo_mensaje_cliente_at: local("2026-11-16T08:30") }];
+      si(await mover({ avisar: "on", hora: control === "asistente" ? "10:00" : "11:00" }));
+      expect(db.de("conversaciones", "c-marta")).toMatchObject({ control });
+    }
+    expect(alCliente()).toHaveLength(2);
+  });
+
   it("una cancelada, una de otro corredor o una que no existe no se mueven, y dicen por qué", async () => {
     expect(no(await mover({ id: ID.citaAjena })).error).toBe("No encontré la visita.");
     expect(no(await mover({ id: "x" })).error).toBe("No encontré la visita.");

@@ -1,6 +1,7 @@
 import { diaConAnio, diaLargo, etiquetaHorario } from "@/lib/agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { textoDeHistoria, type TipoActividad } from "@/lib/crm/actividades";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { Chat, MensajeChat } from "@/lib/panel/chat";
 
 // Cómo se arma la conversación en la pantalla: los días, qué burbujas van juntas, lo que pasó en medio y cómo se lee un texto de
@@ -88,7 +89,7 @@ export function marcasDe(chat: Pick<Chat, "historia" | "proximaVisita" | "client
     .map((h) => ({
       id: h.id,
       tipo: h.tipo,
-      texto: textoDeHistoria(h.texto),
+      texto: sinPartirHora(textoDeHistoria(h.texto)),
       cuando: h.cuando,
       href: h.tipo === "visita" && visita && cuando && h.texto.includes(cuando) ? `/panel/agenda/visita/${visita.id}` : `/panel/clientes/${chat.cliente.id}`,
     }));

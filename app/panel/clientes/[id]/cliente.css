@@ -55,28 +55,42 @@
 .u-cliente-cabeza > .u-cliente-chips {
   grid-area: chips;
 }
-.u-cliente-contacto {
+.u-cliente-apoyo {
   grid-area: contacto;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.u-cliente-contacto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
   min-width: 0;
   color: var(--u-tinta-2);
   font-size: var(--u-letra-chica);
 }
+.u-cliente-contacto-dato + .u-cliente-contacto-dato {
+  position: relative;
+}
 .u-cliente-contacto-dato + .u-cliente-contacto-dato::before {
-  content: "·";
-  margin: 0 7px;
-  color: var(--u-tinta-3);
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -8.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--u-gris);
 }
 a.u-cliente-contacto-dato:hover {
   color: var(--u-verde-fuerte);
 }
-span.u-cliente-contacto-dato {
-  white-space: nowrap;
-}
 .u-cliente-acciones {
-  grid-area: acciones;
   display: flex;
+  flex: none;
   gap: 8px;
 }
 /* Un enlace a WhatsApp no lleva `data-tipo`: así se ve como el botón principal que es. */
@@ -110,23 +124,27 @@ span.u-cliente-contacto-dato {
 
 @media (min-width: 900px) {
   .u-cliente-migas {
-    margin-bottom: -10px;
+    margin-bottom: -14px;
   }
   .u-cliente-cabeza {
     position: sticky;
     z-index: 20;
     top: var(--u-barra-alto);
-    grid-template: "nombre etapa chips acciones" auto "contacto contacto contacto acciones" auto / minmax(0, max-content) auto minmax(0, 1fr) auto;
+    /* Con quién, entero; debajo, cómo hablarle y lo que se puede hacer. */
+    grid-template: "nombre etapa chips" auto "contacto contacto contacto" auto / minmax(0, max-content) auto minmax(0, 1fr);
     padding-block: 10px 12px;
     /* El fondo y la raya, de lado a lado de la pantalla: lo que pasa por debajo al bajar no se ve a los costados. */
     border-image: linear-gradient(var(--u-fondo) calc(100% - 1px), var(--u-borde) 0) fill 0 / 0 / 0 100vw;
   }
 }
-@media (min-width: 900px) and (max-width: 1199px) {
-  .u-cliente-cabeza {
-    grid-template: "nombre etapa chips" auto "acciones acciones acciones" auto / minmax(0, max-content) auto minmax(0, 1fr);
+/* Lo justo para que quepa todo: los dibujos de los botones son lo primero que sobra. */
+@media (min-width: 900px) and (max-width: 1599px) {
+  .u-cliente-acciones > .u-boton > svg {
+    display: none;
   }
-  .u-cliente-contacto {
+}
+@media (min-width: 900px) and (max-width: 1359px) {
+  .u-cliente-contacto-correo {
     display: none;
   }
 }
@@ -377,7 +395,7 @@ span.u-cliente-contacto-dato {
 }
 .u-cliente-dato-cabeza {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   min-height: 40px;
@@ -452,14 +470,33 @@ span.u-cliente-contacto-dato {
 .u-cliente-cambiar[open] > summary {
   margin-bottom: 12px;
 }
+.u-cliente-quien-dato {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-quien-dato:first-child {
+  border-top: 0;
+}
+.u-cliente-quien-dato:last-child {
+  padding-bottom: 14px;
+}
+.u-cliente-quien-que {
+  min-width: 0;
+  font-weight: 600;
+}
 .u-cliente-abajo {
   display: block;
   color: var(--u-tinta-3);
   font-size: var(--u-letra-chica);
   font-weight: 400;
 }
-.u-cliente .u-dato-valor > .u-enlace,
-.u-cliente-renglon > .u-enlace {
+/* Dentro de un texto, un enlace es parte de él. */
+.u-cliente :is(.u-cliente-quien-que, .u-cliente-abajo, .u-dato-valor, .u-cliente-renglon) > .u-enlace {
+  display: inline;
   font-size: inherit;
 }
 
@@ -470,25 +507,31 @@ span.u-cliente-contacto-dato {
 }
 .u-cliente-anotar {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 8px;
+}
+.u-cliente-anotar > * {
+  grid-column: 1 / -1;
 }
 .u-cliente-anotar-texto .u-entrada {
-  min-height: 44px;
+  min-height: 40px;
+  padding-block: 9px;
 }
-.u-cliente-anotar-texto[data-hoja] .u-entrada {
+.u-cliente-anotar-hoja .u-cliente-anotar-texto .u-entrada {
   min-height: 96px;
 }
-.u-cliente-anotar-pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
+/* En la ficha, el botón va junto a la caja; en la hoja del teléfono, abajo de todo y ancho. */
+.u-cliente-anotar:not(.u-cliente-anotar-hoja) > .u-cliente-anotar-texto {
+  grid-area: 1 / 1;
 }
-.u-cliente-anotar-pie > .u-campo {
-  flex: 1 1 100%;
+.u-cliente-anotar:not(.u-cliente-anotar-hoja) > .u-cliente-anotar-boton {
+  grid-area: 1 / 2;
+  min-height: 40px;
 }
-.u-cliente-anotar-boton {
-  margin-left: auto;
+/* La fecha se queda a la derecha aunque lo que pasó ocupe dos renglones. */
+.u-cliente .u-tiempo-cabeza {
+  flex-wrap: nowrap;
 }
 .u-cliente-filtros {
   justify-self: start;
@@ -581,8 +624,16 @@ span.u-cliente-contacto-dato {
     grid-template: "volver nombre etapa" auto "volver contacto chips" auto / auto minmax(0, 1fr) auto;
     gap: 0 6px;
   }
+  .u-cliente-cabeza > .u-menu {
+    justify-self: end;
+  }
+  /* Aquí el nombre no se corta en el primer renglón: ocupa dos. */
   .u-cliente-nombre {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     font-size: 20px;
+    white-space: normal;
   }
   .u-cliente-volver {
     grid-area: volver;
@@ -669,12 +720,6 @@ span.u-cliente-contacto-dato {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 10px;
-  }
-  /* El del último toca el botón: el resto se deja leer. */
-  .u-cliente-antes-que > .u-enlace {
-    display: inline;
-    color: var(--u-tinta);
-    font-size: inherit;
   }
 
   /* El menú de un paso se abre dentro de la tarjeta, no fuera de la pantalla. */

@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
-import { abrirEnFila, listaDeCodigos, nombresRepetidos, textosPorChat } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, listaDeCodigos, textosPorChat } from "@/lib/panel/revisar-reglas";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoDesplegar, IconoFlecha } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
@@ -27,6 +27,7 @@ export function PorRevisar({
   total,
   elegida: primera,
   yaNoEspera,
+  repetidos,
   nada,
   ahora: iso,
   zona,
@@ -37,6 +38,8 @@ export function PorRevisar({
   total: number;
   elegida: string | null;
   yaNoEspera: Contacto | null;
+  /** De los que esperan, quienes se llaman igual que otro de sus clientes. */
+  repetidos: string[];
   /** Lo que se ve cuando nadie espera. */
   nada: React.ReactNode;
   ahora: string;
@@ -96,7 +99,7 @@ export function PorRevisar({
     });
   }, [abierta]);
 
-  const accionesDe = ({ id, cliente, propuesta }: Espera): AccionesChat => {
+  const accionesDe = ({ id, tipo, cliente, propuesta }: Espera): AccionesChat => {
     const cajas = [id, propuesta?.mensaje];
     /** Si ya pasó a otra persona, el motivo no tiene dónde salir: va en el aviso de abajo, con su nombre. */
     const falla = (motivo: string) => {
@@ -121,7 +124,8 @@ export function PorRevisar({
         }
       };
     return {
-      aprobar: suya(acciones.aprobar),
+      // A quien quiere hablar, mandarle la que sugirió la asistente no lo resuelve: lo que ella llevaba escrito se queda.
+      aprobar: suya(acciones.aprobar, tipo === "respuesta"),
       // Deshacer la trae de vuelta con lo que ella le había cambiado.
       descartar: suya(acciones.descartar, false),
       escribir: suya(acciones.escribir),
@@ -135,7 +139,6 @@ export function PorRevisar({
     };
   };
 
-  const repetidos = nombresRepetidos(tarjetas.map((x) => x.cliente));
   const cola = (alElegir: (id: string) => void) => <Cola tarjetas={tarjetas} elegida={abierta} repetidos={repetidos} total={total} ahora={ahora} zona={zona} alElegir={alElegir} />;
 
   return (
@@ -173,7 +176,7 @@ export function PorRevisar({
               ahora={ahora}
               zona={zona}
               asistente={asistente}
-              repetido={repetidos.has(t.cliente.id)}
+              repetido={repetidos.includes(t.cliente.id)}
               escritos={escritos}
               alEscribir={(clave, texto) => setEscritos((e) => Object.fromEntries([...Object.entries(e).filter(([c]) => c !== clave), [clave, texto]].slice(-50)))}
               salio={salieron.includes(t.id)}

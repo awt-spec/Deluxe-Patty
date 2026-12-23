@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
 import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
 import type { Chat } from "@/lib/panel/chat";
-import { abrirEnFila, altoDeCaja, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, textosPorChat, vistaDe, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
+import { abrirEnFila, altoDeCaja, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -130,6 +131,11 @@ describe("las casas para mostrar", () => {
     expect(casas[0]!.clientes[0]).toMatchObject({ cerrada: "Te escribió hace más de un día.", repetido: true });
     expect(casas[1]!.clientes[0]).toMatchObject({ cerrada: null, repetido: true });
   });
+  it("marca a quien se llama igual que otro cliente que no está en ninguna de estas casas", () => {
+    const todos = [cliente("1", { nombre: "Natalia Quesada" }), cliente("2", { nombre: "Natalia Quesada" }), cliente("3", { nombre: "Laura" })];
+    const [c] = casasDeRevisar([grupo(casa("a"), con(todos[0]!), con(todos[2]!))], AHORA, ZONA, nombresRepetidos(todos));
+    expect(c!.clientes.map((x) => x.repetido)).toEqual([true, false]);
+  });
 });
 
 describe("«Sobre X» en una línea", () => {
@@ -180,13 +186,19 @@ describe("lo que pesa para contestarle", () => {
 });
 
 describe("desde qué mensaje se muestra", () => {
-  const m = (...horas: string[]) => horas.map((h) => ({ cuando: `2026-12-23T${h}:00Z` }));
-  it("lo último que se le dijo y todo lo que escribió después", () => expect(desdeCual(m("10:00", "11:00", "12:00", "12:05"), "2026-12-23T12:00:00Z")).toBe(1));
-  it("si escribió primero, desde el principio", () => expect(desdeCual(m("12:00", "12:05"), "2026-12-23T12:00:00Z")).toBe(0));
-  it("si lo que espera es más viejo que lo que se leyó, todo; y si es más nuevo, el último", () => {
-    expect(desdeCual(m("12:00", "12:05"), "2026-12-22T12:00:00Z")).toBe(0);
-    expect(desdeCual(m("10:00", "11:00"), "2026-12-23T15:00:00Z")).toBe(1);
-    expect(desdeCual([], "2026-12-23T15:00:00Z")).toBe(0);
+  /** "c" lo dijo el cliente y "p" la asistente, uno por minuto desde las 12:00. */
+  const m = (quienes: string) => [...quienes].map((q, i) => ({ cuando: `2026-12-23T12:0${i}:00Z`, autor: q === "c" ? ("cliente" as const) : ("asistente" as const) }));
+  const a = (minuto: number) => `2026-12-23T12:${String(minuto).padStart(2, "0")}:00Z`;
+  it("lo último que se le dijo y todo lo que escribió después", () => expect(desdeCual(m("cpcc"), a(2))).toEqual({ desde: 1, previo: true }));
+  it("si escribió primero, desde el principio", () => expect(desdeCual(m("cc"), a(0))).toEqual({ desde: 0, previo: false }));
+  it("si espera desde antes de lo que se leyó, todo", () => expect(desdeCual(m("pcpc"), "2026-12-22T12:00:00Z")).toEqual({ desde: 0, previo: false }));
+  it("lo último que dijo sale siempre, aunque ya se le haya contestado algo", () => {
+    expect(desdeCual(m("cp"), a(5))).toEqual({ desde: 0, previo: false });
+    expect(desdeCual(m("cpccp"), a(9))).toEqual({ desde: 1, previo: true });
+  });
+  it("si solo le han escrito a él, lo último que se le dijo; y sin mensajes, nada", () => {
+    expect(desdeCual(m("pp"), a(9))).toEqual({ desde: 1, previo: false });
+    expect(desdeCual([], a(9))).toEqual({ desde: 0, previo: false });
   });
 });
 
@@ -223,5 +235,50 @@ describe("lo guardado en la pestaña", () => {
     const par = parDe("6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
     expect(listaDeCodigos([par])).toEqual([par]);
     for (const malo of [null, {}, "x", [1], ["<script>"], [`${"a".repeat(81)}`]]) expect(listaDeCodigos(malo)).toBeNull();
+  });
+});
+
+describe("una duda se pregunta una vez", () => {
+  const DUDA = mal("Diego escribió después de esta respuesta.", undefined, { seguir: "Mandarla igual" });
+  const mandando = (contesta: (f: FormData) => Resultado) => {
+    const salieron: string[] = [];
+    const leida: { current: DudaLeida | null } = { current: null };
+    const accion = async (f: FormData) => {
+      const r = contesta(f);
+      if (r.ok) salieron.push(String(f.get("texto")));
+      return r;
+    };
+    return { salieron, manda: (datos: Record<string, string>) => sinPreguntarDosVeces(accion, aFormulario(datos), leida) };
+  };
+  const pregunta = (f: FormData) => (esSeguro(f) ? bien("Enviado a Diego.") : DUDA);
+
+  it("la primera vez pregunta, y tocar «Mandar» otra vez sin cambiar nada no se la salta", async () => {
+    const { manda, salieron } = mandando(pregunta);
+    expect(await manda({ texto: "El martes a las 11" })).toEqual(DUDA);
+    expect(await manda({ texto: "El martes a las 11" })).toEqual(DUDA);
+    expect(salieron).toEqual([]);
+  });
+  it("si al leerla corrigió el texto, sale lo corregido", async () => {
+    const { manda, salieron } = mandando(pregunta);
+    await manda({ texto: "El martes a las 11" });
+    expect(await manda({ texto: "¿Te sirve el miércoles?" })).toEqual(bien("Enviado a Diego."));
+    expect(salieron).toEqual(["¿Te sirve el miércoles?"]);
+  });
+  it("si mientras tanto la duda es otra, esa también se pregunta", async () => {
+    let van = 0;
+    const otra = mal("Diego escribió 2 veces después de esta respuesta.", undefined, { seguir: "Mandarla igual" });
+    const { manda, salieron } = mandando((f) => (esSeguro(f) ? bien() : van++ ? otra : DUDA));
+    await manda({ texto: "El martes a las 11" });
+    expect(await manda({ texto: "¿Te sirve el miércoles?" })).toEqual(otra);
+    expect(salieron).toEqual([]);
+  });
+  it("un error que no es una duda se dice las veces que haga falta", async () => {
+    const vacio = mal("Escribe el mensaje.", "texto");
+    const { manda, salieron } = mandando((f) => (f.get("texto") ? pregunta(f) : vacio));
+    expect(await manda({ texto: "" })).toEqual(vacio);
+    expect(await manda({ texto: "Hola" })).toEqual(DUDA);
+    expect(await manda({ texto: "" })).toEqual(vacio);
+    expect(await manda({ texto: "Hola, Diego" })).toEqual(DUDA);
+    expect(salieron).toEqual([]);
   });
 });

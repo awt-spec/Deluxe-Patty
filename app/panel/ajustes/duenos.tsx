@@ -73,7 +73,7 @@ export async function SeccionDuenos({ sesion: { supabase, corredor }, datos, aho
           )}
           <div>
             <BotonEnlace href="/panel/duenos/extension" chico>
-              {extension.conectada ? "Ver el buscador" : "Instalarlo en Chrome"}
+              {extension.conectada === false ? "Instalarlo en Chrome" : "Ver el buscador"}
             </BotonEnlace>
           </div>
         </Tarjeta>

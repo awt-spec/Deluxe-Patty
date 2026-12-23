@@ -1,23 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  cambioBarra,
-  desplazamientoParaVer,
-  resumenBusca,
-  resumenPrecio,
-  resumenCampos,
-  resumenListo,
-} from "@/lib/panel/movil";
-
-describe("barra que se esconde", () => {
-  it("se oculta al bajar y vuelve al subir", () => {
-    expect(cambioBarra(300, 340)).toBe("ocultar");
-    expect(cambioBarra(340, 300)).toBe("mostrar");
-  });
-  it("no parpadea con movimientos chicos y cerca de arriba siempre se ve", () => {
-    expect(cambioBarra(300, 304)).toBeNull();
-    expect(cambioBarra(20, 60)).toBe("mostrar");
-  });
-});
+import { resumenCampos, resumenListo, resumenPrecio } from "@/lib/panel/movil";
 
 describe("resúmenes de lo plegado", () => {
   it("junta lo llenado y lo corta", () => {
@@ -27,34 +9,9 @@ describe("resúmenes de lo plegado", () => {
     expect(largo).toHaveLength(20);
     expect(largo.endsWith("…")).toBe(true);
   });
-  it("arma la línea de Qué busca", () => {
-    expect(
-      resumenBusca([
-        { k: "Para", v: "Comprar" },
-        { k: "Zonas", v: "Escazú" },
-        { k: "Hasta", v: "$1.100.000" },
-      ]),
-    ).toBe("Qué busca: comprar · Escazú · hasta $1.100.000");
-    expect(resumenBusca([{ k: "Cuartos", v: "1" }])).toBe("Qué busca: 1 cuarto");
-    expect(resumenBusca([])).toBe("Qué busca: todavía no lo dijo");
-  });
   it("dice qué se hizo después de un cambio", () => {
     expect(resumenListo("Hecho.", ["Puse la piscina de primera"])).toBe("Listo: puse la piscina de primera");
     expect(resumenListo("Lo hice más corto")).toBe("Listo: lo hice más corto");
-  });
-});
-
-describe("vista previa encima de la hoja", () => {
-  it("no mueve si ya se ve", () => {
-    expect(desplazamientoParaVer({ top: 100, alto: 200 }, 60, 400)).toBe(0);
-  });
-  it("centra en el espacio libre si cabe", () => {
-    // Espacio de 60 a 400 (340 px), elemento de 200 px abajo de la hoja: su tope queda en 60 + 70.
-    expect(desplazamientoParaVer({ top: 600, alto: 200 }, 60, 400)).toBe(470);
-    expect(desplazamientoParaVer({ top: -300, alto: 200 }, 60, 400)).toBe(-430);
-  });
-  it("si no cabe, deja su borde de arriba bajo lo pegajoso", () => {
-    expect(desplazamientoParaVer({ top: 500, alto: 600 }, 60, 400)).toBe(440);
   });
 });
 

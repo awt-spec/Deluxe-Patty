@@ -380,7 +380,7 @@
     border-radius: 999px;
     background: var(--u-gris-suave);
     color: var(--u-gris-tinta);
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
   }
@@ -585,7 +585,7 @@
     border-radius: 999px;
     background: var(--suave);
     color: var(--letra);
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     font-weight: 600;
     line-height: 1.4;
     white-space: nowrap;
@@ -622,11 +622,6 @@
     --tono: var(--u-morado);
     --letra: var(--u-morado-tinta);
     --suave: var(--u-morado-suave);
-  }
-  @media (max-width: 899px) {
-    .u-chip {
-      font-size: 13.5px;
-    }
   }
 
   /* ---- Botones ---- */
@@ -819,6 +814,8 @@
   .u-campo-caja {
     position: relative;
     display: block;
+    /* Los campos de fecha y hora del navegador no bajan de su ancho si no se les dice. */
+    min-width: 0;
   }
   .u-campo-caja[data-despues="si"] > .u-entrada {
     padding-right: 44px;
@@ -1336,6 +1333,10 @@
       right: 12px;
       bottom: calc(var(--nav-alto) + var(--nav-saliente) + 10px + env(safe-area-inset-bottom));
     }
+    /* Con botones fijos abajo sale encima de ellos: si no, taparía lo que se toca después. */
+    .marco.tema:has(.u-acciones-fijas) > .u-flotante {
+      bottom: calc(var(--nav-alto) + var(--nav-saliente) + 82px + env(safe-area-inset-bottom));
+    }
     .u-flotante-aviso {
       width: 100%;
     }
@@ -1346,6 +1347,23 @@
     .u-flotante-cerrar {
       min-width: 44px;
       min-height: 44px;
+    }
+    /* Con «Deshacer» y un texto largo, el botón baja a su renglón y la × se queda arriba. */
+    .u-flotante-aviso:has(> .u-flotante-boton) {
+      position: relative;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      row-gap: 0;
+      padding-right: 52px;
+    }
+    .u-flotante-aviso:has(> .u-flotante-boton) > .u-flotante-texto {
+      flex: 1 1 auto;
+      max-width: calc(100% - 28px);
+    }
+    .u-flotante-aviso:has(> .u-flotante-boton) > .u-flotante-cerrar {
+      position: absolute;
+      top: 6px;
+      right: 6px;
     }
     /* Dentro de una ventana la barra de abajo no se ve. */
     dialog .u-flotante {
@@ -1741,7 +1759,7 @@
     border-radius: 8px;
     background: #17242b;
     color: #fff;
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     line-height: 1.4;
     box-shadow: var(--u-sombra-alta);
     transform: translate(-50%, -100%);
@@ -1784,7 +1802,7 @@
     right: calc(100% + 8px);
     top: 0;
     transform: translateY(-50%);
-    font-size: 12px;
+    font-size: var(--u-letra-mini);
     color: var(--u-tinta-3);
     white-space: nowrap;
   }
@@ -1847,7 +1865,7 @@
   .u-columnas-nombre {
     min-width: 0;
     text-align: center;
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     color: var(--u-tinta-3);
     white-space: nowrap;
   }
@@ -2055,7 +2073,7 @@
     background: #f8faf9;
     border-bottom: 1px solid var(--u-borde);
     color: var(--u-tinta-3);
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     font-weight: 600;
     white-space: nowrap;
     vertical-align: middle;
@@ -2253,6 +2271,11 @@
     right: auto;
     left: 0;
   }
+  /* En las últimas filas no cabe hacia abajo (lo decide menu.tsx al abrir). */
+  .u-menu-caja[data-arriba] {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
   .u-menu-opcion {
     display: flex;
     align-items: center;
@@ -2290,7 +2313,7 @@
   }
   .u-menu-titulo {
     padding: 8px 10px 4px;
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     font-weight: 600;
     color: var(--u-tinta-3);
   }

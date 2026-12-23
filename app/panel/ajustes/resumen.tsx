@@ -75,9 +75,9 @@ export async function SeccionResumen({ sesion: { supabase, corredor }, datos }: 
             </Renglon>
             <Renglon id="buscador" Icono={IconoLlave} nombre="Buscador de dueños" c={buscador}>
               {!d.extension.demo &&
-                (!d.extension.conectada ? (
+                (d.extension.conectada === false ? (
                   <BotonEnlace href="/panel/duenos/extension" chico>
-                    {d.extension.ultimaBusqueda ? "Volver a conectarlo" : "Instalarlo"}
+                    {d.extension.ultimaBusqueda ? "Volver a conectarlo" : d.extension.ultimaBusqueda === null ? "Instalarlo" : "Conectarlo"}
                   </BotonEnlace>
                 ) : d.busqueda && !d.busqueda.zonas.length ? (
                   <BotonEnlace href={rutaAjustes("duenos")} chico>

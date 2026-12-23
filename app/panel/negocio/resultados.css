@@ -15,6 +15,21 @@
 .u-resultados-tira > .u-segmento-opcion {
   flex: none;
 }
+/* Al tocar otra opción queda elegida de una vez, y lo de abajo se atenúa hasta que lleguen sus números. */
+.u-resultados-tira > .u-segmento-opcion:has(> [data-ya]) {
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+  box-shadow: 0 1px 2px rgb(17 27 33 / 14%);
+}
+.u-resultados-tira:has([data-ya]) > .u-segmento-opcion[aria-current] {
+  background: none;
+  color: var(--u-tinta-2);
+  box-shadow: none;
+}
+.u-resultados:has(.u-resultados-tira [data-ya]) > :not(.u-cabecera) {
+  opacity: 0.5;
+  transition: opacity 0.15s 0.1s;
+}
 .u-resultados-descargas {
   display: flex;
   gap: 8px;
@@ -577,20 +592,30 @@ a.u-resultados-mes-zona:hover {
     margin-inline: -16px;
   }
   .u-resultados-tira {
-    padding-inline: 16px;
+    padding: 1px 16px;
     border-radius: 0;
     background: none;
+  }
+  /* La tira recorta lo que se sale: el aro de foco va por dentro. */
+  .u-resultados-tira > .u-segmento-opcion:focus-visible {
+    outline-offset: -2px;
   }
   .u-resultados-tira > .u-segmento-opcion {
     border: 1px solid var(--u-borde);
     border-radius: 999px;
     background: var(--u-superficie);
   }
-  .u-resultados-tira > .u-segmento-opcion[aria-current] {
+  .u-resultados-tira > .u-segmento-opcion[aria-current],
+  .u-resultados-tira > .u-segmento-opcion:has(> [data-ya]) {
     border-color: var(--u-verde-fuerte);
     background: var(--u-verde-suave);
     color: var(--u-verde-fuerte);
     box-shadow: none;
+  }
+  .u-resultados-tira:has([data-ya]) > .u-segmento-opcion[aria-current] {
+    border-color: var(--u-borde);
+    background: var(--u-superficie);
+    color: var(--u-tinta-2);
   }
 
   /* El dibujo del aviso, con el renglón: aquí el enlace mide 44. */

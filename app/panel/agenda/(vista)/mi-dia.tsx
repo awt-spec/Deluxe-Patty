@@ -25,6 +25,8 @@ export async function VistaMiDia(props: PropsVista) {
   const elegida = visitas.find((d) => d.visita.id === pedido.visita)?.visita;
   const manana = sumarDias(fechaLocal(ahora, zona), 1);
   const desde = pedido.fecha < hoy ? hoy : pedido.fecha;
+  // Es sobre mañana: viendo otra semana solo estorba.
+  const preguntar = pedido.fecha === hoy || pedido.fecha === fechaIso(manana);
   // Un día sin visitas es para llenarlo: sus ratos libres van en el lugar de la ruta.
   const libres = pedido.fecha >= hoy && <RatosLibres corredor={corredor} ruta={dia.ruta} horarios={dia.horarios} hoy={hoy} conGoogle={!!google.data} />;
   return (
@@ -72,9 +74,11 @@ export async function VistaMiDia(props: PropsVista) {
             <PorAnotar visitas={dia.porAnotar} zona={zona} />
             {visitas.length > 0 && libres}
             <TiempoApartado apartado={dia.apartado} zona={zona} fecha={desde} />
-            <div className="u-tarjeta u-agenda-pregunta">
-              <PreguntaBloqueo nombre={asistenteDe(corredor)} fecha={fechaIso(manana)} dia={`mañana ${DIA[manana.diaSemana]} ${manana.dia}`} hoy={hoy} />
-            </div>
+            {preguntar && (
+              <div className="u-tarjeta u-agenda-pregunta">
+                <PreguntaBloqueo nombre={asistenteDe(corredor)} fecha={fechaIso(manana)} dia={`mañana ${DIA[manana.diaSemana]} ${manana.dia}`} hoy={hoy} />
+              </div>
+            )}
           </div>
         </Columna>
       </Rejilla>

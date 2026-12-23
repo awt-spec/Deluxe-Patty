@@ -8,7 +8,7 @@ import { IconoCerrar, IconoDesplegar, IconoPantalla, IconoPersonas } from "../ic
 import { suavidad } from "../redes/navegador";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { Cabecera, Rejilla } from "../ui/piezas";
-import { BotonBuscador, EstadoBuscador, ProveedorBuscador } from "./buscador";
+import { BotonBuscador, EstadoBuscador, ProveedorBuscador, type UltimaBusqueda } from "./buscador";
 import { CifrasDeDuenos } from "./cifras";
 import { ProveedorDuenos } from "./contexto";
 import type { DatosPantalla } from "./datos-pantalla";
@@ -52,7 +52,7 @@ export function PantallaDuenos({
   marca: MarcaTarjeta;
   extension: DelServidor;
   version: string;
-  ultima: { en: string | null; duenos: number };
+  ultima: UltimaBusqueda;
   energia: EstadoEnergia | null;
   aviso?: string;
   /** Cómo busca los dueños, al pie. */
@@ -94,7 +94,10 @@ export function PantallaDuenos({
     requestAnimationFrame(() => {
       const caja = document.getElementById("duenos-lista");
       caja?.scrollIntoView({ block: "start", behavior: suavidad() });
-      caja?.querySelector<HTMLElement>(".u-tarjeta-titulo")?.focus({ preventScroll: true });
+      // Con el teclado o un lector de pantalla se sigue desde la lista, no desde la cifra.
+      const titulo = caja?.querySelector<HTMLElement>(".u-tarjeta-titulo");
+      if (titulo) titulo.tabIndex = -1;
+      titulo?.focus({ preventScroll: true });
     });
   };
 

@@ -1,8 +1,21 @@
 /* Agregar cliente: el formulario de la hoja y el de su pantalla. */
 @layer legado, u-base, u-kit;
 
-.u-clientes-nuevo {
-  max-width: 560px;
+.u-clientes-nuevo-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+/* En su propia pantalla, con ancho, va en dos columnas: quién es, y al lado lo que se puede dejar para después. */
+@media (min-width: 1100px) {
+  .u-clientes-nuevo .u-clientes-nuevo-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 32px;
+  }
+  .u-clientes-nuevo .u-clientes-nuevo-form > :not(.u-campos) {
+    grid-column: 1 / -1;
+  }
 }
 .u-clientes-nuevo-ya > .u-nota {
   display: flex;
@@ -10,6 +23,13 @@
   align-items: center;
   gap: 2px 12px;
   margin-top: 8px;
+}
+/* Ese teléfono ya se reconoció: si antes estaba mal escrito, lo que se dijo de él ya no viene al caso. */
+.u-clientes-nuevo-telefono[data-ya] .u-campo-error {
+  display: none;
+}
+.u-clientes-nuevo-telefono[data-ya] .u-entrada:not(:focus) {
+  border-color: var(--u-borde-campo);
 }
 .u-clientes-nuevo-quien {
   overflow-wrap: anywhere;
@@ -20,6 +40,18 @@
 }
 .u-clientes-nuevo-pie {
   padding-top: 2px;
+}
+@media (min-width: 900px) {
+  /* En la hoja, con los bloques abiertos el formulario no cabe: el botón se queda a la vista. */
+  .u-hoja .u-clientes-nuevo-pie {
+    position: sticky;
+    z-index: 5;
+    bottom: 0;
+    margin: 0 -20px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--u-borde);
+    background: var(--u-superficie);
+  }
 }
 .u-clientes-nuevo-listo:focus {
   outline: none;

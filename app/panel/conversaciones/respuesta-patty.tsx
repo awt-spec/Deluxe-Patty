@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useId, type ReactNode } from "react";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { PropuestaChat } from "@/lib/panel/chat";
 import { aQuien, citar, resumenCuerpo, type Persona, type VentanaChat } from "@/lib/panel/chat-reglas";
 import { miles } from "@/lib/panel/formato-panel";
@@ -121,7 +122,7 @@ export function CajaRespuesta({
       {pasa && (
         <p className="u-chat-caja-pasa" id={`${caja}-pasa`}>
           <IconoAgenda tamano={18} />
-          <span className="u-chat-caja-pasa-texto">{pasa}</span>
+          <span className="u-chat-caja-pasa-texto">{sinPartirHora(pasa)}</span>
         </p>
       )}
       {propuesta.impedimento && (

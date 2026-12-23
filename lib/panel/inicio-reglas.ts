@@ -1,8 +1,10 @@
 import { aUtc, diasEntreFechas, fechaIso, fechaLocal, limitesDia, minutosLocales, sumarDias } from "../agenda/tiempo";
 import { casaYaCerrada, fechaCierre, ganado, totalesCartera, type Cliente, type FilaCasa, type FilaVisita } from "../crm/cartera";
+import { nombreParaSaludar } from "../crm/como-saludar";
 import { hayMonto, monedaDe, montoExacto, type Moneda, type Montos } from "../crm/dinero";
 import { comisiones, delMes, ultimosMeses } from "../crm/ganado";
 import { telefonoBonito } from "../crm/perfil";
+import { enLista } from "../formato";
 import { cambioEntre, cuantosEn, enCasillas, enTramo, rangoDe, tramoCorto, type CambioEntre } from "./periodos";
 
 // Las cifras del Inicio y el resumen de lo que hizo la asistente. Puro: lo que se lee de la base entra por parámetro.
@@ -142,8 +144,8 @@ export function contraLista(diferencia: number | null): string | null {
 export function aQuienes(clientes: { nombre: string | null; telefono: string }[]): string {
   const quien = (c: (typeof clientes)[number]) => c.nombre?.trim() || telefonoBonito(c.telefono);
   if (clientes.length === 1) return quien(clientes[0]!);
-  const cortos = clientes.map((c) => (c.nombre?.trim() ? quien(c).split(/\s+/)[0]! : quien(c)));
-  return clientes.length === 2 ? cortos.join(" y ") : `${cortos.slice(0, 2).join(", ")} y ${clientes.length - 2} más`;
+  const cortos = clientes.map((c) => nombreParaSaludar(c.nombre) ?? quien(c));
+  return enLista(clientes.length === 2 ? cortos : [...cortos.slice(0, 2), `${clientes.length - 2} más`]);
 }
 
 export interface TrabajoAsistente {

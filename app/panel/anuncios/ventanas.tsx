@@ -62,9 +62,9 @@ export function VentanasAnuncios({ asistente, plazos, fechas, casas, preparar = 
     setAbierta(null);
     const u = new URL(window.location.href);
     if (!u.searchParams.has("preparar")) return;
-    // Para que al recargar no se vuelva a abrir.
+    // Para que al recargar no se vuelva a abrir. Con null, el panel también se entera: si no, la próxima acción la devolvería.
     u.searchParams.delete("preparar");
-    window.history.replaceState(window.history.state, "", u);
+    window.history.replaceState(null, "", u);
   }, []);
   const chica = abierta && "anuncio" in abierta ? abierta : null;
   return (

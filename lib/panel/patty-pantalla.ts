@@ -31,7 +31,7 @@ const PANTALLAS: Fila[] = [
     pedir: ["Resúmeme esta conversación", "¿Qué le contesto?", "¿Qué casas mías le sirven?"],
   },
   { ruta: /^\/panel\/conversaciones/, nombre: "Chats", pedir: ["¿Quién espera respuesta?", "¿Quién dejó de contestarme?", "¿A quién le ofrezco una visita?"] },
-  { ruta: /^\/panel\/revisar/, nombre: "Por contestar", pedir: ["¿A quién le contesto primero?", "¿Quién quiere hablar conmigo?", "¿Quién dejó de contestarme?"] },
+  { ruta: /^\/panel\/revisar/, nombre: "Revisar", pedir: ["¿A quién le contesto primero?", "¿Quién quiere hablar conmigo?", "¿Quién dejó de contestarme?"] },
   { ruta: /^\/panel\/clientes\/nuevo/, nombre: "Agregar cliente", pedir: ["¿Qué datos le pido a un cliente nuevo?", "¿Quién busca en Escazú?", "¿A quién tengo que llamar?"] },
   {
     ruta: /^\/panel\/clientes\/[^/]+/,

@@ -318,7 +318,7 @@
   }
   .u-buscador-titulo {
     padding: 10px 10px 5px;
-    font-size: 12.5px;
+    font-size: var(--u-letra-mini);
     font-weight: 600;
     color: var(--u-tinta-3);
   }
@@ -371,9 +371,6 @@
     }
     .u-buscador-opcion {
       min-height: 56px;
-    }
-    .u-buscador-titulo {
-      font-size: 13.5px;
     }
     .u-buscador-pie {
       display: none;

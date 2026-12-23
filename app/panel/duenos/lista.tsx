@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { ETAPAS_DUENO, esEtapaDueno, medidorConfianza, nombreEtapa, type PasoEmbudo } from "@/lib/panel/duenos";
-import { DIAS_SIN_MOVIMIENTO, enLaLista, medidasDueno, nombreLista, ordenDeLista, porMetro, precioDueno, queSigue, quieto, type DuenoVista, type ListaDuenos } from "@/lib/panel/duenos-lista";
+import { DIAS_SIN_MOVIMIENTO, dudaDeDueno, enLaLista, medidasDueno, nombreLista, ordenDeLista, porMetro, precioDueno, queSigue, quieto, type DuenoVista, type ListaDuenos } from "@/lib/panel/duenos-lista";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { IconoAgenda, IconoAjustes, IconoBuscar, IconoCasa, IconoCerrar, IconoChats, IconoDesplegar, IconoEnviar, IconoLlave, IconoTablero } from "../iconos";
 import { useMedia } from "../redes/navegador";
@@ -160,9 +160,10 @@ function filtrosPara(duenos: DuenoVista[]): FiltroTabla[] {
 
 function fila(d: DuenoVista, ahora: number, zona: string): FilaTabla {
   const m = medidorConfianza(d.puntaje, d.esDueno);
-  const detalle = [d.lugar, medidasDueno(d)].filter(Boolean).join(" · ");
+  const medidas = medidasDueno(d);
   const precio = precioDueno(d);
   const metro = porMetro(d);
+  const duda = dudaDeDueno(d);
   return {
     id: d.id,
     href: `#dueno-${d.id}`,
@@ -174,13 +175,21 @@ function fila(d: DuenoVista, ahora: number, zona: string): FilaTabla {
             <a href={`#dueno-${d.id}`} className="u-tabla-principal-enlace" data-dueno={d.id}>
               <span className="u-duenos-titulo">{tituloDe(d)}</span>
             </a>
-            <span className="u-fila-detalle">
-              <strong className="u-solo-tel">
-                {precio ?? "Sin precio"}
-                {detalle && " · "}
-              </strong>
-              {detalle}
+            <span className="u-fila-detalle u-solo-tel">
+              <strong>{precio ?? "Sin precio"}</strong>
+              {medidas && ` · ${medidas}`}
             </span>
+            {(d.lugar || duda) && (
+              <span className="u-fila-detalle u-duenos-zona">
+                {d.lugar && <span className="u-corto">{d.lugar}</span>}
+                {duda && (
+                  <span className="u-solo-tel u-duenos-duda" data-tono={duda.tono}>
+                    {d.lugar && "· "}
+                    {duda.texto}
+                  </span>
+                )}
+              </span>
+            )}
             <span className="u-solo-tel u-duenos-tel">
               <ChipDueno d={d} />
               <DesdeCuando d={d} />
@@ -192,6 +201,7 @@ function fila(d: DuenoVista, ahora: number, zona: string): FilaTabla {
         <span className="u-duenos-celda">
           {precio ? <strong className="u-num">{precio}</strong> : <span className="u-suave">Sin precio</span>}
           {metro && <span className="u-duenos-abajo">{metro}</span>}
+          {medidas && <span className="u-duenos-abajo">{medidas}</span>}
         </span>
       ),
       dueno: (
@@ -271,7 +281,7 @@ function Etapas({ embudo, lista, filtros, alFiltrar }: { embudo: PasoEmbudo[]; l
     "aria-current": lista === e.clave ? ("page" as const) : undefined,
   });
   return (
-    <div className="u-duenos-etapas">
+    <>
       <nav className="u-solo-pc u-duenos-tira" aria-label="Etapas">
         {todas.map((e) => (
           <a key={e.clave} {...enlace(e)} className="u-duenos-etapa">
@@ -304,7 +314,7 @@ function Etapas({ embudo, lista, filtros, alFiltrar }: { embudo: PasoEmbudo[]; l
           </button>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

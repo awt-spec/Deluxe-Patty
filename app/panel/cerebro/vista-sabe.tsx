@@ -60,7 +60,7 @@ export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; 
           {porCompletar.length ? (
             <Lista etiqueta="Casas por completar">
               {porCompletar.slice(0, CASAS_A_LA_VISTA).map((c) => (
-                <Fila key={c.id} href={`/panel/propiedades/${c.id}`} titulo={c.titulo} detalle={<span className="u-cerebro-dos">{c.falta.join(" · ")}</span>} />
+                <Fila key={c.id} href={`/panel/propiedades/${c.id}`} titulo={c.titulo} detalle={c.falta.join(" · ")} />
               ))}
             </Lista>
           ) : (

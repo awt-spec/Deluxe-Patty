@@ -74,6 +74,8 @@ export function textoEstado(e: EstadoExtension, conexion: Conexion, demo: boolea
       return { tono: "gris", titulo: "No la veo en este navegador", detalle: "Se instala una sola vez, en tu computadora." };
     case "sin_conectar_servidor":
       return { tono: "gris", titulo: "Todavía no está conectada", detalle: "Se instala una sola vez, en tu computadora." };
+    case "sin_leer":
+      return { tono: "gris", titulo: "No se pudo leer cómo está la extensión", detalle: "Si ya la tenías, sigue instalada: no hay que instalarla otra vez. Vuelve a revisar en un momento." };
   }
 }
 
@@ -471,7 +473,7 @@ function PasoAbierto(p: PropsAsistente) {
           ilustracion={<IlusFijar />}
           pie={
             // Carga la página entera: así Dueños directos ve la extensión.
-            <a href="/panel/duenos" className="u-boton u-pasos-siguiente" data-tipo="primario" data-patty="extension-volver">
+            <a href="/panel/duenos" className="u-boton" data-tipo="primario" data-patty="extension-volver">
               Volver a Dueños directos
             </a>
           }

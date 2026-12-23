@@ -21,6 +21,12 @@ import { useEntorno, useExtension } from "./extension/usar-extension";
 
 const RUTA = "/panel/duenos/extension";
 
+/** Cuándo terminó la última búsqueda (`null`: nunca; `undefined`: no se pudo leer) y cuántos dueños trajo. */
+export interface UltimaBusqueda {
+  en: string | null | undefined;
+  duenos: number;
+}
+
 interface Buscador {
   asistente: string;
   demo: boolean;
@@ -32,6 +38,8 @@ interface Buscador {
   pasos: PasoHero[];
   /** Conectada, aunque aquí no se vea o le falte la versión nueva. */
   conectada: boolean;
+  /** No se pudo leer si está conectada y aquí no se ve (o todavía no se sabe si se ve). */
+  sinLeer: boolean;
   semanal: boolean | null;
   aviso: { texto: string; error: boolean } | null;
   busqueda: BusquedaViva;
@@ -106,7 +114,8 @@ export function ProveedorBuscador({
     accion,
     cabeza: encabezadoHero({ estado, demo, conectando, enCurso, lugar, asistente, version }),
     pasos: pasosHero({ estado, version, semanal, vista }),
-    conectada: estado.tipo === "conectada" || estado.tipo === "vieja" || (estado.tipo === "nueva_version" && estado.conectada) || (estado.tipo === "buscando" && servidor.conectada),
+    conectada: estado.tipo === "conectada" || estado.tipo === "vieja" || (estado.tipo === "nueva_version" && estado.conectada) || (estado.tipo === "buscando" && servidor.conectada === true),
+    sinLeer: !demo && (estado.tipo === "sin_leer" || (estado.tipo === "buscando" && servidor.conectada === undefined)),
     semanal,
     aviso: mensaje ? { texto: mensaje, error: true } : busqueda.resultado,
     busqueda,
@@ -117,14 +126,14 @@ export function ProveedorBuscador({
 
 /** LA acción que sigue con la extensión: instalarla, actualizarla, conectarla o buscar. */
 export function BotonBuscador({ tipo = "primario" }: { tipo?: "primario" | "suave" }) {
-  const { accion, estado, conectada, busqueda, conectar } = useBuscador();
+  const { accion, estado, conectada, sinLeer, busqueda, conectar } = useBuscador();
   const forma = { className: "u-boton", "data-tipo": tipo };
   switch (accion.tipo) {
     case "ninguna":
       // Mientras se mira si la extensión está en este Chrome, el botón guarda su lugar.
       return estado.tipo === "buscando" ? (
         <button type="button" {...forma} disabled>
-          {conectada ? "Buscar dueños ahora" : "Instalar la extensión"}
+          {conectada || sinLeer ? "Buscar dueños ahora" : "Instalar la extensión"}
         </button>
       ) : null;
     case "conectar":
@@ -137,6 +146,13 @@ export function BotonBuscador({ tipo = "primario" }: { tipo?: "primario" | "suav
       return (
         <button type="button" {...forma} onClick={() => void busqueda.ordenar("buscar")} disabled={!!busqueda.ocupado} data-patty="duenos-buscar-ahora">
           {busqueda.ocupado ? "Abriendo Encuentra24…" : accion.texto}
+        </button>
+      );
+    case "reintentar":
+      // La página entera, no solo sus datos: así también vuelve a mirar si la extensión está en este Chrome.
+      return (
+        <button type="button" className="u-boton" onClick={() => window.location.reload()} data-patty="duenos-extension">
+          {accion.texto}
         </button>
       );
     case "abrir_e24":
@@ -157,10 +173,10 @@ export function BotonBuscador({ tipo = "primario" }: { tipo?: "primario" | "suav
 }
 
 /** Cómo va la búsqueda. En el primer dibujo no se sabe dónde se mira: la tarjeta es para la computadora y la línea para el teléfono. */
-export function EstadoBuscador({ ultima, energia, ahora, zona }: { ultima: { en: string | null; duenos: number }; energia: EstadoEnergia | null; ahora: number; zona: string }) {
-  const { demo, lugar, estado, busqueda, conectada } = useBuscador();
+export function EstadoBuscador({ ultima, energia, ahora, zona }: { ultima: UltimaBusqueda; energia: EstadoEnergia | null; ahora: number; zona: string }) {
+  const { demo, lugar, estado, busqueda, conectada, sinLeer } = useBuscador();
   if (busqueda.enCurso && busqueda.estado) return <EnVivo zona={zona} />;
-  const lista = demo || estado.tipo === "conectada" || (estado.tipo === "buscando" && conectada);
+  const lista = demo || sinLeer || estado.tipo === "conectada" || (estado.tipo === "buscando" && conectada);
   const linea = <Linea ultima={ultima} energia={energia} ahora={ahora} zona={zona} />;
   if (lista || (lugar !== null && lugar !== "aqui")) return linea;
   return lugar === "aqui" ? (
@@ -168,16 +184,22 @@ export function EstadoBuscador({ ultima, energia, ahora, zona }: { ultima: { en:
   ) : (
     <>
       <Falta className="u-solo-pc" />
-      <div className="u-solo-tel u-duenos-linea-sola">{linea}</div>
+      <div className="u-solo-tel">{linea}</div>
     </>
   );
 }
 
-function Linea({ ultima, energia, ahora, zona }: { ultima: { en: string | null; duenos: number }; energia: EstadoEnergia | null; ahora: number; zona: string }) {
-  const { demo, conectada, semanal, cabeza, asistente, aviso, accion } = useBuscador();
+function Linea({ ultima, energia, ahora, zona }: { ultima: UltimaBusqueda; energia: EstadoEnergia | null; ahora: number; zona: string }) {
+  const { demo, conectada, sinLeer, semanal, cabeza, asistente, aviso, accion } = useBuscador();
   const partes = [
     ...(conectada || demo || ultima.en ? [fraseUltima(ultima.en, ultima.duenos, ahora, zona)] : []),
-    demo ? "en la demo no se conecta de verdad" : conectada ? fraseProxima({ ultima: ultima.en, ahora, conectada, semanal, zona }) : `se instala en Chrome de tu computadora, y ${asistente} busca sola cada semana`,
+    demo
+      ? "en la demo no se conecta de verdad"
+      : conectada
+        ? fraseProxima({ ultima: ultima.en, ahora, conectada, semanal, zona })
+        : sinLeer
+          ? "si ya tenías la extensión, sigue instalada"
+          : `se instala en Chrome de tu computadora, y ${asistente} busca sola cada semana`,
   ];
   return (
     <section className="u-duenos-linea" aria-label="Cómo va la búsqueda de dueños" data-patty="extension-estado">
@@ -199,14 +221,12 @@ function Linea({ ultima, energia, ahora, zona }: { ultima: { en: string | null; 
             <BotonBuscador tipo="suave" />
           </span>
         )}
-        {conectada && !demo && (
-          <>
-            <a href={RUTA} className="u-enlace" data-patty="duenos-extension">
-              Ver la instalación
-            </a>
-            <Desconectar />
-          </>
+        {(conectada || sinLeer) && !demo && (
+          <a href={RUTA} className="u-enlace" data-patty="duenos-extension">
+            Ver la instalación
+          </a>
         )}
+        {conectada && !demo && <Desconectar />}
       </span>
       {aviso && <Aviso />}
     </section>
@@ -247,7 +267,7 @@ function Falta({ className }: { className?: string }) {
   const { cabeza, pasos, accion, aviso, conectada } = useBuscador();
   return (
     <Tarjeta
-      className={["u-duenos-buscador", className].filter(Boolean).join(" ")}
+      className={className}
       titulo={cabeza.titulo}
       apoyo={cabeza.detalle}
       dataPatty="extension-estado"
@@ -279,6 +299,7 @@ function Falta({ className }: { className?: string }) {
 
 const FASE = { buscando: "Buscando", pausada: "En pausa", verificacion: "Te necesita", revisando: "Revisando" } as const;
 const TONO_FASE = { buscando: "verde", pausada: "gris", verificacion: "ambar", revisando: "verde" } as const;
+const PASOS_A_LA_VISTA = 3;
 
 function EnVivo({ zona }: { zona: string }) {
   const { busqueda, asistente } = useBuscador();
@@ -288,6 +309,8 @@ function EnVivo({ zona }: { zona: string }) {
   const t = textoBusqueda(estado);
   const quedan = fase === "buscando" && estado.restanteMs > 0 ? textoRestante(estado.restanteMs) : null;
   const detalle = fase === "buscando" ? estado.haciendo : t.detalle;
+  // Lo que está haciendo ya se lee arriba: aquí va lo que ya hizo.
+  const hechos = pasos.slice(pasos[0]?.texto === detalle ? 1 : 0).slice(0, PASOS_A_LA_VISTA);
   const boton = (orden: OrdenBusqueda, texto: string, haciendo: string, Icono: () => React.ReactNode, tipo?: "primario") => (
     <button type="button" className="u-boton" data-tipo={tipo} onClick={() => void busqueda.ordenar(orden)} disabled={!!ocupado} data-patty={`duenos-${orden}`}>
       <Icono />
@@ -318,16 +341,19 @@ function EnVivo({ zona }: { zona: string }) {
         {(fase === "pausada" || fase === "verificacion") && boton("seguir", "Seguir", "Siguiendo…", IconoSeguir, "primario")}
         {fase !== "revisando" && boton("detener", "Detener", "Deteniendo…", IconoParar)}
       </div>
-      {pasos.length > 0 && (
-        <ol className="u-duenos-vivo-pasos" aria-label="Lo último que hizo">
-          {pasos.map((p, i) => (
-            <li key={`${p.en}-${i}`} className="u-duenos-vivo-paso">
-              <span>{p.texto}</span>
-              <time className="u-num">{hora(new Date(p.en), zona)}</time>
-            </li>
-          ))}
-        </ol>
-      )}
+      {/* Su lugar está desde el principio: la página no se mueve con cada paso. */}
+      <div className="u-duenos-vivo-pasos">
+        {hechos.length > 0 && (
+          <ol aria-label="Lo último que hizo">
+            {hechos.map((p, i) => (
+              <li key={`${p.en}-${i}`} className="u-duenos-vivo-paso">
+                <span className="u-corto">{p.texto}</span>
+                <time className="u-num">{hora(new Date(p.en), zona)}</time>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

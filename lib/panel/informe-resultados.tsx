@@ -1,11 +1,11 @@
 import "server-only";
-import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
+import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps, type TextProps } from "@react-pdf/renderer";
+import type { PropsWithChildren, ReactElement, ReactNode } from "react";
 import { diaLargo } from "../agenda/formato";
 import { porcentaje } from "../crm/contable";
 import { montoExacto, type Moneda, type Montos } from "../crm/dinero";
 import type { FilaCierre } from "../crm/resultados";
-import { registrarFuentes } from "../fichas/ficha";
+import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
 import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, tipografiaDe } from "../fichas/piezas-pdf";
 import { rutaDeMarca } from "../marcas/archivo";
@@ -34,11 +34,11 @@ import {
   nombreDe,
   NOMBRE_MONEDA,
   nombreOrigen,
+  partesDeOferta,
   periodoEnPalabras,
   sePerdieron,
   siCierran,
   sigueNegociando,
-  textoOferta,
   totalesDeCierres,
   trimestreEnPalabras,
 } from "./resultados-reglas";
@@ -59,13 +59,21 @@ const SIN = "—";
 
 // --- Piezas -------------------------------------------------------------------------------------------------------
 
-/** El signo ₡ viene en otro archivo de letra y react-pdf parte el renglón justo ahí, con un guion: esto se lo prohíbe. */
-const Texto = (p: ComponentProps<typeof Text>) => <Text hyphenationPenalty={10_000} {...p} />;
+/** Un nombre pegado, sin espacios, taparía la columna de al lado: solo una palabra así de larga se puede cortar. */
+const PALABRA_LARGA = /\S{20,}/;
+const enTrozos = (palabra: string): string[] => palabra.match(/.{1,8}/gu) ?? [palabra];
+
+/** El signo ₡ viene en otro archivo de letra y react-pdf parte el renglón justo ahí, con un guion: el castigo de 10.000 se lo prohíbe. */
+const Texto = ({ children, ...p }: PropsWithChildren<TextProps>) => (
+  <Text {...(typeof children === "string" && PALABRA_LARGA.test(children) ? { hyphenationCallback: enTrozos } : { hyphenationPenalty: 10_000 })} {...p}>
+    {children}
+  </Text>
+);
 
 /** `largo`: puede seguir en otra página. Las demás van enteras, con su título. */
 function Seccion({ tema, titulo, apoyo, largo, children }: { tema: Tema; titulo: string; apoyo?: string; largo?: boolean; children: ReactNode }) {
   const cabeza = (
-    <View minPresenceAhead={90} style={{ marginTop: 17, marginBottom: 9 }}>
+    <View minPresenceAhead={90} style={{ marginTop: 15, marginBottom: 8 }}>
       <Texto style={{ ...tema.serif, fontSize: 15, lineHeight: 1.25, color: tema.c.profundo }}>{titulo}</Texto>
       <View style={{ width: 32, height: 1.2, backgroundColor: tema.c.principal, marginTop: 5 }} />
       {apoyo && <Texto style={{ fontSize: 8.8, lineHeight: 1.4, color: APOYO, marginTop: 6 }}>{apoyo}</Texto>}
@@ -111,7 +119,7 @@ type Celda = string | { dato: string; abajo?: string | null };
 
 function Tabla({ tema, columnas, filas, total }: { tema: Tema; columnas: Columna[]; filas: Celda[][]; total?: Celda[] }) {
   const larga = filas.length > LARGA;
-  const celda = (j: number) => ({ width: `${columnas[j]!.ancho}%`, paddingVertical: 5, paddingHorizontal: 6 });
+  const celda = (j: number) => ({ width: `${columnas[j]!.ancho}%`, paddingVertical: 4.5, paddingHorizontal: 6 });
   const renglon = (f: Celda[], clave: string | number, estilo: { fondo: string; raya: number; peso?: number }) => (
     <View key={clave} wrap={false} style={{ flexDirection: "row", backgroundColor: estilo.fondo, borderTopWidth: estilo.raya, borderTopColor: tema.linea }}>
       {f.map((x, j) => {
@@ -166,6 +174,8 @@ function Tarjeta({ tema, etiqueta, lineas, notas }: { tema: Tema; etiqueta: stri
 }
 
 const ALTO_BARRA = 62;
+/** Lo que el encabezado de cada página necesita arriba. */
+const ARRIBA = 54;
 
 function Meses({ tema, meses, moneda }: { tema: Tema; meses: DatosResultados["base"]["r"]["meses"]; moneda: Moneda }) {
   const mayor = Math.max(...meses.map((m) => m.ganado[moneda]));
@@ -228,12 +238,12 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
   return (
     <Document title={`Resultados · ${periodo}`} author={marca.nombre} creator={marca.nombre} language="es">
       {/* Sin lineHeight en la página: con él, react-pdf deja de dibujar el pie fijo. Cada texto lleva el suyo. */}
-      <Page size="A4" style={{ fontFamily: LETRA, fontSize: 9.5, color: TINTA, paddingTop: 66, paddingBottom: 56, paddingHorizontal: M, backgroundColor: BLANCO }}>
+      <Page size="A4" style={{ fontFamily: LETRA, fontSize: 9.5, color: TINTA, paddingTop: ARRIBA, paddingBottom: 56, paddingHorizontal: M, backgroundColor: BLANCO }}>
         <EncabezadoDelgado izquierda={marca.nombre} derecha="Resultados" colores={enBlanco} marca={marca} desdePagina={2} />
         <PieDePagina izquierda={firma} colores={enBlanco} />
 
         {/* La franja de la marca sube sobre el margen de arriba. */}
-        <View style={{ marginTop: -66, marginHorizontal: -M, backgroundColor: c.profundo, paddingHorizontal: M, paddingTop: 26, paddingBottom: 22, marginBottom: 20 }}>
+        <View style={{ marginTop: -ARRIBA, marginHorizontal: -M, backgroundColor: c.profundo, paddingHorizontal: M, paddingTop: 26, paddingBottom: 22, marginBottom: 20 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               {logo && (
@@ -300,7 +310,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
                 filas={puedeEntrar.tratos.map((t) => [
                   { dato: nombreDe(t.cliente), abajo: t.reservada ? "Casi seguro" : "En negociación" },
                   { dato: t.casa?.titulo ?? "Falta anotarla", abajo: avisoDeCasa(t) ?? t.casa?.zona },
-                  textoOferta(t),
+                  partesDeOferta(t),
                   t.cliente.comision.monto > 0 ? montoExacto(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
                 ])}
               />
@@ -323,7 +333,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
           {totalesDeCierres(cierres.filas).map((t) => (
             <Texto key={t.moneda} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
               <Texto style={{ fontWeight: 600 }}>En {NOMBRE_MONEDA[t.moneda]}: </Texto>
-              {[t.comision > 0 ? `${montoExacto(t.comision, t.moneda)} en comisiones` : "Falta tu comisión", ...detalleDelTotal(t)].join(" · ")}
+              {[t.comision > 0 ? `${montoExacto(t.comision, t.moneda)} en comisiones` : "Falta la comisión", ...detalleDelTotal(t)].join(" · ")}
             </Texto>
           ))}
           <Frase tema={tema}>{fraseCierres(cierres.filas)}</Frase>
@@ -416,7 +426,7 @@ function Cierres({ tema, filas, dia }: { tema: Tema; filas: FilaCierre[]; dia: (
 }
 
 export async function generarInformeResultados(d: DatosResultados, corredor: { nombre: string; marca: Marca | null }): Promise<Buffer> {
-  registrarFuentes();
+  await prepararLetras();
   const marca = corredor.marca ?? marcaNeutra(corredor.nombre);
   const archivo = corredor.marca?.logoSobreProfundo || null;
   // Una dirección https tal cual o un archivo de marcas/ (solo dentro de esa carpeta).

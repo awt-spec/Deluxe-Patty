@@ -1,8 +1,8 @@
 "use client";
 
-import { IconoPersonas } from "../../iconos";
-import { Dato, Datos, Enlace, Nota, Tarjeta } from "../../ui/piezas";
 import { NOMBRE_ETAPA } from "@/lib/crm/perfil";
+import { IconoPersonas } from "../../iconos";
+import { Enlace, Nota, Tarjeta } from "../../ui/piezas";
 import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
 
@@ -25,51 +25,44 @@ export function QuizasRepetido({ f }: { f: Pick<Ficha, "alias"> & { repetido: No
   );
 }
 
+/** Sus datos, completos: arriba el nombre o el correo pueden salir cortados. */
 export function QuienEs({ f }: { f: Pick<Ficha, "nombre" | "telefono" | "telefonoBonito" | "email" | "etapa" | "enEtapa" | "interes" | "llego"> }) {
   const { abrir } = useFicha();
+  const { llego } = f;
+  const anotar = (que: string) => (
+    <button type="button" className="u-enlace" onClick={() => abrir("datos")}>
+      {que}
+    </button>
+  );
+  const datos: { nombre: string; que: React.ReactNode; apoyo?: React.ReactNode }[] = [
+    { nombre: "Nombre", que: f.nombre ?? anotar("Anotarlo") },
+    { nombre: "Teléfono", que: <Enlace href={`tel:${f.telefono}`}>{f.telefonoBonito}</Enlace> },
+    { nombre: "Correo", que: f.email ? <Enlace href={`mailto:${f.email}`}>{f.email}</Enlace> : anotar("Anotarlo") },
+    { nombre: "Llegó", que: llego.como, apoyo: <>El {llego.cuando}{llego.anuncio && <>, por el anuncio <Enlace href={`/panel/anuncios/${llego.anuncio.id}`}>{llego.anuncio.titulo}</Enlace></>}</> },
+    { nombre: "Etapa", que: NOMBRE_ETAPA[f.etapa], apoyo: `Desde ${f.enEtapa}` },
+    ...(f.interes ? [{ nombre: "Interés", que: f.interes.nombre, apoyo: f.interes.razones.join(" · ") }] : []),
+  ];
   return (
     <Tarjeta
       titulo="Quién es"
+      sinRelleno
       accion={
         <button type="button" className="u-enlace" onClick={() => abrir("datos")}>
           Corregir
         </button>
       }
     >
-      <Datos columnas={1}>
-        <Dato nombre="Nombre">{f.nombre ?? <Falta />}</Dato>
-        <Dato nombre="Teléfono">
-          <Enlace href={`tel:${f.telefono}`}>{f.telefonoBonito}</Enlace>
-        </Dato>
-        <Dato nombre="Correo">
-          {f.email ? (
-            <Enlace href={`mailto:${f.email}`}>{f.email}</Enlace>
-          ) : (
-            <button type="button" className="u-enlace" onClick={() => abrir("datos")}>
-              Anotar su correo
-            </button>
-          )}
-        </Dato>
-        <Dato nombre="De dónde llegó">
-          {f.llego.frase} el {f.llego.cuando}
-          {f.llego.anuncio && (
-            <small className="u-cliente-abajo">
-              Por el anuncio <Enlace href={`/panel/anuncios/${f.llego.anuncio.id}`}>{f.llego.anuncio.titulo}</Enlace>
-            </small>
-          )}
-        </Dato>
-        <Dato nombre="Etapa">
-          {NOMBRE_ETAPA[f.etapa]}, desde {f.enEtapa}
-        </Dato>
-        {f.interes && (
-          <Dato nombre="Interés">
-            {f.interes.nombre}
-            <small className="u-cliente-abajo">{f.interes.razones.join(" · ")}</small>
-          </Dato>
-        )}
-      </Datos>
+      <dl className="u-cliente-quien">
+        {datos.map((d) => (
+          <div key={d.nombre} className="u-cliente-quien-dato">
+            <dt className="u-dato-nombre">{d.nombre}</dt>
+            <dd className="u-cliente-quien-que">
+              {d.que}
+              {d.apoyo && <small className="u-cliente-abajo">{d.apoyo}</small>}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </Tarjeta>
   );
 }
-
-const Falta = () => <span className="u-suave">No lo sabes todavía</span>;

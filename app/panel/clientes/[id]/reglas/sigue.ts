@@ -2,7 +2,7 @@ import { diasEntreFechas, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { faltaAnotar } from "@/lib/agenda/estado-visita";
 import { DIAS_OFERTA_QUIETA } from "@/lib/crm/casas-reglas";
 import type { Cliente, Paso } from "@/lib/crm/cartera";
-import type { VisitaSuya } from "./filas";
+import type { FilaActividad, VisitaSuya } from "./filas";
 import { repartirVisitas } from "./visitas";
 
 // Qué sigue con un cliente: hasta tres cosas, la más urgente primero. La primera es siempre la misma que dicen Inicio y la lista
@@ -12,6 +12,17 @@ import { repartirVisitas } from "./visitas";
 export type PasoDeFicha = Paso | { tipo: "oferta"; desde: string; dias: number };
 
 export const CUANTOS = 3;
+
+/** Lo que conviene esperar para pedirle un recomendado a quien cerró: cuando ya se instaló. */
+const DIAS_RECOMENDADO = 30;
+
+/** "luego" o "ya", según hace cuánto cerró. null si no cerró, si ya recomendó a alguien o si ya se le pidió. */
+export function pedirRecomendado(cerro: string | null, actividades: Pick<FilaActividad, "texto" | "created_at">[], ahora: Date): "luego" | "ya" | null {
+  if (!cerro) return null;
+  const desde = Date.parse(cerro);
+  if (actividades.some((a) => Date.parse(a.created_at) > desde && /recomi?end/iu.test(a.texto))) return null;
+  return ahora.getTime() - desde < DIAS_RECOMENDADO * 86_400_000 ? "luego" : "ya";
+}
 
 export function queSigue(e: {
   cliente: Pick<Cliente, "activo" | "etapa" | "paso" | "recordatorio" | "seguimiento_fecha" | "oferta_monto">;

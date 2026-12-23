@@ -123,12 +123,13 @@ function Casa({ c, f }: { c: CasaConCliente; f: DeLasCasas }) {
         <div className="u-cliente-casa-botones">
           {descartada ? (
             <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(deshacerPropuesta, { ...par, marca: "no" })}>
-              Volver a ofrecérsela
+              Volver a ofrecérsela<span className="u-oculto">: {c.titulo}</span>
             </button>
           ) : (
             c.activa && (
               <button type="button" className="u-boton" data-tamano="chico" disabled={!!mandando} onClick={() => mandar(c.id)}>
                 {mandando?.casa === c.id ? "Abriendo…" : c.relacion === "propuesta" ? "Mandársela otra vez" : "Mandársela"}
+                <span className="u-oculto">: {c.titulo}</span>
               </button>
             )
           )}

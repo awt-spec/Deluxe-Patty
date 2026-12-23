@@ -8,6 +8,7 @@ import {
   datosEnUnaLinea,
   deDondeLosDias,
   direccionConCasas,
+  enFicha,
   enPestana,
   hoyEn,
   interesDe,
@@ -17,6 +18,7 @@ import {
   ordenarCasasPor,
   pasaFiltros,
   pestanaDe,
+  precioElegido,
   quedoAbierto,
   resumenCartera,
   rutaDelAnuncio,
@@ -52,8 +54,18 @@ describe("lo que pide la dirección", () => {
     expect(leer("ver=x&atender=y&operacion=z&cuartos=9&desde=-3&hasta=1e9&orden=w&u=-2&vista=mapa")).toMatchObject({ ...SIN_FILTROS, orden: "", vista: null });
   });
 
-  it("un precio al revés se entiende igual", () => {
-    expect(leer("desde=300000&hasta=200000")).toMatchObject({ desde: 200_000, hasta: 300_000 });
+  it("un precio al revés se entiende igual, sin cambiarle de lugar lo que está escribiendo", () => {
+    const e = leer("desde=600000&hasta=400000");
+    expect(e).toMatchObject({ desde: 600_000, hasta: 400_000 });
+    expect(precioElegido(e)).toBe("$400.000 a $600.000");
+    expect(pasaFiltros(una({}), e)).toBe(true);
+    expect(pasaFiltros(una({ casas: [casa({ precio: 700_000 })] }), e)).toBe(false);
+  });
+
+  it("dice el precio elegido en su moneda", () => {
+    expect(precioElegido(leer(""))).toBeNull();
+    expect(precioElegido(leer("desde=200000"))).toBe("Desde $200.000");
+    expect(precioElegido(leer("hasta=95000000&moneda=CRC"))).toBe("Hasta ₡95.000.000");
   });
 
   it("cambiar una cosa deja las demás y quita lo que ya no va", () => {
@@ -232,6 +244,47 @@ describe("lo que dice cada columna", () => {
     const pausada = una({ casas: [casa({ estado: "inactiva" })], clientes: [cliente("c1", { propiedad_interes_id: "k1" })], visitas: [visita("v1", "c1", -2, "agendada")] });
     expect(quedoAbierto(pausada)).toBe("1 visita por venir · 1 interesado");
     expect(quedoAbierto(una({ casas: [casa({ estado: "inactiva" })] }))).toBeNull();
+  });
+});
+
+describe("la ficha de cada casa", () => {
+  const nums = (c: ReturnType<typeof una>) => enFicha(c, x).numeros.map((n) => `${n.valor} ${n.nombre}`);
+  const tel = (c: ReturnType<typeof una>) => enFicha(c, x).numeros.flatMap((n) => n.tel ?? []).join(" · ");
+
+  it("en oferta: cuántos la quieren, cuántas visitas y cuántos días, diciendo de dónde salen", () => {
+    const c = una({
+      clientes: [cliente("c1", { propiedad_interes_id: "k1", oferta_monto: 440_000 })],
+      visitas: [visita("v1", "c1", 9, "realizada"), visita("v2", "c1", -9, "agendada")],
+      anuncios: [anuncio()],
+    });
+    expect(nums(c)).toEqual(["1 interesado", "2 visitas", "20 días en Encuentra24"]);
+    expect(tel(c)).toBe("1 interesado · 2 visitas · 20 días");
+    // La oferta se dice contra el precio.
+    expect(enFicha(c, x).linea.texto).toMatch(/^Oferta de \$440\.000 \(12\u00a0% menos\)( por contestar)?$/);
+    expect(enFicha(una({}), x)).toMatchObject({ precio: { monto: "$500.000", alMes: false }, lista: null });
+  });
+
+  it("cerrada: en cuánto, a quién, lo que se ganó y lo que tardó", () => {
+    const cerro = (precio: number | null) =>
+      una({
+        casas: [casa({ estado: "vendida" })],
+        clientes: [cliente("c1", { nombre: "Laura", etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: precio, cierre_comision: precio && 23_000, cierre_at: hace(5) })],
+      });
+    expect(enFicha(cerro(460_000), x)).toMatchObject({ precio: { monto: "$460.000", alMes: false }, lista: "$500.000", linea: { texto: "A Laura, el 18 dic" } });
+    expect(nums(cerro(460_000))).toEqual(["8\u00a0% menos que la lista", "$23.000 de comisión", "95 días en cerrar"]);
+    expect(tel(cerro(460_000))).toBe("$23.000 de comisión · en 95 días");
+    // Al precio de lista no hace falta repetirlo.
+    expect(enFicha(cerro(500_000), x).lista).toBeNull();
+    expect(nums(cerro(null))).toEqual(["95 días en cerrar"]);
+    // Sin decir a quién se le vendió, la línea lo pide.
+    expect(enFicha(una({ casas: [casa({ estado: "vendida" })] }), x).linea).toMatchObject({ texto: "Falta anotar la venta", tono: "ambar" });
+  });
+
+  it("pausada: por qué y desde cuándo; si no se anotó, lo dice", () => {
+    expect(enFicha(una({ casas: [casa({ estado: "inactiva" })] }), x).linea.texto).toBe("No anotaste por qué está pausada");
+    const con = una({ casas: [casa({ estado: "inactiva" })], marcas: new Map([["k1", { marca: "pausa.arreglos", desde: hace(12) }]]) });
+    expect(enFicha(con, x).linea.texto).toMatch(/^Está en arreglos, el 11 de diciembre/);
+    expect(nums(con)).toEqual(["0 interesados", "0 visitas hechas", "12 días pausada"]);
   });
 });
 

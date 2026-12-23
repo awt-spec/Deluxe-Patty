@@ -13,7 +13,14 @@ export function VistaMapa({ datos, asistente, temas }: { datos: Awaited<ReturnTy
     <div className="u-pagina u-cerebro-mapa-todo u-lienzo">
       <Cabecera
         titulo={`El mapa de ${asistente}`}
-        apoyo={cuantos ? `${cuantos} ${cuantos === 1 ? "cosa" : "cosas"} de ${ramas.length === 1 ? "1 fuente" : `${ramas.length} fuentes`}; en ámbar, lo que todavía no sabe` : undefined}
+        apoyo={
+          cuantos > 0 && (
+            <>
+              {cuantos} {cuantos === 1 ? "cosa" : "cosas"} de {ramas.length === 1 ? "1 fuente" : `${ramas.length} fuentes`}
+              <span className="u-solo-pc">; en ámbar, lo que todavía no sabe</span>
+            </>
+          )
+        }
         migas={[{ texto: NOMBRE_CEREBRO, href: "/panel/cerebro" }, { texto: "Enseñarle", href: "/panel/cerebro?ver=sabe" }, { texto: "Mapa" }]}
         acciones={
           <BotonEnlace href="/panel/cerebro?ver=sabe" dataPatty="cerebro-cerrar-mapa">

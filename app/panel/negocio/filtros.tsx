@@ -1,6 +1,7 @@
 import { PERIODOS_RESULTADOS, type Tipo } from "@/lib/crm/resultados";
 import { PERIODOS, type Periodo } from "@/lib/panel/periodos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
+import { Opcion } from "./opcion";
 
 // De qué se habla en toda la pantalla: cuándo y si son ventas o alquileres. Queda en la dirección, para volver con "Atrás" o
 // guardarla. En el teléfono cada tira se desliza de lado.
@@ -23,10 +24,11 @@ export const enlaceResultados = (periodo: Periodo, tipo: Tipo) => `/panel/negoci
 
 function Tira({ etiqueta, dataPatty, opciones }: { etiqueta: string; dataPatty: string; opciones: { valor: string; nombre: string; href: string; elegida: boolean }[] }) {
   return (
-    <nav className="u-segmento u-resultados-tira tira-desliza" aria-label={etiqueta} data-patty={dataPatty}>
+    // `data-desliza` lo pone app/panel/tiras.tsx por fuera de React, a veces antes de que esta parte termine de cargar.
+    <nav className="u-segmento u-resultados-tira tira-desliza" aria-label={etiqueta} data-patty={dataPatty} suppressHydrationWarning>
       {opciones.map((o) => (
         <EnlaceRapido key={o.valor} href={o.href} className="u-segmento-opcion" aria-current={o.elegida ? "page" : undefined} scroll={false}>
-          {o.nombre}
+          <Opcion>{o.nombre}</Opcion>
         </EnlaceRapido>
       ))}
     </nav>

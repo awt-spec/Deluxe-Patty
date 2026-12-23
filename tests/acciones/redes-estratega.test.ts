@@ -30,6 +30,7 @@ const generarPdfPatty = vi.fn(async () => Buffer.from("%PDF-1.7"));
 vi.mock("@/lib/panel/pdf-patty", () => ({ generarPdfPatty }));
 
 const acciones = await import("@/app/panel/redes/acciones");
+const { RechazoModelo } = await import("@/lib/asistente/cerebro");
 
 const BUCKET = "https://sb.test/storage/v1/object/public/fotos";
 const fotoPropia = (n: number) => `${BUCKET}/${ID.deluxe}/${ID.casa}/originales/${n}.jpg`;
@@ -118,6 +119,22 @@ beforeEach(() => {
 });
 
 const NO_ES_TUYA = { ok: false, motivo: "No encontré esa casa." };
+
+describe("Cuando la IA no contesta", () => {
+  it("lo rechazado se cobró: suma al gasto, y si no se pudo anotar queda en los registros (sin el texto)", async () => {
+    mejorarPostRedes.mockRejectedValue(new RechazoModelo(CONSUMO));
+    expect(await acciones.mejorarPost(ID.casa, "Hermosa casa con piscina")).toMatchObject({ ok: false, motivo: expect.stringContaining("no quiso contestar") });
+    expect(registrarUso).toHaveBeenCalledWith(ID.deluxe, expect.objectContaining({ costoClaudeUsd: 0.01 }));
+
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    registrarUso.mockRejectedValueOnce(new Error("conexión caída con Hermosa casa"));
+    expect(await acciones.mejorarPost(ID.casa, "Hermosa casa con piscina")).toMatchObject({ ok: false });
+    const dicho = errores.mock.calls.map((c) => String(c[0]));
+    expect(dicho.some((x) => x.includes("error_registrar_uso"))).toBe(true);
+    expect(dicho.join(" ")).not.toContain("Hermosa casa");
+    errores.mockRestore();
+  });
+});
 
 describe("Con datos de otro corredor no hace nada", () => {
   it("mejorarPost, recomendarPauta, armarEstrategia, analizarFotos y pdfEstrategia", async () => {

@@ -9,12 +9,15 @@ type Sesion = Pick<Awaited<ReturnType<typeof sesionConCorredor>>, "supabase" | "
 
 const DIA = 24 * 60 * 60_000;
 
-/** Lo que sabe el servidor de la extensión del corredor: si hay una conectada y cuándo buscó por última vez. */
+/**
+ * Lo que sabe el servidor de la extensión del corredor: si hay una conectada y cuándo buscó por última vez. Lo que no se pudo leer
+ * llega como `undefined`: no es lo mismo que «no está conectada» (`false`) ni que «nunca ha buscado» (`null`).
+ */
 export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise<{
-  conectada: boolean;
-  ultimaBusquedaDias: number | null;
-  /** Fecha (ISO) de la última búsqueda terminada, o null. */
-  ultimaBusqueda: string | null;
+  conectada: boolean | undefined;
+  ultimaBusquedaDias: number | null | undefined;
+  /** Fecha (ISO) de la última búsqueda terminada. */
+  ultimaBusqueda: string | null | undefined;
   demo: boolean;
   corredor: string;
   /** Nombre de la asistente (el que se ve en la barra sobre Encuentra24). */
@@ -31,20 +34,20 @@ export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise
     .is("revocada_at", null)
     .limit(1);
   if (error) anotar(new ErrorDatos("conexión de la extensión", error.code, error.message));
-  const conectada = !demo && (conexiones?.length ?? 0) > 0;
-  let ultimaBusquedaDias: number | null = null;
-  let ultimaBusqueda: string | null = null;
+  const conectada = demo ? false : error ? undefined : conexiones.length > 0;
+  let ultimaBusquedaDias: number | null | undefined = null;
+  let ultimaBusqueda: string | null | undefined = null;
   if (!demo) {
     // La última búsqueda vive en alertas (solo el backend la lee): se consulta filtrando por el corredor de la sesión.
-    const ultima = await crearAlmacenExtension(createAdminClient())
-      .ultimaBusqueda(corredor.id)
-      .catch((e: unknown) => {
-        anotar(e);
-        return null;
-      });
-    if (ultima) {
-      ultimaBusquedaDias = Math.max(0, Math.floor((Date.now() - ultima.getTime()) / DIA));
-      ultimaBusqueda = ultima.toISOString();
+    try {
+      const ultima = await crearAlmacenExtension(createAdminClient()).ultimaBusqueda(corredor.id);
+      if (ultima) {
+        ultimaBusquedaDias = Math.max(0, Math.floor((Date.now() - ultima.getTime()) / DIA));
+        ultimaBusqueda = ultima.toISOString();
+      }
+    } catch (e) {
+      anotar(e);
+      ultimaBusquedaDias = ultimaBusqueda = undefined;
     }
   }
   return { conectada, ultimaBusquedaDias, ultimaBusqueda, demo, corredor: corredor.nombre ?? "", asistente: corredor.nombre_asistente?.trim() || "Patty" };

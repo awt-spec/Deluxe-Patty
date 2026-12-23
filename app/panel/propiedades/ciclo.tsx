@@ -188,7 +188,8 @@ function QuienEs({ valor, alElegir }: { valor: AQuien; /** El id, cuando lo elig
   );
 }
 
-function UnoDeSuLista({ alElegir }: { alElegir: (id: string) => void }) {
+/** El campo para buscar a uno de sus clientes. La lista se pide al abrirlo. */
+export function UnoDeSuLista({ alElegir, etiqueta = "¿Cuál?" }: { alElegir: (id: string) => void; etiqueta?: string }) {
   const [opciones, setOpciones] = useState<Opcion[] | "falla" | null>(null);
   const [vez, setVez] = useState(0);
   useEffect(() => {
@@ -216,7 +217,7 @@ function UnoDeSuLista({ alElegir }: { alElegir: (id: string) => void }) {
     <CampoElegir
       key={opciones ? "listo" : "espera"}
       nombre="cliente"
-      etiqueta="¿Cuál?"
+      etiqueta={etiqueta}
       opciones={opciones ?? []}
       marcador={opciones ? "Escribe su nombre o su teléfono" : "Buscando tus clientes…"}
       sinResultados={opciones ? "No tienes un cliente con ese nombre." : "Un momento…"}

@@ -59,6 +59,12 @@ ol.u-patty-puntos {
 .u-patty-punto {
   padding-left: 2px;
 }
+.u-patty-punto > .u-patty-puntos {
+  margin-top: 5px;
+}
+.u-patty-punto > ul.u-patty-puntos {
+  list-style: circle;
+}
 .u-patty-punto::marker {
   color: var(--u-tinta-3);
   font-variant-numeric: tabular-nums;
@@ -97,6 +103,12 @@ ol.u-patty-puntos {
   overflow-x: auto;
   border: 1px solid var(--u-borde);
   border-radius: 9px;
+  /* Una sombra en el borde donde quedan columnas por ver. Los dos primeros fondos viajan con la tabla y la tapan al llegar al final. */
+  background:
+    linear-gradient(90deg, var(--u-superficie) 40%, rgb(255 255 255 / 0%)) 0 0 / 40px 100% no-repeat local,
+    linear-gradient(270deg, var(--u-superficie) 40%, rgb(255 255 255 / 0%)) 100% 0 / 40px 100% no-repeat local,
+    linear-gradient(90deg, rgb(11 20 26 / 20%), rgb(11 20 26 / 0%)) 0 0 / 16px 100% no-repeat scroll,
+    linear-gradient(270deg, rgb(11 20 26 / 20%), rgb(11 20 26 / 0%)) 100% 0 / 16px 100% no-repeat scroll;
 }
 .u-patty-tabla {
   font-size: var(--u-letra-chica);
@@ -110,7 +122,8 @@ ol.u-patty-puntos {
   vertical-align: top;
 }
 .u-patty-tabla-titulo {
-  background: var(--u-relleno);
+  /* Transparente, para que se vea la sombra del borde. */
+  background: color-mix(in srgb, var(--u-tinta) 6%, transparent);
   color: var(--u-tinta-2);
   font-weight: 600;
   white-space: nowrap;
@@ -305,6 +318,7 @@ ol.u-patty-puntos {
 }
 .u-patty-lamina .u-patty-tabla-caja {
   overflow: hidden;
+  background: none;
 }
 .u-patty-lamina .u-patty-tabla {
   font-size: 16px;

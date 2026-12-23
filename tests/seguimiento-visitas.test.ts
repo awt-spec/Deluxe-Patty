@@ -250,6 +250,22 @@ describe("seguimiento de visitas", () => {
       );
     });
 
+    it.each([
+      ["los dos vieron la misma casa", "Casa Lindora"],
+      ["las dos casas están en Lindora", "Apartamento nuevo en Lindora"],
+    ])("%s: es la de quien nombra", async (_, titulo) => {
+      db.propiedades.push({ ...db.propiedades[0]!, id: "p2", codigo: "DP-02", titulo });
+      db.citas.find((c) => c.id === ana)!.propiedad_id = "p2";
+      await dePatricia("Robert muy bien, le encantó la de Lindora");
+      expect(cita().estado).toBe("realizada");
+      expect(estadoAna()).toBe("agendada");
+      // Sin decir quién, no se adivina.
+      cita().estado = "agendada";
+      await dePatricia("La de Lindora les encantó");
+      expect([cita().estado, estadoAna()]).toEqual(["agendada", "agendada"]);
+      expect(textos().at(-1)).toContain("empezando por el nombre del cliente:");
+    });
+
     it("si no se puede separar limpio, no anota nada y pide una por una", async () => {
       await dePatricia("Robert y Ana salieron bien, les encantó");
       expect(cita().estado).toBe("agendada");

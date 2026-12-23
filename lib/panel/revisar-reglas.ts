@@ -9,6 +9,7 @@ import { haceDias } from "./atencion-reglas";
 import type { Chat, MensajeChat, PropuestaChat } from "./chat";
 import { enUnaLinea } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
+import { mismosDatos, type Resultado } from "./resultado";
 
 // Las reglas de la pantalla Revisar: qué pestaña se abre, quién sigue al resolver uno y qué se dice de cada casa. Puro; lo que se
 // lee de la base está en `pendientes.ts` y `propuestas.ts`.
@@ -57,7 +58,7 @@ export function abrirEnFila(
   return { elegida: siguienteDe(antes.ids, ahora.ids, antes.elegida), seFue: antes.elegida === tocada ? null : antes.elegida };
 }
 
-/** Los que se llaman igual que otra persona de la lista: sin el teléfono a la vista no se sabe a cuál se le manda. */
+/** Los que se llaman igual que otra persona de `personas`: sin el teléfono a la vista no se sabe a cuál se le manda. */
 export function nombresRepetidos(personas: { id: string; nombre: string | null }[]): Set<string> {
   const porNombre = new Map<string, Set<string>>();
   for (const { id, nombre } of personas) {
@@ -96,9 +97,9 @@ export interface GrupoDeCasa {
   clientes: { cliente: ClientePropuesta; porque: string[]; ventana: { abierta: boolean; razon: string | null } }[];
 }
 
-export function casasDeRevisar(grupos: GrupoDeCasa[], ahora: Date, zona: string): CasaDeRevisar[] {
+/** `repetidos`: quienes se llaman igual que otro de todos sus clientes (`nombresRepetidos`); sin él, solo entre los de estas casas. */
+export function casasDeRevisar(grupos: GrupoDeCasa[], ahora: Date, zona: string, repetidos = nombresRepetidos(grupos.flatMap((g) => g.clientes.map((c) => c.cliente)))): CasaDeRevisar[] {
   const hoy = fechaIso(fechaLocal(ahora, zona));
-  const repetidos = nombresRepetidos(grupos.flatMap((g) => g.clientes.map((c) => c.cliente)));
   return grupos
     .filter((g) => g.clientes.length > 0)
     .map(({ casa, clientes }) => ({
@@ -170,10 +171,16 @@ export function resumenSobre(t: Pick<Chat, "recordatorio" | "casa" | "oferta" | 
   return frase.charAt(0).toUpperCase() + frase.slice(1);
 }
 
-/** Desde qué mensaje se muestra: lo último que se le dijo y todo lo que escribió después. Lo de antes queda a un toque. */
-export function desdeCual(mensajes: Pick<MensajeChat, "cuando">[], espera: string): number {
-  const primero = mensajes.findIndex((m) => Date.parse(m.cuando) >= Date.parse(espera));
-  return Math.max(0, (primero < 0 ? mensajes.length : primero) - 1);
+/**
+ * Desde qué mensaje se muestra: lo último que se le dijo (`previo`) y todo lo que escribió después; lo de antes queda a un toque. Lo
+ * último que dijo el cliente sale siempre, aunque espere desde más tarde (la asistente le contestó «se lo paso» y ahí quedó).
+ */
+export function desdeCual(mensajes: Pick<MensajeChat, "cuando" | "autor">[], espera: string): { desde: number; previo: boolean } {
+  const o = (i: number) => (i < 0 ? mensajes.length : i);
+  let suyo = o(mensajes.findLastIndex((m) => m.autor === "cliente"));
+  while (mensajes[suyo - 1]?.autor === "cliente") suyo--;
+  const primero = Math.min(suyo, o(mensajes.findIndex((m) => Date.parse(m.cuando) >= Date.parse(espera))));
+  return { desde: Math.max(0, primero - 1), previo: primero > 0 && primero < mensajes.length };
 }
 
 /** Las letras que caben en un renglón de la caja en un teléfono de 360 px. */
@@ -201,3 +208,21 @@ export const listaDeCodigos = (v: unknown): string[] | null => (Array.isArray(v)
 /** Las respuestas a medio escribir, por chat. */
 export const textosPorChat = (v: unknown): Record<string, string> | null =>
   esObjeto(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([k, t]) => esCodigoCorto(k) && typeof t === "string" && t.length <= 10_000) ? (v as Record<string, string>) : null;
+
+export interface DudaLeida {
+  duda: string;
+  datos: FormData;
+}
+
+/**
+ * El servidor pregunta antes de mandar («Diego escribió después de esta respuesta»). Si al leerlo ella corrigió el texto, el formulario
+ * manda lo nuevo sin el sí y el servidor vuelve a preguntar lo mismo: esa duda ya la leyó, así que sale lo corregido.
+ */
+export async function sinPreguntarDosVeces(accion: (f: FormData) => Promise<Resultado>, f: FormData, leida: { current: DudaLeida | null }): Promise<Resultado> {
+  const r = await accion(f);
+  const antes = leida.current;
+  leida.current = !r.ok && r.seguir ? { duda: r.error, datos: f } : null;
+  if (r.ok || antes?.duda !== r.error || mismosDatos(antes.datos, f)) return r;
+  f.set("seguro", "si");
+  return accion(f);
+}

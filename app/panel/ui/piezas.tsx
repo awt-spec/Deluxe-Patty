@@ -350,7 +350,7 @@ export interface OpcionEnlace {
 /** Pestañas de una pantalla: enlaces, así "Atrás" y compartir la dirección funcionan. */
 export function Pestanas({ items, actual, etiqueta }: { items: OpcionEnlace[]; actual: string; etiqueta: string }) {
   return (
-    <nav className="u-pestanas tira-desliza" aria-label={etiqueta}>
+    <nav className="u-pestanas tira-desliza" aria-label={etiqueta} suppressHydrationWarning>
       {items.map((o) => (
         <Link key={o.id} href={o.href} className="u-pestana" aria-current={o.id === actual ? "page" : undefined} data-patty={o.dataPatty} scroll={false}>
           {o.Icono && <o.Icono tamano={17} />}

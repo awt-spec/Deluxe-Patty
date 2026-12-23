@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { telefonoBonito } from "../crm/perfil";
 import { errorSeguro } from "../monitoreo/errores";
 import { reportarFalla } from "../monitoreo/fallas";
 import { anotarError, type ConexionGoogle } from "./conexion";
@@ -26,11 +27,13 @@ const uno = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? nu
 function evento(f: Fila, nombreCorredor: string): EventoVisita {
   const cliente = uno(f.contactos);
   const casa = uno(f.propiedades);
-  const nombre = cliente?.nombre ?? cliente?.telefono ?? "cliente";
+  const telefono = cliente?.telefono ? telefonoBonito(cliente.telefono) : null;
+  const propio = cliente?.nombre?.trim() || null;
+  const nombre = propio ?? telefono ?? "cliente";
   return {
     titulo: `Visita${casa ? `: ${casa.titulo}` : ""} · ${nombre}`,
     descripcion: [
-      `Visita con ${nombre}${cliente?.telefono ? ` (${cliente.telefono})` : ""}.`,
+      `Visita con ${nombre}${propio && telefono ? ` (${telefono})` : ""}.`,
       casa ? `Casa: ${casa.titulo}.` : null,
       `Agendada por la asistente de ${nombreCorredor}.`,
     ]
@@ -94,6 +97,9 @@ async function marcar(db: SupabaseClient, corredorId: string, citaId: string) {
   if (error) throw new Error(`citas_${error.code}`);
 }
 
+/** Así empieza lo que se anota cuando Google no deja leer lo ocupado: solo se borra al volver a leerlo. */
+export const SIN_OCUPADO = "No se pudo leer lo ocupado en Google Calendar";
+
 /**
  * Lo que el corredor ya tiene ocupado en Google (sin contar las visitas que puso la asistente, que ya
  * están en la agenda). Si Google falla, la agenda sigue con lo propio (mejor ofrecer horarios que no
@@ -107,11 +113,13 @@ export async function ocupadoEnGoogle(
   db?: SupabaseClient,
 ): Promise<{ inicio: Date; fin: Date }[]> {
   try {
-    return await ocupado(await conexion.acceso(), conexion.calendario, desde, hasta);
+    const horas = await ocupado(await conexion.acceso(), conexion.calendario, desde, hasta);
+    if (db && conexion.ultimoError?.startsWith(SIN_OCUPADO)) await anotarError(db, conexion.corredorId, null);
+    return horas;
   } catch (e) {
     const error = errorSeguro(e);
     reportarFalla("error_google_ocupado", { corredorId: conexion.corredorId, error });
-    if (db) await anotarError(db, conexion.corredorId, `No se pudo leer lo ocupado en Google Calendar (${error})`).catch(() => null);
+    if (db) await anotarError(db, conexion.corredorId, `${SIN_OCUPADO} (${error})`).catch(() => null);
     return [];
   }
 }

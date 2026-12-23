@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { esConocido } from "../lib/encuentra24/conocidos";
-import { nombreConocido, seReconocePor } from "../lib/panel/duenos-conocidos";
+import { comoSeLlama, seReconocePor } from "../lib/panel/duenos-conocidos";
 
 const fila = (c: Partial<{ nombre: string; telefono: string; anunciante_e24_id: string }>) => ({ nombre: null, telefono: null, anunciante_e24_id: null, ...c });
 const anuncio = (a: Partial<{ id: string; nombre: string; texto: string }>) => ({
@@ -33,9 +33,12 @@ describe("Corredores conocidos: con qué se reconoce a cada uno", () => {
     for (const { c, a } of casos) expect(esConocido([c])(a)).toBe(seReconocePor(c) !== null);
   });
 
-  it("sin nombre se le llama por su teléfono, y si no, por su cuenta", () => {
-    expect(nombreConocido({ nombre: " ", telefono: "+50670001111" })).toBe("+506 7000 1111");
-    expect(nombreConocido({ nombre: null, telefono: null })).toBe("Cuenta de Encuentra24");
-    expect(nombreConocido({ nombre: "María Solís", telefono: "+50670001111" })).toBe("María Solís");
+  it("se le llama por su nombre, su empresa o su teléfono, y lo demás no se repite", () => {
+    const telefono = "+50670001111";
+    expect(comoSeLlama({ nombre: "María Solís", empresa: "RE/MAX", telefono })).toEqual({ nombre: "María Solís", empresa: "RE/MAX", telefono: "+506 7000 1111" });
+    expect(comoSeLlama({ nombre: "Gerardo (Casas del Oeste)", empresa: "CASAS DEL OESTE", telefono })).toEqual({ nombre: "Gerardo (Casas del Oeste)", empresa: null, telefono: "+506 7000 1111" });
+    expect(comoSeLlama({ nombre: null, empresa: "Grupo Tres Puertas", telefono })).toEqual({ nombre: "Grupo Tres Puertas", empresa: null, telefono: "+506 7000 1111" });
+    expect(comoSeLlama({ nombre: " ", empresa: "", telefono })).toEqual({ nombre: "+506 7000 1111", empresa: null, telefono: null });
+    expect(comoSeLlama({ nombre: null, empresa: null, telefono: null })).toEqual({ nombre: "Cuenta de Encuentra24", empresa: null, telefono: null });
   });
 });

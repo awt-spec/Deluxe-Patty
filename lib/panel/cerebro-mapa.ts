@@ -109,6 +109,14 @@ export function armar(ramas: Rama[], centro: string, activas: ReadonlySet<string
 /** Radios y letra del dibujo, en unidades del mapa (a escala 1, píxeles). */
 export const DIBUJO = { centro: 50, rama: 44, hoja: 8, letra: 14, letras: 24 } as const;
 
+/** El nombre de un círculo, cortado en palabra entera (salvo que sea una sola larguísima). */
+export function nombreCorto(texto: string, max: number): string {
+  if (texto.length <= max) return texto;
+  const cabe = texto.slice(0, max - 1);
+  const ultima = /\s/.test(texto[max - 1]!) ? cabe.length : cabe.lastIndexOf(" ");
+  return `${(ultima > max / 3 ? cabe.slice(0, ultima) : cabe).replace(/[\s,.;:]+$/, "")}…`;
+}
+
 /** El texto de un elemento sale hacia afuera de su fuente, para no taparla. */
 export const haciaLaDerecha = (hoja: Nodo, rama: Nodo | undefined) => hoja.x >= (rama?.x ?? 0);
 

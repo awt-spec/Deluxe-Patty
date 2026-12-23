@@ -22,7 +22,7 @@ const DATOS: { dato: Dato; nombre: string }[] = [
   { dato: "operacion", nombre: "Quiere" },
   { dato: "tipo", nombre: "Qué" },
   { dato: "zonas", nombre: "Dónde" },
-  { dato: "presupuesto", nombre: "Puede pagar" },
+  { dato: "presupuesto", nombre: "Paga hasta" },
   { dato: "cuartos", nombre: "Cuartos" },
 ];
 
@@ -35,7 +35,7 @@ function enPalabras(dato: Dato, b: Busca): string | null {
     case "zonas":
       return b.zonas?.length ? b.zonas.join(", ") : null;
     case "presupuesto":
-      return b.presupuesto_max ? `Hasta ${montoExacto(b.presupuesto_max, monedaDe(b.moneda))}${b.operacion === "alquiler" ? " al mes" : ""}` : null;
+      return b.presupuesto_max ? `${montoExacto(b.presupuesto_max, monedaDe(b.moneda))}${b.operacion === "alquiler" ? " al mes" : ""}` : null;
     case "cuartos":
       return b.habitaciones ? `${b.habitaciones} o más` : null;
   }
@@ -45,9 +45,7 @@ export function LoQueBusca({ f }: { f: Pick<Ficha, "id" | "busca"> }) {
   return (
     <Tarjeta id="busca" titulo="Lo que busca" sinRelleno dataPatty="cliente-busca">
       {DATOS.map(({ dato, nombre }) => (
-        <Corregible key={dato} nombre={nombre} valor={enPalabras(dato, f.busca)}>
-          {(cerrar) => <Respuesta dato={dato} cliente={f.id} busca={f.busca} alListo={cerrar} />}
-        </Corregible>
+        <Corregible key={dato} dato={dato} nombre={nombre} cliente={f.id} busca={f.busca} />
       ))}
     </Tarjeta>
   );
@@ -70,7 +68,8 @@ export function FaltaSaber({ f }: { f: Pick<Ficha, "id" | "alias" | "busca" | "f
 }
 
 /** Un dato que se corrige al tocarlo. */
-function Corregible({ nombre, valor, children }: { nombre: string; valor: string | null; children: (cerrar: () => void) => React.ReactNode }) {
+function Corregible({ dato, nombre, cliente, busca }: { dato: Dato; nombre: string; cliente: string; busca: Busca }) {
+  const valor = enPalabras(dato, busca);
   const plegado = useRef<HTMLDetailsElement>(null);
   const cerrar = () => {
     if (!plegado.current) return;
@@ -87,7 +86,9 @@ function Corregible({ nombre, valor, children }: { nombre: string; valor: string
         </span>
         <IconoLapiz tamano={15} />
       </summary>
-      <div className="u-cliente-dato-cuerpo">{children(cerrar)}</div>
+      <div className="u-cliente-dato-cuerpo">
+        <Respuesta dato={dato} cliente={cliente} busca={busca} alListo={cerrar} />
+      </div>
     </details>
   );
 }

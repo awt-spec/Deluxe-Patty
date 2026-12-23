@@ -193,7 +193,14 @@ export async function Ficha({ id }: { id: string }) {
           </BotonEnlace>
         )}
       </Parte>
-      <Parte titulo="Lo que busca" accion={<Enlace href={`/panel/clientes/${chat.cliente.id}`}>Cambiarlo</Enlace>}>
+      <Parte
+        titulo="Lo que busca"
+        accion={
+          <Enlace href={`/panel/clientes/${chat.cliente.id}`}>
+            Cambiarlo<span className="u-oculto">: lo que busca {persona}</span>
+          </Enlace>
+        }
+      >
         {buscaVacia(chat.cliente.busca) ? <p className="u-chat-parte-nada">Todavía no se sabe.</p> : <LoQueBusca busca={chat.cliente.busca} />}
       </Parte>
       <Parte titulo="La casa y el dinero">

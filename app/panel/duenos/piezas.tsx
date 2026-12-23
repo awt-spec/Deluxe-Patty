@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ETAPAS_DUENO, haceCuanto, medidorConfianza, nombreEtapa, type AccionDueno } from "@/lib/panel/duenos";
 import { aQuien, otrasEtapas, quieto, SIN_TITULO, textoCorto, type DuenoVista } from "@/lib/panel/duenos-lista";
-import { IconoAlerta, IconoAtras, IconoBuscar, IconoCasa, IconoCerrar, IconoCheck, IconoDocumento, IconoFlecha, IconoLlave, IconoMas } from "../iconos";
+import { IconoAlerta, IconoAtras, IconoCasa, IconoCerrar, IconoCheck, IconoDocumento, IconoEnlace, IconoFlecha, IconoLlave, IconoMas } from "../iconos";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { Chip, type Tono } from "../ui/piezas";
 import { useDuenos } from "./contexto";
@@ -91,19 +91,19 @@ export function BotonDueno({
   accion: AccionDueno;
   tipo?: "primario" | "suave";
   chico?: boolean;
-  /** El texto corto, siempre o solo en el teléfono. */
-  corto?: "siempre" | "telefono";
+  /** El texto corto, siempre o solo donde no cabe el largo (el teléfono y una tarjeta angosta). */
+  corto?: "siempre" | "angosto";
 }) {
-  const { ocupado, mover, pasar, salioAEscribir } = useDuenos();
+  const { guardando, mover, pasar, salioAEscribir } = useDuenos();
   if (!accion) return null;
   const breve = textoCorto(accion, d.estado);
   const texto =
     corto === "siempre" || breve === accion.texto ? (
       breve
-    ) : corto === "telefono" ? (
+    ) : corto === "angosto" ? (
       <>
-        <span className="u-solo-pc">{accion.texto}</span>
-        <span className="u-solo-tel">{breve}</span>
+        <span className="u-duenos-largo">{accion.texto}</span>
+        <span className="u-duenos-breve">{breve}</span>
       </>
     ) : (
       accion.texto
@@ -124,7 +124,7 @@ export function BotonDueno({
       </Link>
     );
   return (
-    <button {...forma} type="button" disabled={ocupado} onClick={() => (accion.tipo === "etapa" ? mover(d, accion.estado) : pasar(d))}>
+    <button {...forma} type="button" disabled={guardando.includes(d.id)} onClick={() => (accion.tipo === "etapa" ? mover(d, accion.estado) : pasar(d))}>
       {texto}
       <span className="u-oculto">: {nombrePropio(d)}</span>
     </button>
@@ -134,11 +134,11 @@ export function BotonDueno({
 const ORDEN = ETAPAS_DUENO.map((e) => e.clave as string);
 
 /** Lo demás que se puede hacer con un dueño: moverlo a cualquier etapa, abrir su anuncio o quitarlo de la lista. */
-export function MenuDueno({ d, enFicha = false }: { d: DuenoVista; enFicha?: boolean }) {
+export function MenuDueno({ d, enFicha = false, lado }: { d: DuenoVista; enFicha?: boolean; lado?: "izquierda" | "derecha" }) {
   const { abrir, mover, pasar, corredor, descartar } = useDuenos();
   const fuera = d.estado === "descartado";
   return (
-    <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más para ${nombrePropio(d)}`} className={enFicha ? "u-boton u-duenos-mas" : "u-boton-icono"}>
+    <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más para ${nombrePropio(d)}`} className={enFicha ? "u-boton u-duenos-mas" : "u-boton-icono"} lado={lado}>
       <p className="u-menu-titulo">{fuera ? "Devolverlo a" : "Moverlo a"}</p>
       {otrasEtapas(d.estado).map((e) => (
         <OpcionMenu key={e.clave} Icono={!fuera && ORDEN.indexOf(e.clave) < ORDEN.indexOf(d.estado) ? IconoAtras : IconoFlecha} alTocar={() => mover(d, e.clave)}>
@@ -151,7 +151,7 @@ export function MenuDueno({ d, enFicha = false }: { d: DuenoVista; enFicha?: boo
           Ver su ficha
         </OpcionMenu>
       )}
-      <OpcionMenu href={d.url} fuera Icono={IconoBuscar}>
+      <OpcionMenu href={d.url} fuera Icono={IconoEnlace}>
         Ver en Encuentra24
       </OpcionMenu>
       {!fuera && !d.propiedadId && (

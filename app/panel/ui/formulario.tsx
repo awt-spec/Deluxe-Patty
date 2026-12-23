@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { aFormulario, type Resultado } from "@/lib/panel/resultado";
+import { aFormulario, mismosDatos, type Resultado } from "@/lib/panel/resultado";
 import { avisar } from "./aviso-flotante";
 import { Dialogo } from "./dialogo";
 import { ContextoFormulario, type EstadoFormularioU } from "./formulario-contexto";
@@ -50,6 +50,8 @@ export function Formulario({
   const ref = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const ocupado = useRef(false);
+  /** Con el que se mandó: su nombre y su valor también van. */
+  const boton = useRef<HTMLElement | null>(null);
   const [pendiente, empezar] = useTransition();
   const [datos, setDatos] = useState<FormData | null>(null);
   const [error, setError] = useState<EstadoFormularioU["error"]>(null);
@@ -90,6 +92,15 @@ export function Formulario({
     });
   };
 
+  /** «Moverla igual»: lo mismo, ya con el sí. Si después de la duda se cambió un campo, se manda lo nuevo y se vuelve a revisar. */
+  const seguir = () => {
+    const form = ref.current;
+    const estaElBoton = !boton.current || boton.current.isConnected;
+    const f = form && estaElBoton ? new FormData(form, boton.current) : (datos ?? new FormData());
+    if (!datos || mismosDatos(f, datos)) f.set("seguro", "si");
+    mandar(f);
+  };
+
   // El error se ve: se abre lo plegado, se enfoca el campo y queda a media pantalla.
   useEffect(() => {
     if (!error) return;
@@ -120,7 +131,8 @@ export function Formulario({
         action={async (f) => mandar(f)}
         onSubmit={(e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+          boton.current = (e.nativeEvent as SubmitEvent).submitter;
+          const f = new FormData(e.currentTarget, boton.current);
           const c = typeof confirmar === "function" ? confirmar(f) : confirmar;
           if (c) setPregunta({ c, f });
           else mandar(f);
@@ -131,16 +143,7 @@ export function Formulario({
           <div className="u-nota u-formulario-pie" data-tono={error.seguir ? "ambar" : "rojo"} role="alert" data-error-general>
             <span>{error.texto}</span>
             {error.seguir && (
-              <button
-                type="button"
-                className="u-boton"
-                data-tamano="chico"
-                onClick={() => {
-                  const f = datos ?? new FormData();
-                  f.set("seguro", "si");
-                  mandar(f);
-                }}
-              >
+              <button type="button" className="u-boton" data-tamano="chico" onClick={seguir}>
                 {error.seguir}
               </button>
             )}

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { leerDireccion } from "../lib/crm/lista-clientes";
+import { leerPedido } from "../lib/panel/agenda-vista";
 import type { AvisoPanel } from "../lib/panel/atencion-reglas";
 import { pideHerramienta } from "../lib/panel/herramientas-patty";
 import { pideCargarCasa } from "../lib/panel/casa-patty";
@@ -98,6 +100,14 @@ describe("lo de hoy en una línea", () => {
     expect(visita!.href).toBe("/panel/agenda/visita/9");
     expect(llamadas!.href).toBe("/panel/clientes?ver=atencion");
     expect(lineaDeHoy([avisos[0]!])[0]).toMatchObject({ texto: "1 cliente te espera", href: "/panel/conversaciones/1" });
+  });
+  it("cada enlace abre la pestaña donde de verdad están", () => {
+    const anotar = [1, 2].map((n) => aviso({ tipo: "visita_sin_resultado", href: `/panel/agenda/visita/${n}` }));
+    const href = lineaDeHoy(anotar)[0]!.href;
+    // Con solo `?vista=lista` la Agenda abre en Próximas, y las que faltan por anotar ya pasaron.
+    expect(leerPedido(Object.fromEntries(new URL(href, "https://x.test").searchParams), "2026-12-23")).toMatchObject({ vista: "lista", ver: "sin_anotar" });
+    const llamadas = lineaDeHoy(avisos).at(-2)!.href;
+    expect(leerDireccion(new URL(llamadas, "https://x.test").searchParams).ver).toBe("atencion");
   });
   it("sin nada pendiente, vacía", () => expect(lineaDeHoy([])).toEqual([]));
 });

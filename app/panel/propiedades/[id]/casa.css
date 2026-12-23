@@ -1,0 +1,1056 @@
+@layer legado, u-base, u-kit;
+
+/* La ficha de una casa. Los colores, la letra y las piezas salen de app/panel/ui/; aquí va solo lo propio de esta pantalla. */
+
+.u-casa {
+  /* Lo que se queda pegado debajo de la barra del panel al bajar: la cabecera en la computadora, las pestañas en el teléfono. */
+  --u-casa-pegado: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.u-casa-todo {
+  display: contents;
+}
+.u-casa :is(.u-tarjeta, .u-plegable)[id] {
+  scroll-margin-top: calc(var(--u-barra-alto) + var(--u-casa-pegado) + 12px);
+}
+
+/* ---- Cabecera ---- */
+.u-casa-cabeza {
+  display: grid;
+  align-items: center;
+}
+.u-casa-nombre {
+  grid-area: nombre;
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.u-casa-precio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.u-casa-monto {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.u-casa-monto[data-falta] {
+  color: var(--u-ambar-tinta);
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.u-casa-al-mes {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.u-casa-otro-precio {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 380px;
+  padding: 16px;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra-alta);
+}
+.u-casa-otro-precio-forma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.u-casa-chip {
+  border-radius: 999px;
+  cursor: pointer;
+}
+.u-casa-chip > .u-chip {
+  gap: 5px;
+  padding-right: 6px;
+}
+.u-casa-chip:hover > .u-chip {
+  box-shadow: inset 0 0 0 1px var(--tono);
+}
+.u-casa-linea {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: var(--u-tinta-2);
+}
+.u-casa-linea-dato {
+  min-width: 0;
+}
+.u-casa-linea-dato + .u-casa-linea-dato::before {
+  content: "·";
+  margin-inline: 7px;
+  color: var(--u-tinta-3);
+}
+.u-casa-acciones {
+  grid-area: acciones;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u-casa-del-sitio {
+  color: var(--u-tinta-2);
+}
+.u-casa-del-sitio-nota {
+  display: block;
+  margin-top: 2px;
+  color: var(--u-ambar-tinta);
+}
+@media (min-width: 900px) {
+  .u-casa-migas {
+    margin-bottom: -10px;
+  }
+  .u-casa-cabeza {
+    position: sticky;
+    z-index: 20;
+    top: var(--u-barra-alto);
+    grid-template: "mini nombre acciones" auto "mini apoyo acciones" auto / auto minmax(0, 1fr) auto;
+    gap: 2px 14px;
+    padding-block: 10px 12px;
+    /* El fondo y la raya, de lado a lado de la pantalla: lo que pasa por debajo al bajar no se ve a los costados. */
+    border-image: linear-gradient(var(--u-fondo) calc(100% - 1px), var(--u-borde) 0) fill 0 / 0 / 0 100vw;
+  }
+  .u-casa-mini {
+    grid-area: mini;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 63px;
+    overflow: hidden;
+    border-radius: var(--u-radio-chico);
+    background: var(--u-relleno);
+    color: var(--u-tinta-3);
+    cursor: pointer;
+  }
+  .u-casa-mini > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.14s;
+  }
+  .u-casa-mini:hover > img {
+    opacity: 0.86;
+  }
+  .u-casa-apoyo {
+    grid-area: apoyo;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    min-width: 0;
+  }
+  .u-casa-precio > .u-boton-icono {
+    width: 30px;
+    height: 30px;
+  }
+}
+/* Sin sitio para todo en un renglón, las acciones bajan al suyo. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .u-casa {
+    --u-casa-pegado: 142px;
+  }
+  .u-casa-cabeza {
+    grid-template: "mini nombre" auto "mini apoyo" auto "acciones acciones" auto / auto minmax(0, 1fr);
+  }
+  .u-casa-acciones {
+    margin-top: 6px;
+  }
+}
+
+/* ---- Cifras: seis en fila, o tres y tres si no caben ---- */
+.u-casa-cifras {
+  container-type: inline-size;
+}
+@media (min-width: 900px) {
+  .u-casa-cifras > .u-cifras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .u-casa-cifras[data-cuantas="4"] > .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @container (min-width: 1040px) {
+    .u-casa-cifras > .u-cifras {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+}
+
+/* ---- Qué sigue ---- */
+.u-casa-sigue {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px var(--u-tarjeta-relleno);
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-casa-sigue[data-urgente] {
+  border-color: #f1d9ae;
+  background: linear-gradient(180deg, #fffaf0, #fff);
+}
+.u-casa-sigue-texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.u-casa-sigue-titulo {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+}
+.u-casa-sigue-que {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ---- Pestañas ---- */
+.u-casa-pestanas-inicio {
+  display: block;
+  height: 0;
+  margin-bottom: -16px;
+  scroll-margin-top: calc(var(--u-barra-alto) + var(--u-casa-pegado));
+}
+.u-casa-tarjetas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+}
+
+/* ---- Cómo va ---- */
+.u-casa-celda-apoyo {
+  display: block;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+}
+.u-casa-celda[data-urgente] {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-casa-tiempo {
+  padding: 4px var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+.u-casa-tiempo .u-tiempo-cabeza {
+  justify-content: flex-start;
+  align-items: center;
+}
+.u-casa-tiempo .u-tiempo-titulo:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-casa-dijo {
+  padding-left: 10px;
+  border-left: 2px solid var(--u-borde-fuerte);
+  color: var(--u-tinta-2);
+}
+.u-casa-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-tiempo-texto > .u-casa-botones {
+  margin-top: 6px;
+}
+.u-casa-ver-mas {
+  padding: 10px var(--u-tarjeta-relleno) 14px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-casa-anuncio,
+.u-casa-dueno,
+.u-casa-ubicar-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u-casa-anuncio-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.u-casa-tono {
+  color: var(--u-tinta-2);
+}
+.u-casa-tono[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-casa-tono[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+  font-weight: 600;
+}
+.u-casa-persona {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-casa-persona:first-child {
+  border-top: 0;
+}
+.u-casa-persona-texto {
+  min-width: 0;
+}
+.u-casa-persona-nombre {
+  font-weight: 600;
+}
+a.u-casa-persona-nombre:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-casa-persona-texto > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-casa-compara {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.u-casa-informe {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--u-borde);
+}
+/* Los enlaces a WhatsApp no son botones del kit: su tamaño y su color van aquí. */
+.u-casa-chico {
+  min-height: 34px;
+  padding-inline: 11px;
+  font-size: var(--u-letra-chica);
+}
+.u-casa-principal {
+  border-color: var(--u-verde);
+  background: var(--u-verde);
+  color: var(--u-superficie);
+}
+.u-casa-principal:hover {
+  border-color: var(--u-verde-fuerte);
+  background: var(--u-verde-fuerte);
+}
+.u-casa-preguntas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- ¿Dónde queda? ---- */
+.u-casa-ubicar {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+}
+.u-casa-otra-zona {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.u-casa-otra-zona > .u-campo {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+/* ---- Datos ---- */
+.u-casa-datos,
+.u-casa-columna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  align-content: start;
+}
+@media (min-width: 900px) {
+  .u-casa-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.u-casa-falta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 52px;
+  padding: 8px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-casa-falta:first-child {
+  border-top: 0;
+}
+.u-casa-falta-que {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.u-casa-falta > .u-boton {
+  flex: none;
+}
+.u-casa-descripcion {
+  max-width: 74ch;
+  white-space: pre-line;
+}
+.u-casa-porque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- Fotos ---- */
+.u-casa-fotos-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.u-casa-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin-block: 2px 16px;
+}
+.u-casa-foto {
+  position: relative;
+  min-width: 0;
+  border-radius: 10px;
+  /* Con el dedo apretado se mueve la foto: que no salga el menú de guardarla ni se marque el texto. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.u-casa-foto-boton {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  cursor: zoom-in;
+}
+.u-casa-foto-boton > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.u-casa-fotos[data-eligiendo] .u-casa-foto-boton {
+  cursor: pointer;
+}
+.u-casa-foto-lugar,
+.u-casa-foto-marcas {
+  position: absolute;
+  left: 8px;
+  pointer-events: none;
+}
+.u-casa-foto-lugar {
+  top: 8px;
+  min-width: 26px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(17 27 33 / 72%);
+  color: #fff;
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+.u-casa-foto-marcas {
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.u-casa-foto-agarradera,
+.u-casa-foto-elegida {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.u-casa-foto-agarradera {
+  background: rgb(255 255 255 / 92%);
+  color: var(--u-tinta-2);
+  box-shadow: 0 1px 3px rgb(17 27 33 / 24%);
+  cursor: grab;
+  /* Desde aquí el dedo mueve la foto de una vez, sin esperar. */
+  touch-action: none;
+}
+.u-casa-foto-elegida {
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgb(17 27 33 / 34%);
+  color: #fff;
+  pointer-events: none;
+}
+.u-casa-foto[data-elegida] .u-casa-foto-elegida {
+  background: var(--u-verde);
+}
+.u-casa-foto[data-elegida] .u-casa-foto-boton {
+  outline: 3px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-casa-foto[data-en-el-aire] {
+  opacity: 0.35;
+}
+.u-casa-en-el-aire {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: var(--u-sombra-alta);
+  opacity: 0.94;
+  pointer-events: none;
+}
+.u-casa-en-el-aire > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (hover: hover) and (min-width: 900px) {
+  .u-casa-foto-agarradera {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .u-casa-foto:hover .u-casa-foto-agarradera,
+  .u-casa-foto-agarradera:focus-visible {
+    opacity: 1;
+  }
+}
+.u-casa-elegidas {
+  position: sticky;
+  z-index: 12;
+  top: calc(var(--u-barra-alto) + var(--u-casa-pegado) + 6px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--u-borde-fuerte);
+  border-radius: 10px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-casa-elegidas-texto {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.u-casa-elegidas-nota {
+  flex-basis: 100%;
+}
+
+/* ---- Una foto en grande ---- */
+.u-casa-visor {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  line-height: 1.45;
+}
+.u-casa-visor[open] {
+  display: grid;
+  grid-template: "foto cabeza" auto "foto lado" minmax(0, 1fr) / minmax(0, 1fr) 360px;
+}
+.u-casa-visor::backdrop {
+  background: rgb(17 27 33 / 60%);
+}
+.u-casa-visor-cabeza {
+  grid-area: cabeza;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 10px 8px 20px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-casa-visor-cual {
+  font-size: 16px;
+  font-weight: 700;
+}
+.u-casa-visor-cerrar {
+  margin-left: auto;
+}
+.u-casa-visor-foto {
+  grid-area: foto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  background: #0f1a20;
+  touch-action: pan-y pinch-zoom;
+}
+.u-casa-visor-foto > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.u-casa-visor-ilustrativa {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(17 27 33 / 82%);
+  color: #fff;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-casa-visor-pasar {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 92%);
+  color: var(--u-tinta);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.u-casa-visor-pasar:hover {
+  background: #fff;
+}
+.u-casa-visor-pasar[data-lado="antes"] {
+  left: 16px;
+}
+.u-casa-visor-pasar[data-lado="despues"] {
+  right: 16px;
+}
+.u-casa-visor-lado {
+  grid-area: lado;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+}
+.u-casa-visor-parte,
+.u-casa-visor-forma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 10px;
+}
+.u-casa-visor-parte + .u-casa-visor-parte {
+  padding-top: 18px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-casa-visor-forma > .u-campo {
+  width: 100%;
+}
+.u-casa-visor-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+/* ---- Promoción ---- */
+.u-casa-piezas {
+  display: grid;
+  /* La historia es más angosta y tan alta como el post con su pie: las dos se ven enteras de un vistazo. */
+  grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
+  gap: 16px;
+  align-items: start;
+}
+.u-casa-pieza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u-casa-pieza-imagen {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+.u-casa-pieza-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+/* ---- Ventanas: mandársela, el informe para el dueño, la ficha ---- */
+.u-casa-mandar,
+.u-casa-informe-forma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.u-casa-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-casa-pregunta-texto {
+  flex: 1 1 180px;
+  font-weight: 600;
+}
+.u-casa-antes {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.u-casa-renglones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.u-casa-renglon {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.u-casa-renglon[data-va="no"] .u-casa-renglon-texto {
+  opacity: 0.6;
+}
+.u-casa-renglon-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.u-casa-revisar {
+  color: var(--u-ambar-tinta);
+  font-size: var(--u-letra-chica);
+}
+.u-casa-pegados {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}
+.u-casa-esperando {
+  display: grid;
+  gap: 10px;
+  padding-block: 8px;
+}
+.u-casa-hueso {
+  display: block;
+  height: 40px;
+  border-radius: var(--u-radio-chico);
+}
+.u-casa-pdf {
+  width: 100%;
+  height: min(52vh, 460px);
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+}
+
+/* ---- Teléfono ---- */
+@media (max-width: 899px) {
+  .u-casa {
+    --u-casa-pegado: 50px;
+    gap: var(--u-hueco);
+  }
+  .u-casa-cabeza {
+    grid-template: "foto" auto "precio" auto "nombre" auto "linea" auto / minmax(0, 1fr);
+    gap: 2px;
+  }
+  /* Los datos sueltos toman cada uno su lugar: el estado va sobre la foto. */
+  .u-casa-apoyo {
+    display: contents;
+  }
+  .u-casa-deslizar,
+  .u-casa-sin-fotos {
+    grid-area: foto;
+    margin: -16px -16px 8px;
+  }
+  .u-casa-deslizar {
+    position: relative;
+    min-width: 0;
+  }
+  .u-casa-deslizar-fila {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    background: var(--u-relleno);
+  }
+  .u-casa-deslizar-fila::-webkit-scrollbar {
+    display: none;
+  }
+  .u-casa-deslizar-foto {
+    flex: 0 0 100%;
+    aspect-ratio: 3 / 2;
+    max-height: 44vh;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+  .u-casa-deslizar-foto > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .u-casa-deslizar-cual {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(17 27 33 / 72%);
+    color: #fff;
+    font-size: var(--u-letra-mini);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .u-casa-sin-fotos {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 150px;
+    padding: 20px 16px 44px;
+    background: var(--u-relleno);
+    color: var(--u-tinta-3);
+  }
+  .u-casa-volver {
+    z-index: 1;
+    grid-area: foto;
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -6px 0 0 -6px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 94%);
+    color: var(--u-tinta);
+    box-shadow: 0 1px 4px rgb(17 27 33 / 28%);
+  }
+  .u-casa-estado {
+    z-index: 2;
+    grid-area: foto;
+    align-self: end;
+    justify-self: start;
+    margin: 0 0 12px -4px;
+  }
+  .u-casa-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .u-casa-estado .u-chip {
+    padding: 6px 8px 6px 12px;
+    background: var(--u-superficie);
+    box-shadow: 0 1px 4px rgb(17 27 33 / 28%);
+    font-size: var(--u-letra-chica);
+  }
+  .u-casa-precio {
+    grid-area: precio;
+    flex-wrap: wrap;
+  }
+  .u-casa-monto {
+    font-size: 24px;
+  }
+  .u-casa-monto[data-falta] {
+    font-size: 18px;
+  }
+  .u-casa-otro-precio {
+    position: static;
+    width: 100%;
+    margin-block: 4px 10px;
+  }
+  .u-casa-nombre {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0;
+    white-space: normal;
+  }
+  .u-casa-linea {
+    grid-area: linea;
+  }
+
+  /* Lo que toca hacer va antes que las cifras. */
+  .u-casa-sigue {
+    order: 1;
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .u-casa-sigue > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .u-casa-cifras {
+    order: 2;
+  }
+  .u-casa-pestanas-inicio,
+  .u-casa-pestanas {
+    order: 3;
+  }
+  .u-casa-seccion {
+    order: 4;
+  }
+  .u-casa-preguntas {
+    order: 5;
+  }
+  .u-casa > .u-acciones-fijas {
+    order: 6;
+  }
+
+  /* Cuatro cifras: los días, los interesados, las visitas y la oferta (o el anuncio, si todavía no hay ninguna). */
+  .u-casa-cifras[data-cuantas="6"] .u-cifra:nth-child(2),
+  .u-casa-cifras[data-cuantas="6"][data-oferta="si"] .u-cifra:nth-child(6),
+  .u-casa-cifras[data-cuantas="6"][data-oferta="no"] .u-cifra:nth-child(5) {
+    display: none;
+  }
+
+  .u-casa-pestanas-inicio {
+    margin-bottom: calc(-1 * var(--u-hueco));
+    scroll-margin-top: var(--u-barra-alto);
+  }
+  .u-casa-pestanas {
+    position: sticky;
+    z-index: 20;
+    top: var(--u-barra-alto);
+    margin: 0;
+    border-image: linear-gradient(var(--u-fondo) calc(100% - 1px), var(--u-borde) 0) fill 0 / 0 / 0 100vw;
+  }
+  .u-casa-pestanas > .u-pestana {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+
+  /* «Cómo va», en una sola columna; la historia, que es lo más largo, de última. */
+  .u-casa-seccion .u-rejilla {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .u-casa-seccion .u-columna {
+    display: contents;
+  }
+  .u-casa-historia {
+    order: 1;
+  }
+  .u-casa-escribir {
+    width: 100%;
+  }
+  .u-casa-chico {
+    min-height: 44px;
+  }
+  .u-casa-otra-zona > .u-campo {
+    max-width: none;
+  }
+  .u-casa-otra-zona > .u-boton {
+    width: 100%;
+  }
+
+  .u-casa-fotos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .u-casa-foto-agarradera {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    filter: drop-shadow(0 0 2px rgb(0 0 0 / 80%));
+  }
+  .u-casa-elegidas > .u-enlace {
+    min-height: 44px;
+  }
+
+  .u-casa-visor[open] {
+    grid-template: "cabeza" auto "foto" minmax(0, 1fr) "lado" minmax(0, auto) / minmax(0, 1fr);
+  }
+  .u-casa-visor-cabeza {
+    min-height: 54px;
+    padding-left: 16px;
+  }
+  .u-casa-visor-lado {
+    max-height: 46dvh;
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .u-casa-visor-pasar[data-lado="antes"] {
+    left: 8px;
+  }
+  .u-casa-visor-pasar[data-lado="despues"] {
+    right: 8px;
+  }
+
+  .u-casa-piezas {
+    gap: 10px;
+  }
+  .u-casa-pegados {
+    bottom: calc(-20px - env(safe-area-inset-bottom));
+    margin-bottom: calc(-20px - env(safe-area-inset-bottom));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* La barra de abajo: el menú se abre hacia arriba y los botones se reparten según lo que dicen. */
+  .u-casa > .u-acciones-fijas .u-menu-caja {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  .u-casa > .u-acciones-fijas > * {
+    flex: 1 1 auto;
+  }
+  .u-casa > .u-acciones-fijas > .u-menu {
+    flex: none;
+  }
+  .u-casa > .u-acciones-fijas .u-boton {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .u-casa > .u-acciones-fijas > .u-boton > svg {
+    display: none;
+  }
+}

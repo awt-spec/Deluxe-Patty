@@ -14,7 +14,7 @@ import { CampoArea } from "../ui/campos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { BotonEnlace, ChipEtapa, FotoRedonda, Nota, Tarjeta, Vacio } from "../ui/piezas";
-import { useUnaVez, type Accion } from "./envio";
+import { useDudaLeida, useUnaVez, type Accion } from "./envio";
 import { useGuardado } from "./guardado";
 
 // Casas para tus clientes: cada casa nueva una vez, con todos a los que les sirve y por qué. El mensaje llega plegado y se abre uno a
@@ -288,7 +288,7 @@ function Mensaje({
   enWhatsApp: (clase: string) => React.ReactNode;
   children: React.ReactNode;
 }) {
-  const mandar = useUnaVez(accion);
+  const mandar = useDudaLeida(useUnaVez(accion));
   const [inicial] = useState(texto);
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {

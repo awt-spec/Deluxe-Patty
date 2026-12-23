@@ -105,8 +105,6 @@
 
 /* ---- La tabla ---- */
 .u-anuncios-tabla {
-  /* Se acomoda a su propio ancho, no al de la ventana: el menú de la izquierda se abre y se cierra. */
-  container: anuncios / inline-size;
   scroll-margin-top: calc(var(--u-barra-alto) + 12px);
 }
 /* El «⋯» de una fila se abre por encima de las demás: la caja no puede cortarlo. */
@@ -133,6 +131,13 @@
   display: inline-flex;
 }
 @media (min-width: 900px) {
+  .u-anuncios-tabla {
+    /* Se acomoda a su propio ancho, no al de la ventana: el menú de la izquierda se abre y se cierra. Eso le da su propia capa, y
+       va por encima de lo que sigue para que no tape el «⋯» abierto. */
+    container: anuncios / inline-size;
+    position: relative;
+    z-index: 1;
+  }
   .u-anuncios-tabla > .u-tarjeta-cabeza > .u-segmento {
     flex: none;
   }
@@ -163,11 +168,6 @@
   }
   .u-anuncios-tabla .u-tabla-titulo:nth-child(8) {
     width: 64px;
-  }
-  /* Abajo de una lista larga no hay sitio: el menú de las últimas se abre hacia arriba. */
-  .u-anuncios-tabla .u-tabla-fila:nth-child(n + 6):nth-last-child(-n + 3) .u-menu-caja {
-    top: auto;
-    bottom: calc(100% + 6px);
   }
 }
 /* Con menos espacio se esconde, en este orden, lo que también está en la página del anuncio: negociando (lo dice el diagnóstico), la
@@ -245,6 +245,12 @@
   align-content: start;
   gap: 2px;
   min-width: 0;
+}
+.u-anuncios-ficha-texto > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .u-anuncios-pasos {
   display: grid;

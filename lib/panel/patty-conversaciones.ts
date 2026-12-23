@@ -137,13 +137,18 @@ const LARGO_TITULO = 48;
 /** «Hola», «Buenos días Patty»: no dicen de qué se habló. */
 const esSaludo = (t: string) => /^[\s¡]*(hola|holi|hey|buen[oa]s?(\s+(d[ií]as|tardes|noches))?)([\s,]+\p{L}+)?[\s!.]*$/iu.test(t);
 
+const enUnaLinea = (texto: string) => texto.replace(/\s+/g, " ").trim();
+
+/** Hasta `largo` letras, sin partir una palabra. */
+function recortar(linea: string, largo: number): string {
+  if (linea.length <= largo) return linea;
+  const corte = linea.slice(0, largo);
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(" "), 20)).trimEnd()}…`;
+}
+
 function deUnTurno(t: TurnoPatty): string {
-  const linea = t.texto.replace(/\s+/g, " ").trim();
-  if (linea.length > LARGO_TITULO) {
-    const corte = linea.slice(0, LARGO_TITULO);
-    return `${corte.slice(0, Math.max(corte.lastIndexOf(" "), 20)).trimEnd()}…`;
-  }
-  if (linea) return linea;
+  const linea = enUnaLinea(t.texto);
+  if (linea) return recortar(linea, LARGO_TITULO);
   const adjuntos = t.adjuntos ?? [];
   if (!adjuntos.length) return "";
   if (adjuntos.every((a) => a.tipo === "imagen")) return adjuntos.length === 1 ? "Una foto" : `${adjuntos.length} fotos`;
@@ -154,6 +159,22 @@ function deUnTurno(t: TurnoPatty): string {
 export function tituloDe(turnos: TurnoPatty[]): string {
   const pedidos = turnos.filter((t) => t.autor === "corredor").map(deUnTurno).filter(Boolean);
   return pedidos.find((t) => !esSaludo(t)) ?? pedidos[0] ?? "Conversación";
+}
+
+/** Cómo se llama el PDF o la imagen de una respuesta: su título o, si no trae, lo que se preguntó. */
+export function tituloDelDocumento(turnos: TurnoPatty[], id: string): string {
+  const i = turnos.findIndex((t) => t.id === id);
+  const texto = turnos[i]?.texto ?? "";
+  // Un «#» es el título de todo; un «##» o «###» solo si va de primero: más adentro es el de una parte.
+  const suyo = /^#\s+(.+)/m.exec(texto) ?? /^\s*#{2,3}\s+(.+)/.exec(texto);
+  const pregunta = turnos
+    .slice(0, Math.max(i, 0))
+    .filter((t) => t.autor === "corredor")
+    .map((t) => enUnaLinea(t.texto))
+    // «Sí, dale» no dice de qué trata: lo de antes sí.
+    .findLast((t) => t.split(" ").length > 2 && !esSaludo(t));
+  const titulo = suyo ? enUnaLinea(suyo[1]!.replace(/[*_`]/g, "")) : pregunta?.replace(/^¿([^¿?]+)\?$/, "$1");
+  return titulo ? recortar(titulo, 70) : "Documento";
 }
 
 // ---- Escribir ----

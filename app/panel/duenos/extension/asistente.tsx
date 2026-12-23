@@ -58,6 +58,12 @@ interface Props {
   asistente: string;
 }
 
+const VolverARevisar = () => (
+  <button type="button" className="u-boton" onClick={() => window.location.reload()}>
+    Volver a revisar
+  </button>
+);
+
 export function InstalarExtension(p: Props) {
   const entorno = useEntorno();
   // En el servidor (y en el primer dibujo) no se sabe el aparato: un marco quieto del mismo alto.
@@ -126,16 +132,17 @@ function Pantalla({ servidor, version, demo, corredor, asistente, entorno }: Pro
 
   if (lugar !== "aqui") {
     const enlace = `${window.location.origin}/panel/duenos/extension`;
-    const conectada = !demo && servidor.conectada;
+    const conectada = !demo && servidor.conectada === true;
     return (
       <div className="u-columna">
-        {conectada && (
+        {(conectada || estado.tipo === "sin_leer") && (
           <TarjetaEstado
-            estado={{ tipo: "conectada", corredor: "", ultimaBusquedaDias: servidor.ultimaBusquedaDias }}
+            estado={conectada ? { tipo: "conectada", corredor: "", ultimaBusquedaDias: servidor.ultimaBusquedaDias } : estado}
             conexion={conexion}
             demo={false}
             enOtro
             version={version}
+            accion={conectada ? undefined : <VolverARevisar />}
           />
         )}
         <PantallaOtroAparato
@@ -154,7 +161,9 @@ function Pantalla({ servidor, version, demo, corredor, asistente, entorno }: Pro
     setPasoAct("descargar");
   };
   let accion: React.ReactNode;
-  if (estado.tipo === "sin_conectar" && conexion.fase !== "conectando" && !demo) {
+  if (estado.tipo === "sin_leer" && !aMano) {
+    accion = <VolverARevisar />;
+  } else if (estado.tipo === "sin_conectar" && conexion.fase !== "conectando" && !demo) {
     accion = (
       <button type="button" className="u-boton" data-tipo="primario" onClick={() => void conectar()} data-patty="extension-conectar-estado">
         Conectar

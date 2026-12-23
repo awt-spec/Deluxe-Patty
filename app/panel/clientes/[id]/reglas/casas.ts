@@ -190,6 +190,8 @@ export function paraComparar(c: CasaCompleta, busca: Busca, ahora: Date, zona: s
     zona: c.zona ?? c.canton,
     entro: haceDias(diasEntreFechas(dia(new Date(c.created_at)), dia(ahora))),
     cumple: porQueEncaja(busca, casaParaReglas(c)),
+    aviso: COMO_ESTA[c.estado] ?? null,
+    activa: c.estado === "activa",
     n: { negocio: `${c.operacion} ${monedaDe(c.moneda)}`, precio, metro: area > 0 ? precio / area : 0, cuartos: numero(c.habitaciones), banos: numero(c.banos), construccion: numero(c.m2_construccion), terreno: numero(c.m2_terreno) },
   };
 }

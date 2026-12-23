@@ -27,7 +27,8 @@ export function PestanasEstudio({ casaId, subir = false }: { casaId: string; sub
   const actual = pestanaDe(useSearchParams().get("ver"));
   const base = `/panel/propiedades/${casaId}/redes`;
   return (
-    <nav className="u-pestanas tira-desliza" aria-label="Material de la casa">
+    // `data-desliza` lo pone app/panel/tiras.tsx por fuera de React, a veces antes de que esta parte termine de cargar.
+    <nav className="u-pestanas tira-desliza" aria-label="Material de la casa" suppressHydrationWarning>
       {PARTES.map((p) => (
         <Link
           key={p.id}

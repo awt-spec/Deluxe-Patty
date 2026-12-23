@@ -34,8 +34,8 @@ export interface ContextoDuenos {
   zona: string;
   asistente: string;
   marca: MarcaTarjeta;
-  /** Se está guardando algo: los botones esperan. */
-  ocupado: boolean;
+  /** De quiénes se está guardando algo: solo sus botones esperan. */
+  guardando: readonly string[];
   abrir: (id: string) => void;
   mover: (d: DuenoVista, estado: EtapaDueno) => void;
   pasar: (d: DuenoVista) => void;
@@ -53,6 +53,7 @@ export function useDuenos(): ContextoDuenos {
   return c;
 }
 
+const NADIE: readonly string[] = [];
 /** Quedan pendientes 2 horas y solo en esta pestaña: el teléfono puede recargar la página al volver de WhatsApp. */
 const CLAVE = "duenos:escribiendo";
 const VIGE_MS = 2 * 60 * 60_000;
@@ -94,8 +95,9 @@ export function ProveedorDuenos({
   const [duenos, adelantar] = useOptimistic(delServidor, (lista, cambio: { id: string; estado: DuenoVista["estado"] }) =>
     lista.map((d) => (d.id === cambio.id ? { ...d, estado: cambio.estado, estadoAt: new Date().toISOString() } : d)),
   );
-  const [ocupado, empezar] = useTransition();
-  const corriendo = useRef(false);
+  const [guardando, marcar] = useOptimistic(NADIE, (lista, id: string) => [...lista, id]);
+  const [, empezar] = useTransition();
+  const corriendo = useRef(new Set<string>());
   const [duda, setDuda] = useState<{ texto: string; boton: string; igual: Pedido } | null>(null);
   const [descartando, setDescartando] = useState<DuenoVista | null>(null);
   const [pregunta, setPregunta] = useState<DuenoVista | null>(null);
@@ -103,10 +105,11 @@ export function ProveedorDuenos({
   const hacer = useCallback(
     (pedido: Pedido) => {
       const { d, accion, datos = {}, queda, alListo } = pedido;
-      if (corriendo.current) return;
+      if (corriendo.current.has(d.id)) return;
       if (navigator.onLine === false) return avisar({ texto: "No hay conexión. Vuelve a intentarlo.", tono: "mal" });
-      corriendo.current = true;
+      corriendo.current.add(d.id);
       empezar(async () => {
+        marcar(d.id);
         if (queda) adelantar({ id: d.id, estado: queda });
         try {
           const r = await accion(aFormulario({ lead: d.id, desde: d.estado, ...datos }));
@@ -125,11 +128,11 @@ export function ProveedorDuenos({
           unstable_rethrow(e);
           avisar({ texto: "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
         } finally {
-          corriendo.current = false;
+          corriendo.current.delete(d.id);
         }
       });
     },
-    [adelantar, router],
+    [adelantar, marcar, router],
   );
 
   const mover = useCallback((d: DuenoVista, estado: EtapaDueno) => hacer({ d, accion: moverDueno, datos: { estado }, queda: estado }), [hacer]);
@@ -181,7 +184,7 @@ export function ProveedorDuenos({
   };
 
   return (
-    <Contexto value={{ duenos, ahora, zona, asistente, marca, ocupado, abrir, mover, pasar, corredor, descartar: setDescartando, salioAEscribir }}>
+    <Contexto value={{ duenos, ahora, zona, asistente, marca, guardando, abrir, mover, pasar, corredor, descartar: setDescartando, salioAEscribir }}>
       {children}
 
       <Dialogo abierto={!!pregunta} alCerrar={() => setPregunta(null)} titulo={pregunta ? `¿Le escribiste ${aQuien(pregunta)}?` : ""}>

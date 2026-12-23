@@ -15,9 +15,10 @@ import { Aviso } from "../../aviso";
 import { IconoAgenda, IconoAlerta, IconoAnuncio, IconoChats, IconoCheck } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { BotonEnlace, Cabecera, Chip, Cifra, Cifras, Fila, Lista, Nota, Pagina, Plegable, Rejilla, Segmento, Tarjeta, Vacio } from "../../ui/piezas";
+import { Preguntar } from "../../ui/preguntar";
 import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { BotonAnuncio, BotonPreparar, MenuAnuncio, MenuAyuda } from "../botones";
-import { CifrasDelMes, HojaPersonas } from "../mes";
+import { CifrasDelMes } from "../mes";
 import { Comision, FotoCasa, paraAbrir, Vence } from "../piezas";
 import { VentanasAnuncios } from "../ventanas";
 import "../anuncios.css";
@@ -175,7 +176,23 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
 
   const deEstaVista = enVista(anuncios, vista);
   const operaciones = new Set(anuncios.map((a) => a.casa?.operacion));
-  const deLista = lista && DE_LA_CIFRA[lista];
+  const quienes = lista && {
+    lista,
+    titulo: `${DE_LA_CIFRA[lista].titulo}: últimos ${DIAS_REPORTE} días`,
+    personas: personas.map(({ cliente: c, anuncios: suyos, cuando }) => ({
+      id: c.id,
+      nombre: c.nombre ?? telefonoBonito(c.telefono),
+      telefono: c.telefono,
+      etapa: c.etapa as Etapa,
+      detalle: [
+        `${DE_LA_CIFRA[lista].paso} el ${fechaCortaEn(cuando, zona)}`,
+        lista === "cierres" && !!c.cierre_comision && `${montoExacto(c.cierre_comision, monedaDe(c.cierre_moneda))} de comisión`,
+        suyos.map((a) => a.nombre).join(" y "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    })),
+  };
 
   return (
     <VentanasAnuncios
@@ -196,7 +213,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
           }
           acciones={
             <>
-              {!ninguno && <BotonPreparar />}
+              {!ninguno && <BotonPreparar dataPatty="anuncios-preparar" />}
               <MenuAyuda />
             </>
           }
@@ -205,7 +222,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
 
         {ninguno && (
           <Tarjeta>
-            <Vacio Icono={IconoAnuncio} titulo="Todavía no tienes anuncios" accion={<BotonPreparar texto="Preparar el primero" />}>
+            <Vacio Icono={IconoAnuncio} titulo="Todavía no tienes anuncios" accion={<BotonPreparar texto="Preparar el primero" dataPatty="anuncios-preparar" />}>
               {asistente} escribe el título y la descripción de una casa, y tú la publicas en Encuentra24.
             </Vacio>
           </Tarjeta>
@@ -214,7 +231,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
         {(!ninguno || queHacer.length > 0) && (
           <Rejilla columnas="ancha" className={queHacer.length && !ninguno ? "u-anuncios-arriba" : "u-anuncios-arriba u-anuncios-sola"}>
             {queHacer.length > 0 && (
-              <Tarjeta titulo="Qué hacer hoy" numero={queHacer.length} tonoNumero={queHacer.some((x) => PENDIENTE[x.tipo].tono === "rojo") ? "rojo" : undefined} sinRelleno className="u-anuncios-hoy">
+              <Tarjeta titulo="Qué hacer hoy" numero={queHacer.length} tonoNumero={queHacer.some((x) => PENDIENTE[x.tipo].tono === "rojo") ? "rojo" : undefined} sinRelleno>
                 <ul className="u-lista">{queHacer.slice(0, corte).map(tarea)}</ul>
                 {corte < queHacer.length && (
                   <details className="u-tareas-mas">
@@ -225,7 +242,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
               </Tarjeta>
             )}
             {!ninguno && (
-              <CifrasDelMes>
+              <CifrasDelMes quienes={quienes}>
                 <Cifras etiqueta={`Los últimos ${DIAS_REPORTE} días`}>
                   <Cifra
                     etiqueta="Publicados"
@@ -286,6 +303,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
             className={`u-anuncios-tabla${anuncios.length > CON_BUSQUEDA ? "" : " u-anuncios-pocos"}`}
             titulo="Cómo va cada anuncio"
             apoyo={deEstaVista.length > 0 && <span className="u-solo-pc">«Escribieron» es de los últimos {DIAS_REPORTE} días; lo demás, desde que lo publicaste</span>}
+            pie={cifras.publicados > 1 && <Preguntar pregunta="¿Cómo mejoro el que menos trae?" />}
             sinRelleno
             accion={
               anuncios.length > 0 && (
@@ -350,26 +368,6 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
           </Plegable>
         )}
       </Pagina>
-
-      {lista && deLista && (
-        <HojaPersonas
-          key={lista}
-          titulo={`${deLista.titulo}: últimos ${DIAS_REPORTE} días`}
-          personas={personas.map(({ cliente: c, anuncios: suyos, cuando }) => ({
-            id: c.id,
-            nombre: c.nombre ?? telefonoBonito(c.telefono),
-            telefono: c.telefono,
-            etapa: c.etapa as Etapa,
-            detalle: [
-              `${deLista.paso} el ${fechaCortaEn(cuando, zona)}`,
-              lista === "cierres" && !!c.cierre_comision && `${montoExacto(c.cierre_comision, monedaDe(c.cierre_moneda))} de comisión`,
-              suyos.map((a) => a.nombre).join(" y "),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-          }))}
-        />
-      )}
     </VentanasAnuncios>
   );
 }

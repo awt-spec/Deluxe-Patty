@@ -80,6 +80,10 @@ describe("sugerenciasDe: ideas que sirven para esa casa", () => {
     expect(sugerenciasDe("texto", lote)).toContain("Resalta la vista");
   });
 
+  it("dice «del jardín», no «de el jardín»", () => {
+    expect(sugerenciasDe("imagen", { ...casa, amenidades: ["Jardín amplio"] })[0]).toBe("Usa la foto del jardín");
+  });
+
   it("a un lote no le propone amueblar la sala ni hablar de la piscina", () => {
     for (const p of ["imagen", "video", "texto"] as const) {
       const ideas = sugerenciasDe(p, lote).join(" ");

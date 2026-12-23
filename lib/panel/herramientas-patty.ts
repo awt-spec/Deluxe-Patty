@@ -3,9 +3,6 @@
 
 export type Herramienta = "fotos" | "post" | "historia" | "ficha" | "video" | "mejorar" | "revisar" | "duenos";
 
-/** Las que necesitan elegir una casa primero. */
-export const CON_CASA: Herramienta[] = ["fotos", "post", "historia", "ficha", "video", "mejorar"];
-
 export const HERRAMIENTAS: { id: Herramienta; nombre: string; ayuda: string }[] = [
   { id: "revisar", nombre: "Revisar mis casas", ayuda: "Qué le falta a cada casa" },
   { id: "mejorar", nombre: "Mejorar fotos con IA", ayuda: "Más luz y color, sin cambiar la casa" },

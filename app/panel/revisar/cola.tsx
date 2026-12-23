@@ -25,7 +25,8 @@ export function Cola({
 }: {
   tarjetas: Espera[];
   elegida: string | null;
-  repetidos: ReadonlySet<string>;
+  /** Quienes se llaman igual que otro cliente: su teléfono va a la vista. */
+  repetidos: string[];
   total: number;
   ahora: Date;
   zona: string;
@@ -53,7 +54,7 @@ export function Cola({
                             <span className="u-fila-titulo">{t.cliente.nombre ?? telefonoBonito(t.cliente.telefono)}</span>
                             <span className="u-revisar-espera-cuando">{haceRato(t.desde, ahora, zona)}</span>
                           </span>
-                          {repetidos.has(t.cliente.id) && <span className="u-fila-detalle">{telefonoBonito(t.cliente.telefono)}</span>}
+                          {repetidos.includes(t.cliente.id) && <span className="u-fila-detalle">{telefonoBonito(t.cliente.telefono)}</span>}
                           {t.dijo && <span className="u-revisar-espera-dijo">{citar(t.dijo, 140)}</span>}
                           {hecho && <span className="u-revisar-espera-hecho">{hecho}</span>}
                         </span>

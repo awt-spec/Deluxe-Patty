@@ -1,15 +1,15 @@
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { IconoAlerta } from "../iconos";
 import { Vacio } from "../ui/piezas";
-import { leerLista, TOPE_LISTA } from "./datos";
+import { leerHuella, leerLista, TOPE_LISTA } from "./datos";
 import { ListaDeChats } from "./lista";
 import { VolverAIntentar } from "./volver-a-intentar";
 
 /** La lista, leída con la sesión del corredor. Si no se pudo, se dice: nunca una lista vacía que no es. */
 export async function Lista() {
-  const [{ corredor }, chats] = await Promise.all([sesionConCorredor(), leerLista()]);
+  const [{ corredor }, chats, huella] = await Promise.all([sesionConCorredor(), leerLista(), leerHuella()]);
   if (chats)
-    return <ListaDeChats chats={chats} tope={TOPE_LISTA} ahora={new Date().toISOString()} zona={corredor.zona_horaria} asistente={corredor.nombre_asistente ?? "Patty"} />;
+    return <ListaDeChats chats={chats} huella={huella} tope={TOPE_LISTA} ahora={new Date().toISOString()} zona={corredor.zona_horaria} asistente={corredor.nombre_asistente ?? "Patty"} />;
   return (
     <section className="u-chat-lista" aria-label="Lista de chats">
       <Vacio Icono={IconoAlerta} titulo="No se pudo leer la lista de chats" accion={<VolverAIntentar />}>

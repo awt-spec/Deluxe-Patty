@@ -17,7 +17,7 @@ import { archivar, deshacerChat, devolver, tomar } from "./acciones";
 import { BotonAccion, conDuda } from "./boton-accion";
 import { EnlaceWhatsApp } from "./enlace-whatsapp";
 import { CAJA } from "./escribir";
-import { RUTA_CHATS } from "./lista-reglas";
+import { nombreChico, RUTA_CHATS } from "./lista-reglas";
 
 /** Con quién se habla, qué se puede hacer y quién le contesta: la asistente o ella. */
 export function Cabecera({
@@ -141,7 +141,7 @@ export function Cabecera({
         ) : (
           <div className="u-segmento" role="group" aria-label={`Quién le contesta a ${persona}`} aria-busy={cambiando}>
             <button type="button" className="u-segmento-opcion" aria-pressed={lleva === "patty"} disabled={cambiando} onClick={() => lleva === "tu" && devolverlo.hacer(devolver, { conversacion: id }, conDeshacer)}>
-              {asistente}
+              <span className="u-chat-contesta-nombre">{nombreChico(asistente)}</span>
             </button>
             <button type="button" className="u-segmento-opcion" aria-pressed={lleva === "tu"} disabled={cambiando} onClick={() => lleva === "patty" && tomarlo.hacer(tomar, { conversacion: id }, conDeshacer)}>
               Tú

@@ -1,6 +1,6 @@
 import { aUtc, minutosDe, type FechaLocal } from "../agenda/tiempo";
 import { precioIncreible } from "../crm/cierre";
-import { NO_ENTENDI_MONTO, centavos, cifraAmbigua, leerCifra, leerPorcentaje } from "../crm/dinero";
+import { NO_ENTENDI_MONTO, centavos, cifraAmbigua, leerCifra } from "../crm/dinero";
 import { LIMITES, limpiarTexto, textoLibre } from "./texto-libre";
 import { zonaParaGuardar } from "../sitio/ubicacion";
 import type { Foto } from "../datos/tipos";
@@ -369,67 +369,4 @@ export function esHorarioSencillo(franjas: Franja[]): boolean {
   return franjas.every((f) =>
     Object.values(TURNOS).some((t) => corta(f.hora_inicio) === t.hora_inicio && corta(f.hora_fin) === t.hora_fin),
   );
-}
-
-// --- Ajustes del corredor ------------------------------------------------------------------------
-
-export interface DatosAjustes {
-  tono: string;
-  reglas_escalamiento: string[];
-  hora_plan_dia: string;
-  respuesta_automatica: boolean;
-  zonas_e24: string[];
-  precio_busqueda_min: number | null;
-  precio_busqueda_max: number | null;
-  nombre_asistente: string;
-  comision_pct: number;
-}
-
-/**
- * Ajustes del panel, con los errores por columna (una guía que guarda un solo campo solo mira el suyo).
- * Vacío no es lo mismo que cero: comisión vacía → 5, "0" → 0; precio vacío → sin tope.
- */
-export function leerAjustes(f: Campos): { valores: DatosAjustes; errores: Partial<Record<keyof DatosAjustes, string>> } {
-  const errores: Partial<Record<keyof DatosAjustes, string>> = {};
-  const lineas = (k: string) =>
-    texto(f, k)
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-  const tono = textoLibre(texto(f, "tono"), LIMITES.tono, "El tono");
-  if (!tono.ok) errores.tono = tono.motivo;
-  const reglas = lineas("reglas");
-  if (reglas.length > LIMITES.reglas) errores.reglas_escalamiento = `Son muchos temas: hasta ${LIMITES.reglas}, uno por línea.`;
-  else if (reglas.some((r) => r.length > LIMITES.regla)) errores.reglas_escalamiento = `Cada tema va en una línea de hasta ${LIMITES.regla} letras.`;
-  const hora = texto(f, "hora_plan") || "07:00";
-  if (!HORA.test(hora.slice(0, 5))) errores.hora_plan_dia = "Revisa la hora del plan del día (por ejemplo 07:00).";
-  const zonas = lineas("zonas_e24");
-  if (zonas.length > 40 || zonas.some((z) => z.length > 120)) errores.zonas_e24 = "Revisa las zonas de Encuentra24: una por línea.";
-  const precio = (k: string) => {
-    const n = leerCifra(texto(f, k));
-    if (n === "invalido") {
-      errores.precio_busqueda_min = "Revisa los precios de la búsqueda de dueños: escribe solo el número, por ejemplo 250000.";
-      return null;
-    }
-    return n;
-  };
-  const min = precio("precio_min");
-  const max = precio("precio_max");
-  if (min !== null && max !== null && min > max) errores.precio_busqueda_min = "El precio mínimo de la búsqueda no puede ser mayor que el máximo.";
-  const comision = leerPorcentaje(texto(f, "comision_pct"));
-  if (!comision.ok) errores.comision_pct = comision.motivo;
-  return {
-    valores: {
-      tono: tono.ok ? (tono.valor ?? "") : "",
-      reglas_escalamiento: reglas,
-      hora_plan_dia: hora.slice(0, 5),
-      respuesta_automatica: f.get("respuesta_automatica") === "on",
-      zonas_e24: zonas,
-      precio_busqueda_min: min,
-      precio_busqueda_max: max,
-      nombre_asistente: texto(f, "nombre_asistente").slice(0, 40) || "Patty",
-      comision_pct: comision.ok ? comision.valor : 5,
-    },
-    errores,
-  };
 }

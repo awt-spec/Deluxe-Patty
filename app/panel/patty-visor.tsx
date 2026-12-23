@@ -1,18 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { nombreArchivo } from "@/lib/panel/nombre-archivo";
-import { IconoCerrar } from "./iconos";
+import { IconoCerrar, IconoDocumento } from "./iconos";
 import { IconoDescargar } from "./patty-iconos";
+import { useTelefono } from "./patty-medidas";
+import { BotonCompartir, usePuedeCompartir } from "./redes/copiar-compartir";
 import { LugarDelAviso } from "./ui/aviso-flotante";
 
-/** Un PDF o una imagen recién armados. `url`: blob: o data:, solo vive en esta página. */
-export type Documento = { url: string; nombre: string; tipo: "pdf" | "png" };
+/** Un PDF o una imagen recién armados. `url`: blob:, solo vive en esta página. */
+export type Documento = { url: string; archivo: File; tipo: "pdf" | "png" };
 
-/** El PDF o la imagen que armó la asistente, para verlo, descargarlo o abrirlo aparte. Se cierra con Escape, sin cerrar el chat. */
+/** El PDF o la imagen que armó la asistente, para verlo, mandarlo, descargarlo o abrirlo aparte. Se cierra con Escape, sin cerrar el chat. */
 export function VisorPatty({ documento, alCerrar }: { documento: Documento; alCerrar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const { url, nombre, tipo } = documento;
+  const { url, archivo, tipo } = documento;
+  const pdf = tipo === "pdf";
+  // En el teléfono casi siempre es para mandarlo por WhatsApp; en la computadora, para guardarlo.
+  const paraMandar = useTelefono();
+  const compartir = usePuedeCompartir(pdf ? "application/pdf" : "image/png") && paraMandar;
   useEffect(() => {
     const v = ref.current;
     if (v && !v.open) v.showModal();
@@ -23,7 +28,7 @@ export function VisorPatty({ documento, alCerrar }: { documento: Documento; alCe
     <dialog
       ref={ref}
       className="u-patty-visor"
-      aria-label={tipo === "pdf" ? `Documento: ${nombre}` : `Imagen: ${nombre}`}
+      aria-label={`${pdf ? "Documento" : "Imagen"}: ${archivo.name}`}
       onClose={(e) => {
         if (e.target === ref.current) alCerrar();
       }}
@@ -31,25 +36,33 @@ export function VisorPatty({ documento, alCerrar }: { documento: Documento; alCe
         if (e.target === ref.current) cerrar();
       }}
     >
-      <div className="u-patty-visor-cabeza">
-        <h2 className="u-patty-visor-titulo">{nombre}</h2>
-        <a href={url} download={nombreArchivo(nombre.replace(/\.[a-z]{3,4}$/i, ""), tipo, tipo === "pdf" ? "Documento" : "Imagen")} className="u-boton" data-tipo="primario" data-tamano="chico">
+      <h2 className="u-patty-visor-titulo">{archivo.name}</h2>
+      <div className="u-patty-visor-acciones">
+        {compartir && <BotonCompartir que={archivo} tipo="primario" alternativa="Usa «Descargar»." />}
+        <a href={url} download={archivo.name} className="u-boton" data-tipo={compartir ? undefined : "primario"}>
           <IconoDescargar tamano={16} /> Descargar
         </a>
-        <a href={url} target="_blank" rel="noreferrer" className="u-boton u-solo-pc" data-tamano="chico">
+        <a href={url} target="_blank" rel="noreferrer" className="u-boton u-solo-pc">
           Abrir aparte
         </a>
-        <button type="button" className="u-boton-icono" onClick={cerrar} aria-label={tipo === "pdf" ? "Cerrar el documento" : "Cerrar la imagen"}>
-          <IconoCerrar tamano={18} />
-        </button>
       </div>
-      {tipo === "pdf" ? (
-        <iframe src={url} title={nombre} className="u-patty-visor-pdf" />
-      ) : (
-        <div className="u-patty-visor-imagen">
-          {/* eslint-disable-next-line @next/next/no-img-element -- imagen armada en el navegador (data:) */}
-          <img src={url} alt={nombre} />
+      <button type="button" className="u-boton-icono u-patty-visor-cerrar" onClick={cerrar} aria-label={pdf ? "Cerrar el documento" : "Cerrar la imagen"}>
+        <IconoCerrar tamano={18} />
+      </button>
+      {!pdf ? (
+        <div className="u-patty-visor-cuerpo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- imagen armada en el navegador (blob:) */}
+          <img src={url} alt={archivo.name} />
         </div>
+      ) : navigator.pdfViewerEnabled === false ? (
+        <div className="u-patty-visor-cuerpo u-patty-visor-sin">
+          <span className="u-icono-caja" data-tono="rojo" aria-hidden>
+            <IconoDocumento tamano={20} />
+          </span>
+          <p>Está listo. Este navegador no lo enseña aquí: descárgalo para verlo.</p>
+        </div>
+      ) : (
+        <iframe src={url} title={archivo.name} className="u-patty-visor-pdf" />
       )}
       <LugarDelAviso />
     </dialog>

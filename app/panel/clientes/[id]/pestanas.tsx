@@ -62,7 +62,7 @@ export function Seccion({ tab, className, children }: { tab: Vista; className: s
         if (e.target === e.currentTarget && e.currentTarget.open && tel && ver !== tab) cambiar(tab);
       }}
     >
-      <summary hidden />
+      <summary hidden className="u-oculto" />
       <div className="u-cliente-tarjetas">{children}</div>
     </details>
   );

@@ -7,7 +7,7 @@ import { listaExcel, type CeldaExcel } from "../panel/lista-excel";
 import type { EstadoCasa } from "../sitio/casa-del-sitio";
 import { DIAS_FRIA, GRUPOS_CASAS, metrosDe, type Casa, type GrupoCasas, type TotalesCasas, type VisitaCorta } from "./casas";
 import { quienes } from "./casas-ciclo";
-import { cuandoEs, diasDesde } from "./casas-reglas";
+import { cuandoEs, diasDesde, type Frase } from "./casas-reglas";
 import { montoClaro, porcentaje } from "./contable";
 import { hayMonto, monedaDe, sumar, type Moneda, type Montos } from "./dinero";
 import { porMoneda, sinPartirHora } from "./lista-clientes";
@@ -81,8 +81,6 @@ export function leerDireccionCasas(p: { get(clave: string): string | null }): El
   const ver = p.get("ver");
   const deAntes = estaEn(["venta", "alquiler"] as const, ver);
   const atender = estaEn(POR_ATENDER.map((g) => g.id), p.get("atender"));
-  const desde = positivo(p.get("desde"));
-  const hasta = positivo(p.get("hasta"));
   return {
     ver: atender ? "" : (estaEn(PESTANAS.map((x) => x.ver), ver) ?? (deAntes ? "oferta" : "")),
     atender: atender ?? (p.get("u") !== null && !ver ? "ubicacion" : ""),
@@ -90,9 +88,8 @@ export function leerDireccionCasas(p: { get(clave: string): string | null }): El
     zona: p.get("zona")?.trim() ?? "",
     tipo: p.get("tipo")?.trim() ?? "",
     moneda: monedaDe(p.get("moneda")),
-    // Al revés («de 300 mil a 200 mil») se entiende igual.
-    desde: desde && hasta ? Math.min(desde, hasta) : desde,
-    hasta: desde && hasta ? Math.max(desde, hasta) : hasta,
+    desde: positivo(p.get("desde")),
+    hasta: positivo(p.get("hasta")),
     cuartos: positivo(estaEn(CUARTOS, p.get("cuartos"))),
     orden: estaEn(ORDENES_CASAS.map((o) => o.orden), p.get("orden")) ?? "",
     q: p.get("q")?.trim() ?? "",
@@ -152,14 +149,24 @@ export const textoParaBuscar = (c: Casa): string =>
 /** Las zonas se comparan sin tildes ni mayúsculas: «Escazu» y «Escazú» son la misma. */
 const mismaZona = (a: string | null, b: string) => paraBuscar(a ?? "") === paraBuscar(b);
 
+/** Escrito al revés («de 300 mil a 200 mil») se entiende igual. */
+const enOrden = ({ desde, hasta }: Pick<ElegidoCasas, "desde" | "hasta">) => (desde !== null && hasta !== null && desde > hasta ? { desde: hasta, hasta: desde } : { desde, hasta });
+/** «$200.000 a $500.000»; null sin precio elegido. */
+export function precioElegido(e: Pick<ElegidoCasas, "moneda" | "desde" | "hasta">): string | null {
+  const { desde, hasta } = enOrden(e);
+  if (desde !== null && hasta !== null) return `${montoClaro(desde, e.moneda)} a ${montoClaro(hasta, e.moneda)}`;
+  return desde !== null ? `Desde ${montoClaro(desde, e.moneda)}` : hasta !== null ? `Hasta ${montoClaro(hasta, e.moneda)}` : null;
+}
+
 /** Todo menos la pestaña y la búsqueda. Una casa sin precio o en la otra moneda no entra en un filtro de precio. */
 export function pasaFiltros(c: Casa, e: Pick<ElegidoCasas, "operacion" | "zona" | "tipo" | "moneda" | "desde" | "hasta" | "cuartos">): boolean {
   if (e.operacion && c.operacion !== e.operacion) return false;
   if (e.tipo && c.tipo !== e.tipo) return false;
   if (e.zona && !mismaZona(c.zona, e.zona)) return false;
   if (e.cuartos !== null && (c.habitaciones ?? 0) < e.cuartos) return false;
-  if (e.desde === null && e.hasta === null) return true;
-  return c.precio !== null && c.moneda === e.moneda && c.precio >= (e.desde ?? 0) && c.precio <= (e.hasta ?? Infinity);
+  const { desde, hasta } = enOrden(e);
+  if (desde === null && hasta === null) return true;
+  return c.precio !== null && c.moneda === e.moneda && c.precio >= (desde ?? 0) && c.precio <= (hasta ?? Infinity);
 }
 
 export const enAtencion = (c: Casa, atender: Atender, porUbicar: ReadonlySet<string>): boolean => POR_ATENDER.find((g) => g.id === atender)!.es(c, porUbicar);
@@ -368,8 +375,9 @@ export function rebajaEnTexto(rebaja: number | null): string | null {
 }
 
 export const TONO_ANUNCIO = { publicado: "verde", por_vencer: "ambar", vencido: "rojo", pausado: "gris", preparado: "gris", solo_enlace: "verde", ninguno: "gris" } as const satisfies Record<Casa["anuncio"]["situacion"], string>;
-/** Adónde lleva el anuncio de esa casa: el suyo o preparar uno. */
-export const rutaDelAnuncio = (c: Pick<Casa, "id" | "anuncio">): string => (c.anuncio.id ? `/panel/anuncios/${c.anuncio.id}/publicar` : `/panel/anuncios?preparar=${c.id}`);
+/** Adónde lleva el anuncio de esa casa: el suyo, el de Encuentra24 si se publicó sin pasar por el panel, o preparar uno. */
+export const rutaDelAnuncio = ({ id, anuncio }: Pick<Casa, "id" | "anuncio">): string =>
+  anuncio.id ? `/panel/anuncios/${anuncio.id}/publicar` : anuncio.situacion === "solo_enlace" && anuncio.url ? anuncio.url : `/panel/anuncios?preparar=${id}`;
 
 /** Por qué está pausada; si no se dijo, se dice. */
 export const motivoDePausa = (c: Casa): string => c.pausa?.motivo ?? "No anotaste por qué";
@@ -378,6 +386,63 @@ export const motivoDePausa = (c: Casa): string => c.pausa?.motivo ?? "No anotast
 export function quedoAbierto(c: Casa): string | null {
   const partes = [c.visitas.vienen && plural(c.visitas.vienen, "visita por venir", "visitas por venir"), c.interesados.length && plural(c.interesados.length, "interesado", "interesados")].filter(Boolean);
   return partes.join(" · ") || null;
+}
+
+export interface NumeroDeCasa {
+  valor: string;
+  nombre: string;
+  /** En el teléfono van los tres en un renglón: más corto, o nada. */
+  tel: string | null;
+}
+export interface EnFicha {
+  /** En cuánto se ofrece o en cuánto cerró. null: sin precio. */
+  precio: { monto: string; alMes: boolean } | null;
+  /** El de lista, si cerró en otro. */
+  lista: string | null;
+  linea: Frase;
+  numeros: NumeroDeCasa[];
+}
+/** Lo que dice la ficha de una casa en la lista, según esté en oferta, cerrada o pausada. */
+export function enFicha(c: Casa, x: Hoy): EnFicha {
+  const cuantos = (n: number, uno: string, varios: string): NumeroDeCasa => ({ valor: String(n), nombre: n === 1 ? uno : varios, tel: plural(n, uno, varios) });
+  const lleva = (n: number, nombre: string, tel: string): NumeroDeCasa => ({ valor: plural(n, "día", "días"), nombre, tel });
+  const interesados = cuantos(c.interesados.length, "interesado", "interesados");
+  const { cierre } = c;
+  if (cierre) {
+    const enOtro = cierre.precio !== null && cierre.rebaja !== null && cierre.rebaja !== 0;
+    return {
+      precio: cierre.precio === null ? precioDe(c) : precioDe({ precio: cierre.precio, moneda: cierre.moneda, operacion: c.operacion }),
+      lista: enOtro && c.precio !== null ? montoClaro(c.precio, c.moneda) : null,
+      linea: { texto: `A ${cierre.cliente}, el ${fechaChica(diaDe(cierre.fecha, x.zona), x.hoy)}`, tono: "azul" },
+      numeros: [
+        ...(enOtro ? [{ valor: porcentaje(Math.abs(cierre.rebaja!)), nombre: `${cierre.rebaja! > 0 ? "menos" : "más"} que la lista`, tel: null }] : []),
+        ...(cierre.comision ? [{ valor: montoClaro(cierre.comision, cierre.moneda), nombre: "de comisión", tel: `${montoClaro(cierre.comision, cierre.moneda)} de comisión` }] : []),
+        lleva(cierre.dias, "en cerrar", `en ${plural(cierre.dias, "día", "días")}`),
+      ],
+    };
+  }
+  const comun = { precio: precioDe(c), lista: null };
+  const { visitas, pausa } = c;
+  if (c.estado === "inactiva") {
+    const dias = pausa?.desde ? Math.max(0, diasEntreFechas(pausa.desde, x.hoy)) : null;
+    return {
+      ...comun,
+      linea: c.situacion ?? { texto: "No anotaste por qué está pausada", tono: "gris" },
+      numeros: [interesados, cuantos(visitas.hechas, "visita hecha", "visitas hechas"), ...(dias === null ? [] : [lleva(dias, "pausada", `${plural(dias, "día", "días")} pausada`)])],
+    };
+  }
+  const linea = c.situacion ?? { texto: c.publicada.texto, tono: "gris" as const };
+  // La de la oferta dice además cuánto es contra el precio.
+  const contra = linea.texto.startsWith("Oferta de ") ? contraLaLista(c.mejoresOfertas[0]?.pctDelPrecio ?? null) : null;
+  return {
+    ...comun,
+    linea: contra ? { ...linea, texto: linea.texto.replace(/( por contestar)?$/, ` (${contra})$1`) } : linea,
+    numeros: [
+      interesados,
+      cuantos(visitas.hechas + visitas.vienen + visitas.sinAnotar, "visita", "visitas"),
+      lleva(c.publicada.dias, deDondeLosDias(c), plural(c.publicada.dias, "día", "días")),
+    ],
+  };
 }
 
 // ---- La cabecera y lo que suman

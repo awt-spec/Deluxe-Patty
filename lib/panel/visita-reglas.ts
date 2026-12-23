@@ -1,4 +1,5 @@
 import { activa } from "../agenda/estado-visita";
+import { conPunto } from "../agenda/formato";
 import type { QueDecir } from "../agenda/mensaje-visita";
 import type { Moneda } from "../crm/dinero";
 import { nombreParaSaludar } from "../crm/como-saludar";
@@ -80,6 +81,22 @@ export function losUltimos(clientes: ClienteParaElegir[], cuantos = 4): ClienteP
     .filter((c) => c.escribio && !yaTermino(c.etapa))
     .sort((a, b) => Date.parse(b.escribio!) - Date.parse(a.escribio!))
     .slice(0, cuantos);
+}
+
+/** Una visita en pie que su cliente ya tiene por delante. `cuando`: "jueves 31 de diciembre, 2:00 p. m." */
+export interface VisitaPorDelante {
+  id: string;
+  cliente: string;
+  cuando: string;
+  casa: string | null;
+}
+
+/** Para no agendarle dos sin querer: "Daniela ya tiene visita el jueves 31 de diciembre, 2:00 p. m., para ver Casa moderna." */
+export function yaTieneVisita(quien: string, visitas: Pick<VisitaPorDelante, "cuando" | "casa">[]): string | null {
+  const [una] = visitas;
+  if (!una) return null;
+  const cual = `el ${una.cuando}${una.casa ? `, para ver ${una.casa}` : ""}`;
+  return conPunto(visitas.length === 1 ? `${mayuscula(quien)} ya tiene visita ${cual}` : `${mayuscula(quien)} ya tiene ${visitas.length} visitas. La próxima es ${cual}`);
 }
 
 const seOfrece = (c: CasaParaElegir) => c.estado === "activa" || c.estado === "reservada";

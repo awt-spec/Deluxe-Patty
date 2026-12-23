@@ -177,17 +177,23 @@ const textoComision = (f: FilaCierre) => (f.comision === null ? "Falta la comisi
 /** Abre la ficha en el cierre, que es lo que se corrige desde estas listas. */
 const deCierre = (f: FilaCierre, ahora: Date, zona: string): Renglon => ({
   ...quien(f.cliente),
-  href: `${fichaDe(f.cliente)}#juego`,
+  href: `${fichaDe(f.cliente)}#cierre`,
   detalle: [diaCorto(f.fecha, ahora, zona), f.casa?.titulo ?? "Sin casa anotada"].join(" · "),
   derecha: textoComision(f),
 });
 
-/** "Ofrece $1.100.000 · 12 % menos"; sin oferta, lo que pide la casa. `alMes`: es una renta. */
-export function textoOferta(t: Trato): string {
+/** Lo que ofrece y cuánto menos es, por separado; sin oferta, lo que pide la casa. "al mes": es una renta. */
+export function partesDeOferta(t: Trato): { dato: string; abajo: string | null } {
   const alMes = t.cliente.operacion === "alquiler" ? " al mes" : "";
-  const pide = t.lista && `pide ${montoExacto(t.lista, t.moneda)}${alMes}`;
-  if (t.oferta === null) return ["Sin oferta todavía", pide].filter(Boolean).join(" · ");
-  return [`Ofrece ${montoExacto(t.oferta, t.moneda)}${alMes}`, t.diferencia === null ? pide : contraLista(t.diferencia / 100)].filter(Boolean).join(" · ");
+  const pide = t.lista ? `pide ${montoExacto(t.lista, t.moneda)}${alMes}` : null;
+  if (t.oferta === null) return { dato: "Sin oferta todavía", abajo: pide };
+  return { dato: `Ofrece ${montoExacto(t.oferta, t.moneda)}${alMes}`, abajo: t.diferencia === null ? pide : contraLista(t.diferencia / 100) };
+}
+
+/** "Ofrece $1.100.000 · 12 % menos" */
+export function textoOferta(t: Trato): string {
+  const { dato, abajo } = partesDeOferta(t);
+  return [dato, abajo].filter(Boolean).join(" · ");
 }
 
 /** Lo que hay que saber de la casa que negocia antes de contar con ese dinero. (La que ya se vendió ni suma: ver `sigueNegociando`.) */

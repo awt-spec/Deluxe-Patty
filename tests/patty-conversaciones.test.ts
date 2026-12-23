@@ -17,6 +17,7 @@ import {
   pasarLoViejo,
   restaurarConversacion,
   tituloDe,
+  tituloDelDocumento,
   type AlmacenPatty,
   type TurnoPatty,
 } from "../lib/panel/patty-conversaciones";
@@ -157,6 +158,39 @@ describe("títulos", () => {
     expect(tituloDe([dice("", "corredor", { adjuntos: [foto] })])).toBe("Una foto");
     expect(tituloDe([dice("", "corredor", { adjuntos: [foto, foto, foto] })])).toBe("3 fotos");
     expect(tituloDe([dice("", "corredor", { adjuntos: [{ tipo: "pdf", nombre: "Contrato.pdf" }] })])).toBe("Contrato.pdf");
+  });
+});
+
+// Falla: todo PDF e imagen se llamaba «Documento», y en Descargas no había cómo saber cuál era cuál.
+describe("cómo se llama el PDF o la imagen de una respuesta", () => {
+  const de = (respuesta: string, ...pedidos: string[]) => {
+    const turnos = [...pedidos.flatMap((p) => [dice(p), dice("Claro.", "asistente")]).slice(0, -1), dice(respuesta, "asistente")];
+    return tituloDelDocumento(turnos, turnos.at(-1)!.id);
+  };
+
+  it("el título con que empieza la respuesta", () => {
+    expect(de("## Comparación de **dos casas**\n\nLa de Escazú…", "compáralas")).toBe("Comparación de dos casas");
+    expect(de("Aquí está el informe:\n\n# Informe de Escazú\n\n## Precio\n…", "hazme un informe")).toBe("Informe de Escazú");
+  });
+
+  it("sin título, lo que se preguntó: el de una parte de adentro no es el de todo", () => {
+    expect(de("Así va tu negocio:\n\n- Ganado…", "¿Cómo va el mes?")).toBe("Cómo va el mes");
+    expect(de("Esto es lo que tienes hoy:\n\n### Visitas de hoy (3)\n- 8:00…", "¿Por dónde empiezo hoy?")).toBe("Por dónde empiezo hoy");
+  });
+
+  it("«sí» y «hola» no dicen de qué trata: busca lo de antes", () => {
+    expect(de("Listo, en una tabla: …", "¿Quién está cerca de cerrar?", "sí, dale")).toBe("Quién está cerca de cerrar");
+    expect(de("¡Hola! …", "Hola Patty")).toBe("Documento");
+  });
+
+  it("uno larguísimo se corta en una palabra", () => {
+    const t = de("Claro: …", "Necesito que me ayudes a escribirle a la dueña del apartamento de Rohrmoser para bajarle el precio sin que se moleste");
+    expect(t).toBe("Necesito que me ayudes a escribirle a la dueña del apartamento de…");
+  });
+
+  it("es la pregunta de esa respuesta y no una de después", () => {
+    const turnos = [dice("¿Cómo va el mes?"), dice("Así va…", "asistente"), dice("¿Qué casas están paradas?"), dice("Estas…", "asistente")];
+    expect(tituloDelDocumento(turnos, turnos[1]!.id)).toBe("Cómo va el mes");
   });
 });
 

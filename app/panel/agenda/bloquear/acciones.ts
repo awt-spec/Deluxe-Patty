@@ -183,7 +183,9 @@ export async function guardarApartadosPanel(
     revalidatePath("/panel/agenda");
     revalidatePath("/panel");
     const ya = revisado.apartados.length - nuevos.length;
-    return { ok: true, texto: `${resumenGuardado(nuevos.length, quitados.length)}${ya > 0 ? ` (${ya === 1 ? "uno ya estaba apartado" : `${ya} ya estaban apartados`})` : ""}`, ids: nuevos, quitados };
+    const hecho = nuevos.length + quitados.length > 0 || !ya ? resumenGuardado(nuevos.length, quitados.length) : "";
+    const repetidos = ya > 0 ? (!hecho ? "Eso ya estaba apartado." : ya === 1 ? "Uno ya estaba apartado." : `${ya} ya estaban apartados.`) : "";
+    return { ok: true, texto: [hecho, repetidos].filter(Boolean).join(" "), ids: nuevos, quitados };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_guardar_apartado", corredorId: corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No se pudo apartar ese tiempo. Inténtalo de nuevo." };

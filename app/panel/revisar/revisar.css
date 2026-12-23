@@ -109,7 +109,7 @@
 
 /* Mientras se atiende a alguien, el aviso de «Enviado» sale arriba: abajo taparía la caja y los botones de la persona que sigue. */
 .marco.tema:has(.u-revisar-vista:not([hidden]) .u-revisar-atender) > .u-flotante {
-  top: calc(var(--u-barra-alto) + 14px);
+  top: calc(var(--u-barra-alto) + 44px);
   bottom: auto;
 }
 
@@ -262,6 +262,10 @@
 }
 
 /* Lo que hay que saber de esa persona. */
+.u-revisar-sobre .u-tarjeta-tel-accion {
+  flex: none;
+  white-space: nowrap;
+}
 .u-revisar-sobre-menor {
   display: block;
   font-size: var(--u-letra-chica);
@@ -580,6 +584,7 @@
 }
 .u-revisar-casa-texto {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   min-width: 0;
 }

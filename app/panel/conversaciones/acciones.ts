@@ -229,7 +229,9 @@ export async function usarAnterior(f: FormData): Promise<Resultado> {
   const deps = dependenciasPara(corredor);
   const otras = chat.porMandar.filter((p) => p.id !== respuesta.id);
   // Primero la que vuelve: si algo falla a medias, que el cliente no se quede sin ninguna.
-  if (respuesta.estado_borrador === "descartado") await deps.repo.resolverBorrador(corredor.id, respuesta.id, { estado_borrador: "pendiente" }, "descartado");
+  // Y ya no es una que se quitó sola (`wa_message_id`): si ahora no la manda, es porque ella no quiso.
+  if (respuesta.estado_borrador === "descartado")
+    await deps.repo.resolverBorrador(corredor.id, respuesta.id, { estado_borrador: "pendiente", wa_message_id: null }, "descartado");
   await retirar(deps, corredor.id, otras);
   refrescar();
   return bien(`Esta es ahora la respuesta para ${aQuien(chat.cliente)}.`, otras[0] ? { deshacer: { mensaje: otras[0].id } } : {});

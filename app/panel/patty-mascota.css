@@ -2,7 +2,7 @@
 @layer legado, u-base, u-kit;
 
 .u-mascota {
-  /* Por detrás del menú de la izquierda (30), para asomar desde su orilla; por encima de la barra de arriba (28). */
+  /* Por encima de la barra de arriba (28) y por debajo del menú de la izquierda (30). */
   position: fixed;
   z-index: 29;
   left: 0;
@@ -23,32 +23,28 @@
   z-index: 40;
   transition: none;
 }
-/* Asomada: se le ve lo que cabe en el margen de la pantalla. Al acercarse sale entera, y no se mete mientras el ratón esté
-   entre ella y la orilla (::after), porque si no entraría y saldría sin parar. */
-.u-mascota::after {
+/* Recogida: una pestaña pegada al borde, del ancho del margen, con la cara completa y el número. Al acercarse (o con el teclado)
+   sale entera, y no se vuelve a recoger mientras el ratón esté entre ella y la orilla (::after): si no, entraría y saldría sin parar. */
+.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) {
+  display: grid;
+  align-items: center;
+  width: var(--recogida);
+  transform: translate(calc(var(--x) + 80px - var(--recogida)), var(--y));
+}
+.u-mascota[data-puesto="recogida"][data-lado="izq"]:not(:hover, :focus-within) {
+  transform: translate(calc(var(--x) - 16px), var(--y));
+}
+.u-mascota[data-puesto="recogida"]:is(:hover, :focus-within) {
+  z-index: 40;
+}
+.u-mascota[data-puesto="recogida"]:hover::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 -20px;
+  inset: 0 -20px 0 0;
 }
-.u-mascota[data-puesto="asomada"][data-lado="der"] {
-  transform: translate(calc(var(--x) + 50px), var(--y));
-}
-.u-mascota[data-puesto="asomada"][data-lado="izq"] {
-  transform: translate(calc(var(--x) - 50px), var(--y));
-}
-@media (min-width: 900px) and (max-width: 1199px) {
-  .u-mascota[data-puesto="asomada"][data-lado="der"] {
-    transform: translate(calc(var(--x) + 60px), var(--y));
-  }
-  .u-mascota[data-puesto="asomada"][data-lado="izq"] {
-    transform: translate(calc(var(--x) - 60px), var(--y));
-  }
-}
-.u-mascota[data-puesto="asomada"]:hover,
-.u-mascota[data-puesto="asomada"]:focus-within {
-  z-index: 40;
-  transform: translate(var(--x), var(--y));
+.u-mascota[data-puesto="recogida"][data-lado="izq"]:hover::after {
+  inset: 0 0 0 -20px;
 }
 .u-mascota[data-puesto="aparte"]:not(:focus-within) {
   visibility: hidden;
@@ -78,7 +74,7 @@
   filter: drop-shadow(0 4px 7px rgb(11 20 26 / 22%));
   transform-origin: 50% 100%;
 }
-/* Cuántos clientes esperan: del lado que se ve cuando está asomada. */
+/* Cuántos clientes esperan. */
 .u-mascota-numero {
   position: absolute;
   top: -3px;
@@ -99,6 +95,41 @@
 .u-mascota[data-lado="izq"] .u-mascota-numero {
   left: auto;
   right: -5px;
+}
+
+.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) .u-mascota-boton {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  height: auto;
+  padding: 5px 0;
+  border: 1px solid var(--u-borde-fuerte);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-mascota[data-puesto="recogida"][data-lado="izq"]:not(:hover, :focus-within) .u-mascota-boton {
+  border-width: 1px 1px 1px 0;
+  border-radius: 0 12px 12px 0;
+}
+.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) .u-mascota-cuerpo {
+  width: calc(var(--recogida) - 3px);
+  height: calc(var(--recogida) - 3px);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  filter: none;
+  animation: none;
+}
+.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) .u-mascota-numero {
+  position: static;
+  order: -1;
+  min-width: calc(var(--recogida) - 9px);
+  height: 19px;
+  padding: 0 1px;
+  border: 0;
 }
 
 /* Esconder: una "×" que sale al pasar o enfocar. */

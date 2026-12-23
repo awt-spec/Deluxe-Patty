@@ -15,6 +15,7 @@ import { ChipChat } from "../ui/chats";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { BotonEnlace, Enlace, FotoRedonda, Nota, Numero, Vacio } from "../ui/piezas";
 import { useAhora } from "./ahora";
+import { useHuellaDeLaLista } from "./huella-lista";
 import { chatAbierto, cuantosPorFiltro, direccionDeChat, direccionDeLista, filtroDe, filtrosALaVista, hallarAqui, juntarHallados, quienLoDijo, resumenDeChats, type Hallado } from "./lista-reglas";
 import { buscarEnChats } from "./pedir";
 import "./chats.css";
@@ -146,7 +147,24 @@ function Grupo({ titulo, numero, nivel: Titulo, accion, children }: { titulo: st
 
 type DelServidor = { q: string; chats: ChatEncontrado[]; hayMas: boolean } | { q: string; chats: null };
 
-export function ListaDeChats({ chats, tope, ahora: iso, zona, asistente }: { chats: ChatEnLista[]; /** Cuántos se leen: si vienen todos esos, puede haber más. */ tope: number; ahora: string; zona: string; asistente: string }) {
+export function ListaDeChats({
+  chats,
+  huella,
+  tope,
+  ahora: iso,
+  zona,
+  asistente,
+}: {
+  chats: ChatEnLista[];
+  /** Con cuál se leyó, para saber si ya cambió. */
+  huella: string;
+  /** Cuántos se leen: si vienen todos esos, puede haber más. */
+  tope: number;
+  ahora: string;
+  zona: string;
+  asistente: string;
+}) {
+  useHuellaDeLaLista(huella);
   const ruta = usePathname();
   const abierto = chatAbierto(ruta);
   const sola = abierto === null;
@@ -156,7 +174,12 @@ export function ListaDeChats({ chats, tope, ahora: iso, zona, asistente }: { cha
   // El filtro sale de la dirección. Un enlace a un chat que no lo trae (desde Inicio, desde un aviso) no lo quita.
   const pedido = sola || parametros.has("ver") ? filtroDe(parametros.get("ver")) : null;
   const [ver, setVer] = useState<FiltroChat>(pedido ?? "todos");
-  if (pedido && pedido !== ver) setVer(pedido);
+  // Solo cuando la dirección cambia: al tocar un filtro, ella se entera un momento después, y con la de antes la lista volvería atrás.
+  const [leido, setLeido] = useState(pedido);
+  if (pedido !== leido) {
+    setLeido(pedido);
+    if (pedido) setVer(pedido);
+  }
 
   // Lo buscado puede entrar en la dirección (un enlace), pero no se queda en ella: suele ser un nombre o un teléfono, y las direcciones
   // quedan en los registros del servidor.

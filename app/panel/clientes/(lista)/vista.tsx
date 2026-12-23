@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useOptimistic, useRef, useState } from "react";
 import {
   contar,
@@ -75,6 +75,26 @@ function useBusqueda(enDireccion: string, alEscribir: (q: string) => void) {
   return [caja.texto, escribir] as const;
 }
 
+const UN_RATO = 60_000;
+
+/** Al volver a la pestaña después de un rato se lee de nuevo: mientras tanto la asistente pudo mover a alguien o le escribieron. */
+function useAlVolver(filas: FilaLista[]) {
+  const router = useRouter();
+  const leidas = useRef(0);
+  useEffect(() => {
+    leidas.current = Date.now();
+  }, [filas]);
+  useEffect(() => {
+    const mirar = () => {
+      if (document.visibilityState !== "visible" || Date.now() - leidas.current < UN_RATO) return;
+      leidas.current = Date.now();
+      router.refresh();
+    };
+    document.addEventListener("visibilitychange", mirar);
+    return () => document.removeEventListener("visibilitychange", mirar);
+  }, [router]);
+}
+
 function recordarVista(vista: Vista) {
   document.cookie = `${COOKIE_VISTA}=${vista}; path=/panel; max-age=31536000; samesite=lax`;
 }
@@ -89,6 +109,7 @@ interface Props {
 }
 
 export function ListaClientes({ filas, hoy, ...resto }: Props) {
+  useAlVolver(filas);
   // Al cambiarlo de etapa ya se ve en la nueva; cuando contesta el servidor, manda lo que haya guardado.
   const [vistas, mover] = useOptimistic(filas, (lista, m: { id: string; etapa: Etapa }) => lista.map((f) => (f.c.id === m.id ? { ...f, c: { ...f.c, etapa: m.etapa } } : f)));
   const alMover = useCallback((id: string, etapa: Etapa) => mover({ id, etapa }), [mover]);

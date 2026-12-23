@@ -41,7 +41,7 @@ const contexto = (ruta: string) => contextoPantalla(db as never, corredor, ruta,
 describe("en qué pantalla está", () => {
   it.each([
     ["/panel", "Inicio"],
-    ["/panel/revisar", "Por contestar"],
+    ["/panel/revisar", "Revisar"],
     ["/panel/mas", "Todo"],
     ["/panel/probar", "Probar la asistente"],
     ["/panel/ajustes#google", "Ajustes"],

@@ -316,7 +316,8 @@
   min-width: 0;
   padding-top: 3px;
 }
-.u-chat-item-abajo > :first-child {
+/* La etiqueta no se encoge. Una fila puede no tener: ahí lo primero es la etapa, y esa sí. */
+.u-chat-item-abajo > .u-chip {
   flex: none;
 }
 .u-chat-item-etapa {
@@ -606,6 +607,7 @@
 .u-chat-contesta {
   display: flex;
   grid-column: 1 / -1;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
   min-width: 0;
@@ -625,7 +627,14 @@
   background: var(--u-verde);
   color: #fff;
 }
+/* Si el nombre de la asistente es largo, la explicación baja de renglón antes que quedar en una columnita. */
+.u-chat-contesta-nombre {
+  max-width: 15ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .u-chat-contesta-dice {
+  flex: 1 1 190px;
   min-width: 0;
   color: var(--u-tinta-2);
   font-size: var(--u-letra-chica);
@@ -711,6 +720,7 @@
     padding: 4px 12px;
   }
   .u-chat-contesta .u-segmento-opcion {
+    min-width: 48px;
     min-height: 44px;
   }
   /* Con el teclado abierto, el alto es para lo que se escribe. */
@@ -1642,6 +1652,7 @@
   font-size: var(--u-letra-chica);
 }
 .u-chat-casa {
+  position: relative;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
   gap: 11px;
@@ -1678,6 +1689,12 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* Se abre tocando cualquier parte, también la foto; los botones quedan encima. */
+.u-chat-casa-nombre::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
 .u-chat-casa-nombre:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1692,6 +1709,7 @@
   font-weight: 600;
 }
 .u-chat-casa-texto > .u-boton {
+  position: relative;
   margin-top: 4px;
 }
 .u-chat-casas {

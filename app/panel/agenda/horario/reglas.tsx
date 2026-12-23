@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import { duracionTexto } from "@/lib/agenda/formato";
 import { reglasComoCampos } from "@/lib/agenda/leer-horario";
 import { ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { Corredor } from "@/lib/datos/tipos";
 import { ejemploDeAnticipacion, ejemploDeCamino, ejemploDeDuracion, ejemploDeHorizonte, ejemploDeMargen } from "@/lib/panel/horario-reglas";
 import { CampoLista } from "../../ui/campos";
@@ -60,7 +61,7 @@ export function Reglas({ corredor, zonas, ahora }: { corredor: Pick<Corredor, "z
         valor={guardado.anticipacion}
         opciones={opciones([0, 2, 4, 12, 24, 48], guardado.anticipacion!, enHoras)}
         alCambiar={poner("anticipacion")}
-        ayuda={ejemploDeAnticipacion(n("anticipacion"), cuando, zona)}
+        ayuda={sinPartirHora(ejemploDeAnticipacion(n("anticipacion"), cuando, zona))}
         dataPatty="horario-anticipacion"
       />
       <CampoLista nombre="horizonte" etiqueta="Hasta cuándo ofrece" valor={guardado.horizonte} opciones={opciones([7, 14, 21, 30, 60], guardado.horizonte!, enDias)} alCambiar={poner("horizonte")} ayuda={ejemploDeHorizonte(n("horizonte"), cuando, zona)} dataPatty="horario-hasta" />

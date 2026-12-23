@@ -26,6 +26,10 @@ export interface CasaParaComparar extends CasaComparada {
   zona: string | null;
   entro: string;
   cumple: string[];
+  /** "Está reservada", si no se puede ofrecer tal cual. */
+  aviso: string | null;
+  /** Se le puede mandar. */
+  activa: boolean;
   /** Los mismos datos en número, para marcar el mejor. `negocio`: con quién se puede comparar su precio. */
   n: { negocio: string; precio: number; metro: number; cuartos: number; banos: number; construccion: number; terreno: number };
 }

@@ -50,7 +50,7 @@ function comoLeFue(c: CuentaPatty): string {
   const s = sinCambios(c);
   if (!s.revisadas) return `Mandó ${c.solas === 1 ? "1 respuesta" : `${miles(c.solas)} respuestas`} sin pasar por ti`;
   const base = `${s.texto} salieron sin que cambiaras nada`;
-  return s.pct === null ? `${base}. Todavía son pocas para sacar conclusiones.` : `${base} (${s.pct} %)`;
+  return s.pct === null ? `${base}. Todavía son pocas para sacar conclusiones.` : `${base} (${s.pct}\u00a0%)`;
 }
 
 export function VistaResumen({ datos: d, asistente, sola, periodo, esperan, ahora }: { datos: Datos; asistente: string; sola: boolean; periodo: PeriodoCerebro; /** Lo que hoy está en manos del corredor. */ esperan: { respuestas: number; hablar: number }; ahora: Date }) {

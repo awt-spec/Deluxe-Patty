@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { duracionTexto } from "@/lib/agenda/formato";
 import { esHora, fechaDeIso, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { nuevoEnvio } from "@/lib/panel/una-vez";
-import { casasParaElegir, clienteDelChat, clientesParaElegir, horasParaElegirDe } from "@/lib/panel/visita-datos";
+import { casasParaElegir, clienteDelChat, clientesParaElegir, horasParaElegirDe, visitasPorDelante } from "@/lib/panel/visita-datos";
 import { Cabecera, Nota, Pagina } from "../../ui/piezas";
 import { claveDeHoras, duraciones } from "../visita/duraciones";
 import { Agendar } from "./agendar";
@@ -31,7 +30,12 @@ export default async function NuevaVisita({ searchParams }: { searchParams: Prom
   const ahora = new Date();
   const hoy = fechaIso(fechaLocal(ahora, zona));
   const chat = q.conversacion && ES_ID.test(q.conversacion) ? q.conversacion : null;
-  const [clientes, casas, delChat] = await Promise.all([clientesParaElegir(supabase, corredor), casasParaElegir(supabase, corredor, [q.casa]), chat ? clienteDelChat(supabase, corredor, chat) : null]);
+  const [clientes, casas, porDelante, delChat] = await Promise.all([
+    clientesParaElegir(supabase, corredor),
+    casasParaElegir(supabase, corredor, [q.casa]),
+    visitasPorDelante(supabase, corredor, ahora),
+    chat ? clienteDelChat(supabase, corredor, chat) : null,
+  ]);
 
   const pedido = q.cliente ?? delChat;
   const cliente = clientes.find((c) => c.id === pedido) ?? null;
@@ -45,16 +49,13 @@ export default async function NuevaVisita({ searchParams }: { searchParams: Prom
 
   return (
     <Pagina className="u-visita-agendar">
-      <Cabecera
-        migas={[{ texto: "Agenda", href: "/panel/agenda" }, { texto: "Agendar visita" }]}
-        titulo="Agendar visita"
-        apoyo={corredor.duracion_visita_min === minutos ? undefined : `De ${duracionTexto(minutos)}`}
-      />
+      <Cabecera migas={[{ texto: "Agenda", href: "/panel/agenda" }, { texto: "Agendar visita" }]} titulo="Agendar visita" />
       {pedido && !cliente && <Nota tono="ambar">Ese cliente ya no está en tu lista: elige con quién es la visita.</Nota>}
       {q.casa && !casa && <Nota tono="ambar">Esa casa ya no está en Mis casas: elige cuál va a ver.</Nota>}
       <Agendar
         clientes={clientes}
         casas={casas}
+        porDelante={porDelante}
         inicial={{ cliente: cliente?.id ?? "", casa: casa?.id ?? "", fecha: hora ? dia! : "", hora, minutos }}
         horas={{ clave: claveDeHoras(casa?.id ?? "", minutos), datos: horas }}
         dia={dia}

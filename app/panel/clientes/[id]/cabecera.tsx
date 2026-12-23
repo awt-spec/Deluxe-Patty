@@ -60,40 +60,42 @@ export function Encabezado({ f }: { f: DeLaCabecera }) {
             </Menu>
           )}
         </div>
-        <p className="u-cliente-contacto">
-          {f.nombre ? (
-            <a href={`tel:${f.telefono}`} className="u-cliente-contacto-dato u-num">
-              {f.telefonoBonito}
-            </a>
-          ) : (
-            <button type="button" className="u-enlace u-cliente-contacto-dato" onClick={() => abrir("datos")}>
-              Ponerle nombre
-            </button>
-          )}
-          {f.email && (
-            <a href={`mailto:${f.email}`} className="u-cliente-contacto-dato u-corto u-solo-pc">
-              {f.email}
-            </a>
-          )}
-          <span className="u-cliente-contacto-dato u-solo-pc">
-            {f.llego.frase} {f.llego.hace}
-          </span>
-        </p>
-        <div className="u-cliente-acciones u-solo-pc">
-          <Escribirle f={f} />
-          <BotonEnlace href={`tel:${f.telefono}`} Icono={IconoTelefono} etiqueta={`Llamar a ${f.alias}`}>
-            Llamar
-          </BotonEnlace>
-          {f.activo && (
-            <BotonEnlace href={`/panel/agenda/nueva?cliente=${f.id}`} Icono={IconoAgenda} dataPatty="cliente-agendar">
-              Agendar visita
+        <div className="u-cliente-apoyo">
+          <p className="u-cliente-contacto">
+            {f.nombre ? (
+              <a href={`tel:${f.telefono}`} className="u-cliente-contacto-dato u-num">
+                {f.telefonoBonito}
+              </a>
+            ) : (
+              <button type="button" className="u-enlace u-cliente-contacto-dato" onClick={() => abrir("datos")}>
+                Ponerle nombre
+              </button>
+            )}
+            {f.email && (
+              <a href={`mailto:${f.email}`} className="u-cliente-contacto-dato u-cliente-contacto-correo u-solo-pc">
+                {f.email}
+              </a>
+            )}
+            <span className="u-cliente-contacto-dato u-solo-pc">
+              {f.llego.frase} {f.llego.hace}
+            </span>
+          </p>
+          <div className="u-cliente-acciones u-solo-pc">
+            <Escribirle f={f} />
+            <BotonEnlace href={`tel:${f.telefono}`} Icono={IconoTelefono} etiqueta={`Llamar a ${f.alias}`}>
+              Llamar
             </BotonEnlace>
-          )}
-          <button type="button" className="u-boton" onClick={() => irA("anotar")}>
-            <IconoLapiz tamano={18} />
-            Anotar
-          </button>
-          <MenuMas f={f} />
+            {f.activo && (
+              <BotonEnlace href={`/panel/agenda/nueva?cliente=${f.id}`} Icono={IconoAgenda} dataPatty="cliente-agendar">
+                Agendar visita
+              </BotonEnlace>
+            )}
+            <button type="button" className="u-boton" onClick={() => irA("anotar")}>
+              <IconoLapiz tamano={18} />
+              Anotar
+            </button>
+            <MenuMas f={f} />
+          </div>
         </div>
       </header>
     </>

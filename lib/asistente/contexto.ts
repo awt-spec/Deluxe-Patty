@@ -219,7 +219,9 @@ export class Contexto {
 
   /**
    * Una sola respuesta por aprobar en cada chat: la nueva ya toma en cuenta todo lo que dijo el cliente, y aprobar también la de
-   * antes le mandaría dos. La de antes queda en el chat como "no se envió" y sin corrección, porque el corredor no la juzgó.
+   * antes le mandaría dos. La de antes queda en el chat como "no se envió" y sin corrección, porque el corredor no la juzgó: como nunca
+   * salió no tiene número de WhatsApp, y ahí queda dicho que se quitó sola. Las cuentas de lo que el corredor no quiso mandar son las
+   * descartadas con `wa_message_id` vacío.
    */
   private async retirarAnteriores(nueva: string): Promise<void> {
     const { repo } = this.deps;
@@ -228,7 +230,7 @@ export class Contexto {
       // Solo las de antes: si dos mensajes se atienden a la vez, cada uno retiraría la del otro y no quedaría ninguna.
       const anteriores = recientes.slice(0, Math.max(0, recientes.findIndex((m) => m.id === nueva)));
       for (const m of anteriores) {
-        if (m.estado_borrador === "pendiente") await repo.resolverBorrador(this.corredor.id, m.id, { estado_borrador: "descartado" });
+        if (m.estado_borrador === "pendiente") await repo.resolverBorrador(this.corredor.id, m.id, { estado_borrador: "descartado", wa_message_id: `retirada:${m.id}` });
       }
     } catch (error) {
       // La nueva ya quedó por aprobar y Revisar muestra solo la última de cada chat: no se pierde nada.

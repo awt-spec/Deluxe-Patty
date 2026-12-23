@@ -1,7 +1,7 @@
 import { montoExacto, monedaDe } from "../crm/dinero";
 import { mesLocal } from "../crm/ganado";
 import { precio as escribirPrecio } from "../formato";
-import { accionesDueno, diasQuieto, enlaceParaDueno, esEtapaDueno, ETAPAS_DUENO, nombreEtapa, type AccionDueno, type EtapaDueno } from "./duenos";
+import { accionesDueno, diasQuieto, enlaceParaDueno, esEtapaDueno, ETAPAS_DUENO, medidorConfianza, nombreEtapa, type AccionDueno, type EtapaDueno } from "./duenos";
 import { miles } from "./formato-panel";
 
 // La lista de Dueños directos (app/panel/duenos): qué parte se mira, qué dice cada fila y qué sigue con cada dueño. Puro y sin nada
@@ -174,3 +174,18 @@ export const seLePregunta = (estado: DuenoVista["estado"]): estado is "nuevo" | 
 
 /** Por qué se descarta a un dueño: para tocar en vez de escribir. */
 export const MOTIVOS_DESCARTE = ["Pide demasiado", "Ya tiene corredor", "No quiere trabajar con corredores", "No contesta", "Ya se vendió", "No es lo que vendo"] as const;
+
+// --- Si es el dueño, según la etapa ----------------------------------------------------------------------------
+
+/** «Dueño muy probable»: lo dice completo donde no hay una columna con ese título. Después de escribirle ya no es lo que importa. */
+export function dudaDeDueno(d: Pick<DuenoVista, "estado" | "puntaje" | "esDueno">): { texto: string; tono: ReturnType<typeof medidorConfianza>["tono"] } | null {
+  if (d.estado !== "nuevo") return null;
+  const { etiqueta, tono } = medidorConfianza(d.puntaje, d.esDueno);
+  return { texto: /probable$/i.test(etiqueta) ? `Dueño ${etiqueta.toLowerCase()}` : etiqueta, tono };
+}
+
+/** Con quien ya contestó importa lo que sigue, no si es el dueño; con quien ya firmó, tampoco cómo escribirle. */
+export function quePlegar(estado: DuenoVista["estado"]): { razones: boolean; mensajes: boolean } {
+  const firmo = estado === "captado" || estado === "publicada";
+  return { razones: firmo || estado === "respondio" || estado === "visitada", mensajes: firmo || estado === "descartado" };
+}

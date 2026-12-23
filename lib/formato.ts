@@ -53,3 +53,7 @@ export function textoBanos(n: number): string {
   const v = Math.round(n * 100) / 100;
   return `${numeroBanos(v)} ${v === 1 || v === 0.5 ? "baño" : "baños"}`;
 }
+
+const LISTA = new Intl.ListFormat("es");
+/** "Ana", "Ana y Luis", "Ana, Luis e Inés". */
+export const enLista = (partes: string[]): string => LISTA.format(partes);

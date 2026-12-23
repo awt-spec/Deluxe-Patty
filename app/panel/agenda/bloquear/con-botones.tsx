@@ -70,7 +70,7 @@ export function ConBotones({ oculto, zona, dias, elegido, alElegir, encima }: { 
         </div>
         <ErrorDeCampo de={["rato"]} />
         {elegido.rato === "horas" && (
-          <div className="u-horario-fechas">
+          <div className="u-horario-fechas" data-de="horas">
             <CampoTexto nombre="hora_desde" etiqueta="Desde" tipo="time" valor={elegido.hora_desde} alCambiar={(hora_desde) => poner({ hora_desde })} />
             <CampoTexto nombre="hora_hasta" etiqueta="Hasta" tipo="time" valor={elegido.hora_hasta} alCambiar={(hora_hasta) => poner({ hora_hasta })} />
           </div>

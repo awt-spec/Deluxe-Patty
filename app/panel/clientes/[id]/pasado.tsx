@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconoAgenda, IconoCasa, IconoChats, IconoCheck, IconoCorreo, IconoEnviar, IconoEstrella, IconoFlecha, IconoLapiz, IconoMas, IconoPersonas, IconoTelefono } from "../../iconos";
+import { IconoAgenda, IconoCasa, IconoChats, IconoCheck, IconoCorreo, IconoEnviar, IconoEstrella, IconoLapiz, IconoMas, IconoPersonas, IconoTablero, IconoTelefono } from "../../iconos";
 import { LineaTiempo, Tarjeta, type Icono, type Tono } from "../../ui/piezas";
 import { Anotar } from "./anotar";
 import type { Ficha } from "./armar";
@@ -18,7 +18,7 @@ const COMO: Record<Clase, { Icono: Icono; tono?: Tono }> = {
   falta: { Icono: IconoAgenda, tono: "ambar" },
   oferta: { Icono: IconoEstrella, tono: "ambar" },
   cierre: { Icono: IconoCheck, tono: "verde" },
-  etapa: { Icono: IconoFlecha },
+  etapa: { Icono: IconoTablero },
   casa: { Icono: IconoCasa, tono: "azul" },
   correo: { Icono: IconoCorreo },
   chat: { Icono: IconoChats },
@@ -32,7 +32,7 @@ const NADA: Record<Filtro, string> = {
   dinero: "Todavía no hay ofertas ni ventas.",
   mensajes: "Todavía no se han escrito.",
 };
-const A_LA_VISTA = 12;
+const A_LA_VISTA = 8;
 /** Más de esto se corta, con «Ver todo». */
 const LARGO = 200;
 

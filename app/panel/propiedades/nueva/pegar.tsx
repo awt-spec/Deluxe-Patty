@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { MAX_PEGADO, anotarPegado, corregir, esDeEncuentra24, soloEnlace } from "@/lib/propiedades/contar-casa";
 import { sinConexion, useBorradorTexto } from "../../conservar-borrador";
@@ -9,6 +9,7 @@ import { CampoFichas } from "../../ui/campos";
 import { Enlace, Nota } from "../../ui/piezas";
 import { leerTextoPegado, type ComoSeEntendio } from "./acciones";
 import { leerAlta, type CambiarAlta } from "./en-curso";
+import { useLoYaEscrito } from "./ya-escrito";
 
 const MODOS = [
   { valor: "mejorar", nombre: "Mejorar la redacción" },
@@ -21,7 +22,9 @@ export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: strin
   const [modo, setModo] = useState("mejorar");
   const [leyendo, setLeyendo] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
+  const caja = useRef<HTMLTextAreaElement>(null);
   useBorradorTexto("casa-pegada", texto, setTexto);
+  useLoYaEscrito(caja, setTexto);
   const enlace = soloEnlace(texto);
 
   const leer = async () => {
@@ -56,6 +59,7 @@ export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: strin
           El texto de la casa
         </label>
         <textarea
+          ref={caja}
           id="casa-pegada"
           className="u-entrada u-casanueva-texto"
           rows={10}

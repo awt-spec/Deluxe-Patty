@@ -20,7 +20,7 @@ describe("la lista de donde salió lo que no se encontró", () => {
   it("si se sabe de dónde venía, gana eso, con sus filtros", () => {
     const pila = ["/panel", "/panel/clientes?tipo=alquiler", "/panel/clientes/x"];
     expect(destinoDeVolver(pila, listaDe("/panel/clientes/x"))).toEqual({ href: "/panel/clientes?tipo=alquiler", texto: "Clientes" });
-    expect(destinoDeVolver(["/panel/revisar", "/panel/clientes/x"], listaDe("/panel/clientes/x"))).toEqual({ href: "/panel/revisar", texto: "Por contestar" });
+    expect(destinoDeVolver(["/panel/revisar", "/panel/clientes/x"], listaDe("/panel/clientes/x"))).toEqual({ href: "/panel/revisar", texto: "Revisar" });
   });
 });
 

@@ -1,8 +1,9 @@
 import { faltaConfirmar } from "@/lib/agenda/estado-visita";
 import { cuadriculaMes, fechaDeIso } from "@/lib/agenda/tiempo";
 import { leerAgenda, resumenMes, type VisitaAgenda } from "@/lib/panel/agenda-datos";
-import { DIAS_CORTOS, diaDe, enlaceAgenda, estadoDeVisita, nombreDe, nombreDeMes, tituloDeDia, trozoDelDia } from "@/lib/panel/agenda-vista";
+import { DIAS_CORTOS, diaDe, enlaceAgenda, estadoDeVisita, nombreDeMes, tituloDeDia, trozoDelDia } from "@/lib/panel/agenda-vista";
 import { hora } from "@/lib/panel/formato-panel";
+import { mayuscula, primerNombre } from "@/lib/panel/visita-reglas";
 import { IconoAgregar, IconoCandado } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { BotonEnlace, Cifra, Cifras, Enlace, Lista, Rejilla, Tarjeta } from "../../ui/piezas";
@@ -73,7 +74,7 @@ export async function VistaMes({ supabase, corredor, pedido, ahora, hoy }: Props
                       {suyas.slice(0, aLaVista).map((v) => (
                         <span key={v.id} className="u-agenda-mes-visita" data-tono={estadoDeVisita(v, ahora).tono} data-cancelada={v.estado === "cancelada" ? "si" : undefined}>
                           <span className="u-corto">
-                            {hora(v.inicio, zona).replace(/\u00a0[ap]\.\u00a0m\.$/, "")} {nombreDe(v.cliente)}
+                            {hora(v.inicio, zona).replace(/\u00a0[ap]\.\u00a0m\.$/, "")} {mayuscula(primerNombre(v.cliente))}
                           </span>
                         </span>
                       ))}

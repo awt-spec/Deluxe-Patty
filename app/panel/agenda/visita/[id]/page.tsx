@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { duracionTexto, horaCorta } from "@/lib/agenda/formato";
 import { destino } from "@/lib/agenda/mapas";
 import { mensajeVisita, type QueDecir } from "@/lib/agenda/mensaje-visita";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { leerVisita, type VisitaAgenda } from "@/lib/panel/agenda-datos";
@@ -77,7 +78,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
             {estado.texto}
           </Chip>
         }
-        apoyo={`${tituloDeDia(dia, hoy, zona)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)} (${duracionTexto(minutos).replaceAll(" ", "\u00a0")})`}
+        apoyo={`${tituloDeDia(dia, hoy, zona)}, ${sinPartirHora(`de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`)} (${duracionTexto(minutos).replaceAll(" ", "\u00a0")})`}
         acciones={
           <>
             <span className="u-visita-principal u-solo-pc">
@@ -93,7 +94,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
         }
       />
 
-      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={horaCorta(fin, zona)}>
+      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={sinPartirHora(horaCorta(fin, zona))}>
         {momento === "confirmar" && <ConfirmarVisita id={v.id} {...avisarle("confirmar")} ancho="todo" />}
         {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
       </Camino>
@@ -176,7 +177,7 @@ function Camino({
             {esAhora && <p className="u-visita-camino-hora">Es ahora: termina a las {hasta}</p>}
             {va && (
               <p className={va.arreglo ? undefined : "u-visita-camino-hora"}>
-                {va.texto} {va.arreglo && <Enlace href={v.casa ? va.arreglo.href : "#casa"}>{va.arreglo.texto}</Enlace>}
+                {sinPartirHora(va.texto)} {va.arreglo && <Enlace href={v.casa ? va.arreglo.href : "#casa"}>{va.arreglo.texto}</Enlace>}
               </p>
             )}
             {tarde && (

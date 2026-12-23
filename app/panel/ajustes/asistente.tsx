@@ -5,9 +5,9 @@ import { FormularioTemas, FormularioTono, InterruptorSola } from "./asistente-ca
 import type { PropsSeccion } from "./datos";
 import { FormularioNombre } from "./formularios";
 
-export async function SeccionAsistente({ sesion: { supabase, corredor }, datos }: PropsSeccion) {
+export async function SeccionAsistente({ sesion: { supabase, corredor }, datos, ahora }: PropsSeccion) {
   const asistente = corredor.nombre_asistente ?? "Patty";
-  const [d, veredicto] = await Promise.all([datos, veredictoSola(supabase, corredor.id, asistente)]);
+  const [d, veredicto] = await Promise.all([datos, veredictoSola(supabase, corredor.id, asistente, ahora, corredor.zona_horaria)]);
   const temas = corredor.reglas_escalamiento ?? [];
   return (
     <div className="u-ajustes-columnas">

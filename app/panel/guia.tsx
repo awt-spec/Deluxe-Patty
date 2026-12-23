@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { accionAsistente } from "@/lib/panel/barra";
 import { resumenParaGlobo, type Paso } from "@/lib/panel/guia-pasos";
 import "./guia.css";
 
@@ -52,9 +53,15 @@ function sePuedeTocar(e: HTMLElement): boolean {
   return e.getAttribute("role") === "tab" || (e.tagName === "BUTTON" && (e.hasAttribute("aria-haspopup") || e.hasAttribute("aria-expanded")));
 }
 
-function escribirEn(e: HTMLElement, texto: string) {
-  if (!(e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement)) return;
-  if (e instanceof HTMLInputElement && ["checkbox", "radio", "submit", "button", "hidden", "file"].includes(e.type)) return;
+type Campo = HTMLInputElement | HTMLTextAreaElement;
+
+/** El campo de escribir de ese lugar. Una lista, una llave o un botón no lo son. */
+function campoDe(e: HTMLElement): Campo | null {
+  const campo = e.matches("input, textarea") ? (e as Campo) : e.querySelector<Campo>("input, textarea");
+  return campo && !campo.disabled && !campo.readOnly && !["checkbox", "radio", "submit", "button", "hidden", "file"].includes(campo.type) ? campo : null;
+}
+
+function escribirEn(e: Campo, texto: string) {
   // El valor se pone con el setter nativo para que React y el formulario lo vean como escrito.
   const proto = e instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(e, texto);
@@ -99,24 +106,37 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
   const vuelta = useRef(0);
   const objetivo = useRef<HTMLElement | null>(null);
 
-  // Terminó y la persona se fue a otra pantalla: lo que señalaba ya no está.
+  // Terminó y la persona se fue a otra pantalla: lo que señalaba ya no está. Y en la pantalla grande del chat la respuesta se ve ahí.
   const [rutaVista, setRutaVista] = useState(ruta);
   if (ruta !== rutaVista) {
     setRutaVista(ruta);
     if (!activa) setMarca(null);
+    if (accionAsistente(ruta) === "aqui") setNota(null);
   }
 
-  /** Para el cursor y el resalte; el globo con la respuesta queda hasta que se cierre. */
+  /** Para el cursor y el resalte; el globo con la respuesta queda. */
   const soltar = useCallback(() => {
     vuelta.current++;
     objetivo.current = null;
     setActiva(false);
     setMarca(null);
   }, []);
+  const quitarGlobo = useCallback(() => setNota(null), []);
   const terminar = useCallback(() => {
     soltar();
-    setNota(null);
-  }, [soltar]);
+    quitarGlobo();
+  }, [soltar, quitarGlobo]);
+
+  // Ya llegó: al usar la pantalla el globo se quita solo, para no taparla. La respuesta sigue en el chat.
+  const globoSuelto = nota !== null && !activa;
+  useEffect(() => {
+    if (!globoSuelto) return;
+    const alTocar = (e: PointerEvent) => {
+      if (!(e.target as Element).closest(".u-patty-guia")) quitarGlobo();
+    };
+    document.addEventListener("pointerdown", alTocar);
+    return () => document.removeEventListener("pointerdown", alTocar);
+  }, [globoSuelto, quitarGlobo]);
 
   // El resalte sigue a lo que señala si la página se mueve, y se va si eso desaparece.
   const senalando = marca?.caja != null;
@@ -217,9 +237,10 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
           setMarca((m) => m && { ...m, clic: false });
           await esperar(900);
         } else {
-          await apuntar(e, "Lo dejé escrito: revísalo");
+          const campo = campoDe(e);
+          await apuntar(campo ?? e, campo ? "Lo dejé escrito: revísalo" : `Aquí va: ${p.texto}`);
           if (!sigue()) return;
-          escribirEn(e, p.texto);
+          if (campo) escribirEn(campo, p.texto);
           await esperar(1000);
         }
       }
@@ -281,7 +302,7 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
               >
                 Ver en el chat
               </button>
-              <button type="button" className="u-boton" data-tamano="chico" onClick={() => setNota(null)}>
+              <button type="button" className="u-boton" data-tamano="chico" onClick={quitarGlobo}>
                 Cerrar
               </button>
             </div>
@@ -295,5 +316,5 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
       </div>
     ) : null;
 
-  return { guiar, terminar, capa };
+  return { guiar, terminar, quitarGlobo, capa };
 }

@@ -65,10 +65,12 @@ export async function confirmarDondeQueda(f: FormData): Promise<Resultado> {
     const preguntas = await supabase.from("conocimiento").select("id, tema, respuesta, estado, updated_at").eq("corredor_id", corredor.id).like("tema", `${prefijo}%`).limit(10);
     if (preguntas.error) throw new ErrorDatos("leer_pregunta", preguntas.error.code, "");
     const pregunta = ((preguntas.data ?? []) as FilaSaber[]).find((p) => p.tema.startsWith(`${prefijo}:`));
+    // Cómo estaba, antes de guardar. Sin pregunta de por medio no hay a qué volver: la zona se cambia en los datos de la casa.
+    const estaba = pregunta && { antes: lugarDe(casa), pregunta: { ...pregunta } };
     if (!(await guardarZona(supabase, corredor.id, casa, zona))) return mal(NO_SE_PUDO_LA_ZONA);
     revalidatePath("/panel", "layout");
-    const despues = pregunta && (await lugarGuardado(supabase, corredor.id, casa.id));
-    const vuelta = despues && sellar(selloDe(corredor.id, casa.id), { antes: lugarDe(casa), despues, pregunta } satisfies VueltaUbicacion);
+    const despues = estaba && (await lugarGuardado(supabase, corredor.id, casa.id));
+    const vuelta = despues && sellar(selloDe(corredor.id, casa.id), { ...estaba, despues } satisfies VueltaUbicacion);
     return bien(`${casa.codigo} queda en ${zona}.`, vuelta ? { deshacer: { casa: casa.id, vuelta } } : {});
   } catch (error) {
     falla(corredor.id, "confirmar_ubicacion", error);

@@ -140,5 +140,6 @@ describe("a quiénes les sirve una casa", () => {
     expect(aQuienes([c("Laura Vargas")])).toBe("Laura Vargas");
     expect(aQuienes([c("Laura Vargas"), c(null)])).toBe("Laura y +506 8888 0001");
     expect(aQuienes([c("Laura Vargas"), c("Marco Solís"), c("Ana"), c("Eva")])).toBe("Laura, Marco y 2 más");
+    expect(aQuienes([c("Doña Cecilia Rojas"), c("Inversiones del Este")])).toBe("doña Cecilia e Inversiones del Este");
   });
 });

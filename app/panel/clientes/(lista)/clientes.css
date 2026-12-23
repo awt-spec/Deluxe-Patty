@@ -493,6 +493,12 @@
     width: 98px;
   }
 
+  /* «8800 0026 · Búsqueda de due…» o «Patty le escribió hace 5…» no dicen nada: que bajen de renglón. */
+  .u-clientes-tabla .u-fila-detalle {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
   /* Con menos espacio las columnas se juntan en vez de apretarse: lo que busca va con su casa y el último contacto, debajo del nombre. */
   @container clientes (max-width: 1239px) {
     [data-cuales="activos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
@@ -517,11 +523,6 @@
     }
     .u-clientes-contacto-aqui {
       display: inline;
-    }
-    /* «Patty le escribió hace 5…» no dice nada: que baje de renglón. */
-    [data-cuales="activos"] .u-fila-detalle {
-      white-space: normal;
-      text-wrap: balance;
     }
     .u-clientes-datos:not(:last-child) {
       display: none;

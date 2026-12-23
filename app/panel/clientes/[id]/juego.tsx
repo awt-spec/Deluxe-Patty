@@ -5,13 +5,13 @@ import { marcarInteres } from "../acciones";
 import { IconoAlerta, IconoCasa } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { Chip, Enlace, Nota, Tarjeta } from "../../ui/piezas";
-import type { Ficha, Juego } from "./armar";
+import type { Juego } from "./armar";
 import { useFicha } from "./contexto";
 
 /** La casa que quiere y la ida y vuelta del precio: lo que piden, lo que ofrece y lo que se gana ella. */
-export function EnJuego({ f }: { f: Pick<Ficha, "alias" | "operacion"> & { juego: Juego } }) {
+export function EnJuego({ f }: { f: { juego: Juego } }) {
   const { abrir, mover, hacer, ocupado } = useFicha();
-  const { casa, segura, yaCerrada, oferta, comision, antes, otros } = f.juego;
+  const { alMes, casa, segura, yaCerrada, oferta, comision, antes, otros } = f.juego;
   if (!casa && !oferta)
     return (
       <Tarjeta id="juego" titulo="Lo que está en juego" dataPatty="cliente-oportunidad">
@@ -23,7 +23,6 @@ export function EnJuego({ f }: { f: Pick<Ficha, "alias" | "operacion"> & { juego
         </div>
       </Tarjeta>
     );
-  const alquila = f.operacion === "alquiler";
   return (
     <Tarjeta
       id="juego"
@@ -65,8 +64,8 @@ export function EnJuego({ f }: { f: Pick<Ficha, "alias" | "operacion"> & { juego
       )}
 
       <ol className="u-cliente-ida">
-        <Punto nombre="Piden" monto={casa?.pide ?? null} falta={casa ? "Sin precio" : "Sin casa"} />
-        <Punto nombre="Ofreció" monto={oferta?.monto ?? null} detalle={[oferta?.contra, oferta?.cuando].filter(Boolean).join(" · ")} falta="Todavía nada" />
+        <Punto nombre="Piden" monto={casa?.pide ?? null} detalle={alMes ? "al mes" : undefined} falta={casa ? "Sin precio" : "Sin casa"} />
+        <Punto nombre="Ofreció" monto={oferta?.monto ?? null} detalle={[alMes && "al mes", oferta?.contra, oferta?.cuando].filter(Boolean).join(" · ")} falta="Todavía nada" />
         <Punto nombre="Tu comisión" monto={comision?.monto ?? null} detalle={comision?.regla} falta={yaCerrada ? "Ya no entra" : "Falta el precio"} tuya />
       </ol>
 
@@ -100,7 +99,7 @@ export function EnJuego({ f }: { f: Pick<Ficha, "alias" | "operacion"> & { juego
 
       <div className="u-cliente-botones">
         <button type="button" className="u-boton" data-tipo={oferta ? "suave" : undefined} onClick={() => mover("cerrado")}>
-          {alquila ? "Cerrar el alquiler" : "Cerrar la venta"}
+          {alMes ? "Cerrar el alquiler" : "Cerrar la venta"}
         </button>
         <button type="button" className="u-boton" data-tipo={oferta ? undefined : "suave"} onClick={() => abrir("oferta")}>
           {oferta ? "Cambió la oferta" : "Anotar una oferta"}

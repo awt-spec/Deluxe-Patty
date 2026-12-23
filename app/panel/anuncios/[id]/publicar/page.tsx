@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import manifiesto from "@/extension/manifest.json";
 import { comoSeCerro } from "@/lib/anuncios/casa-cerrada";
 import { textoDeAnuncio } from "@/lib/anuncios/datos";
-import { plazosDeRenovar, type AccionAnuncio } from "@/lib/anuncios/pantalla";
+import { direccionDe, plazosDeRenovar, type AccionAnuncio } from "@/lib/anuncios/pantalla";
 import type { RendimientoAnuncio } from "@/lib/anuncios/rendimiento";
 import { conSuFecha, MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso, vigencia } from "@/lib/anuncios/vigencia";
 import { diaEn } from "@/lib/formato";
@@ -158,8 +158,8 @@ export default async function Publicar({ params, searchParams }: { params: Promi
       siguiente: null,
       contenido: !enlace ? (
         <p className="pap-nota pap-nota-ambar">
-          Todavía no: sin tu enlace de WhatsApp, la extensión no sabe que este anuncio es tuyo. Cuando soporte ponga el número de tu asistente, cambia la descripción en Encuentra24 por la
-          nueva y vuelve aquí. Mientras tanto sigue como «Por publicar».
+          Todavía no: sin tu enlace de WhatsApp, la extensión no sabe que este anuncio es tuyo. Cuando soporte ponga el número de {asistente}, cambia la descripción en Encuentra24 por la nueva y
+          vuelve aquí. Mientras tanto sigue como «Por publicar».
         </p>
       ) : (
         <>
@@ -207,6 +207,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
   // De una casa vendida o alquilada lo que toca es quitarlo.
   const accion = despues?.accion && comoSeCerro(casa?.estado) ? "quitar" : despues?.accion;
   const vigente = { estado, vigencia: vigencia(a.vence_en, hoy) };
+  const direccion = direccionDe(a);
   return (
     <VentanasAnuncios
       asistente={asistente}
@@ -240,15 +241,15 @@ export default async function Publicar({ params, searchParams }: { params: Promi
                 {accion && (
                   <p className="u-anuncios-despues">
                     {estado === "pausado" ? vigente.vigencia.texto : <Vence a={vigente} />}
-                    <BotonAnuncio accion={accion} anuncio={{ id: a.id, nombre, url: a.url, vence_en: a.vence_en, casa: a.propiedad_id }} chico />
+                    <BotonAnuncio accion={accion} anuncio={{ id: a.id, nombre, url: direccion, vence_en: a.vence_en, casa: a.propiedad_id }} chico />
                   </p>
                 )}
                 <div className="pap-acciones">
                   <BotonEnlace href={ruta} tipo="primario">
                     Ver el anuncio
                   </BotonEnlace>
-                  {a.url && estado !== "eliminado" && (
-                    <BotonEnlace href={a.url} fuera>
+                  {direccion && estado !== "eliminado" && (
+                    <BotonEnlace href={direccion} fuera>
                       Verlo en Encuentra24
                     </BotonEnlace>
                   )}

@@ -131,6 +131,7 @@ export function Apartar({
           enCamino={escrito ? "Entendiendo…" : "Apartando…"}
           nota={escrito ? "Antes de guardar te muestro lo que entendí." : leido.ok ? null : leido.error}
           listo={!dictando && (!!escrito || leido.ok)}
+          fijo={!!escrito || !!elegido.fecha || !!elegido.rato}
         />
       </Formulario>
     </Tarjeta>

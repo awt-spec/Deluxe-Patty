@@ -179,7 +179,9 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
         <FotoRedonda nombre={l.nombreReal} telefono={l.marcar} tamano="grande" />
         <div className="u-clientes-llamada-nombre">
           <h2 id={`llamar-${l.id}`} ref={enfocar} tabIndex={-1} className="u-clientes-llamada-titulo">
-            <EnlaceRapido href={`/panel/clientes/${l.id}`}>{l.nombre}</EnlaceRapido>
+            <EnlaceRapido href={`/panel/clientes/${l.id}`} className="u-clientes-llamada-enlace">
+              {l.nombre}
+            </EnlaceRapido>
           </h2>
           <p className="u-clientes-llamada-estado">
             <ChipEtapa etapa={l.etapa} />
@@ -248,7 +250,7 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
         )}
       </div>
 
-      <div className="u-clientes-llamada-pie">
+      <div className="u-clientes-llamada-pie" data-fijo={abierto === null ? "si" : undefined}>
         <div className="u-clientes-llamada-llamar">
           <a href={`tel:${l.marcar}`} className="u-boton" data-tipo={llamo ? undefined : "primario"} onClick={() => setLlamo(true)}>
             <IconoTelefono tamano={18} />
@@ -262,7 +264,14 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
           )}
         </div>
         <div className="u-clientes-llamada-fue" role="group" aria-label={`Cómo te fue con ${corto}`} data-llamo={llamo ? "si" : undefined}>
-          <p className="u-clientes-llamada-pregunta">¿Contestó {corto}?</p>
+          <div className="u-clientes-llamada-renglon">
+            <p className="u-clientes-llamada-pregunta">¿Contestó {corto}?</p>
+            {abierto === null && !ultimo && (
+              <button type="button" className="u-enlace" onClick={() => alPasar("salto")}>
+                Saltar por ahora
+              </button>
+            )}
+          </div>
           <div className="u-clientes-llamada-respuestas">
             <button type="button" className="u-boton" data-tipo={llamo && abierto === null ? "primario" : undefined} aria-expanded={abierto === "contesto"} disabled={ocupado} onClick={() => setAbierto((a) => (a === "contesto" ? null : "contesto"))}>
               Contestó
@@ -290,11 +299,6 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
             </Formulario>
           )}
           {abierto === "otro" && <OtroDia l={l} hoy={hoy} alDeshacer={deshacer} alListo={() => alPasar("otro")} />}
-          {abierto === null && !ultimo && (
-            <button type="button" className="u-enlace" onClick={() => alPasar("salto")}>
-              Saltar por ahora
-            </button>
-          )}
         </div>
       </div>
     </section>

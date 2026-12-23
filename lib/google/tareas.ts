@@ -5,8 +5,8 @@ import { armarPlan, datosDelPlan, fechaDelPlan, yaTocaPlan } from "../asistente/
 import { COLUMNAS_CORREDOR } from "../datos/repositorio";
 import type { Corredor } from "../datos/tipos";
 import { errorSeguro } from "../monitoreo/errores";
-import { sincronizarVisitas } from "./calendario";
-import { conexionDe, type ConexionGoogle } from "./conexion";
+import { ocupadoEnGoogle, SIN_OCUPADO, sincronizarVisitas } from "./calendario";
+import { anotarError, conexionDe, type ConexionGoogle } from "./conexion";
 import { procesarCorreos } from "./correo";
 import { armarCorreo, enviarCorreo } from "./google";
 
@@ -34,6 +34,7 @@ export async function tareasGoogle(deps: Dependencias, db: SupabaseClient, ahora
     const conexion = await conexionDe(db, corredor.id);
     if (!conexion) continue;
     r.corredores++;
+    const fallidosAntes = r.fallidos;
     try {
       const v = await sincronizarVisitas(db, conexion, corredor);
       r.visitas += v.creados + v.actualizados + v.borrados;
@@ -57,6 +58,9 @@ export async function tareasGoogle(deps: Dependencias, db: SupabaseClient, ahora
       r.fallidos++;
       log("error_google_resumen", { corredorId: corredor.id, error: errorSeguro(e) });
     }
+    // Lo que falló ya funciona: que Ajustes no siga pidiendo volver a conectar.
+    if (conexion.ultimoError?.startsWith(SIN_OCUPADO)) await ocupadoEnGoogle(conexion, ahora, new Date(ahora.getTime() + 60 * 60_000), db);
+    else if (conexion.ultimoError && r.fallidos === fallidosAntes) await anotarError(db, corredor.id, null);
   }
   return r;
 }

@@ -49,6 +49,7 @@ export function Visitas({ f }: { f: Pick<Ficha, "id" | "activo" | "visitas"> }) 
 
 function Visita({ v }: { v: VisitaEnPantalla }) {
   const { hacer, ocupado } = useFicha();
+  const cual = `${v.titulo}, ${v.cuando}`;
   const contada = v.anotar?.estado === "realizada" && !v.comoFue && !v.falta;
   return (
     <li className="u-cliente-visita">
@@ -67,17 +68,17 @@ function Visita({ v }: { v: VisitaEnPantalla }) {
           {v.porConfirmar && (
             <>
               <button type="button" className="u-boton" data-tipo="suave" data-tamano="chico" disabled={ocupado} onClick={() => hacer(cambiarLaVisita, { id: v.id, estado: "confirmada" }, { alDeshacer: deshacerVisita })}>
-                Confirmarla
+                Confirmarla<span className="u-oculto">: {cual}</span>
               </button>
               <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`} chico>
-                Moverla
+                Moverla<span className="u-oculto">: {cual}</span>
               </BotonEnlace>
             </>
           )}
           {v.falta && v.anotar && <ComoTeFue visita={v.anotar} chico tipo="suave" />}
           {contada && (
             <ComoTeFue visita={v.anotar!} className="u-enlace">
-              Anotar qué le pareció
+              Anotar qué le pareció<span className="u-oculto"> {cual}</span>
             </ComoTeFue>
           )}
         </div>

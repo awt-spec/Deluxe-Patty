@@ -46,6 +46,10 @@ describe("una sola respuesta por aprobar en cada chat", () => {
     ]);
     // La corredora nunca la juzgó: no entra como ejemplo de tono.
     expect(db.correcciones).toEqual([]);
+    // Y queda marcada, para que las cuentas de cómo le va a la asistente no la tomen como una que la corredora rechazó.
+    const [antes, ahora] = db.mensajes.filter((m) => m.autor === "asistente");
+    expect(antes!.wa_message_id).toBe(`retirada:${antes!.id}`);
+    expect(ahora!.wa_message_id ?? null).toBeNull();
   });
 
   it("al pedir hablar con la corredora, solo queda el aviso de que ella le escribe", async () => {

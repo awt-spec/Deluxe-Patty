@@ -25,12 +25,11 @@ export function Anotar({ cliente, recordatorio, enHoja = false, alListo }: { cli
     alListo?.();
   };
   return (
-    <Formulario accion={anotarActividad} alDeshacer={deshacerCambio} alListo={listo} limpiar className="u-cliente-anotar" etiqueta="Anotar lo que pasó">
+    <Formulario accion={anotarActividad} alDeshacer={deshacerCambio} alListo={listo} limpiar className={`u-cliente-anotar${enHoja ? " u-cliente-anotar-hoja" : ""}`} etiqueta="Anotar lo que pasó">
       <input type="hidden" name="cliente" value={cliente} />
       <input type="hidden" name="tipo" value={tipo} />
       <div
         className="u-cliente-anotar-texto"
-        data-hoja={enHoja ? "si" : undefined}
         onChange={(e) => {
           if (e.target instanceof HTMLTextAreaElement) setEscrito(e.target.value);
         }}
@@ -43,34 +42,32 @@ export function Anotar({ cliente, recordatorio, enHoja = false, alListo }: { cli
       >
         <CampoArea nombre="texto" etiqueta="Cuéntalo en una frase" sinEtiqueta={!enHoja} renglones={enHoja ? 3 : 1} maximo={TEXTO_MAXIMO} marcador={enHoja ? "Quiere verla otra vez con la esposa" : "Escribe qué pasó y toca Enter"} />
       </div>
-      <div className="u-cliente-anotar-pie">
+      <fieldset className="u-campo u-fichas">
+        <legend className={enHoja ? "u-campo-nombre" : "u-oculto"}>Qué hiciste</legend>
+        <span className="u-fichas-todas">
+          {ANOTAR.map((a) => (
+            <label key={a.tipo} className="u-ficha">
+              <input type="checkbox" className="u-ficha-marca" checked={tipo === a.tipo} onChange={() => setTipo(tipo === a.tipo ? "" : a.tipo)} />
+              <span className="u-ficha-texto">{a.nombre}</span>
+            </label>
+          ))}
+        </span>
+      </fieldset>
+      {empezo && (
         <fieldset className="u-campo u-fichas">
-          <legend className={enHoja ? "u-campo-nombre" : "u-oculto"}>Qué hiciste</legend>
+          <legend className="u-campo-nombre">¿Cuándo le vuelves a hablar?</legend>
           <span className="u-fichas-todas">
-            {ANOTAR.map((a) => (
-              <label key={a.tipo} className="u-ficha">
-                <input type="checkbox" className="u-ficha-marca" checked={tipo === a.tipo} onChange={() => setTipo(tipo === a.tipo ? "" : a.tipo)} />
-                <span className="u-ficha-texto">{a.nombre}</span>
+            {[{ valor: "", nombre: recordatorio ? "Dejar el que tiene" : "Sin recordatorio" }, ...DIAS].map((d) => (
+              <label key={d.valor} className="u-ficha">
+                <input type="radio" name="siguiente" value={d.valor} className="u-ficha-marca" checked={dias === d.valor} onChange={() => setDias(d.valor)} />
+                <span className="u-ficha-texto">{d.nombre}</span>
               </label>
             ))}
           </span>
         </fieldset>
-        {empezo && (
-          <fieldset className="u-campo u-fichas">
-            <legend className="u-campo-nombre">¿Cuándo le vuelves a hablar?</legend>
-            <span className="u-fichas-todas">
-              {[{ valor: "", nombre: recordatorio ? "Dejar el que tiene" : "Sin recordatorio" }, ...DIAS].map((d) => (
-                <label key={d.valor} className="u-ficha">
-                  <input type="radio" name="siguiente" value={d.valor} className="u-ficha-marca" checked={dias === d.valor} onChange={() => setDias(d.valor)} />
-                  <span className="u-ficha-texto">{d.nombre}</span>
-                </label>
-              ))}
-            </span>
-          </fieldset>
-        )}
-        {empezo && dias && <CampoTexto nombre="siguiente_nota" etiqueta="Qué tienes que hacer" opcional valor={recordatorio?.nota ?? ""} maximo={LIMITES.nota} marcador="Mandarle los planos" />}
-        <BotonEnviar tipo="primario" texto="Anotar" pendiente="Anotando…" className="u-cliente-anotar-boton" />
-      </div>
+      )}
+      {empezo && dias && <CampoTexto nombre="siguiente_nota" etiqueta="Qué tienes que hacer" opcional valor={recordatorio?.nota ?? ""} maximo={LIMITES.nota} marcador="Mandarle los planos" />}
+      <BotonEnviar tipo="primario" texto="Anotar" pendiente="Anotando…" className="u-cliente-anotar-boton" />
     </Formulario>
   );
 }

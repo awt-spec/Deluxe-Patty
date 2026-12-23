@@ -413,10 +413,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .u-agenda-elegida .u-menu-caja {
-    top: auto;
-    bottom: calc(100% + 6px);
-  }
 }
 .u-agenda-elegida-cuando {
   display: flex;
@@ -686,6 +682,9 @@
 }
 .u-agenda-bloque-estado {
   font-weight: 600;
+}
+.u-agenda-bloque-estado[data-mal] {
+  color: var(--u-rojo-tinta);
 }
 .u-agenda-bloque[data-alto="chico"] {
   flex-direction: row;
@@ -1207,13 +1206,37 @@
     gap: 6px;
     font-weight: 600;
   }
-  /* Con una sola lista para elegir, la cuenta cabe a su lado. */
+  /* El buscador y un filtro en un renglón: la lista empieza antes. La zona también se escribe en el buscador; con dos filtros cede su lugar. */
+  .u-agenda-todas .u-tabla-barra {
+    padding-block: 8px;
+  }
+  .u-agenda-todas .u-tabla-buscar {
+    flex: 1 1 150px;
+  }
+  .u-agenda-todas .u-tabla-buscar > .u-entrada {
+    text-overflow: ellipsis;
+  }
+  .u-agenda-todas .u-tabla-filtro {
+    flex: 0 1 auto;
+    max-width: 46%;
+  }
+  .u-agenda-todas .u-tabla-filtro:has(~ .u-tabla-filtro):not([data-puesto]) {
+    display: none;
+  }
+  /* Cuántas son ya lo dice la pestaña: aquí solo sale cuántas quedan al buscar. */
   .u-agenda-todas .u-tabla-cuantos {
     width: auto;
     margin-left: auto;
   }
-  .u-agenda-todas .u-tabla-barra {
-    padding-block: 8px;
+  .u-agenda-todas .u-tabla-barra:not(:has(> .u-enlace)) > .u-tabla-cuantos {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .u-agenda-todas[data-pocas] .u-tabla-barra:not(:has(> .u-enlace), :focus-within) {
+    display: none;
   }
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
     gap: 4px 14px;
@@ -1235,7 +1258,7 @@
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]::before {
     display: none;
   }
-  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]:empty {
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]:is(:empty, :has(> .u-solo-pc)) {
     display: none;
   }
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {

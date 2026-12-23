@@ -3,6 +3,7 @@ import { cifrasDuenos, ETAPAS_DUENO } from "@/lib/panel/duenos";
 import {
   aQuien,
   deQuien,
+  dudaDeDueno,
   enLaLista,
   GRUPOS_DUENOS,
   listaPedida,
@@ -12,6 +13,7 @@ import {
   otrasEtapas,
   porMetro,
   precioDueno,
+  quePlegar,
   queSigue,
   quieto,
   textoCorto,
@@ -189,5 +191,18 @@ describe("qué sigue", () => {
   it("donde se espera algo del dueño sale primero el que más lleva; en lo demás, lo último que se movió", () => {
     expect((["contactado", "respondio", "visitada", "conversando", "captado"] as const).map(ordenDeLista)).toEqual(Array(5).fill("asc"));
     expect((["todos", "nuevo", "mes", "publicada", "descartado", "cayeron"] as const).map(ordenDeLista)).toEqual(Array(6).fill("desc"));
+  });
+
+  it("antes de escribirle dice si parece el dueño; después ya no", () => {
+    expect([90, 70, 40, null].map((puntaje) => dudaDeDueno(dueno({ puntaje }))?.texto)).toEqual(["Dueño muy probable", "Dueño probable", "Hay dudas", "Sin revisar"]);
+    expect((["contactado", "respondio", "visitada", "captado", "publicada", "descartado"] as const).map((estado) => dudaDeDueno(dueno({ estado })))).toEqual(Array(6).fill(null));
+  });
+
+  it("la ficha pliega lo que ya no importa en su etapa", () => {
+    const abiertas = (["nuevo", "contactado", "respondio", "visitada", "captado", "publicada", "descartado"] as const).map((e) => {
+      const p = quePlegar(e);
+      return [!p.razones && "razones", !p.mensajes && "mensajes"].filter(Boolean).join("+");
+    });
+    expect(abiertas).toEqual(["razones+mensajes", "razones+mensajes", "mensajes", "mensajes", "", "", "razones"]);
   });
 });

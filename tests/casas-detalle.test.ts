@@ -111,6 +111,20 @@ describe("las visitas y lo que dijeron", () => {
     expect(detalle({ ...e("Casa en Escazú"), visitas: [visita("v1", "c1", 30, "realizada")] }).visitas[0]!.dijeron).toHaveLength(1);
   });
 
+  it("lo que contó al cancelar una visita no es lo que le pareció la casa cuando la vio", () => {
+    const e = (renglon: string) => ({
+      clientes: [laura],
+      visitas: [visita("v1", "c1", 20, "realizada"), visita("v2", "c1", 5, "cancelada")],
+      actividades: [
+        { contacto_id: "c1", tipo: "visita", texto: renglon, created_at: "2026-12-18T19:00:00.000Z" },
+        { contacto_id: "c1", tipo: "nota", texto: "Cómo fue la visita: se le enfermó la hija", created_at: "2026-12-18T19:00:00.040Z" },
+      ],
+    });
+    for (const renglon of ["Visita a Casa en Escazú del viernes 18 de diciembre, 12:00 p. m. cancelada", "Visita a Casa en Escazú del viernes 18 de diciembre, 12:00 p. m., corregida: se canceló (antes decía «se hizo»)"]) {
+      expect(detalle(e(renglon)).visitas.find((v) => v.id === "v1")!.dijeron, renglon).toEqual([]);
+    }
+  });
+
   it("la visita que sigue de esta misma casa se lleva lo que se anotó después de ella", () => {
     const d = detalle({
       clientes: [laura],

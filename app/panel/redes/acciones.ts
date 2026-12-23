@@ -91,7 +91,9 @@ async function sumarConsumo(deps: ReturnType<typeof dependenciasPara>, corredorI
 /** Falla de la IA: lo que ya se pagó suma, la causa va a los registros (sin contenido) y el corredor lee qué pasó. */
 async function falla(deps: ReturnType<typeof dependenciasPara>, corredor: Corredor, donde: string, e: unknown): Promise<{ ok: false; motivo: string }> {
   if (e instanceof RechazoModelo) {
-    await sumarConsumo(deps, corredor.id, e.consumo).catch(() => {});
+    await sumarConsumo(deps, corredor.id, e.consumo).catch((err: unknown) =>
+      console.error(JSON.stringify({ evento: "error_registrar_uso", donde, corredorId: corredor.id, error: errorSeguro(err) })),
+    );
     return { ok: false, motivo: "La IA no quiso contestar eso. Revisa el texto y vuelve a intentarlo." };
   }
   const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde }, e);

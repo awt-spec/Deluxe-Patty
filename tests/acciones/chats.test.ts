@@ -358,12 +358,14 @@ describe("No mandarla", () => {
 
 describe("Usar la respuesta de antes, que agendaba la visita", () => {
   it("vuelve a ser la que vale y la nueva se retira; al deshacer, al revés", async () => {
-    const conVisita = propuesta(20, { contenido: "Queda agendada", accion: VISITA, estado_borrador: "descartado" });
+    const conVisita = propuesta(20, { contenido: "Queda agendada", accion: VISITA, estado_borrador: "descartado", wa_message_id: "retirada:una" });
     conChat(t, 1, [msj(30), conVisita, msj(10, { contenido: "Gracias" }), propuesta(9, { contenido: "Con gusto" })], LAURA);
     const antes = (await chatDe(estado.sesion!.supabase as never, corredor(), id(3, 1), AHORA))!.propuesta!.anterior!;
     const r = await chats.usarAnterior(formulario({ mensaje: antes.mensaje }));
     expect(r).toMatchObject({ ok: true, aviso: "Esta es ahora la respuesta para Laura." });
     expect(pendientes(1)).toEqual(["Queda agendada"]);
+    // Ya no es una que se quitó sola: si ahora no la manda, es porque ella no quiso.
+    expect(t.mensajes.find((m) => m.id === antes.mensaje)).toMatchObject({ wa_message_id: null });
     expect(await deshacer(r, chats.usarAnterior)).toMatchObject({ ok: true });
     expect(pendientes(1)).toEqual(["Con gusto"]);
   });

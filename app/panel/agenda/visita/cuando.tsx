@@ -84,7 +84,7 @@ export function Cuando({
         </div>
       )}
       <details className="u-visita-otra" open={otra} onToggle={(e) => setOtra(e.currentTarget.open)}>
-        <summary>Otra hora</summary>
+        <summary className="u-visita-abre">Otra hora</summary>
         <div className="u-campos" data-columnas="2">
           <div className="u-campo">
             <label htmlFor={`${id}-fecha`} className="u-campo-nombre">

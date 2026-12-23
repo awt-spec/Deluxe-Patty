@@ -151,7 +151,7 @@ function fila(f: FilaCierre, ahora: Date, zona: string): FilaTabla {
   const alMes = operacion === "alquiler" ? " al mes" : "";
   const monto = (n: number | null, falta: string) => (n === null ? <span className="u-suave">{falta}</span> : <span className="u-num">{montoExacto(n, moneda) + alMes}</span>);
   // Directo a donde se corrige el cierre.
-  const href = `/panel/clientes/${c.id}#juego`;
+  const href = `/panel/clientes/${c.id}#cierre`;
   return {
     id: c.id,
     href,
@@ -199,6 +199,8 @@ export function Cierres({ base }: { base: Base }) {
       {filas.length ? (
         <>
           <Tabla
+            // Cada periodo con su búsqueda: con tres cierres o menos no hay caja, y lo que se buscó en otro seguiría escondiendo filas.
+            key={`${r.rango.periodo}-${tipo}`}
             etiqueta="Tus cierres"
             columnas={COLUMNAS}
             filas={filas.map((f) => fila(f, ahora, zona))}
@@ -247,7 +249,7 @@ function PieCierres({ r }: { r: Resultados }) {
                     <strong>{montoExacto(t.comision, t.moneda)}</strong> en comisiones
                   </>
                 ) : (
-                  "Falta tu comisión"
+                  "Falta la comisión"
                 )}
               </td>
               <td className="u-resultados-totales-dato">{detalleDelTotal(t).join(" · ")}</td>
