@@ -42,6 +42,9 @@ export interface Dependencias {
 
 const MINUTOS_DIA = 24 * 60;
 
+/** Hasta dónde se busca hacia atrás una respuesta que siga por aprobar en el mismo chat. */
+const MENSAJES_CON_PROPUESTA = 40;
+
 /** Fecha local (AAAA-MM-DD) del corredor: las claves "una vez al día" cambian a su medianoche. */
 export function diaDelCorredor(corredor: Pick<Corredor, "zona_horaria">, ahora: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: corredor.zona_horaria || "America/Costa_Rica", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
@@ -208,9 +211,29 @@ export class Contexto {
       estado_borrador: borrador ? "pendiente" : null,
       accion: borrador ? accion : null,
     });
+    if (borrador && id !== null) await this.retirarAnteriores(id);
     if (borrador || id === null) return borrador;
     await this.entregar(id, texto, () => whatsapp.texto(this.phoneNumberId, this.telefonoCliente, texto));
     return false;
+  }
+
+  /**
+   * Una sola respuesta por aprobar en cada chat: la nueva ya toma en cuenta todo lo que dijo el cliente, y aprobar también la de
+   * antes le mandaría dos. La de antes queda en el chat como "no se envió" y sin corrección, porque el corredor no la juzgó.
+   */
+  private async retirarAnteriores(nueva: string): Promise<void> {
+    const { repo } = this.deps;
+    try {
+      const recientes = await repo.historial(this.corredor.id, this.conversacion.id, MENSAJES_CON_PROPUESTA);
+      // Solo las de antes: si dos mensajes se atienden a la vez, cada uno retiraría la del otro y no quedaría ninguna.
+      const anteriores = recientes.slice(0, Math.max(0, recientes.findIndex((m) => m.id === nueva)));
+      for (const m of anteriores) {
+        if (m.estado_borrador === "pendiente") await repo.resolverBorrador(this.corredor.id, m.id, { estado_borrador: "descartado" });
+      }
+    } catch (error) {
+      // La nueva ya quedó por aprobar y Revisar muestra solo la última de cada chat: no se pierde nada.
+      this.log("error_retirar_propuesta", { corredorId: this.corredor.id, conversacionId: this.conversacion.id, error: errorSeguro(error) });
+    }
   }
 
   /**

@@ -102,7 +102,8 @@ describe("acciones del panel: un toque, un envío antes del freno por minuto", (
       return f;
     };
     beforeEach(() => {
-      const filas = () => ({ conversaciones: [{ id: ID.conversacion, corredor_id: ID.deluxe }] });
+      const cliente = { id: ID.cliente, nombre: "Laura Soto", telefono: "+50688880001" };
+      const filas = () => ({ conversaciones: [{ id: ID.conversacion, corredor_id: ID.deluxe, estado: "abierta", control: "asistente", contactos: cliente }], mensajes: [] });
       estado.sesion = {
         corredor: { id: ID.deluxe, activo: true, whatsapp_phone_number_id: "PNID" },
         usuario: { id: ID.usuario, email: "p@ejemplo.com" },
@@ -244,7 +245,7 @@ describe("flujo con dobles: aprobar tarde y listas de otra casa", () => {
       const b = db.mensajes.find((m) => m.direccion === "saliente")!;
       ahora = local("2026-10-19T14:00");
       const r = await aprobarBorrador(deps, corredor, b.id);
-      expect(r).toEqual({ ok: false, motivo: "Esa hora ya pasó. Descarta este borrador y pídele al cliente otro horario." });
+      expect(r).toEqual({ ok: false, motivo: "La hora de esa visita ya pasó. No la mandes y pídele otro horario." });
       expect(db.citas).toHaveLength(0);
       expect(alCliente()).toEqual([]);
       expect(b.estado_borrador).toBe("pendiente");

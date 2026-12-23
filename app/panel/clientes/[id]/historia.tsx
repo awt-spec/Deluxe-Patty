@@ -5,9 +5,9 @@ import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { ANOTAR, NOMBRE_ACTIVIDAD, type TipoActividad } from "@/lib/crm/actividades";
 import { Vacio } from "../../piezas";
 import { IconoAgenda, IconoChats, IconoCheck, IconoCorreo, IconoEnviar, IconoEstrella, IconoFlecha, IconoLapiz, IconoMas, IconoReloj, IconoTelefono } from "../../iconos";
-import { anotarActividad } from "../acciones";
+import { anotarActividad, deshacerCambio } from "../acciones";
+import { FormularioAlPie } from "../formulario-al-pie";
 import { BotonesAnotar } from "./botones-anotar";
-import { ConservarBorrador } from "../../conservar-borrador";
 import { agruparPorDia } from "./que-sigue";
 
 // Historia del cliente: lo que anotó el corredor, cambios de etapa, ofertas, visitas, correos y los días
@@ -165,12 +165,15 @@ export function Historia({
         <h2>Historia</h2>
         {eventos.length > 0 && <span className="suave">{eventos.length === 1 ? "1 cosa" : `${eventos.length} cosas`}</span>}
       </div>
-      <form action={anotarActividad} className="fc-anotar" id="anotar">
-        <input type="hidden" name="id" value={contactoId} />
+      <FormularioAlPie accion={anotarActividad} alDeshacer={deshacerCambio} limpiar className="fc-anotar" id="anotar">
+        <input type="hidden" name="cliente" value={contactoId} />
+        {/* Enter usa el primer botón del formulario: este, que guarda una nota. Antes era "Lo llamé" y anotaba una llamada. */}
+        <button type="submit" className="oculto" tabIndex={-1} aria-hidden="true">
+          Anotar
+        </button>
         <input name="texto" type="text" maxLength={500} placeholder="¿Qué pasó? Ej.: le gustó la casa pero quiere bajar el precio" aria-label="Qué pasó" />
-        <ConservarBorrador nombre={`anotar-${contactoId}`} />
         <BotonesAnotar botones={ANOTAR.map((a) => ({ tipo: a.tipo, nombre: a.nombre }))} />
-      </form>
+      </FormularioAlPie>
       {eventos.length === 0 ? (
         <Vacio Icono={IconoReloj} titulo="Todavía no hay nada" compacto>
           Cuando lo llames o le escribas, anótalo arriba. Las visitas, los cambios de etapa y sus mensajes aparecen solos.

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { IconoCerrar } from "../iconos";
+import { LugarDelAviso } from "./aviso-flotante";
 
 /** Ventana chica al centro (en el teléfono, sube desde abajo): confirmar algo o un formulario corto. Se cierra con Escape. */
 export function Dialogo({ abierto, alCerrar, titulo, children, ancho }: { abierto: boolean; alCerrar: () => void; titulo: string; children: React.ReactNode; ancho?: "grande" }) {
@@ -18,7 +19,10 @@ export function Dialogo({ abierto, alCerrar, titulo, children, ancho }: { abiert
       className="u-dialogo"
       data-ancho={ancho}
       aria-label={titulo}
-      onClose={alCerrar}
+      // React hace subir el "close" de una ventana abierta dentro de esta (una confirmación): solo cuenta el suyo.
+      onClose={(e) => {
+        if (e.target === ref.current) alCerrar();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) alCerrar();
       }}
@@ -34,6 +38,7 @@ export function Dialogo({ abierto, alCerrar, titulo, children, ancho }: { abiert
           {children}
         </div>
       )}
+      <LugarDelAviso />
     </dialog>
   );
 }

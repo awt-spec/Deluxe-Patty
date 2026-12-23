@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { IconoBuscar } from "./iconos";
+import { SinPantalla } from "./salidas";
 
 // "No encontrado" del panel (un cliente, una casa o una visita que no existe o no es de este corredor), en español y
 // dentro del panel, con estado 404. Ningún loading.tsx puede envolver las páginas [id]: un esqueleto de carga empieza a
@@ -7,14 +8,8 @@ import Link from "next/link";
 // y no en app/panel/loading.tsx ni en clientes/loading.tsx.
 export default function NoEncontrado() {
   return (
-    <section className="pantalla-error">
-      <h1>No encontré eso</h1>
-      <p>Puede que ya no exista o que el enlace esté incompleto.</p>
-      <div className="botones" style={{ marginTop: 16 }}>
-        <Link href="/panel" className="boton primario grande">
-          Volver a Inicio
-        </Link>
-      </div>
-    </section>
+    <SinPantalla icono={<IconoBuscar tamano={22} />} titulo="No encontré eso">
+      Puede que ya no exista o que el enlace esté incompleto.
+    </SinPantalla>
   );
 }

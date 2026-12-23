@@ -1,126 +1,122 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { franjasDeTurnos, leerBloqueo, leerFranja, type Franja } from "@/lib/panel/formularios";
+import { leerFranjaNueva, leerFranjasGuardadas, leerReglasVisitas, reglasComoCampos, textoFranja } from "@/lib/agenda/leer-horario";
+import { franjasDeTurnos, type Franja } from "@/lib/panel/formularios";
+import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 
-// Horario de visitas y bloqueos: se guardan con la sesión del corredor (RLS). La disponibilidad que
-// ofrece la asistente sale de aquí en el siguiente mensaje.
+// Mi horario: los días que enseña casas, las horas exactas y las reglas de las visitas. Lo guarda la sesión del corredor (RLS), y de
+// aquí sale lo que ofrecen la asistente y el sitio en el siguiente mensaje. El tiempo apartado se guarda con las acciones de la agenda.
 
-const RUTA = "/panel/agenda/horario";
+type Sesion = Awaited<ReturnType<typeof sesionConCorredor>>;
 
-function volver(aviso: string): never {
-  revalidatePath(RUTA);
-  revalidatePath("/panel/agenda");
-  redirect(`${RUTA}?aviso=${encodeURIComponent(aviso)}`);
-}
+const NO_LEI = "No pude leer tu horario. Vuelve a intentarlo.";
+const NADIE_OFRECE = "la asistente y tu sitio web dejan de ofrecer visitas. Las que ya tienes siguen en pie.";
+const alDia = () => revalidatePath("/panel", "layout");
 
-export async function agregarFranja(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase
-    .from("horarios_visitas")
-    .select("dia_semana, hora_inicio, hora_fin")
-    .eq("corredor_id", corredor.id);
-  const existentes = ((data ?? []) as Franja[]).map((x) => ({
-    ...x,
-    hora_inicio: x.hora_inicio.slice(0, 5),
-    hora_fin: x.hora_fin.slice(0, 5),
-  }));
-  const r = leerFranja(f, existentes);
-  if (!r.ok) volver(r.motivo);
-  const { error } = await supabase
-    .from("horarios_visitas")
-    .insert({ ...(r as Extract<typeof r, { ok: true }>).valor, corredor_id: corredor.id });
-  volver(error ? "No se pudo guardar la franja." : "Franja agregada.");
-}
-
-export async function quitarFranja(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  await supabase.from("horarios_visitas").delete().eq("corredor_id", corredor.id).eq("id", String(f.get("id") ?? ""));
-  volver("Franja quitada.");
-}
-
-export async function agregarBloqueo(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  const r = leerBloqueo(f, corredor.zona_horaria, new Date());
-  if (!r.ok) volver(r.motivo);
-  const { inicio, fin, motivo } = (r as Extract<typeof r, { ok: true }>).valor;
-  const { error } = await supabase.from("bloqueos_agenda").insert({
-    corredor_id: corredor.id,
-    inicio: inicio.toISOString(),
-    fin: fin.toISOString(),
-    motivo,
-  });
-  // Las visitas ya agendadas en ese rango no se cancelan solas: se avisa para que lo revise.
-  const { count } = await supabase
-    .from("citas")
-    .select("id", { count: "exact", head: true })
-    .eq("corredor_id", corredor.id)
-    .in("estado", ["agendada", "confirmada"])
-    .lt("inicio", fin.toISOString())
-    .gt("fin", inicio.toISOString());
-  if (error) volver("No se pudo apartar ese tiempo.");
-  volver(
-    count
-      ? `Tiempo apartado. Ojo: ya tienes ${count} ${count === 1 ? "visita" : "visitas"} en esas fechas; esas siguen en pie.`
-      : "Tiempo apartado: la asistente no ofrecerá esas horas.",
-  );
-}
-
-export async function quitarBloqueo(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  await supabase.from("bloqueos_agenda").delete().eq("corredor_id", corredor.id).eq("id", String(f.get("id") ?? ""));
-  volver("Listo, quitado.");
-}
-
-const entero = (f: FormData, k: string, min: number, max: number) => {
-  const n = Number(String(f.get(k) ?? ""));
-  return Number.isInteger(n) && n >= min && n <= max ? n : null;
-};
-
-export async function guardarReglasVisitas(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  const cambios = {
-    duracion_visita_min: entero(f, "duracion", 15, 240),
-    margen_visitas_min: entero(f, "margen", 0, 180),
-    anticipacion_min_horas: entero(f, "anticipacion", 0, 72),
-    horizonte_agenda_dias: entero(f, "horizonte", 1, 60),
-  };
-  if (Object.values(cambios).some((v) => v === null)) volver("Revisa los números de las visitas.");
-  const zonaBase = String(f.get("zona_base") ?? "").trim().slice(0, 80) || null;
-  const { error } = await supabase.from("corredores").update({ ...cambios, zona_base: zonaBase }).eq("id", corredor.id);
-  volver(error ? "No se pudo guardar." : "Guardado.");
+async function leerFranjas({ supabase, corredor }: Sesion): Promise<(Franja & { id: string })[] | null> {
+  const { data, error } = await supabase.from("horarios_visitas").select("id, dia_semana, hora_inicio, hora_fin").eq("corredor_id", corredor.id).order("dia_semana").order("hora_inicio");
+  return error ? null : ((data ?? []) as (Franja & { id: string })[]);
 }
 
 /**
- * "¿Qué días enseñas casas?": mañana y tarde por día. Reemplaza el horario de la semana sin transacción (no hay RPC
- * para esto y no se agregan migraciones), así que el orden cuida que nunca quede vacío por una falla a medias:
- * primero se insertan las franjas nuevas, después se borran las viejas por id. Si la inserción falla, el horario de
- * antes sigue intacto; si falla el borrado, se quitan las nuevas y queda el de antes. La tabla no tiene unicidad que
- * impida tener las dos un instante (y por un instante la asistente vería la unión, nunca un horario vacío).
+ * Cambia la semana entera y devuelve la de antes; null si no se pudo. No hay transacción (haría falta una función en la base), así que
+ * el orden cuida que nunca quede vacía por una falla a medias: primero entran las franjas nuevas y después salen las viejas. Si falla
+ * la entrada, el horario de antes sigue intacto; si falla la salida, se quitan las nuevas. Por un instante la asistente vería las dos.
  */
-export async function guardarTurnos(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  const franjas = franjasDeTurnos(f);
-  const { data: antes, error: leer } = await supabase.from("horarios_visitas").select("id").eq("corredor_id", corredor.id);
-  if (leer) volver("No se pudo guardar el horario.");
-  const viejas = ((antes ?? []) as { id: string }[]).map((x) => x.id);
+async function cambiarSemana(s: Sesion, franjas: Franja[]): Promise<Franja[] | null> {
+  const { supabase, corredor } = s;
+  const antes = await leerFranjas(s);
+  if (!antes) return null;
+  const quitar = async (ids: string[]) => ids.length > 0 && (await supabase.from("horarios_visitas").delete().eq("corredor_id", corredor.id).in("id", ids)).error !== null;
   let nuevas: string[] = [];
   if (franjas.length > 0) {
     const { data, error } = await supabase
       .from("horarios_visitas")
       .insert(franjas.map((x) => ({ ...x, corredor_id: corredor.id })))
       .select("id");
-    if (error) volver("No se pudo guardar el horario: quedó el de antes. Vuelve a intentarlo.");
+    if (error) return null;
     nuevas = ((data ?? []) as { id: string }[]).map((x) => x.id);
   }
-  if (viejas.length > 0) {
-    const { error } = await supabase.from("horarios_visitas").delete().eq("corredor_id", corredor.id).in("id", viejas);
-    if (error) {
-      if (nuevas.length > 0) await supabase.from("horarios_visitas").delete().eq("corredor_id", corredor.id).in("id", nuevas);
-      volver("No se pudo guardar el horario: quedó el de antes. Vuelve a intentarlo.");
-    }
+  if (await quitar(antes.map((x) => x.id))) {
+    await quitar(nuevas);
+    return null;
   }
-  volver(franjas.length ? "Listo, guardé tu horario." : "Guardado: sin días, la asistente no ofrecerá visitas.");
+  alDia();
+  return antes.map(({ dia_semana, hora_inicio, hora_fin }) => ({ dia_semana, hora_inicio, hora_fin }));
+}
+
+const NO_GUARDO = mal("No se pudo guardar tu horario: quedó el de antes. Vuelve a intentarlo.");
+
+/** "¿Qué días enseñas casas?": casillas `m0`…`m6` (mañana) y `t0`…`t6` (tarde), con 0 = domingo. Reemplaza la semana entera. */
+export async function guardarTurnos(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const franjas = franjasDeTurnos(f);
+  if (!franjas.length && !esSeguro(f)) return mal(`Sin ningún día marcado, ${NADIE_OFRECE}`, undefined, { seguir: "Guardar sin días" });
+  const antes = await cambiarSemana(s, franjas);
+  if (!antes) return NO_GUARDO;
+  return bien(franjas.length ? "Listo, guardé tu horario." : "Guardado: por ahora nadie ofrece visitas nuevas.", antes.length ? { deshacer: { franjas: JSON.stringify(antes) } } : {});
+}
+
+/** Deshace `guardarTurnos`: recibe las `franjas` que vinieron en su `deshacer`. */
+export async function restaurarHorario(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const franjas = leerFranjasGuardadas(String(f.get("franjas") ?? ""));
+  if (!franjas) return mal("Ya no se puede deshacer: vuelve a marcar tus días.");
+  return (await cambiarSemana(s, franjas)) ? bien("Listo, volvió tu horario de antes.") : NO_GUARDO;
+}
+
+/** Horas exactas: `dia` (0 = domingo), `desde` y `hasta` ("08:00"). Deshace a `quitarFranja`. */
+export async function agregarFranja(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const franjas = await leerFranjas(s);
+  if (!franjas) return mal(NO_LEI);
+  const r = leerFranjaNueva(f, franjas);
+  if (!r.ok) return mal(r.error, r.campo);
+  const { data, error } = await s.supabase
+    .from("horarios_visitas")
+    .insert({ ...r.franja, corredor_id: s.corredor.id })
+    .select("id")
+    .single();
+  if (error) return mal("No se pudo guardar esa franja. Vuelve a intentarlo.");
+  alDia();
+  return bien(`Listo: ${textoFranja(r.franja)}`, { deshacer: { id: data.id as string, seguro: "si" } });
+}
+
+/** `id` y `seguro` (si es la única que queda). Deshace a `agregarFranja`. */
+export async function quitarFranja(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const franjas = await leerFranjas(s);
+  if (!franjas) return mal(NO_LEI);
+  const franja = franjas.find((x) => x.id === String(f.get("id") ?? ""));
+  if (!franja) {
+    alDia();
+    return bien("Esa franja ya no estaba.");
+  }
+  if (franjas.length === 1 && !esSeguro(f)) return mal(`Es la única que te queda: sin ella, ${NADIE_OFRECE}`, undefined, { seguir: "Quitarla igual" });
+  const { error } = await s.supabase.from("horarios_visitas").delete().eq("corredor_id", s.corredor.id).eq("id", franja.id);
+  if (error) return mal("No se pudo quitar. Vuelve a intentarlo.");
+  alDia();
+  return bien(`Listo, quité el ${textoFranja(franja)}`, { deshacer: { dia: String(franja.dia_semana), desde: franja.hora_inicio.slice(0, 5), hasta: franja.hora_fin.slice(0, 5) } });
+}
+
+/** `zona_base` (vacía = sin punto de salida), `duracion`, `margen`, `anticipacion` y `horizonte`. Se deshace a sí misma. */
+export async function guardarReglasVisitas(f: FormData): Promise<Resultado> {
+  const { supabase, corredor } = await sesionConCorredor();
+  const r = leerReglasVisitas(f);
+  if (!r.ok) return mal(r.error, r.campo);
+  const [antes, ahora] = [reglasComoCampos(corredor), reglasComoCampos(r.reglas)];
+  const cambian = Object.keys(ahora).filter((k) => ahora[k] !== antes[k]);
+  if (!cambian.length) return bien("Ya estaba así.");
+  const { error } = await supabase.from("corredores").update(r.reglas).eq("id", corredor.id);
+  if (error) return mal("No se pudo guardar. Vuelve a intentarlo.");
+  alDia();
+  const zona = r.reglas.zona_base;
+  const aviso = [
+    "Guardado.",
+    cambian.some((k) => k !== "zona_base") ? "Vale para las visitas nuevas: las que ya tienes no cambian." : null,
+    !zona ? "Sin punto de salida no puedo decirte a qué hora salir." : cambian.includes("zona_base") ? `Las horas de salida se calculan desde ${zona}.` : null,
+  ];
+  return bien(aviso.filter(Boolean).join(" "), { deshacer: antes });
 }

@@ -3,7 +3,8 @@ import { diaLargo } from "@/lib/agenda/formato";
 import { cuentaEnJuego, datosDelNegocio, liquidacionCierre } from "@/lib/crm/contable";
 import { monedaDe, reglaComision } from "@/lib/crm/dinero";
 import { precio } from "@/lib/formato";
-import { guardarOportunidad } from "../../acciones";
+import { deshacerCambio, guardarOportunidad } from "../../acciones";
+import { FormularioAlPie } from "../../formulario-al-pie";
 import { TablaContable } from "../../../tabla-contable";
 import { SeccionPlegable } from "../movil";
 import { FormularioCierre } from "./formulario-cierre";
@@ -149,7 +150,7 @@ function AnotarCierre({ c, juego, casaInteres, todas, comisionPct }: Comun) {
   return (
     <FormularioCierre
       formId="cierre"
-      titulo="¡Cerró! Anota cómo fue"
+      titulo="Cerró. Anota cómo fue"
       clienteId={c.id}
       prefijo="cierre"
       operacionCliente={(c.busca ?? {}).operacion ?? null}
@@ -188,8 +189,8 @@ function EnJuegoAhora({ c, juego, casaInteres, todas, comisionPct }: Comun) {
       )}
       <details className="fc-editar" open={!casaInteres && !c.oferta_monto}>
         <summary>{casaInteres || c.oferta_monto ? "Cambiar la casa o la oferta" : "Anotar la casa o la oferta"}</summary>
-        <form action={guardarOportunidad} className="fc-form">
-          <input type="hidden" name="id" value={c.id} />
+        <FormularioAlPie accion={guardarOportunidad} alDeshacer={deshacerCambio} className="fc-form">
+          <input type="hidden" name="cliente" value={c.id} />
           <label htmlFor="op-casa">Casa que le interesa</label>
           <select id="op-casa" name="casa" defaultValue={casaInteres?.id ?? ""}>
             <option value="">Todavía ninguna</option>
@@ -208,7 +209,7 @@ function EnJuegoAhora({ c, juego, casaInteres, todas, comisionPct }: Comun) {
             <SelectorMoneda name="oferta_moneda" defecto={juego.moneda} />
           </div>
           <BotonEnviar texto="Guardar" pendiente="Guardando…" className="primario" />
-        </form>
+        </FormularioAlPie>
       </details>
     </>
   );

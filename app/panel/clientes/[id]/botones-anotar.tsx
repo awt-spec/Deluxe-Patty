@@ -1,10 +1,11 @@
 "use client";
 
-import { useFormStatus } from "react-dom";
+import { use } from "react";
+import { ContextoFormulario } from "../../ui/formulario-contexto";
 
 // Botones rápidos de "Anotar": mientras la acción está pendiente quedan apagados, para que un doble toque no anote dos veces.
 export function BotonesAnotar({ botones }: { botones: { tipo: string; nombre: string }[] }) {
-  const { pending } = useFormStatus();
+  const { pendiente: pending } = use(ContextoFormulario);
   return (
     <div className="fc-anotar-botones" aria-busy={pending}>
       {botones.map((a) => (

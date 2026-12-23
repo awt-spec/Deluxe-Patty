@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest";
+import type { CasaPropuesta, ClientePropuesta } from "@/lib/crm/propuestas";
+import type { Chat } from "@/lib/panel/chat";
+import { abrirEnFila, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, resumenRevisar, siguienteDe, textosPorChat, vistaDe, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+
+// Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
+const AHORA = new Date("2026-12-23T17:00:00Z");
+const ZONA = "America/Costa_Rica";
+
+const casa = (id: string, extra: Partial<CasaPropuesta> = {}): CasaPropuesta => ({
+  id,
+  codigo: `DP-${id}`,
+  titulo: `Casa ${id}`,
+  tipo: "casa",
+  operacion: "venta",
+  precio: 520000,
+  moneda: "USD",
+  zona: "Escazú",
+  canton: "Escazú",
+  habitaciones: 3,
+  banos: 2.5,
+  estado: "activa",
+  created_at: "2026-12-20T17:00:00Z",
+  foto: null,
+  ...extra,
+});
+const cliente = (id: string, extra: Partial<ClientePropuesta> = {}): ClientePropuesta => ({
+  id,
+  nombre: `Cliente ${id}`,
+  telefono: "+50688880001",
+  etapa: "interesado",
+  busca: { operacion: "venta", zonas: ["Escazú"] },
+  ultimo_mensaje_cliente_at: "2026-12-23T12:00:00Z",
+  ...extra,
+});
+const con = (c: ClientePropuesta, porque = ["Busca en Escazú"], razon: string | null = null) => ({ cliente: c, porque, ventana: { abierta: razon === null, razon } });
+const grupo = (c: CasaPropuesta, ...clientes: GrupoDeCasa["clientes"]): GrupoDeCasa => ({ casa: c, clientes });
+
+describe("qué pestaña se abre", () => {
+  const hay = { respuestas: 2, casas: 3 };
+  it("la que se pide manda, aunque esté vacía", () => {
+    expect(vistaDe({ ver: "casas" }, { respuestas: 5, casas: 0 })).toBe("casas");
+    expect(vistaDe({ ver: "respuestas" }, { respuestas: 0, casas: 3 })).toBe("respuestas");
+  });
+  it("la dirección de siempre (#casas-para-clientes) lleva a las casas", () => expect(vistaDe({ ancla: "#casas-para-clientes" }, hay)).toBe("casas"));
+  it("con ?chat= abre a esa persona, aunque ya no espere nada", () => expect(vistaDe({ chat: "x" }, { respuestas: 0, casas: 3 })).toBe("respuestas"));
+  it("sin pedir nada: primero quien espera; si nadie espera, las casas", () => {
+    expect(vistaDe({}, hay)).toBe("respuestas");
+    expect(vistaDe({}, { respuestas: 0, casas: 3 })).toBe("casas");
+    expect(vistaDe({}, { respuestas: 0, casas: 0 })).toBe("respuestas");
+  });
+  it("una pestaña que no existe no rompe nada", () => expect(vistaDe({ ver: "otra" }, hay)).toBe("respuestas"));
+});
+
+describe("quién sigue al resolver uno", () => {
+  it("el que le seguía en la fila, no el primero", () => expect(siguienteDe(["a", "b", "c", "d"], ["a", "c", "d"], "b")).toBe("c"));
+  it("si era el último, el de antes", () => expect(siguienteDe(["a", "b", "c"], ["a", "b"], "c")).toBe("b"));
+  it("si el que seguía también salió, el que venga después", () => expect(siguienteDe(["a", "b", "c", "d"], ["a", "d"], "b")).toBe("d"));
+  it("sirve también antes de que la fila se ponga al día", () => expect(siguienteDe(["a", "b", "c"], ["a", "b", "c"], "a")).toBe("b"));
+  it("sin nadie más, null", () => {
+    expect(siguienteDe(["a"], [], "a")).toBeNull();
+    expect(siguienteDe(["a"], ["a"], "a")).toBeNull();
+  });
+  it("si solo quedan los que acaban de llegar, el primero de ellos", () => expect(siguienteDe(["a"], ["z", "y"], "a")).toBe("z"));
+});
+
+describe("a quién se abre cuando cambia la fila o la dirección", () => {
+  const antes = { ids: ["a", "b", "c"], pedida: "b", elegida: "b" };
+  it("si sigue esperando, no se mueve, aunque lleguen otros o cambie el orden", () => {
+    expect(abrirEnFila(antes, { ids: ["z", "b", "a", "c"], pedida: "b" }, null)).toBeNull();
+    expect(abrirEnFila(antes, { ids: antes.ids, pedida: null }, null)).toBeNull();
+  });
+  it("si la resolvió ella, pasa a la que sigue sin decir nada", () => expect(abrirEnFila(antes, { ids: ["a", "c"], pedida: "b" }, "b")).toEqual({ elegida: "c", seFue: null }));
+  it("si salió sola (la atendió en otro lado), pasa a la que sigue y dice quién se fue", () =>
+    expect(abrirEnFila(antes, { ids: ["a", "c"], pedida: "b" }, null)).toEqual({ elegida: "c", seFue: "b" }));
+  it("al resolver la última no queda nadie", () => expect(abrirEnFila({ ids: ["b"], pedida: "b", elegida: "b" }, { ids: [], pedida: "b" }, "b")).toEqual({ elegida: null, seFue: null }));
+  it("con ?chat= de otra persona, abre a esa", () => expect(abrirEnFila(antes, { ids: antes.ids, pedida: "c" }, null)).toEqual({ elegida: "c", seFue: null }));
+  it("con ?chat= de alguien que ya no espera, se queda en la que estaba y lo dice", () => expect(abrirEnFila(antes, { ids: antes.ids, pedida: "x" }, null)).toEqual({ elegida: "b", seFue: "x" }));
+  it("la dirección que se pone al día sola (la que ya está abierta) no cambia nada", () =>
+    expect(abrirEnFila({ ids: ["a", "c"], pedida: "b", elegida: "c" }, { ids: ["a", "c"], pedida: "c" }, "b")).toBeNull());
+  it("si no había nadie y llega alguien, se abre", () => {
+    expect(abrirEnFila({ ids: [], pedida: null, elegida: null }, { ids: ["n"], pedida: null }, "b")).toEqual({ elegida: "n", seFue: null });
+    expect(abrirEnFila({ ids: [], pedida: null, elegida: null }, { ids: [], pedida: null }, "b")).toBeNull();
+  });
+});
+
+describe("nombres repetidos", () => {
+  it("dos personas distintas con el mismo nombre, sin importar tildes ni mayúsculas", () =>
+    expect([...nombresRepetidos([{ id: "1", nombre: "Natalia Quesada" }, { id: "2", nombre: "natália quesada " }, { id: "3", nombre: "Laura" }])].sort()).toEqual(["1", "2"]));
+  it("la misma persona en dos casas no se repite, y quien no tiene nombre tampoco", () =>
+    expect(nombresRepetidos([{ id: "1", nombre: "Laura" }, { id: "1", nombre: "Laura" }, { id: "2", nombre: null }, { id: "3", nombre: null }]).size).toBe(0));
+});
+
+describe("las casas para mostrar", () => {
+  it("con su precio, sus datos y cuándo entró, en la hora de la corredora", () => {
+    // 10:30 p. m. del 22 en Costa Rica ya es 23 en UTC: entró ayer, no hoy.
+    const [c] = casasDeRevisar([grupo(casa("a", { created_at: "2026-12-23T04:30:00Z" }), con(cliente("1")))], AHORA, ZONA);
+    expect(c).toMatchObject({ precio: "$520.000", datos: ["Escazú", "3 cuartos", "2½ baños"], entro: "ayer" });
+  });
+  it("los alquileres dicen que es al mes, los colones van con ₡ y sin precio lo dice", () => {
+    const precios = casasDeRevisar(
+      [grupo(casa("a", { operacion: "alquiler", precio: 850000, moneda: "CRC" }), con(cliente("1"))), grupo(casa("b", { precio: null, zona: " ", habitaciones: 1, banos: null }), con(cliente("1")))],
+      AHORA,
+      ZONA,
+    );
+    expect(precios.map((c) => c.precio)).toEqual(["₡850.000 al mes", "Sin precio"]);
+    expect(precios[1]!.datos).toEqual(["1 cuarto"]);
+  });
+  it("una casa que ya no le sirve a nadie no sale", () => expect(casasDeRevisar([grupo(casa("a"))], AHORA, ZONA)).toEqual([]));
+  it("cada cliente con por qué le sirve; si no hay razones, lo que busca", () => {
+    const [c] = casasDeRevisar([grupo(casa("a"), con(cliente("1")), con(cliente("2", { nombre: "  " }), []))], AHORA, ZONA);
+    expect(c!.clientes[0]).toMatchObject({ porque: ["Busca en Escazú"], cerrada: null, repetido: false });
+    expect(c!.clientes[1]).toMatchObject({ nombre: null, porque: ["Compra · Escazú"] });
+  });
+  it("con WhatsApp cerrado dice por qué, y marca a los que se llaman igual aunque estén en otra casa", () => {
+    const casas = casasDeRevisar(
+      [grupo(casa("a"), con(cliente("1", { nombre: "Natalia Quesada" }), [], "Te escribió hace más de un día.")), grupo(casa("b"), con(cliente("2", { nombre: "Natalia Quesada" })))],
+      AHORA,
+      ZONA,
+    );
+    expect(casas[0]!.clientes[0]).toMatchObject({ cerrada: "Te escribió hace más de un día.", repetido: true });
+    expect(casas[1]!.clientes[0]).toMatchObject({ cerrada: null, repetido: true });
+  });
+});
+
+describe("la línea de arriba", () => {
+  const casas = casasDeRevisar([grupo(casa("a"), con(cliente("1")), con(cliente("2"))), grupo(casa("b"), con(cliente("2")))], AHORA, ZONA);
+  it("cuenta personas, no pares: quien sale en dos casas cuenta una", () =>
+    expect(resumenRevisar({ esperan: 5, sinContestar: 2, casas })).toBe("5 clientes te esperan · 2 casas para 2 clientes"));
+  it("en singular", () => expect(resumenRevisar({ esperan: 1, sinContestar: 0, casas: casas.slice(1) })).toBe("1 cliente te espera · 1 casa para 1 cliente"));
+  it("sin nada por revisar, no calla a los que siguen sin contestar", () => {
+    expect(resumenRevisar({ esperan: 0, sinContestar: 3, casas: [] })).toBe("3 clientes sin contestar");
+    expect(resumenRevisar({ esperan: 0, sinContestar: 0, casas: [] })).toBe("Nada por revisar");
+  });
+});
+
+describe("lo que pesa para contestarle", () => {
+  const de = (extra: Partial<Pick<Chat, "oferta" | "casa" | "proximaVisita">>, busca: Chat["cliente"]["busca"] = {}) =>
+    hechosDe({ oferta: null, casa: null, proximaVisita: null, ...extra, cliente: { busca } as Chat["cliente"] }, ZONA);
+  const villa = { titulo: "Villa en Lindora" } as NonNullable<Chat["casa"]>;
+  const visita = { inicio: "2026-12-24T21:00:00Z", confirmada: false } as NonNullable<Chat["proximaVisita"]>;
+  it("la oferta con su moneda y la casa", () => expect(de({ oferta: { monto: 1_100_000, moneda: "USD" }, casa: villa })).toEqual(["Ofreció $1.100.000 por Villa en Lindora"]));
+  it("los colones, con ₡", () => expect(de({ oferta: { monto: 95_000_000, moneda: "CRC" } })[0]).toContain("₡95.000.000"));
+  it("sin oferta, la casa que le interesa y su visita en la hora de la corredora", () => {
+    const [interes, cita] = de({ casa: villa, proximaVisita: visita });
+    expect(interes).toBe("Le interesa Villa en Lindora");
+    expect(cita).toMatch(/^Visita sin confirmar el jueves 24 .*3:00 p\. m\.$/);
+    expect(de({ proximaVisita: { ...visita, confirmada: true } })[0]).toMatch(/^Visita el /);
+  });
+  it("si no hay nada de eso, lo que busca; y si tampoco, nada", () => {
+    expect(de({}, { operacion: "venta", zonas: ["Escazú"] })[0]).toMatch(/^Busca: /);
+    expect(de({})).toEqual([]);
+  });
+});
+
+describe("desde qué mensaje se muestra", () => {
+  const m = (...horas: string[]) => horas.map((h) => ({ cuando: `2026-12-23T${h}:00Z` }));
+  it("lo último que se le dijo y todo lo que escribió después", () => expect(desdeCual(m("10:00", "11:00", "12:00", "12:05"), "2026-12-23T12:00:00Z")).toBe(1));
+  it("si escribió primero, desde el principio", () => expect(desdeCual(m("12:00", "12:05"), "2026-12-23T12:00:00Z")).toBe(0));
+  it("si lo que espera es más viejo que lo que se leyó, todo; y si es más nuevo, el último", () => {
+    expect(desdeCual(m("12:00", "12:05"), "2026-12-22T12:00:00Z")).toBe(0);
+    expect(desdeCual(m("10:00", "11:00"), "2026-12-23T15:00:00Z")).toBe(1);
+    expect(desdeCual([], "2026-12-23T15:00:00Z")).toBe(0);
+  });
+});
+
+describe("lo guardado en la pestaña", () => {
+  it("las respuestas a medio escribir, por chat; lo que no parece eso se descarta", () => {
+    const bueno = { "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b": "Claro que sí, Laura.\n¿Te sirve a las 3?" };
+    expect(textosPorChat(bueno)).toEqual(bueno);
+    expect(textosPorChat({})).toEqual({});
+    for (const malo of [null, [], "x", { "<b>": "x" }, { "0a1b": 3 }, { "0a1b": "x".repeat(10_001) }]) expect(textosPorChat(malo)).toBeNull();
+  });
+  it("solo códigos: cualquier otra cosa se descarta", () => {
+    const par = parDe("6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b", "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+    expect(listaDeCodigos([par])).toEqual([par]);
+    for (const malo of [null, {}, "x", [1], ["<script>"], [`${"a".repeat(81)}`]]) expect(listaDeCodigos(malo)).toBeNull();
+  });
+});

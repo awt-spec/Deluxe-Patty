@@ -158,6 +158,23 @@ describe("Mejorar un post", () => {
     expect((mejorarPostRedes.mock.calls[0] as [unknown, { ficha: unknown }])[1].ficha).toBeNull();
   });
 
+  it("si tu texto trae datos que no son los de la ficha, usa los de la ficha y lo dice", async () => {
+    const r = await acciones.mejorarPost(ID.casa, "Casa de 3 habitaciones en Escazú por $900.000, con 2 parqueos");
+    if (!r.ok) throw new Error(r.motivo);
+    const [, pedido] = mejorarPostRedes.mock.calls[0] as [unknown, { texto: string }];
+    expect(pedido.texto).toBe("Casa de 4 habitaciones en Escazú por $1.250.000, con 2 parqueos");
+    expect(r.corregido).toEqual(["Tu texto dice $900.000 y la ficha dice $1.250.000.", "Tu texto dice 3 habitaciones y la ficha dice 4 habitaciones."]);
+  });
+
+  it("una versión que contradice la ficha no sale, aunque ese número esté en el texto por otra cosa", async () => {
+    mejorarPostRedes.mockResolvedValueOnce({
+      post: { fuerte: [], mejorar: [], versiones: [{ ...versionBuena, cuerpo: "Con 2 habitaciones y piscina." }, { ...versionBuena, nombre: "Directa", cuerpo: "Con 2 parqueos." }] },
+      consumo: CONSUMO,
+    });
+    const r = await acciones.mejorarPost(ID.casa, "Casa con 2 parqueos");
+    expect(r).toMatchObject({ ok: true, corregido: [], post: { versiones: [{ nombre: "Directa" }], quitadas: 1 } });
+  });
+
   it("texto vacío o más largo que Instagram no llega a la IA", async () => {
     expect(await acciones.mejorarPost(null, "   ")).toMatchObject({ ok: false });
     expect(await acciones.mejorarPost(null, "x".repeat(2201))).toMatchObject({ ok: false, motivo: expect.stringMatching(/2.?200 letras/) });
@@ -193,8 +210,8 @@ describe("Mejorar un post", () => {
 
   it("en la demo responde simulado, sin IA ni gasto", async () => {
     estado.sesion!.corredor.activo = false;
-    const r = await acciones.mejorarPost(ID.casa, "Hermosa casa");
-    expect(r).toMatchObject({ ok: true, demo: true, aviso: expect.stringContaining("Demostración") });
+    const r = await acciones.mejorarPost(ID.casa, "Hermosa casa por $900.000");
+    expect(r).toMatchObject({ ok: true, demo: true, aviso: expect.stringContaining("Demostración"), corregido: ["Tu texto dice $900.000 y la ficha dice $1.250.000."] });
     expect(mejorarPostRedes).not.toHaveBeenCalled();
     expect(registrarUso).not.toHaveBeenCalled();
   });

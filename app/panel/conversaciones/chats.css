@@ -1,0 +1,386 @@
+/* Chats: la lista, la conversación con un cliente y su ficha corta. Las burbujas y la respuesta de la asistente también salen en Revisar. */
+@layer legado, u-base, u-kit;
+
+/* ================================ Las burbujas (mensajes.tsx) ================================ */
+
+.u-chat-hilo,
+.u-chat-dia,
+.u-chat-dia-mensajes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.u-chat-hilo {
+  gap: 18px;
+  font-size: var(--u-letra);
+  line-height: 1.45;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-chat-dia {
+  gap: 10px;
+}
+.u-chat-dia-nombre {
+  justify-self: center;
+  padding: 3px 12px;
+  border: 1px solid var(--u-borde);
+  border-radius: 999px;
+  background: var(--u-superficie);
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+}
+
+.u-chat-mensaje {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  margin-top: 10px;
+}
+.u-chat-mensaje:first-child,
+.u-chat-mensaje[data-seguido="si"] {
+  margin-top: 0;
+}
+.u-chat-mensaje[data-seguido="si"] {
+  margin-top: 3px;
+}
+.u-chat-mensaje:not([data-de="cliente"]) {
+  justify-items: end;
+}
+.u-chat-quien {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+}
+.u-chat-mensaje[data-de="patty"] .u-chat-quien {
+  color: var(--u-verde-fuerte);
+}
+
+.u-chat-burbuja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  max-width: min(82%, 560px);
+  padding: 8px 12px 6px;
+  border: 1px solid var(--u-borde);
+  border-radius: 14px;
+  background: var(--u-superficie);
+}
+.u-chat-mensaje[data-de="cliente"]:not([data-seguido="si"]) .u-chat-burbuja {
+  border-top-left-radius: 4px;
+}
+.u-chat-mensaje:not([data-de="cliente"]) .u-chat-burbuja {
+  border-color: transparent;
+  background: var(--u-verde-suave);
+}
+.u-chat-mensaje:not([data-de="cliente"], [data-seguido="si"]) .u-chat-burbuja {
+  border-top-right-radius: 4px;
+}
+.u-chat-mensaje[data-de="sistema"] .u-chat-burbuja {
+  border-color: var(--u-borde);
+  background: var(--u-gris-suave);
+}
+.u-chat-mensaje[data-entrega="fallido"] .u-chat-burbuja {
+  border-color: var(--u-rojo);
+  background: var(--u-rojo-suave);
+}
+.u-chat-mensaje[data-resaltado="si"] .u-chat-burbuja {
+  outline: 3px solid var(--u-ambar);
+  outline-offset: 2px;
+}
+
+.u-chat-texto {
+  white-space: pre-wrap;
+}
+.u-chat-detalle {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-chat-enlace {
+  color: var(--u-azul-tinta);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.u-chat-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 6px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-variant-numeric: tabular-nums;
+}
+.u-chat-entrega {
+  display: inline-flex;
+  align-items: center;
+  color: var(--u-gris);
+}
+.u-chat-entrega[data-entrega="leido"] {
+  color: var(--u-azul);
+}
+.u-chat-entrega[data-entrega="fallido"] {
+  color: var(--u-rojo-tinta);
+}
+.u-chat-fallo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  color: var(--u-rojo-tinta);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+
+/* Notas de voz, fotos y documentos. */
+.u-chat-adjunto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.u-chat-adjunto-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.u-chat-adjunto-nombre > svg {
+  flex: none;
+  color: var(--u-tinta-3);
+}
+/* Con medidas fijas antes de que cargue: la conversación no salta cuando llega la foto. */
+.u-chat-fotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: min(320px, 68vw);
+  max-width: 100%;
+}
+.u-chat-foto {
+  display: block;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--u-gris-suave);
+  aspect-ratio: 1;
+}
+.u-chat-foto:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+  aspect-ratio: 4 / 3;
+}
+.u-chat-foto-imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-chat-burbuja[data-fotos="si"] {
+  padding: 5px 5px 6px;
+}
+.u-chat-burbuja[data-fotos="si"] > .u-chat-texto,
+.u-chat-burbuja[data-fotos="si"] > .u-chat-pie {
+  padding: 0 6px;
+}
+.u-chat-pdf {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 11px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+  background: var(--u-superficie);
+}
+.u-chat-pdf > svg {
+  grid-row: span 2;
+  color: var(--u-rojo);
+}
+.u-chat-pdf-nombre {
+  font-weight: 600;
+}
+.u-chat-pdf:hover {
+  border-color: var(--u-borde-fuerte);
+}
+
+/* Lo que pasó entre los mensajes y lo que no salió. */
+.u-chat-marca {
+  justify-self: center;
+  max-width: min(92%, 620px);
+  margin: 8px 0 4px;
+}
+.u-chat-marca + .u-chat-marca {
+  margin-top: 0;
+}
+.u-chat-marca-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  border-radius: 10px;
+  background: var(--u-morado-suave);
+  color: var(--u-morado-tinta);
+  font-size: var(--u-letra-chica);
+}
+.u-chat-marca-enlace > svg {
+  flex: none;
+}
+.u-chat-marca-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-chat-marca-hora {
+  flex: none;
+  font-size: var(--u-letra-mini);
+  font-variant-numeric: tabular-nums;
+}
+.u-chat-descartado {
+  max-width: min(82%, 560px);
+  padding: 4px 12px;
+  border: 1px dashed var(--u-borde-fuerte);
+  border-radius: 12px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-chat-descartado[open] {
+  padding-bottom: 10px;
+}
+.u-chat-descartado-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 28px;
+}
+
+/* La forma corta: los últimos mensajes para saber de qué se habla. */
+.u-chat-hilo[data-compacta="si"] {
+  gap: 12px;
+}
+.u-chat-hilo[data-compacta="si"] .u-chat-dia {
+  gap: 7px;
+}
+.u-chat-hilo[data-compacta="si"] .u-chat-burbuja {
+  max-width: min(90%, 560px);
+}
+.u-chat-hilo[data-compacta="si"] .u-chat-fotos {
+  width: min(200px, 50vw);
+}
+
+@media (max-width: 899px) {
+  .u-chat-burbuja,
+  .u-chat-descartado {
+    max-width: 88%;
+  }
+  .u-chat-marca-enlace,
+  .u-chat-descartado-titulo {
+    min-height: 44px;
+  }
+}
+
+/* ================================ La respuesta de la asistente (respuesta-patty.tsx) ================================ */
+
+.u-chat-caja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.u-chat-caja-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 14px;
+}
+.u-chat-caja-entendio {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-chat-caja-nota {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 5px;
+  min-width: 0;
+}
+.u-chat-caja-nota-titulo {
+  font-weight: 650;
+}
+/* Crece con lo escrito, de cuatro renglones a doce: después se desplaza por dentro. */
+.u-chat-caja-texto {
+  display: block;
+  min-height: calc(4 * 1.4em + 22px);
+  max-height: min(calc(12 * 1.4em + 22px), 46dvh);
+  overflow-y: auto;
+  field-sizing: content;
+}
+.u-chat-caja-cuenta {
+  justify-self: end;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-variant-numeric: tabular-nums;
+}
+.u-chat-caja-cuenta[data-pasada="si"] {
+  color: var(--u-rojo-tinta);
+  font-weight: 650;
+}
+
+/* Lo que además pasa al mandarla: del color de las visitas. */
+.u-chat-caja-pasa {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--u-morado-suave);
+  color: var(--u-morado-tinta);
+}
+.u-chat-caja-pasa > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.u-chat-respuesta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 8px;
+  min-width: 0;
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  line-height: 1.45;
+}
+/* Cada salida es su propio formulario; a la vista son una sola fila de botones, con el motivo de una falla debajo. */
+.u-chat-respuesta-forma {
+  display: contents;
+}
+.u-chat-respuesta .u-chat-caja,
+.u-chat-respuesta .u-formulario-pie {
+  flex: 1 0 100%;
+}
+.u-chat-respuesta .u-formulario-pie {
+  order: 1;
+}
+/* El verde lleno de la acción principal, en un enlace: abre su WhatsApp. */
+.u-chat-abrir-wa {
+  border-color: var(--u-verde);
+  background: var(--u-verde);
+  color: var(--u-superficie);
+}
+.u-chat-abrir-wa:hover {
+  border-color: var(--u-verde-fuerte);
+  background: var(--u-verde-fuerte);
+}
+@media (max-width: 899px) {
+  .u-chat-respuesta .u-boton {
+    flex: 1 1 auto;
+  }
+}

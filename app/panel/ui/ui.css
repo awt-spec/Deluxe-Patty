@@ -337,7 +337,7 @@
     align-items: center;
     gap: 6px;
   }
-  .u-tarjeta-tel-flecha {
+  .u-tarjeta-tel-accion > .u-tarjeta-tel-flecha {
     display: none;
   }
   @media (max-width: 899px) {
@@ -346,7 +346,7 @@
       flex-wrap: nowrap;
       min-height: 64px;
     }
-    .u-tarjeta-tel-flecha {
+    .u-tarjeta-tel-accion > .u-tarjeta-tel-flecha {
       display: inline-grid;
       margin-right: -10px;
     }
@@ -526,6 +526,10 @@
     font-size: var(--u-letra-mini);
     color: var(--u-tinta-3);
     line-height: 1.4;
+  }
+  /* Lo demás, en su renglón: pegado a la comparación parecía parte de ella ("que 1–23 nov 1 cierre"). */
+  .u-cifra-aparte {
+    flex-basis: 100%;
   }
   .u-cifra:has(> .u-cifra-mini) > .u-cifra-pie {
     grid-column: 1 / 2;
@@ -845,6 +849,10 @@
   }
   .u-campo-dinero > .u-entrada:focus-visible {
     z-index: 1;
+  }
+  /* El nombre de un grupo (`legend`) no respeta el espacio de la caja: lo lleva él. */
+  .u-fichas > .u-campo-nombre {
+    margin-bottom: 8px;
   }
   .u-fichas-todas {
     display: flex;
@@ -1338,6 +1346,18 @@
     .u-flotante-cerrar {
       min-width: 44px;
       min-height: 44px;
+    }
+    /* Dentro de una ventana la barra de abajo no se ve. */
+    dialog .u-flotante {
+      bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+  }
+  /* En el panel de la derecha, el aviso sale en ese mismo panel. */
+  @media (min-width: 900px) {
+    .u-hoja > .u-flotante {
+      left: auto;
+      right: 14px;
+      width: 412px;
     }
   }
 

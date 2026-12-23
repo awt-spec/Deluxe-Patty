@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { guardarConexion } from "@/lib/google/conexion";
 import { cambiarCodigo, configGoogle, correoDeLaCuenta } from "@/lib/google/google";
 import { errorSeguro } from "@/lib/monitoreo/errores";
+import { destinoDelEstado, vueltaDeGoogle } from "@/lib/panel/ajustes-google";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -12,10 +13,10 @@ export const runtime = "nodejs";
 // la sesión (el mismo corredor), se cambia el código por el permiso y se guarda cifrado.
 export async function GET(req: NextRequest) {
   const base = process.env.NEXT_PUBLIC_URL_APP ?? req.nextUrl.origin;
-  const ir = (aviso: string) => NextResponse.redirect(new URL(`/panel/ajustes?aviso=${encodeURIComponent(aviso)}`, base));
   const jar = await cookies();
   const esperado = jar.get("google_estado")?.value;
   jar.delete("google_estado");
+  const ir = (aviso: string) => NextResponse.redirect(new URL(vueltaDeGoogle(destinoDelEstado(esperado), aviso), base));
   const estado = req.nextUrl.searchParams.get("state");
   const codigo = req.nextUrl.searchParams.get("code");
   if (req.nextUrl.searchParams.get("error")) return ir("No se conectó Google: no se dio el permiso.");

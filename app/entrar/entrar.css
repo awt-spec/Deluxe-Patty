@@ -1,0 +1,141 @@
+/* La entrada al panel (app/entrar): la marca del corredor a un lado —arriba en el teléfono— y el contenido al otro. Los colores
+   de la marca llegan en --entrar-fondo y --entrar-tinta (pantalla.tsx). Sin capa: manda sobre las piezas del panel y sobre su
+   marco, que aquí no lleva menú. */
+@layer legado, u-base, u-kit;
+
+.u-entrar {
+  --entrar-fondo: #004b3c;
+  --entrar-tinta: #e3f5ee;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0;
+  background: var(--entrar-fondo);
+  font-size: var(--u-letra);
+  line-height: 1.45;
+}
+
+.u-entrar-marca {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: max(8px, env(safe-area-inset-top)) 20px 8px;
+  color: var(--entrar-tinta);
+  text-align: center;
+}
+/* El archivo del logo ya trae su margen. */
+.u-entrar-logo {
+  display: block;
+  width: 136px;
+  height: auto;
+}
+.u-entrar-nombre {
+  padding: 26px 0;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.u-entrar-eslogan {
+  display: none;
+}
+
+.u-entrar-lado {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 28px;
+  padding: 26px 20px max(22px, env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+}
+.u-entrar-caja {
+  --u-control: 46px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+}
+.u-entrar-pie {
+  font-size: var(--u-letra-chica);
+}
+
+.u-entrar-titulo {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+/* Solo recibe el foco para que se lea al cambiar de pantalla. */
+.u-entrar-titulo:focus {
+  outline: none;
+}
+.u-entrar-texto {
+  color: var(--u-tinta-2);
+}
+.u-entrar-forma {
+  display: grid;
+  gap: 14px;
+}
+.u-entrar-contrasena > .u-entrada {
+  padding-right: 92px;
+}
+.u-entrar-mostrar {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  min-width: 78px;
+  border-radius: 7px;
+  color: var(--u-verde-fuerte);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  text-align: center;
+}
+.u-entrar-olvido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+}
+.u-entrar-demo {
+  display: grid;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--u-borde);
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (min-width: 900px) {
+  .u-entrar {
+    grid-template: minmax(100vh, auto) / minmax(340px, 5fr) 7fr;
+    grid-template: minmax(100dvh, auto) / minmax(340px, 5fr) 7fr;
+  }
+  .u-entrar-marca {
+    gap: 8px;
+    padding: 40px;
+  }
+  .u-entrar-logo {
+    width: min(340px, 80%);
+  }
+  .u-entrar-nombre {
+    font-size: 30px;
+  }
+  .u-entrar-eslogan {
+    display: block;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 17px;
+    font-style: italic;
+  }
+  .u-entrar-lado {
+    padding: 40px 40px 28px;
+    border-radius: 0;
+  }
+  .u-entrar-caja {
+    align-self: center;
+  }
+}

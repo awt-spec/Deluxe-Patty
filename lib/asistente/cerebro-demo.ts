@@ -17,21 +17,43 @@ const PANTALLAS: [RegExp, string, string][] = [
   [/horario/i, "Horario de visitas", "/panel/agenda/horario"],
   [/apart|bloque|vacacion/i, "Apartar tiempo", "/panel/agenda/bloquear"],
   [/agenda|visita|cita/i, "Agenda", "/panel/agenda"],
+  [/anuncio|encuentra24/i, "Anuncios", "/panel/anuncios"],
+  [/due[ñn]o/i, "Dueños directos", "/panel/duenos"],
   [/client|crm|prospect/i, "Clientes", "/panel/clientes"],
   [/casa|propiedad|ficha/i, "Mis casas", "/panel/propiedades"],
-  [/revis|pendiente|respuesta/i, "Revisar", "/panel/revisar"],
+  [/revis|pendiente|respuesta|chat|mensaje/i, "Chats", "/panel/conversaciones"],
+  [/gan(é|o|ado|ancia)|resultado|comisi[oó]n/i, "Resultados", "/panel/negocio"],
   [/ajuste|nombre|tono|configur/i, "Ajustes", "/panel/ajustes"],
 ];
 
-function seccion(contexto: string, titulo: string): string | null {
-  const i = contexto.indexOf(`${titulo}\n`);
-  if (i < 0) return null;
-  const resto = contexto.slice(i + titulo.length + 1);
-  const fin = resto.indexOf("\n\n");
-  return (fin < 0 ? resto : resto.slice(0, fin)).trim() || null;
+/** El título de la parte siguiente del contexto ("Visitas de los próximos 7 días:"): el plan usa *negrita* o viñetas, nunca eso. */
+const OTRA_PARTE = /\n\n(?![*•_-])[^\n]*:\n/;
+
+function seccion(contexto: string, titulo: RegExp): string | null {
+  const m = titulo.exec(contexto);
+  if (!m) return null;
+  const resto = contexto.slice(m.index + m[0].length);
+  const fin = OTRA_PARTE.exec(resto)?.index ?? resto.length;
+  return resto.slice(0, fin).trim() || null;
 }
 
-/** Respuesta de Patty sin IA: dónde está algo del panel (con su paso de guía) o el plan de hoy, que arma el código. */
+/** El plan se escribe para WhatsApp (*negrita*, _cursiva_); en el chat del panel eso son títulos y negritas. */
+const paraElChat = (texto: string) =>
+  texto
+    .replace(/^\*([^*\n]+)\*$/gm, "### $1")
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/gm, "$1**$2**")
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/gm, "$1$2");
+
+/** Los párrafos del plan de hoy, sin el saludo ni la pregunta del final (son para WhatsApp). */
+function planDeHoy(contexto: string): string[] {
+  const plan = seccion(contexto, /^Plan de hoy:\n/m)?.replace(/^\*Buenos días[^\n]*\n*/, "");
+  return (plan ?? "")
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter((p) => p && !p.startsWith("¿Tienes algún compromiso"));
+}
+
+/** Respuesta de Patty sin IA: dónde está algo del panel (con su paso de guía), cómo va el mes, a quién llamar o el plan de hoy. */
 export function respuestaPattyDemo(contexto: string, mensaje: string): string {
   const donde = /d[oó]nde|c[oó]mo (cambio|hago|veo|agrego)|ll[eé]vame|ens[eé]ñame/i.test(mensaje);
   const pantalla = donde ? PANTALLAS.find(([re]) => re.test(mensaje)) : undefined;
@@ -41,12 +63,26 @@ export function respuestaPattyDemo(contexto: string, mensaje: string): string {
   }
   // La fecha sale de la línea «Ahora:» (hoy, armada por el código), no del encabezado del plan.
   const hoy = /^Ahora: (.+?), \d{1,2}:\d{2}/m.exec(contexto)?.[1];
-  const plan = seccion(contexto, "Plan de hoy:")?.replace(/^\*Buenos días[^\n]*\n*/, "").trim();
-  return [
-    MARCA_MUESTRA,
-    plan ? `Esto es lo que tienes hoy${hoy ? ` (${hoy})` : ""}:\n\n${plan}` : `Hoy${hoy ? ` (${hoy})` : ""} no veo nada pendiente en tu agenda.`,
-    "Pregúntame dónde está algo del panel (por ejemplo, «¿dónde cambio mi horario?») y te llevo.",
-  ].join("\n\n");
+  const deHoy = hoy ? ` (${hoy})` : "";
+  const plan = planDeHoy(contexto);
+  const cuerpo = (): string => {
+    // Sin \b: para él «é» no es letra, y «gané» no calzaría.
+    if (/(?<!\p{L})(mes|negocio|gan(é|ó|o|ado|ancias?)|comisi[oó]n(es)?|resultados)(?!\p{L})/iu.test(mensaje)) {
+      const cifras = (seccion(contexto, /^Negocio \([^\n]*:\n/m) ?? "")
+        .split("\n")
+        .filter((l) => l.startsWith("- ") && !l.includes("está en cero"))
+        .map((l) => l.replace(/^- ([^:]+):/, "- **$1:**"));
+      if (cifras.length) return `Así va tu negocio:\n\n${cifras.join("\n")}\n\nEl detalle está en [Resultados](/panel/negocio).`;
+    }
+    if (/\bllamar|\bllamo\b|escribirle|qui[eé]n(es)? (me )?(espera|falta)/i.test(mensaje)) {
+      const llamadas = plan.filter((p) => /^\*(Para hoy|Te esperan|¿Cómo salieron)/.test(p));
+      return llamadas.length
+        ? `Con quién hablar hoy${deHoy}:\n\n${paraElChat(llamadas.join("\n\n"))}`
+        : `Hoy${deHoy} no tienes llamadas pendientes ni clientes esperando.`;
+    }
+    return plan.length ? `Esto es lo que tienes hoy${deHoy}:\n\n${paraElChat(plan.join("\n\n"))}` : `Hoy${deHoy} no veo nada pendiente en tu agenda.`;
+  };
+  return [MARCA_MUESTRA, cuerpo(), "Pregúntame dónde está algo del panel (por ejemplo, «¿dónde cambio mi horario?») y te llevo."].join("\n\n");
 }
 
 function intencionDemo(mensaje: string): Intencion {

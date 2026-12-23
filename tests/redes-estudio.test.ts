@@ -58,7 +58,7 @@ describe("texto para redes con IA", () => {
 
   it("acepta un texto que solo usa cifras de la ficha", () => {
     const r = revisar(`Hermosa casa en Escazú 🌿\n4 habitaciones, 3,5 baños y 380 m².\n💰 $1.250.000\n📲 wa.me/50688887777 (código DP-07)`);
-    expect(r).toEqual({ ok: true, texto: expect.stringContaining("$1.250.000"), repuesto: [] });
+    expect(r).toEqual({ ok: true, texto: expect.stringContaining("$1.250.000"), repuesto: [], corregido: [] });
   });
 
   it("descarta si cambia el precio o inventa una cifra", () => {
@@ -98,6 +98,7 @@ describe("guion del video", () => {
   it("los datos de la escena los escribe el código desde la ficha", () => {
     expect(datos.precio).toBe("$1.250.000");
     expect(datos.datos).toEqual(["4 habitaciones", "3½ baños", "380 m²", "900 m² de terreno"]);
+    expect(datosDelVideo({ ...casa, m2_construccion: 1520, m2_terreno: 12000 } as never, null, "Deluxe").datos.slice(2)).toEqual(["1.520 m²", "12.000 m² de terreno"]);
     expect(datos.operacion).toBe("EN VENTA");
   });
 

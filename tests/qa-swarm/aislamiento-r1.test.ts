@@ -124,66 +124,61 @@ beforeEach(() => {
 });
 
 describe("Panel: acciones sin prueba de otro corredor (con ids ajenos no tocan nada)", () => {
-  it("marcarLead con el dueño de otro corredor (como corredor o cambio de etapa) no escribe", async () => {
-    await redirigeA(panel.marcarLead(formulario({ lead: LEAD_AJENO, estado: "corredor" })));
-    await redirigeA(panel.marcarLead(formulario({ lead: LEAD_AJENO, estado: "contactado" })));
-    // El update filtra por corredor_id de la sesión: ninguna fila ajena cambia.
+  it("moverDueno, descartarDueno y esCorredor con el dueño de otro corredor no escriben", async () => {
+    const pedido = () => formulario({ lead: LEAD_AJENO, desde: "nuevo", estado: "contactado" });
+    for (const accion of [duenos.moverDueno, duenos.descartarDueno, duenos.esCorredor]) expect(await accion(pedido())).toMatchObject({ ok: false, error: "No encontré ese dueño." });
     expect(estado.sesion!.supabase.tablas.leads_duenos.find((l) => l.id === LEAD_AJENO)).toMatchObject({ estado_contacto: "nuevo" });
     expect(estado.sesion!.supabase.tablas.corredores_bloqueados).toHaveLength(1);
     soloPropias();
   });
 
-  it("desconectarGoogle solo borra la conexión del propio corredor", async () => {
-    await redirigeA(panel.desconectarGoogle());
+  it("quitarGoogle solo borra la conexión del propio corredor", async () => {
+    expect(await panel.quitarGoogle()).toMatchObject({ ok: true });
     expect(estado.admin.tablas.google_conexiones).toEqual([{ corredor_id: ID.otro, correo: "otro@ejemplo.com" }]);
     soloPropias();
   });
 
-  it("horario: quitarFranja y quitarBloqueo con id ajeno no borran nada", async () => {
-    await redirigeA(horario.quitarFranja(formulario({ id: FRANJA_AJENA })));
-    await redirigeA(horario.quitarBloqueo(formulario({ id: BLOQUEO_AJENO })));
+  it("horario: quitarFranja con id ajeno no borra nada", async () => {
+    expect(await horario.quitarFranja(formulario({ id: FRANJA_AJENA, seguro: "si" }))).toMatchObject({ ok: true, aviso: "Esa franja ya no estaba." });
     expect(estado.sesion!.supabase.tablas.horarios_visitas).toHaveLength(1);
-    expect(estado.sesion!.supabase.tablas.bloqueos_agenda).toHaveLength(1);
-    soloPropias();
+    expect(escrituras()).toEqual([]);
   });
 
-  it("horario: agregarFranja y agregarBloqueo ignoran un corredor_id metido en el formulario", async () => {
-    await redirigeA(horario.agregarFranja(formulario({ dia: "2", desde: "09:00", hasta: "11:00", corredor_id: ID.otro })));
-    await redirigeA(horario.agregarBloqueo(formulario({ fecha_desde: "2030-02-01", corredor_id: ID.otro })));
+  it("horario y agenda: agregarFranja y bloquearDesdeAgenda ignoran un corredor_id metido en el formulario", async () => {
+    expect(await horario.agregarFranja(formulario({ dia: "2", desde: "09:00", hasta: "11:00", corredor_id: ID.otro }))).toMatchObject({ ok: true });
+    expect(await agenda.bloquearDesdeAgenda(formulario({ fecha: "2030-02-01", rato: "todo", corredor_id: ID.otro }))).toMatchObject({ ok: true });
     expect(estado.sesion!.supabase.escrituras.map((e) => e.tabla)).toEqual(["horarios_visitas", "bloqueos_agenda"]);
     soloPropias();
   });
 
   it("horario: guardarReglasVisitas solo actualiza la fila del propio corredor", async () => {
-    await redirigeA(horario.guardarReglasVisitas(formulario({ duracion: "60", margen: "30", anticipacion: "3", horizonte: "14", id: ID.otro })));
+    expect(await horario.guardarReglasVisitas(formulario({ duracion: "60", margen: "30", anticipacion: "3", horizonte: "14", id: ID.otro }))).toMatchObject({ ok: true });
     const e = estado.sesion!.supabase.escrituras;
     expect(e).toHaveLength(1);
     expect(e[0].filtros).toEqual([["id", ID.deluxe]]);
   });
 
-  it("agenda: bloquearRapido inserta con el propio corredor y cambiarEnlaceCalendario solo cambia su token", async () => {
-    await redirigeA(agenda.bloquearRapido(formulario({ fecha: "2030-02-01", rato: "tarde", corredor_id: ID.otro })));
-    await redirigeA(agenda.cambiarEnlaceCalendario());
+  it("agenda: cambiarEnlaceCalendario solo cambia su token", async () => {
+    expect(await agenda.cambiarEnlaceCalendario()).toMatchObject({ ok: true });
     soloPropias();
     expect(estado.admin.tablas.corredores.find((c) => c.id === ID.otro)!.token_calendario).toBe("t-otro");
     expect(estado.admin.tablas.corredores.find((c) => c.id === ID.deluxe)!.token_calendario).not.toBe("t-deluxe");
   });
 
   it("cerebro: archivar lo enseñado de otro corredor no lo archiva", async () => {
-    await redirigeA(cerebro.archivar(formulario({ id: SABER_AJENO })));
+    expect(await cerebro.archivar(formulario({ id: SABER_AJENO }))).toMatchObject({ ok: false });
     expect(estado.sesion!.supabase.tablas.conocimiento[0].estado).toBe("activo");
     soloPropias();
   });
 
   it("clientes: guardarBusca en un cliente ajeno no lo cambia", async () => {
-    await redirigeA(clientes.guardarBusca(formulario({ id: ID.clienteAjeno, operacion: "venta", zonas: "Escazú" })));
+    expect(await clientes.guardarBusca(formulario({ cliente: ID.clienteAjeno, operacion: "venta", zonas: "Escazú" }))).toMatchObject({ ok: false });
     expect(estado.sesion!.supabase.tablas.contactos[0].busca).toBeNull();
     soloPropias();
   });
 
   it("dueños: pasarAMisCasas con un dueño ajeno no crea casa ni toca el dueño", async () => {
-    const url = await redirigeA(duenos.pasarAMisCasas(formulario({ lead: LEAD_AJENO })));
-    expect(decodeURIComponent(url)).toMatch(/No encontré ese dueño/);
+    expect(await duenos.pasarAMisCasas(formulario({ lead: LEAD_AJENO }))).toMatchObject({ ok: false, error: "No encontré ese dueño." });
     expect(escrituras()).toEqual([]);
   });
 
@@ -196,9 +191,9 @@ describe("Panel: acciones sin prueba de otro corredor (con ids ajenos no tocan n
   });
 
   it("corredores conocidos: quitarCorredor ajeno no borra; agregarCorredores ignora corredor_id del formulario", async () => {
-    await redirigeA(conocidos.quitarCorredor(formulario({ id: CONOCIDO_AJENO })));
+    expect(await conocidos.quitarCorredor(formulario({ id: CONOCIDO_AJENO }))).toMatchObject({ ok: false });
     expect(estado.sesion!.supabase.tablas.corredores_bloqueados.some((x) => x.id === CONOCIDO_AJENO)).toBe(true);
-    await redirigeA(conocidos.agregarCorredores(formulario({ lista: "Juan Pérez 8888 7777", corredor_id: ID.otro })));
+    await conocidos.agregarCorredores(formulario({ lista: "Juan Pérez 8888 7777", corredor_id: ID.otro }));
     soloPropias();
   });
 
@@ -243,13 +238,13 @@ describe("Panel: acciones sin prueba de otro corredor (con ids ajenos no tocan n
 
 describe("Panel: regresión de acciones con id (heurística: sin llamada con id ajeno en tests/acciones)", () => {
   it("anuncios: renovarAnuncio y cambiarVencimiento con anuncio ajeno no escriben", async () => {
-    await redirigeA(anuncios.renovarAnuncio(formulario({ id: ANUNCIO_AJENO })));
-    await redirigeA(anuncios.cambiarVencimiento(formulario({ id: ANUNCIO_AJENO, vence_en: "2027-02-01" })));
+    expect(await anuncios.renovarAnuncio(formulario({ id: ANUNCIO_AJENO }))).toMatchObject({ ok: false });
+    expect(await anuncios.cambiarVencimiento(formulario({ id: ANUNCIO_AJENO, vence_en: "2027-02-01" }))).toMatchObject({ ok: false });
     expect(escrituras()).toEqual([]);
   });
 
   it("agenda: quitarBloqueoAgenda, deshacerApartadosPanel y guardarApartadosPanel(quitar) con bloqueo ajeno no lo borran", async () => {
-    await redirigeA(agenda.quitarBloqueoAgenda(formulario({ id: BLOQUEO_AJENO })));
+    expect(await agenda.quitarBloqueoAgenda(formulario({ id: BLOQUEO_AJENO }))).toMatchObject({ ok: true, aviso: "Ese tiempo ya no estaba apartado." });
     await apartar.deshacerApartadosPanel([BLOQUEO_AJENO], []);
     await apartar.guardarApartadosPanel([], [BLOQUEO_AJENO]);
     expect(estado.sesion!.supabase.tablas.bloqueos_agenda).toHaveLength(1);
@@ -257,8 +252,8 @@ describe("Panel: regresión de acciones con id (heurística: sin llamada con id 
   });
 
   it("cerebro y clientes: responderDuda y guardarNotas con ids ajenos no cambian nada", async () => {
-    await redirigeA(cerebro.responderDuda(formulario({ id: SABER_AJENO, tema: "x", respuesta: "pisada" })));
-    await redirigeA(clientes.guardarNotas(formulario({ id: ID.clienteAjeno, notas: "pisada", nombre: "Pisado" })));
+    expect(await cerebro.responderDuda(formulario({ id: SABER_AJENO, tema: "x", respuesta: "pisada" }))).toMatchObject({ ok: false });
+    expect(await clientes.guardarNotas(formulario({ cliente: ID.clienteAjeno, notas: "pisada", nombre: "Pisado" }))).toMatchObject({ ok: false });
     expect(estado.sesion!.supabase.tablas.conocimiento[0].respuesta).toBe("y");
     expect(estado.sesion!.supabase.tablas.contactos[0].nombre).toBe("Ajeno");
     soloPropias();

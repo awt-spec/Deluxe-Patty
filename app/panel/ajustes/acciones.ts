@@ -1,80 +1,217 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { quitarConexion } from "@/lib/google/conexion";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reclamarConSupabase } from "@/lib/monitoreo/alertas";
-import { leerAjustes, normalizarTelefono } from "@/lib/panel/formularios";
+import {
+  comisionTexto,
+  horaEnQueLlega,
+  horaPlanTexto,
+  leerComision,
+  leerHoraPlan,
+  leerNombreAsistente,
+  leerNombreContacto,
+  leerRangoPrecios,
+  leerTemas,
+  leerTono,
+  rangoTexto,
+} from "@/lib/panel/ajustes-reglas";
+import { leerZona, leerZonas, zonasTexto } from "@/lib/panel/ajustes-zonas";
+import { normalizarTelefono } from "@/lib/panel/formularios";
+import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { crearEnviadorWhatsApp, explicarErrorWhatsApp } from "@/lib/whatsapp/enviar";
+import { crearEnviadorWhatsApp, ErrorWhatsApp, explicarErrorWhatsApp } from "@/lib/whatsapp/enviar";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-export async function guardarAjustes(f: FormData) {
-  const { supabase, corredor } = await sesionConCorredor();
-  const volver = VOLVER_AJUSTES.includes(texto(f, "volver")) ? texto(f, "volver") : "/panel/ajustes";
-  const leidos = leerAjustes(f);
-  // Con `solo`, solo cuenta el error de ese campo (las guías mandan uno nomás).
-  const soloCampo = SOLO_AJUSTE[texto(f, "solo")];
-  const error = soloCampo ? leidos.errores[soloCampo] : Object.values(leidos.errores)[0];
-  if (error) redirect(`${volver}?aviso=${encodeURIComponent(error)}`);
-  const todo = leidos.valores;
-  // Las guías paso a paso (/panel/empezar) guardan un solo campo con la misma lectura: `solo` dice cuál, y el resto
-  // no se toca. Sin `solo`, el formulario completo de Ajustes, como siempre.
-  const cambios = soloCampo ? { [soloCampo]: todo[soloCampo] } : todo;
-  const { error: fallo } = await supabase.from("corredores").update(cambios).eq("id", corredor.id);
+// Cada tema de Ajustes se guarda solo, con la sesión del corredor (RLS y permiso por columna), y contesta sin salir de la
+// pantalla. Al deshacer, la misma acción recibe lo de antes con `vuelta=si`: no pregunta otra vez ni ofrece deshacer.
+
+type Sesion = Awaited<ReturnType<typeof sesionConCorredor>>;
+type Cambios = Partial<{
+  tono: string;
+  reglas_escalamiento: string[];
+  respuesta_automatica: boolean;
+  nombre_asistente: string;
+  nombre_contacto: string;
+  comision_pct: number;
+  hora_plan_dia: string;
+  zonas_e24: string[];
+  precio_busqueda_min: number | null;
+  precio_busqueda_max: number | null;
+}>;
+
+const NO_SE_GUARDO = "No se pudo guardar. Lo que escribiste sigue aquí: vuelve a intentarlo en un momento.";
+const esVuelta = (f: FormData) => texto(f, "vuelta") === "si";
+const deLaAsistente = (s: Sesion) => s.corredor.nombre_asistente ?? "Patty";
+
+async function guardar({ supabase, corredor }: Sesion, cambios: Cambios): Promise<boolean> {
+  const { error } = await supabase.from("corredores").update(cambios).eq("id", corredor.id);
+  if (error) {
+    console.error(JSON.stringify({ evento: "error_guardar_ajuste", que: Object.keys(cambios).join(","), codigo: error.code ?? null }));
+    return false;
+  }
   revalidatePath("/panel", "layout");
-  redirect(`${volver}?aviso=${encodeURIComponent(fallo ? "No se pudo guardar. Revisa los datos." : "Guardado.")}`);
+  return true;
 }
 
-/** Lo que una guía puede guardar sola desde guardarAjustes (nombre del campo del formulario → columna). */
-const SOLO_AJUSTE: Record<string, "tono" | "reglas_escalamiento" | "respuesta_automatica" | undefined> = {
-  tono: "tono",
-  reglas: "reglas_escalamiento",
-  respuesta_automatica: "respuesta_automatica",
-};
-/** Adónde puede volver guardarAjustes (nada de direcciones de afuera). */
-const VOLVER_AJUSTES = ["/panel/ajustes", "/panel/empezar", "/panel/empezar/sola"];
+/** Cómo escribe la asistente. Vacío también vale: usa su manera de siempre. */
+export async function guardarTono(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const tono = leerTono(texto(f, "tono"));
+  if (!tono.ok) return mal(tono.motivo, "tono");
+  if (!(await guardar(s, { tono: tono.valor }))) return mal(NO_SE_GUARDO);
+  if (esVuelta(f)) return bien(`${deLaAsistente(s)} escribe como antes.`);
+  return bien(tono.valor ? `Guardado: ${deLaAsistente(s)} ya escribe así.` : `Guardado: ${deLaAsistente(s)} escribe a su manera de siempre.`, {
+    deshacer: { tono: s.corredor.tono ?? "", vuelta: "si" },
+  });
+}
 
-/** Quita la conexión con Google (el permiso cifrado se borra; en Google puede quitarse también). */
-export async function desconectarGoogle() {
+/** Los temas que no contesta y le pasa al corredor (campos `tema` y lo que quedó escrito en `otro`; al deshacer, `temas`, uno por renglón). */
+export async function guardarTemas(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const asistente = deLaAsistente(s);
+  const temas = leerTemas([...f.getAll("tema").map(String), texto(f, "otro"), texto(f, "temas")]);
+  if (!temas.ok) return mal(temas.motivo, "otro");
+  // Sin ningún tema contesta (o propone respuesta) para todo: se guarda solo si eso es lo que se quiere.
+  if (!temas.valor.length && !esSeguro(f) && !esVuelta(f)) {
+    return mal(
+      s.corredor.respuesta_automatica
+        ? `Sin temas, ${asistente} contesta sola hasta las ofertas y las quejas. ¿La dejas así?`
+        : `Sin temas, ${asistente} te propone respuesta para todo, también para ofertas y quejas. ¿La dejas así?`,
+      undefined,
+      { seguir: "Guardar sin temas" },
+    );
+  }
+  if (!(await guardar(s, { reglas_escalamiento: temas.valor }))) return mal(NO_SE_GUARDO);
+  if (esVuelta(f)) return bien("Tus temas quedaron como estaban.");
+  const n = temas.valor.length;
+  return bien(n ? `Guardado: te pasa ${n} ${n === 1 ? "tema" : "temas"}.` : "Guardado: no te pasa ningún tema.", {
+    deshacer: { temas: (s.corredor.reglas_escalamiento ?? []).join("\n"), vuelta: "si" },
+  });
+}
+
+/** Que conteste sola (`sola=si`) o que cada respuesta espere el visto bueno (`sola=no`). */
+export async function cambiarSola(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const asistente = deLaAsistente(s);
+  const pedido = texto(f, "sola");
+  if (pedido !== "si" && pedido !== "no") return mal("Elige si contesta sola o espera tu visto bueno.");
+  const sola = pedido === "si";
+  if (sola && !(s.corredor.reglas_escalamiento ?? []).length && !esSeguro(f) && !esVuelta(f)) {
+    return mal(`No tienes temas para ti: ${asistente} contestaría hasta las ofertas y las quejas.`, undefined, {
+      seguir: "Que conteste sola igual",
+      enlace: { href: "/panel/ajustes?ver=asistente#reglas", texto: "Elegir mis temas" },
+    });
+  }
+  if (!(await guardar(s, { respuesta_automatica: sola }))) return mal(NO_SE_GUARDO);
+  const listo = sola ? `${asistente} ya contesta sola.` : `${asistente} espera tu visto bueno: cada respuesta te queda en Revisar.`;
+  return esVuelta(f) ? bien(listo) : bien(listo, { deshacer: { sola: sola ? "no" : "si", vuelta: "si" } });
+}
+
+export async function guardarNombre(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const nombre = leerNombreAsistente(texto(f, "nombre_asistente"));
+  if (!nombre.ok) return mal(nombre.motivo, "nombre_asistente");
+  if (!(await guardar(s, { nombre_asistente: nombre.valor }))) return mal(NO_SE_GUARDO);
+  if (esVuelta(f)) return bien(`Se llama ${nombre.valor}, como antes.`);
+  return bien(`Guardado: ahora se llama ${nombre.valor}.`, { deshacer: { nombre_asistente: deLaAsistente(s), vuelta: "si" } });
+}
+
+/** Cómo nombra al corredor con sus clientes («Patricia le estará esperando»). */
+export async function guardarContacto(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const nombre = leerNombreContacto(texto(f, "nombre_contacto"));
+  if (!nombre.ok) return mal(nombre.motivo, "nombre_contacto");
+  if (!(await guardar(s, { nombre_contacto: nombre.valor }))) return mal(NO_SE_GUARDO);
+  if (esVuelta(f)) return bien("Tu nombre quedó como antes.");
+  return bien(`Guardado: con tus clientes eres ${nombre.valor}.`, { deshacer: { nombre_contacto: s.corredor.nombre_contacto, vuelta: "si" } });
+}
+
+/** La comisión en ventas, con decimales («4,5»). */
+export async function guardarComision(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const pct = leerComision(texto(f, "comision_pct"));
+  if (!pct.ok) return mal(pct.motivo, "comision_pct");
+  if (!(await guardar(s, { comision_pct: pct.valor }))) return mal(NO_SE_GUARDO);
+  if (esVuelta(f)) return bien(`Tu comisión quedó en ${comisionTexto(pct.valor)} %, como antes.`);
+  return bien(`Guardado: cobras ${comisionTexto(pct.valor)} % en ventas.`, { deshacer: { comision_pct: String(s.corredor.comision_pct ?? 5), vuelta: "si" } });
+}
+
+/** A qué hora sale el plan del día. En punto: es cuando corre la tarea que lo manda. */
+export async function guardarHoraPlan(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const hora = leerHoraPlan(texto(f, "hora_plan"));
+  if (!hora.ok) return mal(hora.motivo, "hora_plan");
+  if (!(await guardar(s, { hora_plan_dia: hora.valor }))) return mal(NO_SE_GUARDO);
+  const listo = `El plan del día te llega a las ${horaPlanTexto(hora.valor)}`;
+  return esVuelta(f) ? bien(listo) : bien(listo, { deshacer: { hora_plan: horaEnQueLlega(s.corredor.hora_plan_dia), vuelta: "si" } });
+}
+
+/** Dónde y de qué precio busca dueños (campos `zona`, lo escrito en `nueva` y los dos precios; al deshacer, `zonas`, una por renglón). */
+export async function guardarBusqueda(f: FormData): Promise<Resultado> {
+  const s = await sesionConCorredor();
+  const lista = [...f.getAll("zona").map(String), ...texto(f, "zonas").split("\n")];
+  if (texto(f, "nueva").trim()) {
+    const nueva = leerZona(texto(f, "nueva"));
+    if (!nueva.ok) return mal(nueva.motivo, "nueva");
+    lista.push(nueva.valor);
+  }
+  const zonas = leerZonas(lista);
+  if (!zonas.ok) return mal(zonas.motivo, "nueva");
+  const rango = leerRangoPrecios(texto(f, "precio_min"), texto(f, "precio_max"));
+  if (!rango.ok) return mal(rango.motivo, rango.campo);
+  if (!zonas.valor.length && !esSeguro(f) && !esVuelta(f)) {
+    return mal("Sin zonas no hay dónde buscar: la búsqueda de dueños se detiene. ¿La dejas así?", undefined, { seguir: "Guardar sin zonas" });
+  }
+  // Lo de antes no viene con la sesión. Si no se puede leer, se guarda igual y solo no se ofrece deshacer.
+  const { data: antes } = await s.supabase.from("corredores").select("zonas_e24, precio_busqueda_min, precio_busqueda_max").eq("id", s.corredor.id).maybeSingle();
+  const deshacer = antes && {
+    zonas: ((antes.zonas_e24 as string[] | null) ?? []).join("\n"),
+    precio_min: String(antes.precio_busqueda_min ?? ""),
+    precio_max: String(antes.precio_busqueda_max ?? ""),
+    vuelta: "si",
+  };
+  if (!(await guardar(s, { zonas_e24: zonas.valor, precio_busqueda_min: rango.valor.min, precio_busqueda_max: rango.valor.max }))) return mal(NO_SE_GUARDO);
+  if (esVuelta(f)) return bien("La búsqueda de dueños quedó como estaba.");
+  return bien(
+    zonas.valor.length ? `Guardado: busca en ${zonasTexto(zonas.valor)}, ${rangoTexto(rango.valor)}.` : "Guardado: sin zonas, la búsqueda de dueños está detenida.",
+    deshacer ? { deshacer } : {},
+  );
+}
+
+/** Quita la conexión con Google: el permiso cifrado se borra de la base. */
+export async function quitarGoogle(): Promise<Resultado> {
   const { corredor } = await sesionConCorredor();
-  await quitarConexion(createAdminClient(), corredor.id);
-  revalidatePath("/panel/ajustes");
-  redirect(`/panel/ajustes?aviso=${encodeURIComponent("Google desconectado.")}`);
+  const { error } = await createAdminClient().from("google_conexiones").delete().eq("corredor_id", corredor.id);
+  if (error) {
+    console.error(JSON.stringify({ evento: "error_quitar_google", codigo: error.code ?? null }));
+    return mal("No se pudo desconectar. Vuelve a intentarlo en un momento.");
+  }
+  revalidatePath("/panel", "layout");
+  return bien("Google desconectado.");
 }
 
 /**
- * "Probar WhatsApp" (Ajustes): manda la plantilla hello_world de Meta (viene aprobada en todo número, en inglés) al
- * celular que escriba el corredor, desde su propio número. Comprueba con su sesión quién es; en la demo (corredor
- * inactivo) no sale nada. El aviso no lleva el teléfono ni el mensaje de Meta, solo tipo y código.
+ * Manda la plantilla hello_world de Meta (viene aprobada en todo número, en inglés) al celular que escriba el corredor, desde su
+ * propio número. En la demostración no sale nada, y el registro no lleva el teléfono ni el mensaje de Meta.
  */
-export async function probarWhatsApp(f: FormData) {
+export async function mandarPrueba(f: FormData): Promise<Resultado> {
   const { corredor } = await sesionConCorredor();
-  const ruta = "/panel/ajustes";
-  // El resultado vuelve dentro de la tarjeta de la prueba (que está abajo): un aviso arriba de la página no se veía.
-  const aviso = (m: string, ok = false): never => {
-    console.info(JSON.stringify({ evento: "prueba_whatsapp", ok }));
-    revalidatePath(ruta);
-    redirect(`${ruta}?prueba=${encodeURIComponent(m)}&ok=${ok ? 1 : 0}#probar-whatsapp`);
-  };
   const para = normalizarTelefono(texto(f, "telefono"));
-  if (!para) aviso("Escribe el celular con código de país, por ejemplo +506 8888 8888.");
-  if (corredor.activo === false) aviso("Esta es una cuenta de demostración: no manda nada por WhatsApp.");
+  if (!para) return mal("Escribe el celular completo, por ejemplo 8888 8888. Si es de otro país, con su código: +1 305…", "telefono");
+  if (corredor.activo === false) return mal("Esta es una cuenta de demostración: no manda nada por WhatsApp.");
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
-  if (!token) aviso("Falta conectar WhatsApp: no está la llave de acceso en el servidor.");
-  if (!corredor.whatsapp_phone_number_id) aviso("Este corredor todavía no tiene número de WhatsApp conectado.");
-  // Tope: una prueba cada 5 minutos por corredor. Sin él, cualquier usuario del panel podría mandar plantillas a
-  // cualquier número con la llave y el número de WhatsApp de la plataforma (costo y riesgo de que Meta lo marque).
-  const libre = await reclamarConSupabase(createAdminClient())(`prueba_whatsapp:${corredor.id}`, 5).catch(() => false);
-  if (!libre) aviso("Ya mandaste una prueba hace poco. Espera 5 minutos para mandar otra.");
+  if (!token || !corredor.whatsapp_phone_number_id) return mal("WhatsApp todavía no está conectado. De eso se encarga soporte.");
   try {
-    await crearEnviadorWhatsApp(token!).plantilla(corredor.whatsapp_phone_number_id!, para!, "hello_world", [], "en_US");
+    // Una prueba cada 5 minutos por corredor: con la llave de la plataforma no se le escribe a cualquiera sin freno.
+    const libre = await reclamarConSupabase(createAdminClient())(`prueba_whatsapp:${corredor.id}`, 5);
+    if (!libre) return mal("Ya mandaste una prueba hace poco. Espera 5 minutos para mandar otra.");
+    await crearEnviadorWhatsApp(token).plantilla(corredor.whatsapp_phone_number_id, para, "hello_world", [], "en_US");
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_prueba_whatsapp", error: errorSeguro(e) }));
-    aviso(`WhatsApp no aceptó el mensaje (${errorSeguro(e)}). ${explicarErrorWhatsApp(e)}`);
+    return mal(e instanceof ErrorWhatsApp ? `WhatsApp no aceptó el mensaje. ${explicarErrorWhatsApp(e)}` : "No se pudo mandar la prueba. Vuelve a intentarlo en un momento.");
   }
-  aviso("Meta aceptó el mensaje de prueba. Si en un minuto no llega, revisa que el celular esté verificado en la lista de prueba de Meta.", true);
+  return bien("Prueba enviada: en un minuto llega un mensaje en inglés que dice «Hello World».");
 }

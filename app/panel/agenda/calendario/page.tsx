@@ -6,6 +6,7 @@ import { EncabezadoPagina } from "../../piezas";
 import { GuiaCalendario } from "./guia";
 import "../../pasos/pasos.css";
 import { BotonEnviar } from "../../boton-enviar";
+import { Formulario } from "../../ui/formulario";
 
 // Ver las visitas en el calendario del teléfono, paso a paso (el enlace ICS de siempre).
 export default async function Calendario() {
@@ -31,10 +32,12 @@ export default async function Calendario() {
       {enlace ? (
         <>
           <GuiaCalendario enlace={enlace} https={`${protocolo}://${enlace}`} google={(google?.correo as string | undefined) ?? null} />
-          <form action={cambiarEnlaceCalendario} className="pap-nota" style={{ marginTop: 24 }}>
-            <p style={{ margin: "0 0 8px" }}>¿Compartiste el enlace sin querer? Cámbialo: el anterior deja de funcionar y hay que volver a agregarlo.</p>
-            <BotonEnviar texto="Cambiar el enlace" pendiente="Un momento…" className="chico" />
-          </form>
+          <div className="pap-nota" style={{ marginTop: 24 }}>
+            <Formulario accion={cambiarEnlaceCalendario}>
+              <p style={{ margin: "0 0 8px" }}>¿Compartiste el enlace sin querer? Cámbialo: el anterior deja de funcionar y hay que volver a agregarlo.</p>
+              <BotonEnviar texto="Cambiar el enlace" pendiente="Un momento…" className="chico" />
+            </Formulario>
+          </div>
         </>
       ) : (
         <p className="pap-nota">No pude armar el enlace del calendario ahora. Vuelve a intentarlo en un rato.</p>

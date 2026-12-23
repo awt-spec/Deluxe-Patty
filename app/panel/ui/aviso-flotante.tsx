@@ -2,6 +2,7 @@
 
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Resultado } from "@/lib/panel/resultado";
 import { IconoCerrar, IconoCheck } from "../iconos";
 
@@ -13,7 +14,8 @@ interface Aviso {
   deshacer?: () => Promise<Resultado | void>;
 }
 
-const EVENTO = "u-avisar";
+/** Sale con cada aviso, también el de deshacer: quien tenga una lista propia abierta (la campana) la vuelve a pedir. */
+export const EVENTO = "u-avisar";
 
 export function avisar(aviso: Aviso) {
   window.dispatchEvent(new CustomEvent<Aviso>(EVENTO, { detail: aviso }));
@@ -21,9 +23,16 @@ export function avisar(aviso: Aviso) {
 
 const DURA = { bien: 6000, mal: 14000, deshacer: 12000 };
 
+/** Con una ventana abierta (`<dialog>`), todo lo de afuera queda debajo y no se puede tocar: el aviso se pone adentro. */
+function ventanaAbierta(): Element | null {
+  const ventana = [...document.querySelectorAll("dialog[open]")].at(-1);
+  return ventana ? (ventana.querySelector(":scope > .u-flotante-lugar") ?? ventana) : null;
+}
+
 export function AvisosFlotantes() {
   const [aviso, setAviso] = useState<(Aviso & { n: number }) | null>(null);
   const [trabajando, setTrabajando] = useState(false);
+  const [ventana, setVentana] = useState<Element | null>(null);
   const router = useRouter();
   const cuenta = useRef(0);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -44,6 +53,7 @@ export function AvisosFlotantes() {
     const llega = (e: Event) => {
       const a = (e as CustomEvent<Aviso>).detail;
       setTrabajando(false);
+      setVentana(ventanaAbierta());
       setAviso({ ...a, n: ++cuenta.current });
       correr(a);
     };
@@ -53,6 +63,14 @@ export function AvisosFlotantes() {
       parar();
     };
   }, [correr, parar]);
+
+  // La ventana puede cerrarse (o abrirse otra) con el aviso puesto: lo sigue.
+  const puesto = aviso !== null;
+  useEffect(() => {
+    if (!puesto) return;
+    const mirar = setInterval(() => setVentana(ventanaAbierta()), 250);
+    return () => clearInterval(mirar);
+  }, [puesto]);
 
   const deshacer = async () => {
     if (!aviso?.deshacer || trabajando) return;
@@ -69,31 +87,41 @@ export function AvisosFlotantes() {
     }
   };
 
-  // La caja siempre está: así el lector de pantalla anuncia el texto cuando llega.
-  return (
-    <div className="u-flotante" role="status" aria-live="polite" data-patty="aviso-flotante">
-      {aviso && (
-        <div
-          key={aviso.n}
-          className="u-flotante-aviso"
-          data-tono={aviso.tono ?? "bien"}
-          onPointerEnter={parar}
-          onPointerLeave={() => correr(aviso)}
-          onFocus={parar}
-          onBlur={() => correr(aviso)}
-        >
-          {aviso.tono !== "mal" && <IconoCheck tamano={18} />}
-          <span className="u-flotante-texto">{aviso.texto}</span>
-          {aviso.deshacer && (
-            <button type="button" className="u-flotante-boton" onClick={deshacer} disabled={trabajando}>
-              {trabajando ? "Un momento…" : "Deshacer"}
-            </button>
-          )}
-          <button type="button" className="u-flotante-cerrar" aria-label="Cerrar el aviso" onClick={() => setAviso(null)}>
-            <IconoCerrar tamano={16} />
-          </button>
-        </div>
+  const caja = aviso && (
+    <div
+      key={aviso.n}
+      className="u-flotante-aviso"
+      data-tono={aviso.tono ?? "bien"}
+      onPointerEnter={parar}
+      onPointerLeave={() => correr(aviso)}
+      onFocus={parar}
+      onBlur={() => correr(aviso)}
+    >
+      {aviso.tono !== "mal" && <IconoCheck tamano={18} />}
+      <span className="u-flotante-texto">{aviso.texto}</span>
+      {aviso.deshacer && (
+        <button type="button" className="u-flotante-boton" onClick={deshacer} disabled={trabajando}>
+          {trabajando ? "Un momento…" : "Deshacer"}
+        </button>
       )}
+      <button type="button" className="u-flotante-cerrar" aria-label="Cerrar el aviso" onClick={() => setAviso(null)}>
+        <IconoCerrar tamano={16} />
+      </button>
     </div>
   );
+
+  // La caja de afuera siempre está: así el lector de pantalla anuncia el texto cuando llega.
+  return (
+    <>
+      <div className="u-flotante" role="status" aria-live="polite" data-patty="aviso-flotante">
+        {!ventana && caja}
+      </div>
+      {ventana && caja && createPortal(ventana.classList.contains("u-flotante-lugar") ? caja : <div className="u-flotante">{caja}</div>, ventana)}
+    </>
+  );
+}
+
+/** El sitio del aviso dentro de una ventana: va siempre puesto, para que el lector de pantalla lo anuncie. */
+export function LugarDelAviso() {
+  return <div className="u-flotante u-flotante-lugar" role="status" aria-live="polite" />;
 }

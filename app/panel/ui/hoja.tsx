@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { IconoCerrar } from "../iconos";
+import { LugarDelAviso } from "./aviso-flotante";
 
 /** Panel que entra por la derecha (en el teléfono, pantalla completa): avisos o un detalle sin perder la pantalla de atrás. */
 export function Hoja({ abierta, alCerrar, titulo, acciones, children }: { abierta: boolean; alCerrar: () => void; titulo: string; acciones?: React.ReactNode; children: React.ReactNode }) {
@@ -30,7 +31,10 @@ export function Hoja({ abierta, alCerrar, titulo, acciones, children }: { abiert
       ref={ref}
       className="u-hoja"
       aria-label={titulo}
-      onClose={alCerrar}
+      // React hace subir el "close" de una ventana abierta dentro de esta (una confirmación): solo cuenta el suyo.
+      onClose={(e) => {
+        if (e.target === ref.current) alCerrar();
+      }}
       onClick={(e) => {
         // Tocar el fondo oscuro la cierra.
         if (e.target === ref.current) alCerrar();
@@ -46,6 +50,7 @@ export function Hoja({ abierta, alCerrar, titulo, acciones, children }: { abiert
         </span>
       </div>
       <div className="u-hoja-cuerpo">{abierta && children}</div>
+      <LugarDelAviso />
     </dialog>
   );
 }

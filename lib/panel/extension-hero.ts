@@ -74,15 +74,22 @@ export function pasosHero(e: { estado: EstadoExtension; version: string; semanal
   const conectada: Marca =
     t === "conectada" || t === "vieja" || (e.estado.tipo === "nueva_version" && e.estado.conectada) ? "ok" : t === "buscando" ? "no_se" : "falta";
   const semanal: Marca = conectada !== "ok" ? "no_se" : e.semanal === true ? "ok" : e.semanal === false ? "falta" : "no_se";
+  // El texto afirma solo lo que dice el signo: antes "Instalada en Chrome" salía igual con un signo de que faltaba.
+  const segun = (marca: Marca, textos: Record<Marca, string>) => textos[marca];
+  const buscando = t === "buscando";
   return [
-    { clave: "instalada", texto: "Instalada en Chrome", marca: instalada },
+    { clave: "instalada", marca: instalada, texto: segun(instalada, { ok: "Instalada en Chrome", falta: "Falta instalarla en Chrome", no_se: buscando ? "Buscándola en Chrome" : "No la veo en este navegador" }) },
+    { clave: "al_dia", marca: alDia, texto: segun(alDia, { ok: `Al día · ${e.version}`, falta: `Falta la ${e.version}`, no_se: buscando ? "Revisando la versión" : "Versión sin revisar" }) },
+    { clave: "conectada", marca: conectada, texto: segun(conectada, { ok: "Conectada a tu panel", falta: "Falta conectarla a tu panel", no_se: "Revisando la conexión" }) },
     {
-      clave: "al_dia",
-      texto: t === "buscando" ? "Revisando la versión" : alDia === "falta" && instalada !== "falta" ? `Falta la ${e.version}` : `Al día · ${e.version}`,
-      marca: alDia,
+      clave: "semanal",
+      marca: semanal,
+      texto: segun(semanal, {
+        ok: "Busca sola cada semana",
+        falta: "Búsqueda semanal apagada",
+        no_se: buscando ? "Revisando la búsqueda semanal" : conectada === "ok" ? "La búsqueda semanal se ve en la extensión" : "Al conectarla, busca sola cada semana",
+      }),
     },
-    { clave: "conectada", texto: "Conectada a tu panel", marca: conectada },
-    { clave: "semanal", texto: e.semanal === false ? "Búsqueda semanal apagada" : "Busca sola cada semana", marca: semanal },
   ];
 }
 

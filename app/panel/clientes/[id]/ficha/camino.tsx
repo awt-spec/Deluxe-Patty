@@ -1,6 +1,7 @@
 import { AYUDA_ETAPA, MOTIVOS_PERDIDA, NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
 import { IconoCheck } from "../../../iconos";
-import { cambiarEtapa } from "../../acciones";
+import { cambiarEtapa, deshacerEtapa } from "../../acciones";
+import { FormularioAlPie } from "../../formulario-al-pie";
 import { CAMINO, desdeCuando, estadoPaso } from "./reglas";
 
 // El camino del cliente: también es el control para cambiar de etapa. Si está perdido, abajo se elige el motivo.
@@ -14,7 +15,7 @@ export function Camino({ id, etapa, diasEnEtapa, motivoPerdida }: { id: string; 
           {NOMBRE_ETAPA[etapa]} {desdeCuando(diasEnEtapa)}
         </span>
       </div>
-      <form action={cambiarEtapa} className="fc-camino">
+      <FormularioAlPie accion={cambiarEtapa} alDeshacer={deshacerEtapa} className="fc-camino">
         <input type="hidden" name="id" value={id} />
         <ol>
           {CAMINO.map((e, i) => (
@@ -24,7 +25,7 @@ export function Camino({ id, etapa, diasEnEtapa, motivoPerdida }: { id: string; 
         <p className="fc-camino-ayuda">
           <AyudaEtapa etapa={etapa} />
         </p>
-      </form>
+      </FormularioAlPie>
       {etapa === "perdido" && <MotivoPerdido id={id} motivo={motivoPerdida} />}
     </section>
   );
@@ -58,7 +59,7 @@ function AyudaEtapa({ etapa }: { etapa: Etapa }) {
 
 function MotivoPerdido({ id, motivo }: { id: string; motivo: string | null }) {
   return (
-    <form action={cambiarEtapa} className="fc-motivo">
+    <FormularioAlPie accion={cambiarEtapa} alDeshacer={deshacerEtapa} className="fc-motivo">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="etapa" value="perdido" />
       <p>
@@ -72,6 +73,6 @@ function MotivoPerdido({ id, motivo }: { id: string; motivo: string | null }) {
           </button>
         ))}
       </div>
-    </form>
+    </FormularioAlPie>
   );
 }

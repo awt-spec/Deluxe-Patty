@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { etiquetaComision, previaComision } from "@/lib/crm/cierre";
 import { type Moneda } from "@/lib/crm/dinero";
-import { cerrarDesdeTablero, moverEtapa } from "./acciones";
+import { aFormulario, type Resultado } from "@/lib/panel/resultado";
+import { avisar } from "../ui/aviso-flotante";
+import { cerrarVenta, deshacerCambio, moverEtapa } from "./acciones";
 
 // Tablero de clientes para la computadora: una columna por etapa y cada cliente se arrastra de una
 // columna a otra. El cambio se guarda en el momento y la página se actualiza. Al soltar en "Cerró" se
@@ -40,7 +42,7 @@ export function Tablero({ columnas, comisionPct }: { columnas: ColumnaTablero[];
   const [encima, setEncima] = useState<string | null>(null);
   // Mientras se guarda, el cliente ya se ve en su nueva columna.
   const [movidos, setMovidos] = useState<Record<string, string>>({});
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<{ texto: string; seguir?: string; otraVez: () => void } | null>(null);
   const [, empezar] = useTransition();
 
   const soltar = (etapa: string, id: string) => {
@@ -55,12 +57,28 @@ export function Tablero({ columnas, comisionPct }: { columnas: ColumnaTablero[];
     mover(id, etapa, actual);
   };
 
-  const mover = (id: string, etapa: string, actual: string | undefined) => {
+  /** La tarjeta vuelve a la columna que diga el servidor. */
+  const devolver = (id: string) => setMovidos(({ [id]: _, ...m }) => m);
+  const contar = (id: string, r: Extract<Resultado, { ok: true }>) => {
+    const vuelta = r.deshacer;
+    const deshacer = async () => {
+      const d = await deshacerCambio(aFormulario(vuelta!));
+      devolver(id);
+      return d;
+    };
+    avisar({ texto: r.aviso ?? "Listo.", deshacer: vuelta && deshacer });
+  };
+
+  const mover = (id: string, etapa: string, actual: string | undefined, seguro = false) => {
+    setError(null);
     setMovidos((m) => ({ ...m, [id]: etapa }));
     empezar(async () => {
-      const ok = await moverEtapa(id, etapa);
-      setError(!ok);
-      if (!ok) setMovidos((m) => ({ ...m, [id]: actual ?? etapa }));
+      const r = await moverEtapa(id, etapa, seguro);
+      if (r.ok) contar(id, r);
+      else {
+        devolver(id);
+        setError({ texto: r.error, seguir: r.seguir, otraVez: () => mover(id, etapa, actual, true) });
+      }
       router.refresh();
     });
   };
@@ -69,14 +87,24 @@ export function Tablero({ columnas, comisionPct }: { columnas: ColumnaTablero[];
 
   return (
     <>
-      {error && <p className="aviso">No se pudo mover el cliente. Vuelve a intentarlo.</p>}
+      {error && (
+        <p className="aviso" role="alert">
+          {error.texto}{" "}
+          {error.seguir && (
+            <button type="button" onClick={error.otraVez}>
+              {error.seguir}
+            </button>
+          )}
+        </p>
+      )}
       {cerrando && (
         <VentanaCierre
           tarjeta={cerrando.t}
           comisionPct={comisionPct}
           alCerrar={() => setCerrando(null)}
-          alGuardar={() => {
+          alGuardar={(r) => {
             setMovidos((m) => ({ ...m, [cerrando.t.id]: "cerrado" }));
+            contar(cerrando.t.id, r);
             setCerrando(null);
             router.refresh();
           }}
@@ -163,14 +191,14 @@ function VentanaCierre({
   tarjeta: TarjetaTablero;
   comisionPct: number;
   alCerrar: () => void;
-  alGuardar: () => void;
+  alGuardar: (r: Extract<Resultado, { ok: true }>) => void;
   sinPrecio: () => void;
 }) {
   const ventana = useRef<HTMLDialogElement>(null);
   const [precio, setPrecio] = useState(tarjeta.cierre.precio ? String(tarjeta.cierre.precio) : "");
   const [moneda, setMoneda] = useState<Moneda>(tarjeta.cierre.moneda);
   const [comision, setComision] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ texto: string; seguir?: string } | null>(null);
   const [guardando, empezar] = useTransition();
   const alquiler = tarjeta.cierre.operacion === "alquiler";
   // Lo que se va a guardar, con las mismas reglas que el servidor: "5" o "5 %" es un porcentaje del precio.
@@ -183,18 +211,17 @@ function VentanaCierre({
 
   // Un segundo Enter o toque mientras guarda no manda el cierre otra vez.
   const enCurso = useRef(false);
-  const guardar = (e: React.FormEvent) => {
-    e.preventDefault();
+  const guardar = (seguro: boolean) => {
     if (enCurso.current) return;
     enCurso.current = true;
     setError(null);
     empezar(async () => {
       try {
-        const r = await cerrarDesdeTablero(tarjeta.id, { precio, moneda, comision, casa: tarjeta.cierre.casaId ?? "" });
-        if (r.ok) alGuardar();
-        else setError(r.motivo);
+        const r = await cerrarVenta(aFormulario({ cliente: tarjeta.id, precio, moneda, comision, casa: tarjeta.cierre.casaId ?? "", ...(seguro ? { seguro: "si" } : {}) }));
+        if (r.ok) alGuardar(r);
+        else setError({ texto: r.error, seguir: r.seguir });
       } catch {
-        setError("No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.");
+        setError({ texto: "No se pudo guardar. Revisa tu conexión y vuelve a intentarlo." });
       } finally {
         enCurso.current = false;
       }
@@ -203,8 +230,14 @@ function VentanaCierre({
 
   return (
     <dialog ref={ventana} className="ventana-cierre" onCancel={alCerrar} aria-labelledby="ventana-cierre-titulo">
-      <form onSubmit={guardar} className="pila">
-        <h2 id="ventana-cierre-titulo">¡{tarjeta.nombre} cerró!</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          guardar(false);
+        }}
+        className="pila"
+      >
+        <h2 id="ventana-cierre-titulo">{tarjeta.nombre} cerró</h2>
         <p className="suave">{tarjeta.casa ? `${tarjeta.casa}. ` : ""}Anota en cuánto, así lo ganado cuenta desde hoy.</p>
         <label htmlFor="vc-precio">{alquiler ? "Renta mensual" : "Precio final"}</label>
         <div className="monto-moneda">
@@ -227,7 +260,16 @@ function VentanaCierre({
         <small id="vc-comision-previa" className={`vc-comision-previa${previa?.error ? " error" : ""}`} aria-live="polite">
           {previa?.texto ?? ""}
         </small>
-        {error && <p className="aviso">{error}</p>}
+        {error && (
+          <p className="aviso" role="alert">
+            {error.texto}{" "}
+            {error.seguir && (
+              <button type="button" onClick={() => guardar(true)} disabled={guardando}>
+                {error.seguir}
+              </button>
+            )}
+          </p>
+        )}
         <div className="botones">
           <button type="submit" className="primario" disabled={guardando}>
             {guardando ? "Guardando…" : "Guardar el cierre"}

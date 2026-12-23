@@ -1,12 +1,15 @@
+import { comisionEstimada, leerCifra, monedaDe, reglaComision, type Moneda } from "../crm/dinero";
 import type { Propiedad } from "../datos/tipos";
+import { miles, paraBuscar } from "../panel/formato-panel";
 import { cifrasInventadas, cifrasPermitidas, conCifrasDichas } from "./cifras";
+import { diferenciasConFicha } from "./comparar-ficha";
 import { datosCortos, etiquetaCasa, lineaContacto, precioCasa } from "./texto";
 
 // "Redes sociales" del panel (/panel/redes): la estratega comercial del corredor. Aquí vive todo lo que NO es IA:
 // revisar lo que devuelve el modelo (nada de cifras fuera de la ficha o del texto del corredor), el presupuesto
 // sugerido y la calculadora de la pauta (montos del código, alcances como estimación), los pasos para lanzarla a
-// mano, las métricas de referencia, el documento de la estrategia (markdown que el panel y el PDF dibujan) y las
-// respuestas simuladas de la demo. El modelo nunca escribe un monto: la regla es de código, no de confianza.
+// mano, las métricas de referencia y el documento de la estrategia (markdown que el panel y el PDF dibujan). El modelo
+// nunca escribe un monto: la regla es de código, no de confianza. Las respuestas de la demo: estratega-demo.ts.
 
 export type CasaEstratega = Pick<
   Propiedad,
@@ -143,7 +146,8 @@ export function revisarPost(
   const versiones: VersionPost[] = [];
   for (const v of (Array.isArray(crudo?.versiones) ? crudo.versiones : []).slice(0, 3)) {
     const propio = [v?.gancho, v?.cuerpo, v?.cta, ...(Array.isArray(v?.hashtags) ? v.hashtags : [])].map((x) => String(x ?? "")).join("\n");
-    if (cifrasInventadas(propio, o.permitidas).length > 0) {
+    // Fuera también la que dice «2 habitaciones» de una casa de cuatro, aunque el 2 esté permitido por los parqueos.
+    if (cifrasInventadas(propio, o.permitidas).length > 0 || (o.casa && diferenciasConFicha(propio, o.casa).length > 0)) {
       quitadas++;
       continue;
     }
@@ -291,11 +295,11 @@ export type Calculo =
 
 const redondear = (n: number) => (n >= 10_000 ? Math.round(n / 1000) * 1000 : n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
 
-/** "12", "12,5", "12.50" → 12.5. Sin miles: es un diario, nunca pasa de mil. */
+/** Lo que escribió por día, leído como todo el dinero del panel: "12,50" es doce y medio y "1.000" es mil. NaN si no se entiende. */
 function leerDiario(x: unknown): number {
   if (typeof x === "number") return x;
-  const s = String(x ?? "").replace(/[$\s]|USD/gi, "").replace(",", ".");
-  return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : NaN;
+  const n = leerCifra(String(x ?? ""));
+  return typeof n === "number" ? n : NaN;
 }
 
 /** La calculadora: diario × días = total, con alcance e impresiones como rangos estimados (nunca como promesa). */
@@ -303,7 +307,7 @@ export function calcularPauta(diarioCrudo: unknown, diasCrudo: unknown): Calculo
   const diario = leerDiario(diarioCrudo);
   const dias = Number(diasCrudo);
   if (!Number.isFinite(diario) || diario < 1) return { ok: false, motivo: "Escribe cuánto quieres gastar por día, desde USD $1." };
-  if (diario > MAX_DIARIO_USD) return { ok: false, motivo: `Hasta USD $${MAX_DIARIO_USD.toLocaleString("es-CR")} por día.` };
+  if (diario > MAX_DIARIO_USD) return { ok: false, motivo: `Hasta ${usd(MAX_DIARIO_USD)} por día.` };
   if (!Number.isInteger(dias) || dias < 1 || dias > MAX_DIAS) return { ok: false, motivo: `Escribe de 1 a ${MAX_DIAS} días.` };
   const total = Math.round(diario * dias * 100) / 100;
   const impMin = (total / CPM_USD.max) * 1000;
@@ -319,35 +323,75 @@ export function calcularPauta(diarioCrudo: unknown, diasCrudo: unknown): Calculo
   };
 }
 
-/** "USD $12" / "USD $12,50" (montos del código, con moneda y signo). */
+/** "USD $12" / "USD $12.600,50": con la moneda, porque Meta cobra en la de su cuenta y puede ser otra. */
 export function usd(n: number): string {
-  const entero = Number.isInteger(n);
-  return `USD $${n.toLocaleString("es-CR", { minimumFractionDigits: entero ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `USD $${miles(n, Number.isInteger(n) ? 0 : 2)}`;
 }
 
+/**
+ * El gasto de la pauta contra lo que puede dejar la casa (su comisión estimada). El porcentaje solo sale si la casa está en
+ * dólares: nunca se convierte un precio. null si la ficha no tiene precio.
+ */
+export function contraComision(
+  totalUsd: number,
+  casa: Pick<CasaEstratega, "precio" | "moneda" | "operacion">,
+  comisionPct: number | null | undefined,
+): { comision: number; moneda: Moneda; regla: string; pct: number | null } | null {
+  if (!casa.precio) return null;
+  const comision = comisionEstimada(Number(casa.precio), comisionPct, casa.operacion);
+  if (!(comision > 0)) return null;
+  const moneda = monedaDe(casa.moneda);
+  return { comision, moneda, regla: reglaComision(comisionPct, casa.operacion), pct: moneda === "USD" ? Math.round((totalUsd / comision) * 1000) / 10 : null };
+}
+
+/**
+ * Lugares donde Meta exige marcar el anuncio de una casa como categoría especial «Vivienda»: con ella no deja escoger edad ni un
+ * radio chico. Mezclarlos con el público de aquí hace que rechace el anuncio entero.
+ */
+const PIDE_VIVIENDA =
+  /\b(estados unidos|ee\.? ?uu|eua|usa|united states|norteamerica|florida|miami|texas|california|nueva york|new york|canada|toronto|vancouver|montreal)\b/;
+const pideVivienda = (lugar: string) => PIDE_VIVIENDA.test(paraBuscar(lugar));
+
+/** El público partido en las campañas que Meta admite: la de aquí (zonas, edad y radio) y los lugares que van aparte, como «Vivienda». */
+export function campanasDe(p: Pauta): { local: Pauta["publico"]; vivienda: string[] } {
+  return {
+    local: { ...p.publico, zonas: p.publico.zonas.filter((z) => !pideVivienda(z)), paises: p.publico.paises.filter((x) => !pideVivienda(x)) },
+    vivienda: [...new Set([...p.publico.paises, ...p.publico.zonas].filter(pideVivienda))],
+  };
+}
+
+/** "Estados Unidos y Canadá". */
+export const conY = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l[l.length - 1]}` : (l[0] ?? ""));
+
 const publicoEnPalabras = (p: Pauta | null, casa: CasaEstratega | null) => {
-  const zonas = p?.publico.zonas.length ? p.publico.zonas.join(", ") : casa?.zona ?? casa?.canton ?? "la zona de la casa";
-  return { zonas, edades: p ? `${p.publico.edadMin} a ${p.publico.edadMax}` : "30 a 65" };
+  const { local, vivienda } = p ? campanasDe(p) : { local: null, vivienda: [] as string[] };
+  const zonas = local?.zonas.length ? local.zonas.join(", ") : casa?.zona ?? casa?.canton ?? "la zona de la casa";
+  return { zonas, local, vivienda, edades: local ? `${local.edadMin} a ${local.edadMax}` : "30 a 65" };
 };
 
 /** Pasos para lanzarla desde Instagram ("Promocionar"), en palabras de todos los días. */
 export function pasosInstagram(p: Pauta | null, casa: CasaEstratega | null, presupuesto: { diario: number; dias: number }): string[] {
-  const { zonas, edades } = publicoEnPalabras(p, casa);
+  const { zonas, edades, local, vivienda } = publicoEnPalabras(p, casa);
   const objetivo = OBJETIVOS[p?.objetivo ?? "mensajes"];
   return [
     "Antes: tu Instagram tiene que ser cuenta profesional y estar enlazado a tu página de Facebook; para recibir mensajes, conecta tu número de WhatsApp Business (Configuración → Herramientas para empresas).",
     "Abre la publicación o el reel que mejor te funcionó (el que tenga más guardados o mensajes) y toca «Promocionar».",
     `En «Objetivo» elige «${objetivo.boton}»${p?.objetivo === "mensajes" || !p ? " y luego WhatsApp" : ""}.`,
-    `En «Público» toca «Crear tu propio público»: ubicación ${zonas}${p?.publico.radioKm ? ` (con un radio de ${p.publico.radioKm} km)` : ""}, edad ${edades}${p?.publico.intereses.length ? ` e intereses como ${p.publico.intereses.slice(0, 4).join(", ")}` : ""}. Ponle un nombre para reusarlo.`,
+    `En «Público» toca «Crear tu propio público»: ubicación ${zonas}${local?.radioKm ? ` (con un radio de ${local.radioKm} km)` : ""}, edad ${edades}${local?.intereses.length ? ` e intereses como ${local.intereses.slice(0, 4).join(", ")}` : ""}. Ponle un nombre para reusarlo.`,
     `En «Presupuesto y duración» pon ${usd(presupuesto.diario)} por día durante ${presupuesto.dias} días. Instagram te muestra su propio estimado de alcance.`,
     "Revisa el pago, toca «Promocionar publicación» y espera la aprobación (suele tardar unas horas).",
+    ...(vivienda.length
+      ? [
+          `Para ${conY(vivienda)} haz otra promoción aparte: cuando pregunte si el anuncio es de una categoría especial, marca «Vivienda» (Meta la exige ahí para anuncios de casas) y elige el país completo, porque con ella no deja escoger edad ni un radio chico.`,
+        ]
+      : []),
     "A los 3 o 4 días revisa en «Ver estadísticas» cuántos mensajes llegaron. Si casi no hay, cambia la foto o el gancho, no el presupuesto.",
   ];
 }
 
 /** Pasos para el Administrador de anuncios de Meta (más control: ubicaciones, varios anuncios). */
 export function pasosAdsManager(p: Pauta | null, casa: CasaEstratega | null, presupuesto: { diario: number; dias: number }): string[] {
-  const { zonas, edades } = publicoEnPalabras(p, casa);
+  const { zonas, edades, local, vivienda } = publicoEnPalabras(p, casa);
   const objetivo = OBJETIVOS[p?.objetivo ?? "mensajes"];
   const ubicaciones = (p?.ubicaciones ?? (["reels_instagram", "historias_instagram", "feed_instagram", "feed_facebook"] as Ubicacion[])).map((u) => UBICACIONES[u]);
   return [
@@ -355,9 +399,14 @@ export function pasosAdsManager(p: Pauta | null, casa: CasaEstratega | null, pre
     `Objetivo: ${objetivo.meta}.`,
     "Si Meta te pregunta por «Categorías especiales de anuncios» y la casa es vivienda, márcala si te lo pide: así no te rechaza el anuncio.",
     `Presupuesto: ${usd(presupuesto.diario)} diarios; calendario de ${presupuesto.dias} días con fecha de fin (así nunca gasta de más).`,
-    `Público: ${zonas}${p?.publico.radioKm ? ` (radio ${p.publico.radioKm} km)` : ""}${p?.publico.paises.length ? `; países: ${p.publico.paises.join(", ")}` : ""}; edad ${edades}${p?.publico.intereses.length ? `; intereses: ${p.publico.intereses.join(", ")}` : ""}.`,
+    `Público: ${zonas}${local?.radioKm ? ` (radio ${local.radioKm} km)` : ""}${local?.paises.length ? `; países: ${local.paises.join(", ")}` : ""}; edad ${edades}${local?.intereses.length ? `; intereses: ${local.intereses.join(", ")}` : ""}.`,
     `Ubicaciones: «Manuales» y deja ${ubicaciones.join(", ")}.`,
     `Anuncio: usa la publicación existente (conserva los comentarios y «me gusta») o sube el creativo; ${p?.titular ? `titular «${p.titular}»` : "un titular corto"} y el botón «Enviar mensaje de WhatsApp».`,
+    ...(vivienda.length
+      ? [
+          `Para ${conY(vivienda)} crea otra campaña aparte: en «Categorías especiales de anuncios» marca «Vivienda» (Meta la exige ahí para anuncios de casas) y elige el país completo, porque con ella no deja escoger edad ni un radio chico. Reparte el mismo presupuesto entre las dos.`,
+        ]
+      : []),
     "Publica. Revisa cada 3 o 4 días el costo por mensaje y la frecuencia; cambia el creativo cada dos o tres semanas.",
   ];
 }
@@ -444,6 +493,7 @@ export const KPIS: { nombre: string; referencia: string }[] = [
   { nombre: "Visitas agendadas desde redes", referencia: "Cuántos mensajes terminan en visita privada: el filtro de calidad del público." },
 ];
 
+const CALENDARIO = "Calendario de 2 semanas";
 const fila = (celdas: string[]) => `| ${celdas.map((c) => c.replace(/\|/g, "/").replace(/\n/g, " ")).join(" | ")} |`;
 const vinetas = (l: string[]) => l.map((x) => `- ${x}`).join("\n");
 
@@ -463,7 +513,7 @@ export function estrategiaMarkdown(e: Estrategia, casa: CasaEstratega, presupues
   if (e.calendario.length) {
     partes.push(
       [
-        "## Calendario de 2 semanas",
+        `## ${CALENDARIO}`,
         "",
         fila(["Día", "Formato", "Tema", "Gancho"]),
         fila(["---", "---", "---", "---"]),
@@ -495,92 +545,25 @@ export function estrategiaMarkdown(e: Estrategia, casa: CasaEstratega, presupues
   return partes.join("\n\n");
 }
 
-// ---------------------------------------------------------------- Demo (corredor inactivo): sin IA, lo arma el código
-
-const lugar = (c: CasaEstratega | null) => c?.zona ?? c?.canton ?? null;
-const extras = (c: CasaEstratega | null) => (c?.amenidades ?? []).slice(0, 3);
-
-export function postDemo(caption: string, casa: CasaEstratega | null, contacto: Contacto): ResultadoPost {
-  const tieneCta = /whats|wa\.me|escr[ií]b/i.test(caption);
-  const datos = casa ? [precioCasa(casa), ...datosCortos(casa)].filter(Boolean).join(" · ") : "";
-  const zona = lugar(casa);
-  const versiones: VersionPostCruda[] = [
-    {
-      nombre: "Estilo de vida",
-      gancho: zona ? `Así se vive en ${zona}.` : "Así se vive en esta casa.",
-      cuerpo: [casa?.titulo, extras(casa).length ? `Lo que vas a disfrutar: ${extras(casa).join(", ").toLowerCase()}.` : null, datos || null].filter(Boolean).join("\n\n"),
-      cta: "Escríbeme por WhatsApp y coordinamos una visita privada.",
-      hashtags: ["BienesRaicesCR", zona ?? "CostaRica", casa?.operacion === "alquiler" ? "Alquiler" : "CasaEnVenta"],
-    },
-    {
-      nombre: "Directa con datos",
-      gancho: casa ? `${casa.titulo}${zona ? ` en ${zona}` : ""}.` : "Una casa que vale la pena ver en persona.",
-      cuerpo: datos || caption.split("\n").filter(Boolean).slice(0, 3).join("\n"),
-      cta: "¿Te la muestro? Escríbeme por WhatsApp.",
-      hashtags: ["BienesRaicesCR", "CostaRica", zona ?? "Venta"],
-    },
-  ];
-  return {
-    fuerte: [caption.length > 40 ? "Ya cuenta qué es la casa." : "Es corto y directo.", ...(casa && precioCasa(casa) && caption.includes(String(casa.precio ?? "-")) ? ["Trae el precio."] : [])],
-    mejorar: [
-      "Abre con un gancho en la primera línea (lo que se ve antes de «más»): cómo se vive ahí, no «hermosa casa».",
-      tieneCta ? "Deja un solo llamado a la acción, a WhatsApp." : "Falta un llamado a la acción: termina con «Escríbeme por WhatsApp».",
-      "Usa de 3 a 6 hashtags de la zona y del tipo de casa.",
-    ],
-    versiones: versiones.map((v) => armarVersion(v, casa, contacto)),
-    quitadas: 0,
-  };
+/** Las partes del documento por sus títulos (la primera, sin título, son los datos de la casa). Sirve también para uno viejo guardado. */
+export function seccionesDe(markdown: string): { titulo: string; cuerpo: string }[] {
+  return markdown
+    .split(/^## /m)
+    .map((parte, i) => {
+      if (i === 0) return { titulo: "", cuerpo: parte.trim() };
+      const [titulo, ...resto] = parte.split("\n");
+      return { titulo: titulo.trim(), cuerpo: resto.join("\n").trim() };
+    })
+    .filter((p) => p.titulo || p.cuerpo);
 }
 
-export function pautaDemo(casa: CasaEstratega): Pauta {
-  const zona = lugar(casa);
-  return {
-    objetivo: "mensajes",
-    porque: "En bienes raíces lo que vende es la conversación: que te escriban por WhatsApp para coordinar la visita.",
-    publico: {
-      zonas: [...new Set([zona, "Escazú", "Santa Ana"].filter((z): z is string => !!z))],
-      paises: casa.operacion === "alquiler" ? ["Costa Rica"] : ["Costa Rica", "Estados Unidos", "Canadá"],
-      intereses: ["Bienes raíces", "Inversión inmobiliaria", "Decoración de interiores", "Viajes"],
-      edadMin: casa.operacion === "alquiler" ? 25 : 32,
-      edadMax: 65,
-      radioKm: 15,
-    },
-    ubicaciones: ["reels_instagram", "historias_instagram", "feed_instagram", "feed_facebook"],
-    creativo: "El reel de recorrido con la mejor foto de portada (la sala o la vista), y un carrusel con las fotos reales para el feed.",
-    titular: `${casa.titulo}`.slice(0, 80),
-    textoAnuncio: `${casa.titulo}${zona ? ` en ${zona}` : ""}. Escríbeme por WhatsApp y coordinamos una visita privada.`,
-    consejos: [
-      "Impulsa la pieza que ya funcionó gratis, no una nueva.",
-      "Contesta cada mensaje en menos de una hora: la pauta paga por la conversación.",
-      "No cambies nada los primeros días: Meta está aprendiendo.",
-    ],
-  };
-}
-
-export function estrategiaDemo(casa: CasaEstratega): Estrategia {
-  const zona = lugar(casa) ?? "la zona";
-  const tiene = extras(casa);
-  return {
-    posicionamiento: `Para quien busca vivir en ${zona} con espacio y tranquilidad, ${casa.titulo.toLowerCase()} es una casa lista para disfrutar desde el primer día.`,
-    compradorIdeal:
-      casa.operacion === "alquiler"
-        ? "Familias o profesionales que se mudan a la zona y quieren algo listo, cerca de su trabajo y colegios. Les preocupa la seguridad y el tiempo de traslado."
-        : "Familias de nivel alto de la zona y compradores extranjeros que buscan clima y tranquilidad. Les preocupa la seguridad, el estado legal y lo que cuesta mantenerla; los convence verla en persona.",
-    puntosClave: [etiquetaCasa(casa), ...datosCortos(casa), ...tiene].filter(Boolean),
-    calendario: [
-      { dia: 1, formato: "reel", tema: "Recorrido de la casa", gancho: `Entra conmigo a esta casa en ${zona}` },
-      { dia: 1, formato: "historia", tema: "Adelanto de la casa nueva", gancho: "¿Adivinan en qué zona está?" },
-      { dia: 3, formato: "carrusel", tema: "Lo mejor de la casa, foto por foto", gancho: "Lo que más me gustó de esta casa" },
-      { dia: 5, formato: "historia", tema: "Encuesta: ¿qué espacio prefieren?", gancho: "¿Sala o terraza?" },
-      { dia: 6, formato: "post", tema: "Datos de la ficha y llamado a visita", gancho: casa.titulo },
-      { dia: 8, formato: "reel", tema: `Vivir en ${zona}`, gancho: `Por qué tanta gente quiere vivir en ${zona}` },
-      { dia: 10, formato: "carrusel", tema: "Preguntas frecuentes del comprador", gancho: "Lo que siempre me preguntan antes de visitar" },
-      { dia: 12, formato: "historia", tema: "Caja de preguntas", gancho: "Pregúntame lo que quieras de esta casa" },
-      { dia: 14, formato: "reel", tema: "Detalles que no se ven en fotos", gancho: "Lo que solo vas a notar en persona" },
-    ],
-    planPagado: ["Impulsa el primer reel cuando tenga sus primeros guardados.", "Con los mensajes de la primera semana, repite con el carrusel."],
-    planOrganico: ["Comparte la casa con tu red de corredores (Modo corredor).", "Publícala en Encuentra24 y en tu sitio con el mismo código.", "Historias seguidas mientras dure la campaña."],
-    siguientesPasos: ["Revisa las fotos en «Analizar fotos» y elige la portada.", "Graba el reel de recorrido de día, con luz natural.", "Deja listo el mensaje de bienvenida de WhatsApp."],
-    porConfirmar: ["Si tiene vista, orientación o algo único del vecindario, agrégalo a la ficha para usarlo."],
-  };
+/** El calendario del documento, renglón por renglón. */
+export function calendarioDe(markdown: string): Estrategia["calendario"] {
+  const tabla = seccionesDe(markdown).find((p) => p.titulo === CALENDARIO)?.cuerpo ?? "";
+  return tabla.split("\n").flatMap((renglon) => {
+    const [dia, formato, tema, gancho] = renglon.split("|").slice(1, -1).map((c) => c.trim());
+    const n = entero(dia, 1, 14);
+    const clave = FORMATOS_CONTENIDO.find((f) => NOMBRE_FORMATO[f] === formato);
+    return n !== null && clave && tema ? [{ dia: n, formato: clave, tema, gancho: !gancho || gancho === "—" ? "" : gancho }] : [];
+  });
 }

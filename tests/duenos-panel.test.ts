@@ -159,6 +159,16 @@ describe("tarjeta de la extensión: lo que sigue", () => {
     expect(pasosHero({ estado: { tipo: "buscando" }, version: "1.7.1", semanal: null, vista: false })[1]).toMatchObject({ texto: "Revisando la versión", marca: "no_se" });
   });
 
+  it("el texto de cada punto dice lo mismo que su signo: nunca «Instalada» con un signo de falta", () => {
+    const textos = (estado: EstadoExtension, semanal: boolean | null, vista = true) => pasosHero({ estado, version: "1.7.1", semanal, vista }).map((p) => p.texto);
+    expect(textos(conectada, true)).toEqual(["Instalada en Chrome", "Al día · 1.7.1", "Conectada a tu panel", "Busca sola cada semana"]);
+    expect(textos({ tipo: "no_instalada" }, null)).toEqual(["Falta instalarla en Chrome", "Falta la 1.7.1", "Falta conectarla a tu panel", "Al conectarla, busca sola cada semana"]);
+    expect(textos({ tipo: "sin_conectar" }, null)).toEqual(["Instalada en Chrome", "Al día · 1.7.1", "Falta conectarla a tu panel", "Al conectarla, busca sola cada semana"]);
+    expect(textos(conectada, null, false)).toEqual(["No la veo en este navegador", "Versión sin revisar", "Conectada a tu panel", "La búsqueda semanal se ve en la extensión"]);
+    expect(textos({ tipo: "buscando" }, null, false)).toEqual(["Buscándola en Chrome", "Revisando la versión", "Revisando la conexión", "Revisando la búsqueda semanal"]);
+    expect(textos(conectada, false)[3]).toBe("Búsqueda semanal apagada");
+  });
+
   it("el encabezado dice el estado en una palabra", () => {
     const base = { demo: false, conectando: false, enCurso: false, lugar: "aqui" as const, asistente: "Ana", version: "1.5.2" };
     expect(encabezadoHero({ ...base, estado: conectada })).toMatchObject({ palabra: "Lista", tono: "verde", titulo: "Ana está lista para buscar dueños" });

@@ -3,19 +3,24 @@ import { esErrorTransitorio } from "../whatsapp/enviar";
 import { LIMITES_INTERACTIVO, type BotonRespuesta } from "../whatsapp/interactivo";
 import type { Dependencias } from "../asistente/contexto";
 import type { Corredor } from "../datos/tipos";
+import { errorSeguro } from "../monitoreo/errores";
+import { reportarFalla } from "../monitoreo/fallas";
 import { LIMITES, textoLibre } from "./texto-libre";
 import { contenidoAdjunto } from "./adjuntos-chat";
 
 // Acciones del corredor desde el panel. Quien llama ya verificó con la sesión del corredor (RLS)
 // que el mensaje o la conversación son suyos; aquí todo filtra además por corredor_id.
 
-/** `aviso`: lo que se le dice al corredor cuando no es el "Enviado." de siempre (un segundo toque, por ejemplo). */
-export type Resultado = { ok: true; aviso?: string } | { ok: false; motivo: string };
+/**
+ * `aviso`: lo que se le dice al corredor cuando no es el "Enviado." de siempre (un segundo toque, por ejemplo). `sinAnotar`: salió, pero
+ * la base no pudo guardar todo: no hay que mandarlo otra vez. `salieron`: cuántos archivos llegaron antes de que WhatsApp dijera que no.
+ */
+export type ResultadoEnvio = { ok: true; aviso?: string; sinAnotar?: true } | { ok: false; motivo: string; salieron?: number };
 
-const YA_RESUELTO = "Este borrador ya se resolvió.";
+const YA_RESUELTO = "Esta respuesta ya no está por mandar.";
 /** Un segundo toque en Enviar o No enviar: lo pedido ya está hecho, se responde como hecho (no como error). */
-const YA_ENVIADO: Resultado = { ok: true, aviso: "Enviado." };
-const YA_DESCARTADO: Resultado = { ok: true, aviso: "Listo, no se envió." };
+const YA_ENVIADO: ResultadoEnvio = { ok: true, aviso: "Enviado." };
+const YA_DESCARTADO: ResultadoEnvio = { ok: true, aviso: "Listo, no se envió." };
 /** Aprobado y no fallido (enviado o enviándose por el primer toque). */
 const yaSalio = (b: { estado_borrador: string | null; estado_entrega?: string | null }) =>
   (b.estado_borrador === "aprobado" || b.estado_borrador === "corregido") && b.estado_entrega !== "fallido";
@@ -30,8 +35,26 @@ const VENTANA_CERRADA =
   "Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp no deja escribirle desde la asistente. " +
   "Escríbele desde tu WhatsApp.";
 
+/**
+ * Lo que se guarda cuando el mensaje ya salió. Si la base falla aquí no se puede decir que no salió: lo mandaría dos veces. Cada paso se
+ * intenta aunque otro falle; false si algo no se guardó.
+ */
+async function anotarEnvio(corredorId: string, pasos: (() => Promise<unknown>)[]): Promise<boolean> {
+  let todo = true;
+  for (const paso of pasos) {
+    try {
+      await paso();
+    } catch (error) {
+      todo = false;
+      reportarFalla("error_anotar_envio", { corredorId, error: errorSeguro(error) });
+    }
+  }
+  return todo;
+}
+const siAnoto = (anotado: boolean) => (anotado ? {} : { sinAnotar: true as const });
+
 /** Mensaje del corredor para un cliente: limpio y, si pasa del tope de WhatsApp, no se corta, se rechaza. */
-function mensajeParaCliente(texto: string): { ok: true; texto: string } | { ok: false; motivo: string } {
+export function mensajeParaCliente(texto: string): { ok: true; texto: string } | { ok: false; motivo: string } {
   const r = textoLibre(texto, LIMITES.mensajeCliente, "El mensaje");
   if (!r.ok) return { ok: false, motivo: `${r.motivo} WhatsApp no deja más; divídelo en dos mensajes.` };
   return r.valor ? { ok: true, texto: r.valor } : { ok: false, motivo: "El mensaje está vacío." };
@@ -53,7 +76,7 @@ export async function enviarAdjuntosComoCorredor(
   adjuntos: AdjuntoListo[],
   texto: string,
   opciones: { tomarControl?: boolean } = {},
-): Promise<Resultado> {
+): Promise<ResultadoEnvio> {
   if (adjuntos.length === 0) return { ok: false, motivo: "No llegó ningún archivo." };
   let leyenda: string | null = null;
   if (texto.trim()) {
@@ -67,6 +90,7 @@ export async function enviarAdjuntosComoCorredor(
   if (!ventanaAbierta(conv.ultimo_mensaje_cliente_at, ahora)) return { ok: false, motivo: VENTANA_CERRADA };
 
   let enviados = 0;
+  let anotado = true;
   for (const [i, a] of adjuntos.entries()) {
     const pie = i === 0 ? leyenda : null;
     let waId: string;
@@ -78,27 +102,33 @@ export async function enviarAdjuntosComoCorredor(
     } catch {
       break;
     }
-    await deps.repo.guardarMensaje({
-      corredor_id: corredor.id,
-      conversacion_id: conversacionId,
-      direccion: "saliente",
-      autor: "corredor",
-      tipo: a.clase === "imagen" ? "imagen" : "documento",
-      contenido: contenidoAdjunto(a.url, pie),
-      wa_message_id: waId,
-      estado_entrega: "enviado",
-    });
     enviados++;
+    const guardado = await anotarEnvio(corredor.id, [
+      () =>
+        deps.repo.guardarMensaje({
+          corredor_id: corredor.id,
+          conversacion_id: conversacionId,
+          direccion: "saliente",
+          autor: "corredor",
+          tipo: a.clase === "imagen" ? "imagen" : "documento",
+          contenido: contenidoAdjunto(a.url, pie),
+          wa_message_id: waId,
+          estado_entrega: "enviado",
+        }),
+    ]);
+    anotado &&= guardado;
   }
-  if (enviados > 0) {
-    await deps.repo.registrarUso(corredor.id, { mensajesSalientes: enviados });
-    if (opciones.tomarControl !== false && conv.control !== "corredor") {
-      await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
-    }
-  }
-  if (enviados === adjuntos.length) return { ok: true, aviso: enviados === 1 ? "Enviado." : `Enviados los ${enviados} archivos.` };
   if (enviados === 0) return { ok: false, motivo: "WhatsApp no aceptó el archivo. Inténtalo de nuevo." };
-  return { ok: false, motivo: `Salieron ${enviados} de ${adjuntos.length}; WhatsApp no aceptó el resto. Inténtalo de nuevo con los que faltan.` };
+  const resto = await anotarEnvio(corredor.id, [
+    () => deps.repo.registrarUso(corredor.id, { mensajesSalientes: enviados }),
+    ...(opciones.tomarControl !== false && conv.control !== "corredor"
+      ? [() => deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" as const })]
+      : []),
+  ]);
+  if (enviados < adjuntos.length) {
+    return { ok: false, motivo: `Salieron ${enviados} de ${adjuntos.length}; WhatsApp no aceptó el resto. Inténtalo de nuevo con los que faltan.`, salieron: enviados };
+  }
+  return { ok: true, aviso: enviados === 1 ? "Enviado." : `Enviados los ${enviados} archivos.`, ...siAnoto(anotado && resto) };
 }
 
 /** Formatos de nota de voz que WhatsApp acepta (Ogg/Opus se ve como nota de voz; los demás, como audio). */
@@ -129,7 +159,7 @@ export async function enviarNotaDeVozComoCorredor(
   datos: Uint8Array,
   mime: string,
   segundos: number,
-): Promise<Resultado> {
+): Promise<ResultadoEnvio> {
   if (!(MIMES_NOTA_VOZ as readonly string[]).includes(mime)) return { ok: false, motivo: "Ese formato de audio no se puede mandar." };
   if (datos.length < 100) return { ok: false, motivo: "La nota de voz salió vacía. Vuelve a grabarla." };
   if (datos.length > MAX_NOTA_VOZ_BYTES) return { ok: false, motivo: "La nota de voz es muy larga. Graba menos de 5 minutos." };
@@ -146,31 +176,34 @@ export async function enviarNotaDeVozComoCorredor(
     return { ok: false, motivo: "WhatsApp no aceptó la nota de voz. Inténtalo de nuevo." };
   }
   const dur = Number.isFinite(segundos) && segundos > 0 && segundos < 3600 ? ` (${duracionCorta(segundos)})` : "";
-  await deps.repo.guardarMensaje({
-    corredor_id: corredor.id,
-    conversacion_id: conversacionId,
-    direccion: "saliente",
-    autor: "corredor",
-    tipo: "audio",
-    contenido: `Nota de voz enviada${dur}`,
-    wa_message_id: waId,
-    estado_entrega: "enviado",
-  });
-  await deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 });
-  if (conv.control !== "corredor") await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
-  return { ok: true, aviso: "Nota de voz enviada." };
+  const anotado = await anotarEnvio(corredor.id, [
+    () =>
+      deps.repo.guardarMensaje({
+        corredor_id: corredor.id,
+        conversacion_id: conversacionId,
+        direccion: "saliente",
+        autor: "corredor",
+        tipo: "audio",
+        contenido: `Nota de voz enviada${dur}`,
+        wa_message_id: waId,
+        estado_entrega: "enviado",
+      }),
+    () => deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 }),
+    ...(conv.control !== "corredor" ? [() => deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" as const })] : []),
+  ]);
+  return { ok: true, aviso: "Nota de voz enviada.", ...siAnoto(anotado) };
 }
 
 /**
- * Aprueba un borrador del piloto en sombra (con o sin corrección): ejecuta su acción pendiente
- * (cita) y lo envía. Si algo falla antes del envío, el borrador vuelve a quedar pendiente.
+ * Aprueba un borrador del piloto en sombra (con o sin corrección): ejecuta su acción pendiente (cita) y lo envía. Si no sale, vuelve a
+ * quedar por mandar para que no se pierda; si su visita ya se hizo, queda solo el mensaje.
  */
 export async function aprobarBorrador(
   deps: Dependencias,
   corredor: Corredor,
   mensajeId: string,
   textoCorregido?: string,
-): Promise<Resultado> {
+): Promise<ResultadoEnvio> {
   const { repo } = deps;
   const ahora = deps.ahora?.() ?? new Date();
   const b = await repo.borrador(corredor.id, mensajeId);
@@ -179,7 +212,7 @@ export async function aprobarBorrador(
   if (!ventanaAbierta(b.ultimo_mensaje_cliente_at, ahora)) return { ok: false, motivo: VENTANA_CERRADA };
   // Aprobado tarde: no se agenda ni se le confirma al cliente una visita cuya hora ya pasó (el borrador queda pendiente).
   if (b.accion?.tipo === "crear_cita" && new Date(b.accion.inicio).getTime() <= ahora.getTime()) {
-    return { ok: false, motivo: "Esa hora ya pasó. Descarta este borrador y pídele al cliente otro horario." };
+    return { ok: false, motivo: "La hora de esa visita ya pasó. No la mandes y pídele otro horario." };
   }
 
   // Lo que corrige el corredor se limpia (sin caracteres de dirección o control) y no se corta: si pasa del tope, se le dice.
@@ -198,66 +231,78 @@ export async function aprobarBorrador(
     const ahoraEs = await repo.borrador(corredor.id, mensajeId);
     return ahoraEs && yaSalio(ahoraEs) ? YA_ENVIADO : { ok: false, motivo: YA_RESUELTO };
   }
-  const devolver = async (motivo: string): Promise<Resultado> => {
-    await repo.resolverBorrador(corredor.id, mensajeId, { estado_borrador: "pendiente", contenido: b.contenido }, estado);
+  const accion = b.accion;
+  const devolver = async (motivo: string, visitaHecha = false): Promise<ResultadoEnvio> => {
+    // Con la visita ya hecha, al volver a mandarla no se puede hacer otra vez.
+    const cambios = { estado_borrador: "pendiente" as const, contenido: b.contenido, ...(visitaHecha ? { accion: null } : {}) };
+    await repo.resolverBorrador(corredor.id, mensajeId, cambios, estado);
     return { ok: false, motivo };
   };
 
-  const accion = b.accion;
+  let visita: "agendada" | "cancelada" | "confirmada" | null = null;
+  let anotado = true;
+  try {
+    if (accion?.tipo === "crear_cita") {
+      const id = await repo.crearCita({
+        corredor_id: corredor.id,
+        contacto_id: b.contacto_id,
+        conversacion_id: b.conversacion_id,
+        propiedad_id: accion.propiedad_id,
+        inicio: new Date(accion.inicio),
+        fin: new Date(accion.fin),
+        // El recordatorio se prometió (o no) con la hora del borrador: la cita cuenta desde ahí, no desde la aprobación.
+        ...(b.creado_at ? { creada: new Date(b.creado_at) } : {}),
+      });
+      if (!id) return await devolver("Ese horario ya se ocupó. No la mandes y pídele otro horario.");
+      visita = "agendada";
+    } else if (accion) {
+      visita = accion.tipo === "cancelar_cita" ? "cancelada" : "confirmada";
+      await repo.cambiarEstadoCita(corredor.id, accion.cita_id, visita);
+    }
+  } catch (error) {
+    reportarFalla("error_aprobar_visita", { corredorId: corredor.id, error: errorSeguro(error) });
+    return devolver("No pude guardar la visita, así que no mandé nada. Inténtalo de nuevo.");
+  }
   if (accion?.tipo === "crear_cita") {
-    const id = await repo.crearCita({
-      corredor_id: corredor.id,
-      contacto_id: b.contacto_id,
-      conversacion_id: b.conversacion_id,
-      propiedad_id: accion.propiedad_id,
-      inicio: new Date(accion.inicio),
-      fin: new Date(accion.fin),
-      // El recordatorio se prometió (o no) con la hora del borrador: la cita cuenta desde ahí, no desde la aprobación.
-      ...(b.creado_at ? { creada: new Date(b.creado_at) } : {}),
-    });
-    if (!id) return devolver("Ese horario ya se ocupó. Descarta este borrador y pídele al cliente otro horario.");
-    if (accion.reemplaza_cita_id) await repo.cambiarEstadoCita(corredor.id, accion.reemplaza_cita_id, "cancelada");
-    // CRM: con la visita agendada el cliente pasa a "visita" (si todavía estaba antes).
-    await repo.actualizarPerfilCliente(corredor.id, b.contacto_id, { etapa: "visita", soloDesde: ["nuevo", "interesado"] });
-  } else if (accion?.tipo === "cancelar_cita") {
-    await repo.cambiarEstadoCita(corredor.id, accion.cita_id, "cancelada");
-  } else if (accion?.tipo === "confirmar_asistencia") {
-    await repo.cambiarEstadoCita(corredor.id, accion.cita_id, "confirmada");
+    const { reemplaza_cita_id: anterior } = accion;
+    anotado = await anotarEnvio(corredor.id, [
+      ...(anterior ? [() => repo.cambiarEstadoCita(corredor.id, anterior, "cancelada")] : []),
+      // CRM: con la visita agendada el cliente pasa a "visita" (si todavía estaba antes).
+      () => repo.actualizarPerfilCliente(corredor.id, b.contacto_id, { etapa: "visita", soloDesde: ["nuevo", "interesado"] }),
+    ]);
   }
 
+  let waId: string;
   try {
-    const waId = await deps.whatsapp.texto(corredor.whatsapp_phone_number_id!, b.telefono, final);
-    // En el chat se ve la hora en que salió, no la de cuando la asistente lo propuso (podía ser de madrugada).
-    await repo.actualizarMensaje(corredor.id, mensajeId, { wa_message_id: waId, estado_entrega: "enviado", created_at: (deps.ahora?.() ?? new Date()).toISOString() });
+    waId = await deps.whatsapp.texto(corredor.whatsapp_phone_number_id!, b.telefono, final);
   } catch {
-    await repo.actualizarMensaje(corredor.id, mensajeId, { estado_entrega: "fallido" });
-    const cita = accion?.tipo === "crear_cita" ? "La cita quedó agendada, pero " : "";
-    return {
-      ok: false,
-      motivo: `${cita}WhatsApp no aceptó el mensaje. Escríbele al cliente desde la conversación o desde tu WhatsApp.`,
-    };
+    return devolver(`${visita ? `La visita quedó ${visita}, pero ` : ""}WhatsApp no aceptó el mensaje. Inténtalo de nuevo o escríbele desde tu WhatsApp.`, !!visita);
   }
-  await repo.registrarUso(corredor.id, { mensajesSalientes: 1 });
-  if (corregido) await repo.guardarCorreccion(corredor.id, mensajeId, b.contenido, final);
-  return { ok: true };
+  const guardado = await anotarEnvio(corredor.id, [
+    // En el chat se ve la hora en que salió, no la de cuando la asistente lo propuso (podía ser de madrugada).
+    () => repo.actualizarMensaje(corredor.id, mensajeId, { wa_message_id: waId, estado_entrega: "enviado", created_at: (deps.ahora?.() ?? new Date()).toISOString() }),
+    () => repo.registrarUso(corredor.id, { mensajesSalientes: 1 }),
+    ...(corregido ? [() => repo.guardarCorreccion(corredor.id, mensajeId, b.contenido, final)] : []),
+  ]);
+  return { ok: true, ...siAnoto(anotado && guardado) };
 }
 
-export async function descartarBorrador(deps: Dependencias, corredor: Corredor, mensajeId: string): Promise<Resultado> {
+export async function descartarBorrador(deps: Dependencias, corredor: Corredor, mensajeId: string): Promise<ResultadoEnvio> {
   const ok = await deps.repo.resolverBorrador(corredor.id, mensajeId, { estado_borrador: "descartado" });
   if (ok) return { ok: true };
   // Un segundo toque en "No enviar": ya estaba descartado, no es un error.
   const b = await deps.repo.borrador(corredor.id, mensajeId);
-  return b?.estado_borrador === "descartado" ? YA_DESCARTADO : { ok: false, motivo: YA_RESUELTO };
+  return b?.estado_borrador === "descartado" ? YA_DESCARTADO : { ok: false, motivo: b && yaSalio(b) ? "Esa respuesta ya se envió." : YA_RESUELTO };
 }
 
 /** El corredor toma la conversación: la asistente deja de contestar en ella. */
-export async function tomarControl(deps: Dependencias, corredor: Corredor, conversacionId: string): Promise<Resultado> {
+export async function tomarControl(deps: Dependencias, corredor: Corredor, conversacionId: string): Promise<ResultadoEnvio> {
   await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
   return { ok: true };
 }
 
 /** La asistente vuelve a contestar (también reabre una conversación escalada). */
-export async function devolverControl(deps: Dependencias, corredor: Corredor, conversacionId: string): Promise<Resultado> {
+export async function devolverControl(deps: Dependencias, corredor: Corredor, conversacionId: string): Promise<ResultadoEnvio> {
   await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "asistente", estado: "abierta" });
   return { ok: true };
 }
@@ -270,7 +315,7 @@ export async function escribirComoCorredor(
   texto: string,
   /** `tomarControl: false`: el mensaje sale sin quitarle el chat a la asistente (p. ej. una propuesta de casa). */
   opciones: { tomarControl?: boolean; botones?: BotonRespuesta[] } = {},
-): Promise<Resultado> {
+): Promise<ResultadoEnvio> {
   const m = mensajeParaCliente(texto);
   if (!m.ok) return m;
   const limpio = m.texto;
@@ -301,16 +346,23 @@ export async function escribirComoCorredor(
   } catch {
     return { ok: false, motivo: "WhatsApp no aceptó el mensaje. Inténtalo de nuevo." };
   }
-  await deps.repo.guardarMensaje({
-    corredor_id: corredor.id,
-    conversacion_id: conversacionId,
-    direccion: "saliente",
-    autor: "corredor",
-    contenido: limpio,
-    wa_message_id: waId,
-    estado_entrega: "enviado",
-  });
-  await deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 });
+  const anotado = await anotarEnvio(corredor.id, [
+    () =>
+      deps.repo.guardarMensaje({
+        corredor_id: corredor.id,
+        conversacion_id: conversacionId,
+        direccion: "saliente",
+        autor: "corredor",
+        contenido: limpio,
+        wa_message_id: waId,
+        estado_entrega: "enviado",
+      }),
+    () => deps.repo.registrarUso(corredor.id, { mensajesSalientes: 1 }),
+    // Si el corredor escribe, la conversación es suya hasta que la devuelva.
+    ...(opciones.tomarControl !== false && conv.control !== "corredor"
+      ? [() => deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" as const })]
+      : []),
+  ]);
   if (botonesAparte && deps.whatsapp.interactivo) {
     const pregunta = "¿Qué te parece?";
     try {
@@ -329,9 +381,5 @@ export async function escribirComoCorredor(
       // El texto ya salió: los botones son un extra y el cliente puede responder escribiendo.
     }
   }
-  // Si el corredor escribe, la conversación es suya hasta que la devuelva.
-  if (opciones.tomarControl !== false && conv.control !== "corredor") {
-    await deps.repo.actualizarConversacion(corredor.id, conversacionId, { control: "corredor" });
-  }
-  return { ok: true };
+  return { ok: true, ...siAnoto(anotado) };
 }

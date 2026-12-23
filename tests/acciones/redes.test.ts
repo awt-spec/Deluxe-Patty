@@ -93,6 +93,15 @@ describe("Texto para redes con IA", () => {
     expect(modo).toBe("mejorar");
   });
 
+  it("si el texto trae un precio viejo, sale el de la ficha y no los dos", async () => {
+    // Antes la IA podía dejar el viejo (venía en el texto) y el código agregaba el de la ficha al final.
+    textoRedes.mockImplementationOnce((async (_c: unknown, _f: string, texto: string) => ({ texto, consumo: SIN })) as never);
+    const r = await acciones.mejorarTextoRedes(ID.casa, textoBase.replace("$1.250.000", "$1.400.000"), "mejorar");
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.texto).toBe(textoBase);
+    expect(r.aviso).toBe("Tu texto dice $1.400.000 y la ficha dice $1.250.000. Usé lo de la ficha.");
+  });
+
   it("un modo inventado, sin presupuesto o en la demo no gasta IA", async () => {
     expect((await acciones.mejorarTextoRedes(ID.casa, textoBase, "borrar-todo")).ok).toBe(false);
     presupuesto.gastoDia = 99;

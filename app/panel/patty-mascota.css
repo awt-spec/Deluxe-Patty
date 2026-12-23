@@ -1,183 +1,219 @@
-@layer legado, u-base, u-kit;
-@layer legado {
 /* Patty flotante (app/panel/patty-mascota.tsx). Solo computadora: en el teléfono no se carga ni se ve. */
-.mascota {
-  display: none;
+@layer legado, u-base, u-kit;
+
+.u-mascota {
+  /* Por detrás del menú de la izquierda (30), para asomar desde su orilla; por encima de la barra de arriba (28). */
+  position: fixed;
+  z-index: 29;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  touch-action: none;
+  user-select: none;
+  transform: translate(var(--x), var(--y));
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-@media (min-width: 900px) {
-  .mascota {
-    position: fixed;
-    z-index: 40;
-    left: 0;
-    top: 0;
-    display: block;
-    width: 88px;
-    height: 88px;
-    touch-action: none;
-    user-select: none;
-    transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
-  }
-  .mascota.arrastrando {
-    transition: none;
-  }
-  .mascota.sin-medir {
-    visibility: hidden;
-  }
-  .mascota-boton {
-    all: unset;
-    box-sizing: border-box;
-    display: block;
-    width: 88px;
-    height: 88px;
-    border-radius: 50%;
-    cursor: grab;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .mascota.arrastrando .mascota-boton {
-    cursor: grabbing;
-  }
-  .mascota-boton:focus-visible {
-    outline: 3px solid var(--m-verde, #008069);
-    outline-offset: 2px;
-  }
-  .mascota-cuerpo {
-    display: block;
-    width: 100%;
-    height: 100%;
-    filter: drop-shadow(0 6px 10px rgb(11 20 26 / 22%));
-    transform-origin: 50% 100%;
-  }
-  .pd {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  /* Esconder: una "×" que sale al pasar o enfocar. */
-  .mascota-esconder {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--m-linea, #e9edef);
-    border-radius: 50%;
-    background: var(--m-fondo, #fff);
-    color: var(--m-suave, #54656f);
-    font: 700 15px/1 system-ui, sans-serif;
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s;
-    box-shadow: 0 1px 3px rgb(11 20 26 / 20%);
-  }
-  .mascota:hover .mascota-esconder,
-  .mascota:focus-within .mascota-esconder {
-    opacity: 1;
-  }
-  .mascota-esconder:hover {
-    background: var(--m-hover, #f5f6f6);
-    color: var(--m-texto, #111b21);
-  }
-  .mascota-esconder:focus-visible {
-    outline: 2px solid var(--m-verde, #008069);
-    outline-offset: 1px;
-  }
-  .mascota.arrastrando .mascota-esconder,
-  .mascota.arrastrando .mascota-globo {
-    pointer-events: none;
-  }
-
-  /* Globo "N clientes te esperan": un enlace a Revisar, con su "×" para cerrarlo. */
-  .mascota-globo {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    display: flex;
-    align-items: stretch;
-    width: max-content;
-    max-width: 250px;
-    border-radius: 14px;
-    background: var(--m-globo, #3b4a54);
-    color: var(--m-sobre-globo, #fff);
-    box-shadow: var(--m-sombra-menu, 0 4px 16px rgb(11 20 26 / 25%));
-    font: 600 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
-    animation: mascota-globo-entra 0.3s ease-out;
-  }
-  .mascota.lado-der .mascota-globo {
-    right: 0;
-  }
-  .mascota.lado-izq .mascota-globo {
-    left: 0;
-  }
-  .mascota.abajo .mascota-globo {
-    bottom: auto;
-    top: calc(100% + 6px);
-  }
-  .mascota-globo::after {
-    content: "";
-    position: absolute;
-    bottom: -6px;
-    width: 12px;
-    height: 12px;
-    background: inherit;
-    transform: rotate(45deg);
-    border-radius: 2px;
-  }
-  .mascota.abajo .mascota-globo::after {
-    bottom: auto;
-    top: -6px;
-  }
-  .mascota.lado-der .mascota-globo::after {
-    right: 34px;
-  }
-  .mascota.lado-izq .mascota-globo::after {
-    left: 34px;
-  }
-  .mascota-globo a {
-    color: inherit;
-    text-decoration: none;
-    padding: 10px 6px 10px 14px;
-    border-radius: 14px 0 0 14px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-  }
-  .mascota-globo a:hover {
-    text-decoration: underline;
-  }
-  .mascota-globo a:focus-visible,
-  .mascota-globo button:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: -3px;
-  }
-  .mascota-globo button {
-    all: unset;
-    box-sizing: border-box;
-    width: 36px;
-    min-height: 44px;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    font: 700 16px/1 system-ui, sans-serif;
-    border-radius: 0 14px 14px 0;
-    opacity: 0.85;
-  }
-  .mascota-globo button:hover {
-    opacity: 1;
-    background: rgb(255 255 255 / 12%);
+@media (max-width: 899px) {
+  .u-mascota {
+    display: none;
   }
 }
-@keyframes mascota-globo-entra {
+.u-mascota[data-arrastra] {
+  z-index: 40;
+  transition: none;
+}
+/* Asomada: se le ve lo que cabe en el margen de la pantalla. Al acercarse sale entera, y no se mete mientras el ratón esté
+   entre ella y la orilla (::after), porque si no entraría y saldría sin parar. */
+.u-mascota::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -20px;
+}
+.u-mascota[data-puesto="asomada"][data-lado="der"] {
+  transform: translate(calc(var(--x) + 50px), var(--y));
+}
+.u-mascota[data-puesto="asomada"][data-lado="izq"] {
+  transform: translate(calc(var(--x) - 50px), var(--y));
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .u-mascota[data-puesto="asomada"][data-lado="der"] {
+    transform: translate(calc(var(--x) + 60px), var(--y));
+  }
+  .u-mascota[data-puesto="asomada"][data-lado="izq"] {
+    transform: translate(calc(var(--x) - 60px), var(--y));
+  }
+}
+.u-mascota[data-puesto="asomada"]:hover,
+.u-mascota[data-puesto="asomada"]:focus-within {
+  z-index: 40;
+  transform: translate(var(--x), var(--y));
+}
+.u-mascota[data-puesto="aparte"]:not(:focus-within) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.u-mascota-boton {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.u-mascota[data-arrastra] .u-mascota-boton {
+  cursor: grabbing;
+}
+.u-mascota-boton:focus-visible {
+  outline: 3px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-mascota-cuerpo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 7px rgb(11 20 26 / 22%));
+  transform-origin: 50% 100%;
+}
+.pd {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Cuántos clientes esperan: del lado que se ve cuando está asomada. */
+.u-mascota-numero {
+  position: absolute;
+  top: -3px;
+  left: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 2px solid var(--u-superficie);
+  border-radius: 999px;
+  background: var(--u-verde);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.u-mascota[data-lado="izq"] .u-mascota-numero {
+  left: auto;
+  right: -5px;
+}
+
+/* Esconder: una "×" que sale al pasar o enfocar. */
+.u-mascota-esconder {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--u-borde-fuerte);
+  border-radius: 50%;
+  background: var(--u-superficie);
+  color: var(--u-tinta-2);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  box-shadow: var(--u-sombra);
+  transition: opacity 0.15s;
+}
+.u-mascota[data-lado="izq"] .u-mascota-esconder {
+  right: auto;
+  left: -8px;
+}
+.u-mascota:hover .u-mascota-esconder,
+.u-mascota:focus-within .u-mascota-esconder {
+  opacity: 1;
+}
+.u-mascota-esconder:hover {
+  background: var(--u-relleno);
+  color: var(--u-tinta);
+}
+.u-mascota[data-arrastra] .u-mascota-esconder {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Globo "2 clientes te esperan": lleva a contestarles, con su "×". Sale unos segundos y queda el número. */
+.u-mascota-globo {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  border-radius: 12px;
+  background: #1f2c33;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: var(--u-sombra-alta);
+  animation: u-mascota-globo 0.25s ease-out;
+}
+.u-mascota[data-lado="izq"] .u-mascota-globo {
+  right: auto;
+  left: 0;
+}
+.u-mascota[data-globo="abajo"] .u-mascota-globo {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+.u-mascota-globo-texto {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 4px 8px 14px;
+  border-radius: 12px 0 0 12px;
+}
+.u-mascota-globo-texto:hover {
+  text-decoration: underline;
+}
+.u-mascota-globo-cerrar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 44px;
+  border-radius: 0 12px 12px 0;
+  color: #c6d0d5;
+  font-size: 17px;
+  font-weight: 700;
+}
+.u-mascota-globo-cerrar:hover {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+.u-mascota-globo-texto:focus-visible,
+.u-mascota-globo-cerrar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+@keyframes u-mascota-globo {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-mascota {
+    transition: none;
+  }
+  .u-mascota-globo {
+    animation: none;
   }
 }
 
-/* ---- Expresiones (estáticas): cada estado muestra lo suyo ---- */
+/* ---- Expresiones (quietas): cada estado muestra lo suyo ---- */
 .pd .pd-ojo-dormido,
 .pd .pd-ojo-feliz,
 .pd .pd-boca-grande,
@@ -190,33 +226,20 @@
 .pd-avisando .pd-cejas {
   transform: translateY(-1.8px);
 }
-.pd-avisando .pd-mano {
+.pd-avisando .pd-mano,
+.pd-avisando .pd-boca-o,
+.pd-contenta .pd-ojo-feliz,
+.pd-contenta .pd-boca-grande,
+.pd-durmiendo .pd-ojo-dormido,
+.pd-durmiendo .pd-zz,
+.pd-pensando .pd-pensar {
   display: inline;
 }
-.pd-avisando .pd-boca-suave {
-  display: none;
-}
-.pd-avisando .pd-boca-o {
-  display: inline;
-}
+.pd-avisando .pd-boca-suave,
+.pd-contenta .pd-boca-suave,
 .pd-contenta .pd-ojo-abierto,
 .pd-durmiendo .pd-ojo-abierto {
   display: none;
-}
-.pd-contenta .pd-ojo-feliz {
-  display: inline;
-}
-.pd-contenta .pd-boca-suave {
-  display: none;
-}
-.pd-contenta .pd-boca-grande {
-  display: inline;
-}
-.pd-durmiendo .pd-ojo-dormido {
-  display: inline;
-}
-.pd-durmiendo .pd-zz {
-  display: inline;
 }
 .pd-pensando .pd-iris {
   transform: translate(0.9px, -1.3px);
@@ -224,54 +247,47 @@
 .pd-pensando .pd-cejas {
   transform: translateY(-0.8px);
 }
-.pd-pensando .pd-pensar {
-  display: inline;
-}
 
-/* ---- Movimiento: solo sin "reducir movimiento" y con la pestaña a la vista (clase .anima) ---- */
-@media (prefers-reduced-motion: no-preference) {
-  .anima .mascota-cuerpo {
-    animation: mascota-flota 4.2s ease-in-out infinite;
-  }
-  .anima.estado-contenta .mascota-cuerpo {
-    animation: mascota-brinca 0.7s ease-out 3;
-  }
-  .anima.estado-avisando .mascota-cuerpo {
-    animation: mascota-flota 2.2s ease-in-out infinite;
-  }
-  .anima.estado-durmiendo .mascota-cuerpo {
-    animation: mascota-respira 5s ease-in-out infinite;
-  }
-  .anima .pd-ojo-abierto {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: mascota-parpadea 5.5s infinite;
-  }
-  .anima .pd-mano {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: mascota-saluda 1.1s ease-in-out infinite;
-  }
-  .anima .pd-pensar circle {
-    animation: mascota-punto 1.2s infinite;
-  }
-  .anima .pd-pensar circle:nth-child(2) {
-    animation-delay: 0.2s;
-  }
-  .anima .pd-pensar circle:nth-child(3) {
-    animation-delay: 0.4s;
-  }
-  .anima .pd-z1,
-  .anima .pd-z2 {
-    animation: mascota-zz 3.2s ease-in-out infinite;
-  }
-  .anima .pd-z2 {
-    animation-delay: 1.2s;
-  }
+/* ---- Movimiento: unas pocas veces cada vez que cambia de ánimo y luego se queda quieta. Solo mientras piensa sigue,
+   porque ahí el movimiento dice algo. Sin "reducir movimiento" y con la pestaña a la vista (data-anima). ---- */
+.u-mascota[data-anima] .u-mascota-cuerpo {
+  animation: mascota-flota 4.2s ease-in-out 2;
+}
+.u-mascota[data-anima][data-estado="contenta"] .u-mascota-cuerpo {
+  animation: mascota-brinca 0.7s ease-out 3;
+}
+.u-mascota[data-anima][data-estado="durmiendo"] .u-mascota-cuerpo {
+  animation: mascota-respira 5s ease-in-out 3;
+}
+.u-mascota[data-anima] .pd-ojo-abierto {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascota-parpadea 5.5s 6;
+}
+.u-mascota[data-anima] .pd-mano {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: mascota-saluda 1.1s ease-in-out 4;
+}
+.u-mascota[data-anima] .pd-pensar circle {
+  animation: mascota-punto 1.2s infinite;
+}
+.u-mascota[data-anima] .pd-pensar circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.u-mascota[data-anima] .pd-pensar circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.u-mascota[data-anima] .pd-z1,
+.u-mascota[data-anima] .pd-z2 {
+  animation: mascota-zz 3.2s ease-in-out 4;
+}
+.u-mascota[data-anima] .pd-z2 {
+  animation-delay: 1.2s;
 }
 @keyframes mascota-flota {
   50% {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
   }
 }
 @keyframes mascota-respira {
@@ -281,7 +297,7 @@
 }
 @keyframes mascota-brinca {
   40% {
-    transform: translateY(-12px) scale(1.04, 0.97);
+    transform: translateY(-9px) scale(1.04, 0.97);
   }
   70% {
     transform: translateY(0) scale(0.98, 1.02);
@@ -325,5 +341,4 @@
     opacity: 1;
     transform: translateY(-3px);
   }
-}
 }

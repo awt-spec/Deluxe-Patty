@@ -10,7 +10,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Aviso } from "../../aviso";
 import { ComoLlegar } from "../../como-llegar";
 import { PreguntarPatty } from "../../preguntar-patty";
-import { cambiarEnlaceCalendario, quitarBloqueoAgenda } from "../acciones";
+import { Formulario } from "../../ui/formulario";
+import { cambiarEnlaceCalendario, quitarBloqueoAgenda, restaurarBloqueo } from "../acciones";
 import { PreguntaBloqueo } from "../pregunta-bloqueo";
 import { VistaDelTelefono } from "../vista-telefono";
 import { MesCalendario, SemanaTelefono, type CeldaMes } from "../movil";
@@ -634,15 +635,14 @@ export default async function Agenda({
           <h2>Tiempo apartado</h2>
           <p className="suave">Todos los que vienen. La asistente no ofrece visitas en estos ratos.</p>
           {proximos.map((b) => (
-              <form key={b.id} action={quitarBloqueoAgenda} className="fila bloqueo-fila">
+              <Formulario key={b.id} accion={quitarBloqueoAgenda} alDeshacer={restaurarBloqueo} className="fila bloqueo-fila">
                 <div>
                   <strong>{capitalizar(rangoBloqueo(b, zona))}</strong>
                   {b.motivo && <p className="suave">{b.motivo}</p>}
                 </div>
                 <input type="hidden" name="id" value={b.id} />
-                <input type="hidden" name="volver" value={enlaceA(vista, base)} />
                 <BotonEnviar texto="Quitar" pendiente="Un momento…" className="chico" />
-              </form>
+              </Formulario>
             ))}
         </section>
       )}
@@ -653,7 +653,6 @@ export default async function Agenda({
           fecha={fechaIso(manana)}
           dia={`mañana ${DIAS_LARGOS[manana.diaSemana]} ${manana.dia}`}
           hoy={fechaIso(hoy)}
-          volverA="/panel/agenda"
         />
         <div className="preguntas-patty">
           <PreguntarPatty nombre={corredor.nombre_asistente ?? "Patty"} pregunta="¿Qué visitas tengo esta semana?" />
@@ -673,10 +672,10 @@ export default async function Agenda({
           </a>
           <p className="suave">En Google Calendar: “Otros calendarios” y luego “Desde URL” y pega este enlace:</p>
           <input type="text" readOnly value={`${protocolo}://${enlace}`} aria-label="Enlace del calendario" />
-          <form action={cambiarEnlaceCalendario}>
+          <Formulario accion={cambiarEnlaceCalendario}>
             <p className="suave">¿Lo compartiste sin querer? Cámbialo y el anterior deja de funcionar.</p>
             <BotonEnviar texto="Cambiar el enlace" pendiente="Un momento…" className="chico" />
-          </form>
+          </Formulario>
         </details>
       )}
     </>

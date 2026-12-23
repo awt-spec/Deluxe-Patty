@@ -484,7 +484,7 @@ export function TarjetaDueno({
   const primera = nuevo ? null : principal;
   const terciaria = nuevo ? segunda : null;
   return (
-    <article className="dd-dueno" aria-labelledby={`dd-${d.id}`}>
+    <article className="dd-dueno" id={`dueno-${d.id}`} aria-labelledby={`dd-${d.id}`}>
       <FotosDueno fotos={d.fotos} titulo={d.titulo ?? "Casa"} />
       <div className="dd-dueno-cuerpo">
         <div className="dd-dueno-arriba">

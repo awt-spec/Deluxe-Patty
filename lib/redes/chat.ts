@@ -48,6 +48,28 @@ export function historialValido(h: unknown): TurnoChat[] {
     .map((t) => ({ autor: t.autor, texto: t.texto.slice(0, MAX_PEDIDO) }));
 }
 
+/** Lo que se luce de una casa, en el orden en que conviene nombrarlo. */
+const LUCES: [RegExp, string][] = [
+  [/piscina|alberca/i, "la piscina"],
+  [/vista/i, "la vista"],
+  [/terraza/i, "la terraza"],
+  [/jard[ií]n/i, "el jardín"],
+  [/rancho/i, "el rancho"],
+  [/balc[oó]n/i, "el balcón"],
+  [/cocina/i, "la cocina"],
+];
+
+/** Ideas para tocar en el chat, con lo que esa casa tiene (a un lote no se le amuebla la sala). */
+export function sugerenciasDe(pestana: PestanaChat, casa: { tipo: string; titulo: string; amenidades: string[] }): string[] {
+  const dicho = [...casa.amenidades, casa.titulo].join(" · ");
+  const vivienda = casa.tipo === "casa" || casa.tipo === "apartamento";
+  const luce = LUCES.find(([re]) => re.test(dicho))?.[1] ?? (vivienda ? "la fachada" : "la ubicación");
+  const foto = luce === "la ubicación" ? "la entrada" : luce;
+  if (pestana === "imagen") return [`Usa la foto de ${foto}`, "Quita el carro", ...(vivienda ? ["Amuebla la sala estilo moderno"] : []), "Mejora esta foto"];
+  if (pestana === "video") return ["Hazlo de 15 segundos", `Pon ${foto} de primera`, "Cámbialo a estilo Moderno", "Hazlo cuadrado"];
+  return ["Hazlo más corto", `Resalta ${luce}`, "Ponlo en inglés", ...(vivienda ? ["Agrégale que acepta mascotas"] : ["Quítale los hashtags"])];
+}
+
 // --- Fotos con id corto ----------------------------------------------------------------------------
 
 /** Foto de la casa con el id corto que ve el modelo ("F1", "F2"…). */

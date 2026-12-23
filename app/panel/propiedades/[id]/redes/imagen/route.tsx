@@ -5,13 +5,14 @@ import { fotosPropias } from "@/lib/fotos/origen";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { telefonoBonito } from "@/lib/crm/perfil";
+import { ajustesDeImagen } from "@/lib/redes/ajustes-imagen";
 import { fotosParaRedes, opcionesDeFoto } from "@/lib/redes/fotos";
 import { imagenRedes, type MotivoImagen } from "@/lib/redes/imagen";
 import type { Formato } from "@/lib/redes/texto";
 
 // Imagen para redes de una casa del corredor de la sesión (PNG). ?formato=cuadrado|historia,
-// ?img=<una foto de la casa> y ?descargar=1 para bajarla. Si no se puede, contesta `{ motivo, error }` con `error` en palabras
-// para mostrarle a la corredora (un <img> no puede leerlo: la pantalla vuelve a pedir la misma dirección cuando falla).
+// ?img=<una foto de la casa>, ?titulo=<uno más corto> y ?precio=no (ver ajustesDeImagen), y ?descargar=1 para bajarla. Si no se
+// puede, contesta `{ motivo, error }` con `error` en palabras para mostrarle a la corredora.
 
 export const maxDuration = 30;
 
@@ -50,6 +51,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const imagen = await imagenRedes({
     propiedad: p,
+    ajustes: ajustesDeImagen(req.nextUrl.searchParams, p),
     foto: elegida.url,
     ilustrativa: elegida.ilustrativa,
     formato,

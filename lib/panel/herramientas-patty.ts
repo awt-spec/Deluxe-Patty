@@ -28,27 +28,62 @@ const sinTildes = (s: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 
-const PIDE = /\b(haz[a-z]*|hace[a-z]*|hag[a-z]*|arm[a-z]*|genera[a-z]*|cre[ae][a-z]*|dam[e]|da(me|nos)|pas[a-z]*|mand[a-z]*|envi[a-z]*|quiero|necesito|ocupo|prepar[a-z]*|diseñ[a-z]*|disen[a-z]*|saca[a-z]*|muestr[a-z]*|ensen[a-z]*)\b/;
+/** Empieza preguntando ("¿cómo…", "qué…", "cuántas…"): eso lo contesta Patty, no es un pedido de hacer algo. */
+const PREGUNTA =
+  /^[\s¿¡]*(?:(?:hola|oye|patty|bueno|ok)[\s,.:]+)*(?:como|(?:a |de )?donde|que|cual(?:es)?|cuant[oa]s?|cuando|(?:a |con )?quien(?:es)?|por que|para que|se puede|puedo)\b/;
+const HACE = /\b(haz[a-z]*|hace[a-z]*|hag[a-z]*|arm[a-z]*|genera[a-z]*|cre[ae][a-z]*|prepar[a-z]*|disen[a-z]*)\b/;
+const PIDE = /\b(dam[e]|da(me|nos)|pas[a-z]*|mand[a-z]*|envi[a-z]*|quiero|necesito|ocupo|saca[a-z]*|muestr[a-z]*|ensen[a-z]*)\b/;
+const PROPIEDAD = "(?:casa|propiedad|apartamento|apto|lote|terreno|finca|quinta|local|oficina|bodega|penthouse|condominio)";
+/** Habla de una casa: "de la casa…", "para el apartamento…" o un código (DP-01AB2C). "Clientes que buscan casa" no cuenta. */
+const DE_UNA_CASA = new RegExp(`\\b(?:de|del|para|con)\\s+(?:(?:la|el|mi|una|un|esta|este|esa|ese|otra|otro)\\s+)?${PROPIEDAD}\\b|\\b[a-z]{1,4}-[a-z0-9]*\\d[a-z0-9]*\\b`);
+/** Temas que se confunden con una herramienta: la ficha, el estado o la historia de un cliente, un PDF del mes… */
+const OTRO_TEMA =
+  /\b(clientes?|clientas?|compradora?s?|ofertas?|negociacion(?:es)?|visitas?|citas?|agenda|mes|semana|comision(?:es)?|ganad[oa]s?|ventas|recordatorios?|resultados|negocio|mis casas|mis propiedades)\b/;
+/** Pide opinión, texto o datos: no una pieza hecha. */
+const PIDE_IDEAS =
+  /\b(saber|funcion[a-z]*|ideas?|consejos?|estrategia|hashtags?|guion|caption|calendario|opin[a-z]*|recomiend[a-z]*|cual(?:es)?|cuant[oa]s?)\b|\b(el|un|unos|los|buen) textos?\b/;
 
 /**
- * Qué herramienta pide el mensaje, o null. Las preguntas de "cómo se hace" van a Patty (ella explica y lleva a la
- * pantalla); subir fotos al sitio tiene su propio camino y no pasa por aquí.
+ * Qué herramienta pide el mensaje, o null. Ante la duda, null: una pregunta que se queda en una tarjeta no se contesta,
+ * y Patty sí sabe ofrecer la herramienta. Subir fotos al sitio tiene su propio camino y no pasa por aquí.
  */
 export function pideHerramienta(texto: string): Herramienta | null {
   const t = sinTildes(texto).trim();
   if (!t || t.length > 300) return null;
-  if (/^\s*¿?\s*(como|donde|que es|para que|se puede|puedo)\b/.test(t)) return null;
+  if (PREGUNTA.test(t) || PIDE_IDEAS.test(t)) return null;
   if (/\b(sub[a-z]*|carg[a-z]*|agreg[a-z]*|public[a-z]*)\b.*\b(sitio|pagina|web)\b/.test(t)) return null;
-  if (/\b(revis[a-z]*|chequea[a-z]*|audit[a-z]*)\b.*\b(mis )?(casas|propiedades)\b/.test(t)) return "revisar";
-  if (/\b(busc[a-z]*|encontr[a-z]*|consigu[a-z]*)\b.*\bduenos?\b/.test(t) || /\bduenos? directos?\b/.test(t)) return "duenos";
-  if (/\b(mejor[a-z]*|retoc[a-z]*|arregl[a-z]*)\b.*\b(fotos?|imagenes)\b.*\b(casa|propiedad|apartamento|lote|de la|del|[a-z]{1,3}-?\d)/.test(t)) return "mejorar";
-  if (!PIDE.test(t)) return null;
-  if (/\b(historia|story|stories|estado)\b/.test(t)) return "historia";
-  if (/\b(post|posteo|publicacion|instagram|insta|facebook|redes)\b/.test(t)) return "post";
+  if (/\b(revis[a-z]*|chequea[a-z]*|audit[a-z]*)\b.*\b(casas|propiedades)\b/.test(t))
+    return /\b(les?|clientes?|sirv[a-z]*|para|busca[a-z]*)\b/.test(t) ? null : "revisar";
+  if (/\bduenos directos\b|\b(busc[a-z]*|encontr[a-z]*|consigu[a-z]*)\b.*\b(duenos|dueno directo)\b/.test(t))
+    return /\b(mensajes?|escrib[a-z]*|dig[ao]|llam[a-z]*)\b/.test(t) ? null : "duenos";
+
+  const deUnaCasa = DE_UNA_CASA.test(t);
+  // "La ficha para un cliente" sí es la de una casa; "la ficha del cliente", no.
+  if (OTRO_TEMA.test(t.replace(/\bpara (?:un|una|unos|mi|mis|el|la|los) client[a-z]*/g, " ")) && !deUnaCasa) return null;
+  if (/\b(mejor(?:a|ar|as|ame|arlas?|arme|e|en|emos)|retoc[a-z]*|arregl[a-z]*)\b.*\b(fotos?|imagenes)\b/.test(t) && (deUnaCasa || t.length < 40 || /\bde(l| la)?\b/.test(t)))
+    return "mejorar";
+
+  const hace = HACE.test(t);
+  // Sin verbo también se entiende si es corto y nombra la casa: "post de la casa de Escazú".
+  const directo =
+    deUnaCasa && t.length < 80 && /^(?:un|una|el|la|las)?\s*(?:post|historia|video|reel|ficha|folleto|fotos)\b/.test(t) && !/\b(dice|tiene|esta|estan|salio|quedo|no)\b/.test(t);
+  if (!hace && !directo && !PIDE.test(t)) return null;
+  const red = /\b(whatsapp|instagram|insta|facebook|redes|tiktok)\b/.test(t);
+  // "La historia de Laura" es la de un cliente; "una historia", la de Instagram.
+  if (/\buna (historia|story)\b|\b(historias|stories)\b/.test(t) || (/\b(historia|story)\b/.test(t) && (deUnaCasa || red))) return "historia";
+  if (/\bestados?\b/.test(t) && (red || /\bpara (mi|mis|el|los) estados?\b/.test(t))) return "historia";
+  if (/\b(post|posteo|publicacion)\b/.test(t)) return "post";
   if (/\b(video|reel|reels|tiktok)\b/.test(t)) return "video";
-  if (/\b(ficha|folleto|brochure|pdf)\b/.test(t)) return "ficha";
-  if (/\b(fotos?|imagenes|fotografias)\b/.test(t) && /\b(casa|propiedad|apartamento|apto|lote|terreno|local|oficina|de la|del)\b/.test(t)) return "fotos";
+  if (hace && red && /\b(imagen|algo|arte|diseno|foto|flyer|afiche)\b/.test(t)) return "post";
+  if (/\b(ficha|folleto|brochure)\b/.test(t) || (/\bpdf\b/.test(t) && deUnaCasa)) return "ficha";
+  if (/\b(fotos?|imagenes|fotografias)\b/.test(t) && (deUnaCasa || /\b(casa|propiedad|de la|del)\b/.test(t))) return "fotos";
   return null;
+}
+
+/** Con la casa ya elegida, qué se le pide al servidor: sus fotos, su ficha en PDF o nada (el diseño lo dibuja una dirección). */
+export function queTraer(h: Herramienta): "fotos" | "ficha" | null {
+  if (h === "fotos" || h === "mejorar") return "fotos";
+  return h === "ficha" ? "ficha" : null;
 }
 
 export type CasaHerramienta = { id: string; codigo: string; titulo: string; zona: string | null; portada: string | null; fotos: number };

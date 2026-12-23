@@ -1,8 +1,8 @@
 import Link from "next/link";
 import manifiesto from "@/extension/manifest.json";
 import { notFound } from "next/navigation";
-import { descripcionConEnlace, enlaceWhatsApp } from "@/lib/anuncios/atribucion";
-import type { Foto } from "@/lib/datos/tipos";
+import { comoSeCerro } from "@/lib/anuncios/casa-cerrada";
+import { textoDeAnuncio } from "@/lib/anuncios/datos";
 import { clavePasos } from "@/lib/panel/pasos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { diaEn } from "@/lib/formato";
@@ -11,35 +11,24 @@ import { EncabezadoPagina } from "../../../piezas";
 import { VigenciaAnuncio } from "../../vigencia";
 import { AsistentePasos, type PasoGuia } from "../../../pasos/asistente-pasos";
 import { IlusCopiarCampos, IlusFormularioE24, IlusLeerAnuncio } from "../../../pasos/ilustraciones";
-import { Comprobar, CopiarAnuncio, type Partes } from "./piezas";
+import { Comprobar, CopiarAnuncio } from "./piezas";
 
 // Publicar un anuncio en Encuentra24 paso a paso: el texto ya preparado (con su referencia en el enlace de WhatsApp),
 // copiar cada parte, publicarlo en Encuentra24 y leerlo con la extensión. Avanza solo al final cuando el anuncio pasa
 // a activo (anuncios_e24.estado), que es lo que hace "Leer este anuncio".
 
-type Texto = {
-  es?: { titulo: string; descripcion: string };
-  en?: { titulo: string; descripcion: string };
-  orden_fotos?: { foto: number; muestra: string }[];
-};
-
 export default async function Publicar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> }) {
   const { id } = await params;
   const { aviso } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase
-    .from("anuncios_e24")
-    .select("id, referencia, estado, titulo, url, texto_preparado, propiedad_id, vence_en")
-    .eq("corredor_id", corredor.id)
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) notFound();
-  const a = data as { id: string; referencia: string; estado: string; titulo: string | null; url: string | null; texto_preparado: Texto | null; propiedad_id: string | null; vence_en: string | null };
-  const texto = a.texto_preparado ?? {};
-  const [{ data: casa }, { data: conexiones }] = await Promise.all([
-    a.propiedad_id
-      ? supabase.from("propiedades").select("id, titulo, fotos").eq("corredor_id", corredor.id).eq("id", a.propiedad_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+  const [{ data }, texto, { data: conexiones }] = await Promise.all([
+    supabase
+      .from("anuncios_e24")
+      .select("id, referencia, estado, titulo, url, vence_en, propiedades(titulo, estado)")
+      .eq("corredor_id", corredor.id)
+      .eq("id", id)
+      .maybeSingle(),
+    textoDeAnuncio(supabase, corredor, id),
     supabase
       .from("extension_conexiones")
       .select("conectada_at")
@@ -48,6 +37,16 @@ export default async function Publicar({ params, searchParams }: { params: Promi
       .is("revocada_at", null)
       .limit(1),
   ]);
+  if (!data || !texto) notFound();
+  const { propiedades: casa, ...a } = data as unknown as {
+    id: string;
+    referencia: string;
+    estado: string;
+    titulo: string | null;
+    url: string | null;
+    vence_en: string | null;
+    propiedades: { titulo: string; estado: string } | null;
+  };
   const demo = corredor.activo === false;
   const extension = !demo && (conexiones?.length ?? 0) > 0;
   const activo = a.estado === "activo";
@@ -55,30 +54,29 @@ export default async function Publicar({ params, searchParams }: { params: Promi
   const hecho = a.estado !== "borrador";
   const asistente = corredor.nombre_asistente ?? "Patty";
 
-  const enlace = corredor.whatsapp_numero ? enlaceWhatsApp(corredor.whatsapp_numero, a.referencia) : null;
-  const partes = (t: { titulo: string; descripcion: string } | undefined, idioma: "es" | "en"): Partes | null =>
-    t ? { titulo: t.titulo, descripcion: descripcionConEnlace(t.descripcion, enlace, idioma) } : null;
-  const es = partes(texto.es, "es");
-  const en = partes(texto.en, "en");
-  // Las fotos en el mismo orden en que se las mostró a Claude al preparar el anuncio (lib/asistente/cerebro.ts).
-  const fotosCasa = [...(((casa as { fotos?: Foto[] } | null)?.fotos ?? []) as Foto[])].sort((x, y) => (x.orden ?? 0) - (y.orden ?? 0));
-  const orden = (texto.orden_fotos ?? []).map((o) => ({ ...o, url: fotosCasa[o.foto - 1]?.url ?? null }));
-  const ordenTexto = orden.map((o, i) => `${i + 1}. Foto ${o.foto}: ${o.muestra}`).join("\n");
-  const nombre = a.titulo ?? (casa as { titulo?: string } | null)?.titulo ?? `ref. ${a.referencia}`;
+  const { es, en, enlace, falta, fotos: orden } = texto;
+  const detenida = falta.some((x) => x.bloquea);
+  const ordenTexto = orden.map((o, i) => `${i + 1}. Foto ${o.numero}: ${o.muestra}`).join("\n");
+  const nombre = a.titulo ?? casa?.titulo ?? `ref. ${a.referencia}`;
 
   const pasos: PasoGuia[] = [
     {
       id: "preparar",
       nombre: "Preparado",
-      titulo: "El texto ya está listo",
+      titulo: detenida ? "Todavía no se puede publicar" : falta.length ? "Antes de publicar" : "El texto ya está listo",
       ilustracion: <IlusCopiarCampos />,
-      contenido: (
-        <>
-          <p className="pap-instruccion">
-            {asistente} escribió el título y la descripción{texto.en ? " en español e inglés" : ""}. La descripción termina con tu enlace de WhatsApp con la
-            referencia <strong>{a.referencia}</strong>: así sabes qué clientes llegan por este anuncio.
+      siguiente: detenida ? null : falta.length ? "Seguir igual" : undefined,
+      contenido: falta.length ? (
+        falta.map((x) => (
+          <p key={x.clave} className="pap-nota pap-nota-ambar">
+            {x.texto} {x.href && <Link href={x.href}>{x.boton}</Link>}
           </p>
-        </>
+        ))
+      ) : (
+        <p className="pap-instruccion">
+          {asistente} escribió el título y la descripción{en ? " en español e inglés" : ""}. La descripción termina con tu enlace de WhatsApp con la
+          referencia <strong>{a.referencia}</strong>: así sabes qué clientes llegan por este anuncio.
+        </p>
       ),
     },
     {
@@ -93,7 +91,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
           {orden.length > 0 && (
             <ol className="pap-fotos" aria-label="Orden de las fotos">
               {orden.map((o, i) => (
-                <li key={`${o.foto}-${i}`}>
+                <li key={`${o.numero}-${i}`}>
                   {o.url ? (
                     // eslint-disable-next-line @next/next/no-img-element -- miniatura de una foto propia del bucket
                     <img src={o.url} alt="" loading="lazy" />
@@ -132,10 +130,12 @@ export default async function Publicar({ params, searchParams }: { params: Promi
           <p className="pap-nota">
             ¿Sin la extensión o desde el teléfono? Usa los botones de Copiar del paso anterior y pega cada parte donde corresponde.
           </p>
-          <p className="pap-nota pap-nota-ambar">
-            <strong>No borres el enlace de WhatsApp</strong> del final de la descripción: trae la referencia {a.referencia}, que dice de cuál anuncio viene
-            cada cliente.
-          </p>
+          {enlace && (
+            <p className="pap-nota pap-nota-ambar">
+              <strong>No borres el enlace de WhatsApp</strong> del final de la descripción: trae la referencia {a.referencia}, que dice de cuál anuncio
+              viene cada cliente.
+            </p>
+          )}
           <a href="https://www.encuentra24.com/costa-rica-es" target="_blank" rel="noreferrer" className="boton primario pap-accion" data-patty="anuncio-abrir-e24">
             Abrir Encuentra24
           </a>
@@ -157,7 +157,12 @@ export default async function Publicar({ params, searchParams }: { params: Promi
       titulo: "Léelo con la extensión",
       ilustracion: <IlusLeerAnuncio />,
       siguiente: null,
-      contenido: (
+      contenido: !enlace ? (
+        <p className="pap-nota pap-nota-ambar">
+          Todavía no: sin tu enlace de WhatsApp, la extensión no sabe que este anuncio es tuyo. Cuando soporte ponga el número de tu asistente, cambia la
+          descripción en Encuentra24 por la nueva y vuelve aquí. Mientras tanto sigue como «Por publicar».
+        </p>
+      ) : (
         <>
           <ol className="pap-subpasos">
             <li>
@@ -208,8 +213,8 @@ export default async function Publicar({ params, searchParams }: { params: Promi
         id="anuncio"
         etiqueta="Pasos para publicar el anuncio"
         pasos={pasos}
-        cumplidos={hecho ? pasos.map((p) => p.id) : ["preparar"]}
-        clave={clavePasos("anuncio", a.id)}
+        cumplidos={hecho ? pasos.map((p) => p.id) : falta.length ? [] : ["preparar"]}
+        clave={detenida ? null : clavePasos("anuncio", a.id)}
         final={{
           titulo: activo ? "Listo: tu anuncio está publicado" : "Este anuncio ya no está por publicar",
           contenido: (
@@ -217,14 +222,16 @@ export default async function Publicar({ params, searchParams }: { params: Promi
               <p>
                 {activo
                   ? "Cada cliente que escriba por el enlace del anuncio queda contado en Anuncios, y en su ficha verás de cuál anuncio vino."
-                  : "Míralo en Anuncios."}
+                  : a.estado === "eliminado"
+                    ? "Lo quitaste de tus anuncios."
+                    : "Míralo en Anuncios."}
               </p>
-              <VigenciaAnuncio id={a.id} estado={a.estado} venceEn={a.vence_en} hoy={diaEn(corredor.zona_horaria)} volver="publicar" />
+              <VigenciaAnuncio id={a.id} estado={a.estado} venceEn={a.vence_en} hoy={diaEn(corredor.zona_horaria)} cerrada={!!comoSeCerro(casa?.estado)} />
               <div className="pap-acciones" style={{ justifyContent: "center" }}>
                 <Link href="/panel/anuncios" className="boton primario">
                   Ver mis anuncios
                 </Link>
-                {a.url && (
+                {a.url && a.estado !== "eliminado" && (
                   <a href={a.url} target="_blank" rel="noreferrer" className="boton">
                     Verlo en Encuentra24
                   </a>

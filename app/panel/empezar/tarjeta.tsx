@@ -1,57 +1,34 @@
-"use client";
+import { cookies } from "next/headers";
+import { enLista } from "@/lib/panel/ajustes-reglas";
+import { COOKIE_LUEGO, NOMBRE_PASO, OBLIGATORIOS, PASOS_PUESTA } from "@/lib/panel/puesta";
+import { BotonEnviar } from "../boton-enviar";
+import { Formulario } from "../ui/formulario";
+import { BotonEnlace, Medidor } from "../ui/piezas";
+import { dejarParaLuego } from "./acciones";
+import "./empezar.css";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ocultarHasta, sigueOculta } from "@/lib/panel/pasos";
-import { IconoFlecha } from "../iconos";
-import "../pasos/pasos.css";
-
-// Tarjeta de Inicio mientras falte algo de la puesta en marcha: "Termina de preparar a Patty: 3 de 6 listos", con
-// su barra y "Continuar". "Más tarde" la esconde 3 días en este navegador; al completar lo obligatorio no se dibuja.
-
-export function TarjetaPuesta({ corredor, asistente, listos, total, hechos }: { corredor: string; asistente: string; listos: number; total: number; hechos: boolean[] }) {
-  const clave = `puesta:luego:${corredor}`;
-  // null: todavía no se sabe si la cerró (se lee en el navegador); así no aparece y desaparece de golpe.
-  const [visible, setVisible] = useState<boolean | null>(null);
-  useEffect(() => {
-    let oculta = false;
-    try {
-      oculta = sigueOculta(window.localStorage.getItem(clave), Date.now());
-    } catch {
-      // sin almacenamiento: se muestra
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo existe en el navegador: se lee al montar para no romper la hidratación.
-    setVisible(!oculta);
-  }, [clave]);
-  if (!visible) return null;
-  const luego = () => {
-    try {
-      window.localStorage.setItem(clave, ocultarHasta(Date.now()));
-    } catch {
-      // sin almacenamiento: solo se esconde hasta recargar
-    }
-    setVisible(false);
-  };
+/** En el Inicio, mientras falte algo de lo obligatorio de la puesta en marcha. «Más tarde» la esconde unos días. */
+export async function TarjetaPuesta({ corredor, asistente, listos, total, hechos }: { corredor: string; asistente: string; listos: number; total: number; hechos: boolean[] }) {
+  if ((await cookies()).get(COOKIE_LUEGO)?.value === corredor) return null;
+  const falta = PASOS_PUESTA.filter((p, i) => !hechos[i] && OBLIGATORIOS.includes(p)).map((p) => NOMBRE_PASO[p].toLowerCase());
   return (
-    <section className="puesta-tarjeta" aria-labelledby="puesta-titulo" data-patty="inicio-puesta">
-      <div className="puesta-tarjeta-texto">
-        <strong id="puesta-titulo">
-          Termina de preparar a {asistente}: {listos} de {total} listos
-        </strong>
-        <span className="puesta-segmentos" role="img" aria-label={`${listos} de ${total} pasos listos`}>
-          {hechos.map((h, i) => (
-            <i key={i} className={h ? "listo" : undefined} />
-          ))}
-        </span>
-        <span>Así contesta como tú, con tus casas y tu horario.</span>
+    <section className="u-tarjeta u-empezar-tarjeta" aria-labelledby="puesta-titulo" data-patty="inicio-puesta">
+      <div className="u-empezar-tarjeta-texto">
+        <h2 id="puesta-titulo" className="u-tarjeta-titulo">
+          Termina de preparar a {asistente}
+        </h2>
+        <Medidor pct={(listos / total) * 100} etiqueta="Puesta en marcha" />
+        <p className="u-suave u-chico">
+          {listos} de {total} listos · te falta: {enLista(falta)}
+        </p>
       </div>
-      <div className="puesta-tarjeta-acciones">
-        <button type="button" className="puesta-luego" onClick={luego} data-patty="inicio-puesta-luego">
-          Más tarde
-        </button>
-        <Link href="/panel/empezar" className="boton primario" data-patty="inicio-puesta-continuar">
-          Continuar <IconoFlecha tamano={18} />
-        </Link>
+      <div className="u-empezar-tarjeta-acciones">
+        <Formulario accion={dejarParaLuego} alDeshacer={dejarParaLuego} etiqueta="Dejarlo para más tarde">
+          <BotonEnviar texto="Más tarde" pendiente="Más tarde" tipo="liso" dataPatty="inicio-puesta-luego" />
+        </Formulario>
+        <BotonEnlace href="/panel/empezar" tipo="primario" dataPatty="inicio-puesta-continuar">
+          Continuar
+        </BotonEnlace>
       </div>
     </section>
   );

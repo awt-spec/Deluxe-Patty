@@ -1,0 +1,598 @@
+/* Redes sociales: las casas con su material y las cuatro herramientas (un post, la pauta, la estrategia y las fotos). */
+@layer legado, u-base, u-kit;
+
+/* ---- Lo que se repite ---- */
+.u-redes-espera {
+  display: block;
+  height: 220px;
+}
+.u-redes-trabajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+}
+.u-redes-trabajo[data-abriendo="si"] {
+  opacity: 0.55;
+}
+.u-redes-renglones {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+.u-redes-ancho {
+  max-width: 68ch;
+}
+.u-redes-corto {
+  justify-self: start;
+}
+.u-redes-subtitulo {
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  font-weight: 650;
+}
+.u-redes-nota {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+}
+.u-redes-nota[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-redes-nota[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+/* Un texto para copiar: se ve como va a salir, con sus renglones. */
+.u-redes-texto {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  color: var(--u-tinta);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.u-redes-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u-redes-fichas > .u-chip {
+  white-space: normal;
+}
+.u-redes-lista {
+  display: grid;
+  gap: 8px;
+}
+.u-redes-lista-punto {
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.u-redes-lista-punto > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.u-redes-lista-punto[data-punto="si"]::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.6em;
+  border-radius: 50%;
+  background: var(--u-verde);
+}
+.u-redes-lista[data-tono="bien"] svg {
+  color: var(--u-verde);
+}
+.u-redes-lista[data-tono="falta"] svg {
+  color: var(--u-ambar);
+}
+.u-redes-total {
+  display: grid;
+}
+.u-redes-total-cifra {
+  color: var(--u-tinta);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Publica primero ---- */
+.u-redes-primero {
+  display: grid;
+  gap: 16px;
+}
+.u-redes-primero-casa {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: start;
+}
+.u-redes-primero-foto {
+  grid-row: span 2;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  object-fit: cover;
+}
+.u-redes-primero-dicho {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+.u-redes-primero-dicho > .u-chip {
+  margin-bottom: 3px;
+  white-space: normal;
+}
+.u-redes-primero-titulo {
+  color: var(--u-tinta);
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.u-redes-primero-titulo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-redes-primero-boton {
+  justify-self: start;
+}
+@media (min-width: 1180px) {
+  .u-redes-primero {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 18px;
+  }
+  .u-redes-primero-casa:not(:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 12px;
+  }
+  .u-redes-primero-casa:not(:only-child) > .u-redes-primero-foto {
+    grid-row: auto;
+    aspect-ratio: 3 / 2;
+  }
+  .u-redes-primero-casa:only-child {
+    grid-column: 1 / -1;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .u-redes-primero-casa:only-child > .u-redes-primero-foto {
+    aspect-ratio: 3 / 2;
+  }
+}
+@media (max-width: 899px) {
+  .u-redes-primero-titulo {
+    padding-block: 4px;
+  }
+}
+
+/* ---- Guardado en este navegador ---- */
+.u-redes-guardado {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--u-borde);
+}
+.u-redes-guardado:first-child {
+  border-top: 0;
+}
+.u-redes-guardado > .u-fila {
+  flex: 1;
+  padding-right: 6px;
+  border-top: 0;
+}
+.u-redes-guardado > .u-boton-icono {
+  margin-right: 10px;
+}
+.u-redes-mas {
+  margin: 2px 12px 8px;
+}
+
+/* ---- Tus casas ---- */
+.u-redes-sin-foto {
+  display: grid;
+  place-items: center;
+  color: var(--u-tinta-3);
+}
+.u-redes-celda {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+.u-redes-piezas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u-redes-piezas > .u-boton {
+  padding-inline: 10px;
+}
+/* Lo que todavía no se puede: se ve cuál es, y la línea de abajo dice qué le falta. */
+.u-redes-falta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px dashed var(--u-borde-fuerte);
+  border-radius: 9px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+@media (max-width: 899px) {
+  .u-redes-falta {
+    min-height: 44px;
+  }
+}
+
+/* ---- La casa con que se trabaja ---- */
+.u-redes-de {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px var(--u-tarjeta-relleno);
+}
+.u-redes-de-datos {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .u-redes-de {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px 24px;
+    align-items: end;
+  }
+}
+.u-redes-empezar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 10px;
+}
+.u-redes-empezar-casa {
+  overflow: hidden;
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+}
+.u-redes-empezar-casa > .u-fila {
+  height: 100%;
+  padding: 10px 12px;
+  border-top: 0;
+}
+
+/* ---- Mejorar un post ---- */
+textarea.u-redes-escribir {
+  min-height: 280px;
+  max-height: 65dvh;
+  line-height: 1.5;
+  field-sizing: content;
+}
+@media (max-width: 899px) {
+  textarea.u-redes-escribir {
+    min-height: 190px;
+  }
+}
+.u-redes-antes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-redes-antes-uno {
+  display: grid;
+  max-width: min(190px, 100%);
+  min-height: 44px;
+  align-content: center;
+  padding: 5px 11px;
+  border: 1px solid var(--u-borde-fuerte);
+  border-radius: 9px;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-mini);
+  text-align: left;
+}
+.u-redes-antes-uno:hover {
+  background: var(--u-pasar);
+}
+.u-redes-antes-uno[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+}
+.u-redes-critica {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 14px 22px;
+}
+.u-redes-puntos {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.u-redes-versiones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-redes-version {
+  display: grid;
+  gap: 9px;
+  padding-top: 16px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-redes-version-nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--u-tinta);
+  font-weight: 650;
+}
+
+/* ---- Pautas ---- */
+.u-redes-cuanto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 20px 32px;
+}
+.u-redes-gasto {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+  width: 100%;
+}
+.u-redes-pasos {
+  display: grid;
+  gap: 12px;
+  counter-reset: paso;
+}
+.u-redes-paso {
+  position: relative;
+  min-height: 24px;
+  padding: 1px 0 0 36px;
+  counter-increment: paso;
+  overflow-wrap: anywhere;
+}
+.u-redes-paso::before {
+  content: counter(paso);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: var(--u-letra-mini);
+  font-weight: 650;
+}
+
+/* ---- La estrategia ---- */
+.u-redes-documento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.u-redes-parejas {
+  display: grid;
+  gap: 10px;
+}
+.u-redes-pareja-nombre {
+  color: var(--u-tinta);
+  font-weight: 600;
+}
+.u-redes-inicio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u-redes-inicio > .u-entrada {
+  width: auto;
+}
+.u-redes-avance {
+  display: grid;
+  gap: 7px;
+}
+.u-redes-dias {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* La que toca lleva fondo: sale hasta la orilla de la tarjeta sin mover las columnas. */
+  margin-inline: -10px;
+}
+.u-redes-dia {
+  display: grid;
+  grid-template-columns: 24px 82px 84px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 11px 10px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-redes-dia:first-child {
+  border-top: 0;
+}
+.u-redes-dia[data-toca="si"] {
+  border-top-color: transparent;
+  border-radius: 10px;
+  background: var(--u-verde-suave);
+}
+.u-redes-dia[data-toca="si"] + .u-redes-dia {
+  border-top-color: transparent;
+}
+.u-redes-dia-marca {
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  cursor: pointer;
+}
+.u-redes-dia-cuando {
+  display: grid;
+  color: var(--u-tinta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.u-redes-dia-atras {
+  color: var(--u-ambar-tinta);
+  font-size: var(--u-letra-mini);
+}
+.u-redes-dia-dicho {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.u-redes-dia-tema {
+  color: var(--u-tinta);
+  font-weight: 550;
+}
+.u-redes-dia[data-hecho="si"] .u-redes-dia-tema,
+.u-redes-dia[data-hecho="si"] .u-redes-dia-cuando {
+  color: var(--u-tinta-3);
+  font-weight: 400;
+}
+@media (max-width: 899px) {
+  .u-redes-dia {
+    grid-template-areas: "marca cuando formato" "marca dicho dicho" "marca hacer hacer";
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    align-items: start;
+    padding: 12px 10px 12px 0;
+  }
+  .u-redes-dia-marca {
+    grid-area: marca;
+    min-height: 44px;
+    margin-top: -10px;
+  }
+  .u-redes-dia-cuando {
+    grid-area: cuando;
+  }
+  .u-redes-dia-formato {
+    grid-area: formato;
+  }
+  .u-redes-dia-dicho {
+    grid-area: dicho;
+  }
+  .u-redes-dia-hacer {
+    grid-area: hacer;
+    justify-self: start;
+  }
+}
+
+/* ---- Analizar fotos ---- */
+.u-redes-tira {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px 10px;
+}
+.u-redes-tira-foto {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+}
+.u-redes-tira-imagen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  object-fit: cover;
+}
+.u-redes-tira-nombre {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.u-redes-galeria {
+  display: grid;
+  gap: 10px;
+}
+.u-redes-galeria-nota {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.u-redes-portadas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 18px;
+}
+.u-redes-portada {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+/* Las dos con el mismo alto: se nota cuál es la de historias. */
+.u-redes-portada-foto {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 290px;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  object-fit: cover;
+}
+.u-redes-portada-foto[data-formato="historia"] {
+  aspect-ratio: 9 / 16;
+}
+.u-redes-mejorar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-redes-mejorar:first-child {
+  border-top: 0;
+}
+.u-redes-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  gap: 18px 24px;
+}
+.u-redes-foto {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.u-redes-foto-imagen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  object-fit: cover;
+}
+.u-redes-foto-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  width: 100%;
+  color: var(--u-tinta);
+}
+.u-redes-notas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 14px;
+  width: 100%;
+  font-size: var(--u-letra-chica);
+}
+.u-redes-notas-una {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+@media (max-width: 899px) {
+  .u-redes-foto {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,186 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { corredorBase, repoEnMemoria } from "../dobles";
+import { ID, estado, supabaseFalso } from "./entorno";
+
+// Lo que la asistente sabe de la pantalla en que está la persona (contextoPantalla) y lo que aparta en la agenda con sus palabras.
+
+vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
+
+const { contextoPantalla, hablarConPatty } = await import("@/lib/panel/patty");
+
+const corredor = { ...corredorBase(), id: ID.deluxe, nombre_contacto: "Patricia" };
+const AHORA = new Date("2026-12-23T18:00:00Z"); // miércoles, mediodía en Costa Rica
+const hace = (dias: number) => new Date(AHORA.getTime() - dias * 86_400_000).toISOString();
+
+const cliente = (id: string, de: string, nombre: string) => ({
+  id, corredor_id: de, es_corredor: false, nombre, telefono: "+50600000001", email: null, origen: "whatsapp", etapa: "interesado", etapa_at: hace(6),
+  created_at: hace(20), busca: { zonas: ["Escazú"], habitaciones: 3 }, notas: null, seguimiento_fecha: null, seguimiento_nota: null, motivo_perdida: null,
+  ultima_actividad_at: hace(5), oferta_monto: null, oferta_moneda: null, propiedad_interes_id: null, cierre_precio: null, cierre_comision: null, cierre_moneda: null, cierre_at: null,
+});
+
+let db: ReturnType<typeof supabaseFalso>;
+beforeEach(() => {
+  db = supabaseFalso({
+    contactos: [cliente(ID.cliente, ID.deluxe, "Laura Ficticia"), cliente(ID.clienteAjeno, ID.otro, "Cliente Ajeno")],
+    conversaciones: [
+      { id: ID.conversacion, corredor_id: ID.deluxe, contacto_id: ID.cliente },
+      { id: ID.conversacionAjena, corredor_id: ID.otro, contacto_id: ID.clienteAjeno },
+    ],
+    // De la más nueva a la más vieja, como los pide la consulta.
+    mensajes: [
+      { corredor_id: ID.deluxe, conversacion_id: ID.conversacion, autor: "asistente", contenido: "¿Le sirve el jueves?", estado_borrador: "pendiente" },
+      { corredor_id: ID.deluxe, conversacion_id: ID.conversacion, autor: "corredor", contenido: "Con gusto, Laura", estado_borrador: null },
+      { corredor_id: ID.deluxe, conversacion_id: ID.conversacion, autor: "cliente", contenido: "¿Tiene algo con jardín?", estado_borrador: null },
+      { corredor_id: ID.otro, conversacion_id: ID.conversacionAjena, autor: "cliente", contenido: "Secreto ajeno", estado_borrador: null },
+    ],
+  });
+  estado.admin = db;
+});
+const contexto = (ruta: string) => contextoPantalla(db as never, corredor, ruta, AHORA);
+
+describe("en qué pantalla está", () => {
+  it.each([
+    ["/panel", "Inicio"],
+    ["/panel/revisar", "Por contestar"],
+    ["/panel/mas", "Todo"],
+    ["/panel/probar", "Probar la asistente"],
+    ["/panel/ajustes#google", "Ajustes"],
+  ])("%s se llama como en el menú: %s", async (ruta, nombre) => {
+    expect(await contexto(ruta)).toBe(`Pantalla: ${nombre}.`);
+  });
+});
+
+describe("el chat con un cliente", () => {
+  it("sabe de quién se habla: su ficha, qué sigue y la conversación, con la propuesta que todavía no salió", async () => {
+    const t = await contexto(`/panel/conversaciones/${ID.conversacion}?volver=1`);
+    expect(t).toContain("Pantalla: Chat con un cliente.");
+    expect(t).toContain("Cliente: Laura Ficticia.");
+    expect(t).toContain("Escazú");
+    expect(t).toContain("Lo que sigue con este cliente: ");
+    expect(t).toMatch(/Cliente: ¿Tiene algo con jardín\?\nPatricia: Con gusto, Laura\nAsistente \(propuesta sin enviar\): ¿Le sirve el jueves\?/);
+  });
+
+  it("la ficha de ese cliente dice lo mismo", async () => {
+    expect((await contexto(`/panel/clientes/${ID.cliente}`)).split("\n").slice(1)).toEqual((await contexto(`/panel/conversaciones/${ID.conversacion}`)).split("\n").slice(1));
+  });
+
+  it.each([`/panel/conversaciones/${ID.conversacionAjena}`, `/panel/clientes/${ID.clienteAjeno}`])("con datos de otro corredor no dice nada: %s", async (ruta) => {
+    const t = await contexto(ruta);
+    expect(t).not.toMatch(/Ajeno|Secreto/);
+    expect(t.split("\n")).toHaveLength(1);
+  });
+});
+
+// Las preguntas que ofrece cada pantalla se tienen que poder contestar: lo que se ve ahí le llega, con las mismas cuentas de la pantalla.
+describe("lo que se está viendo", () => {
+  const casa = (id: string, de: string, titulo: string, extra: object = {}) => ({
+    id, corredor_id: de, codigo: `DE-${titulo.slice(-1)}`, titulo, tipo: "casa", operacion: "venta", estado: "activa", zona: "Escazú", canton: "Escazú", precio: 450000, moneda: "USD",
+    habitaciones: 3, banos: 2, m2_construccion: 200, m2_terreno: 300, descripcion: "Con jardín", url_e24: null, created_at: hace(40), updated_at: hace(2), fotos: [], ...extra,
+  });
+  const anuncio = (id: string, de: string, casaId: string, titulo: string) => ({
+    id, corredor_id: de, referencia: `REF-${titulo.slice(-1)}`, titulo, url: "https://www.encuentra24.com/x", e24_id: "1", estado: "activo", publicado_en: "2026-12-01", vence_en: "2026-12-25", propiedad_id: casaId,
+  });
+  const dueno = (id: string, de: string, titulo: string) => ({
+    id, corredor_id: de, url: `https://www.encuentra24.com/costa-rica-es/bienes-raices-venta-de-propiedades-casas/${id}`, titulo, zona: "Escazú", precio: 300000, moneda: "USD", habitaciones: 3, m2_construccion: 150,
+    puntaje: 90, senales: [], foto_url: null, es_dueno: true, estado_contacto: "respondio", estado_at: hace(1), created_at: hace(5), propiedad_id: null, telefono: null, nombre_anunciante: "Dueño Ficticio", notas: null,
+  });
+
+  beforeEach(() => {
+    Object.assign(db.tablas, {
+      propiedades: [casa(ID.casa, ID.deluxe, "Casa Prueba A"), casa(ID.casaAjena, ID.otro, "Casa Ajena B")],
+      anuncios_e24: [anuncio("a1", ID.deluxe, ID.casa, "Anuncio propio"), anuncio("a2", ID.otro, ID.casaAjena, "Anuncio Ajeno")],
+      leads_duenos: [dueno("d1", ID.deluxe, "Casa con patio"), dueno("d2", ID.otro, "Casa Ajena de dueño")],
+      horarios_visitas: [0, 1, 2, 3, 4, 5, 6].map((dia_semana) => ({ corredor_id: ID.deluxe, dia_semana, desde: "09:00", hasta: "12:00", hora_inicio: "09:00", hora_fin: "12:00" })),
+    });
+    Object.assign(db.tablas.contactos![0]!, { propiedad_interes_id: ID.casa, etapa: "perdido", motivo_perdida: "El precio", etapa_at: hace(3) });
+  });
+  const interesada = () => Object.assign(db.tablas.contactos![0]!, { etapa: "negociando", motivo_perdida: null, oferta_monto: 430000, oferta_moneda: "USD" });
+
+  it("Mis casas: cuánto lleva cada una, quién la quiere, qué ofrecieron y qué le falta", async () => {
+    interesada();
+    const t = await contexto("/panel/propiedades?vista=lista");
+    expect(t).toContain("- Casa Prueba A (DE-A): 22 días publicada; 1 interesado (Laura Ficticia); sin visitas; mejor oferta $430.000");
+    expect(t).toContain("le falta: Sin fotos");
+    expect(t).not.toContain("Ajena");
+  });
+
+  it("la ficha de una casa trae sus datos y cómo va; la de otro corredor, nada", async () => {
+    interesada();
+    const t = await contexto(`/panel/propiedades/${ID.casa}`);
+    expect(t).toContain('"titulo":"Casa Prueba A"');
+    expect(t).toContain("Cómo va esta casa:\n- Casa Prueba A (DE-A): 22 días publicada; 1 interesado (Laura Ficticia)");
+    expect(await contexto(`/panel/propiedades/${ID.casaAjena}`)).toBe("Pantalla: Ficha de una casa.");
+  });
+
+  it("Anuncios: qué trae cada uno y cuándo vence", async () => {
+    const t = await contexto("/panel/anuncios");
+    expect(t).toMatch(/- Anuncio propio: publicado; Vence en 2 días; 0 clientes escribieron \(0 en los últimos 30 días\)/);
+    expect(t).not.toContain("Ajeno");
+  });
+
+  it("Dueños directos: cuántos hay en cada etapa y a cuál escribirle primero", async () => {
+    const t = await contexto("/panel/duenos");
+    expect(t).toContain("Dueños directos por etapa: Respondieron: 1.");
+    expect(t).toMatch(/en orden:\n- Casa con patio; Dueño Ficticio; Escazú; \$300\.000; /);
+    expect(t).not.toContain("Ajena");
+  });
+
+  it("Resultados: de dónde vienen los clientes y por qué se pierden", async () => {
+    const t = await contexto("/panel/negocio?periodo=mes");
+    expect(t).toContain("- De 1 cliente que terminó, 0 cerraron.");
+    expect(t).toContain("WhatsApp directo (1 llegó, 0 cerraron)");
+    expect(t).toContain("- Por qué se perdieron: El precio (1).");
+  });
+
+  it("Agenda: qué horas le quedan libres", async () => {
+    expect(await contexto("/panel/agenda?vista=semana")).toMatch(/Horas libres para enseñar casas \(algunas de cada día\):\n- jueves 24 de diciembre: 9:00 a\. m\./);
+  });
+
+  it("si no se puede leer, contesta sin eso y no deja datos en el registro", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const caida = { from: () => { throw new Error("base caída +50688880001"); } };
+    expect(await contextoPantalla(caida as never, corredor, "/panel/duenos", AHORA)).toBe("Pantalla: Dueños directos.");
+    expect(JSON.stringify(registro.mock.calls)).toContain("error_patty_pantalla");
+    expect(JSON.stringify(registro.mock.calls)).not.toContain("50688880001");
+    registro.mockRestore();
+  });
+});
+
+describe("apartar tiempo desde el chat", () => {
+  const armar = () => {
+    const enMemoria = repoEnMemoria(corredor);
+    return { ...enMemoria, deps: { repo: enMemoria.repo, cerebro: {}, whatsapp: {}, registrar: () => {} } as never };
+  };
+  const pedir = (deps: never, mensaje = "Apartar mañana en la tarde") => hablarConPatty(deps, db as never, corredor, [], mensaje);
+
+  it("la respuesta trae con qué deshacerlo: solo lo que apartó este pedido", async () => {
+    const { deps, bloqueos, repo } = armar();
+    await repo.crearBloqueo(ID.deluxe, new Date(Date.now() + 3_600_000), new Date(Date.now() + 7_200_000), "otro compromiso");
+    const antes = (bloqueos as { id: string }[]).map((b) => b.id);
+    const r = await pedir(deps);
+    expect(r).toMatchObject({ ok: true, cambio: true });
+    const nuevos = (bloqueos as { id: string }[]).map((b) => b.id).filter((id) => !antes.includes(id));
+    expect(nuevos).toHaveLength(1);
+    expect(r.ok && r.deshacer).toEqual(nuevos);
+  });
+
+  it("si ya estaba apartado no ofrece deshacer: quitaría lo que se apartó antes", async () => {
+    const { deps, bloqueos } = armar();
+    await pedir(deps);
+    const otra = await pedir(deps);
+    expect(otra.ok && otra.texto).toContain("ya estaba apartado");
+    expect(otra.ok && otra.deshacer).toBeUndefined();
+    expect(bloqueos).toHaveLength(1);
+  });
+
+  it("si no se pudo leer lo apartado, lo apartado vale igual y solo falta el botón", async () => {
+    const { deps, bloqueos, repo } = armar();
+    repo.bloqueosEntre = async () => Promise.reject(new Error("base caída"));
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await pedir(deps);
+    registro.mockRestore();
+    expect(r).toMatchObject({ ok: true, cambio: true });
+    expect(r.ok && r.deshacer).toBeUndefined();
+    expect(bloqueos).toHaveLength(1);
+  });
+});

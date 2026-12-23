@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import { cierreActual, cuentaDelCierre, datosDelCierre, enLista, operacionDe, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
+import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "@/lib/crm/cartera";
+
+const AHORA = new Date("2026-12-23T18:00:00Z");
+const ZONA = "America/Costa_Rica";
+
+const cliente = (x: Partial<FilaCliente> = {}): FilaCliente => ({
+  id: "laura",
+  nombre: "Laura Méndez",
+  telefono: "+50688880001",
+  etapa: "negociando",
+  etapa_at: "2026-12-10T15:00:00Z",
+  created_at: "2026-11-20T15:00:00Z",
+  busca: { operacion: "venta" },
+  origen: "whatsapp",
+  seguimiento_fecha: null,
+  seguimiento_nota: null,
+  motivo_perdida: null,
+  ultima_actividad_at: null,
+  oferta_monto: null,
+  oferta_moneda: "USD",
+  propiedad_interes_id: "escazu",
+  cierre_propiedad_id: null,
+  cierre_precio: null,
+  cierre_comision: null,
+  cierre_moneda: "USD",
+  cierre_at: null,
+  ...x,
+});
+const casa = (x: Partial<FilaCasa> & { id: string }): FilaCasa => ({ titulo: x.id, codigo: `C-${x.id}`, zona: "Escazú", precio: 400_000, moneda: "USD", operacion: "venta", estado: "activa", ...x });
+const CASAS = [
+  casa({ id: "atenas", titulo: "Atenas", estado: "vendida" }),
+  casa({ id: "belen", titulo: "Belén", precio: "1500", operacion: "alquiler" }),
+  casa({ id: "cariari", titulo: "Cariari", estado: "reservada", precio: 200_000_000, moneda: "CRC" }),
+  casa({ id: "escazu", titulo: "Escazú" }),
+];
+const visita = (inicio: string, x: Partial<FilaVisita> = {}): FilaVisita => ({ id: inicio, contacto_id: "laura", propiedad_id: "escazu", inicio, estado: "agendada", ...x });
+
+function datos(suyo: Partial<FilaCliente> = {}, extra: { otros?: FilaCliente[]; visitas?: FilaVisita[] } = {}) {
+  const visitas = [...(extra.visitas ?? [])].sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const clientes = armarCartera({ clientes: [cliente(suyo), ...(extra.otros ?? [])], casas: CASAS, visitas, chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+  return datosDelCierre({ cliente: clientes[0]!, clientes, casas: CASAS, visitas, comisionPct: 5, zona: ZONA, ahora: AHORA });
+}
+const concepto = (filas: ReturnType<typeof cuentaDelCierre>, nombre: string) => filas?.find((f) => f.concepto === nombre)?.monto;
+
+describe("lo que lleva la ventana de cerrar la venta", () => {
+  it("abre con la casa que le interesa y lo que ofreció por ella; con otra casa, su precio de lista", () => {
+    const d = datos({ oferta_monto: "372000" });
+    expect(d).toMatchObject({ nombre: "Laura Méndez", casa: "escazu", hoy: "2026-12-23", oferta: { monto: 372_000, moneda: "USD" }, cierre: null });
+    expect(precioPropuesto(d, "escazu")).toEqual({ precio: "372.000", moneda: "USD" });
+    expect(precioPropuesto(d, "cariari")).toEqual({ precio: "200.000.000", moneda: "CRC" });
+    expect(precioPropuesto(d, null)).toEqual({ precio: "", moneda: "USD" });
+  });
+
+  it("primero sus casas, luego las que están en oferta y al final las que ya no", () => {
+    const d = datos({}, { visitas: [visita("2026-12-01T16:00:00Z", { propiedad_id: "belen", estado: "realizada" })] });
+    expect(d.casas.map((c) => [c.id, c.suya, c.aviso])).toEqual([
+      ["escazu", true, null],
+      ["belen", true, null],
+      ["cariari", false, "Reservada"],
+      ["atenas", false, "Ya está vendida"],
+    ]);
+  });
+
+  it("dice quién más quiere cada casa: solo clientes activos, y a él no", () => {
+    const otros = [
+      cliente({ id: "ana", nombre: "Ana" }),
+      cliente({ id: "sin", nombre: null, telefono: "+50688880009" }),
+      cliente({ id: "perdido", nombre: "Pedro", etapa: "perdido" }),
+      cliente({ id: "otra", nombre: "Marta", propiedad_interes_id: "belen" }),
+    ];
+    expect(datos({}, { otros }).quieren).toEqual({ escazu: ["Ana", "+506 8888 0009"], belen: ["Marta"] });
+  });
+
+  it("las visitas que vienen, de la más próxima a la última, y solo las de la casa elegida", () => {
+    const visitas = [
+      visita("2026-12-26T16:00:00Z"),
+      visita("2026-12-24T16:00:00Z", { propiedad_id: "belen" }),
+      visita("2026-12-27T16:00:00Z", { estado: "cancelada" }),
+      visita("2026-12-20T16:00:00Z"),
+      visita("2026-12-28T16:00:00Z", { contacto_id: "ana" }),
+    ];
+    const d = datos({}, { visitas });
+    expect(d.visitas.map((v) => v.cuando)).toEqual(["jueves 24 de diciembre, 10:00 a. m.", "sábado 26 de diciembre, 10:00 a. m."]);
+    expect(visitasDelCierre(d, "escazu").map((v) => v.casa)).toEqual(["escazu"]);
+    expect(visitasDelCierre(d, null)).toHaveLength(2);
+  });
+
+  it("al corregir abre con lo anotado y no con la oferta", () => {
+    const d = datos({ etapa: "cerrado", oferta_monto: 372_000, cierre_propiedad_id: "escazu", cierre_precio: "380000.5", cierre_comision: "15000", cierre_at: "2026-12-20T05:00:00Z" });
+    expect(seCorrige(d)).toBe(true);
+    // Las 11 de la noche del 19 en Costa Rica.
+    expect(d.cierre).toEqual({ casa: "escazu", precio: 380_000.5, comision: 15_000, moneda: "USD", dia: "2026-12-19" });
+    expect(precioPropuesto(d, "escazu")).toEqual({ precio: "380.000,50", moneda: "USD" });
+  });
+
+  it("si cerró sin anotar el precio, todavía se está anotando", () => {
+    const d = datos({ etapa: "cerrado", cierre_at: "2026-12-20T18:00:00Z" });
+    expect(seCorrige(d)).toBe(false);
+    expect(d.casa).toBe("escazu");
+    expect(cierreActual(d)).toBeNull();
+  });
+
+  it("una venta sin casa anotada se corrige sin ponerle la que le interesaba", () => {
+    expect(datos({ etapa: "cerrado", cierre_precio: 380_000, cierre_at: "2026-12-20T18:00:00Z" }).casa).toBeNull();
+  });
+
+  it("el recordatorio, con su día y lo que decía", () => {
+    expect(datos({ seguimiento_fecha: "2026-12-26", seguimiento_nota: "Llamarla por la oferta" }).recordatorio).toBe("sábado 26 de diciembre: Llamarla por la oferta");
+    expect(datos().recordatorio).toBeNull();
+  });
+});
+
+describe("la cuenta mientras escribe", () => {
+  const d = datos();
+  it("la misma que queda guardada: lista, descuento, comisión e IVA", () => {
+    const filas = cuentaDelCierre(d, { casa: "escazu", precio: "380.000", moneda: "USD", comision: "4,5" });
+    expect(concepto(filas, "Precio de lista")).toBe(400_000);
+    expect(concepto(filas, "Descuento negociado")).toBe(-20_000);
+    expect(concepto(filas, "Tu comisión")).toBe(17_100);
+    expect(concepto(filas, "Total a facturar")).toBe(19_323);
+  });
+
+  it("en un alquiler, un mes de renta; y con otra moneda no se compara con la lista", () => {
+    expect(operacionDe(d, "belen")).toBe("alquiler");
+    expect(concepto(cuentaDelCierre(d, { casa: "belen", precio: "1.400", moneda: "USD", comision: "" }), "Tu comisión")).toBe(1_400);
+    expect(concepto(cuentaDelCierre(d, { casa: "cariari", precio: "380.000", moneda: "USD", comision: "" }), "Precio de lista")).toBeUndefined();
+  });
+
+  it("no hay cuenta mientras no se entienda el precio", () => {
+    for (const precio of ["", "1,180", "3", "doscientos"]) expect(cuentaDelCierre(d, { casa: "escazu", precio, moneda: "USD", comision: "" })).toBeNull();
+  });
+
+  it("al corregir sin tocar el precio, la comisión vacía es la que ya tenía", () => {
+    const corregir = datos({ etapa: "cerrado", cierre_propiedad_id: "escazu", cierre_precio: 380_000, cierre_comision: 15_000, cierre_at: "2026-12-20T18:00:00Z" });
+    const con = (precio: string) => concepto(cuentaDelCierre(corregir, { casa: "escazu", precio, moneda: "USD", comision: "" }), "Tu comisión");
+    expect(con("380.000")).toBe(15_000);
+    expect(con("390.000")).toBe(19_500);
+  });
+});
+
+it("los nombres en una frase", () => {
+  expect([enLista([]), enLista(["Ana"]), enLista(["Ana", "Luis"]), enLista(["Ana", "Luis", "Marta"]), enLista(["Ana", "Luis", "Marta", "Pedro", "Rosa"])]).toEqual([
+    "",
+    "Ana",
+    "Ana y Luis",
+    "Ana, Luis y Marta",
+    "Ana, Luis y 3 más",
+  ]);
+});
+
+it("la cuenta se lee de un vistazo: sin aclarar lo que ya se entiende", () => {
+  const filas = renglonesDeCuenta(cuentaDelCierre(datos(), { casa: "escazu", precio: "380.000", moneda: "USD", comision: "" })!);
+  expect(filas.map((f) => [f.concepto, f.detalle])).toEqual([
+    ["Precio de lista", undefined],
+    ["Descuento negociado", "5\u00a0% de la lista"],
+    ["Precio final", undefined],
+    ["Tu comisión", "5\u00a0% del precio final"],
+    ["IVA 13 % (estimado)", undefined],
+    ["Total a facturar", undefined],
+  ]);
+});

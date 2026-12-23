@@ -1,0 +1,165 @@
+import { etiquetaHorario } from "../agenda/formato";
+import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
+import { montoExacto } from "../crm/dinero";
+import { resumenBusca, type Etapa } from "../crm/perfil";
+import type { CasaPropuesta, ClientePropuesta } from "../crm/propuestas";
+import { precio, textoBanos } from "../formato";
+import { esObjeto } from "./almacen";
+import { haceDias } from "./atencion-reglas";
+import type { Chat, MensajeChat } from "./chat";
+import { paraBuscar } from "./formato-panel";
+
+// Las reglas de la pantalla Revisar: qué pestaña se abre, quién sigue al resolver uno y qué se dice de cada casa. Puro; lo que se
+// lee de la base está en `pendientes.ts` y `propuestas.ts`.
+
+export type VistaRevisar = "respuestas" | "casas";
+
+/** La dirección de siempre para llegar a las casas (Inicio y los avisos enlazan ahí). */
+export const ANCLA_CASAS = "casas-para-clientes";
+
+/** La pestaña que se pide; si no se pide ninguna, la que tiene algo que hacer: primero las respuestas, porque alguien espera. */
+export function vistaDe(pedido: { ver?: string | null; chat?: string | null; ancla?: string | null }, hay: { respuestas: number; casas: number }): VistaRevisar {
+  if (pedido.ver === "respuestas" || pedido.ver === "casas") return pedido.ver;
+  if (pedido.ancla === `#${ANCLA_CASAS}`) return "casas";
+  if (pedido.chat) return "respuestas";
+  return hay.respuestas === 0 && hay.casas > 0 ? "casas" : "respuestas";
+}
+
+/**
+ * A quién se pasa cuando `ido` sale de la fila: el que le seguía y, si era el último, el de antes. `antes` y `ahora` son la fila en
+ * orden, de un momento y del siguiente. null si ya no queda nadie.
+ */
+export function siguienteDe(antes: string[], ahora: string[], ido: string): string | null {
+  const lugar = antes.indexOf(ido);
+  const quedan = new Set(ahora.filter((x) => x !== ido));
+  return antes.slice(lugar + 1).find((x) => quedan.has(x)) ?? antes.slice(0, Math.max(0, lugar)).findLast((x) => quedan.has(x)) ?? [...quedan][0] ?? null;
+}
+
+/**
+ * A quién se abre cuando cambia la fila o la dirección (`pedida` es el `?chat=`). Si la que estaba abierta salió sin que ella la tocara
+ * (la atendió en otro lado) o se pidió a alguien que ya no espera, `seFue` dice quién: abrir a otra persona sin explicarlo confunde.
+ */
+export function abrirEnFila(
+  antes: { ids: string[]; pedida: string | null; elegida: string | null },
+  ahora: { ids: string[]; pedida: string | null },
+  tocada: string | null,
+): { elegida: string | null; seFue: string | null } | null {
+  const { pedida } = ahora;
+  if (pedida && pedida !== antes.pedida && pedida !== antes.elegida) {
+    if (ahora.ids.includes(pedida)) return { elegida: pedida, seFue: null };
+    return { elegida: antes.elegida && ahora.ids.includes(antes.elegida) ? antes.elegida : (ahora.ids[0] ?? null), seFue: pedida };
+  }
+  if (antes.elegida && ahora.ids.includes(antes.elegida)) return null;
+  if (!antes.elegida) return ahora.ids[0] ? { elegida: ahora.ids[0], seFue: null } : null;
+  return { elegida: siguienteDe(antes.ids, ahora.ids, antes.elegida), seFue: antes.elegida === tocada ? null : antes.elegida };
+}
+
+/** Los que se llaman igual que otra persona de la lista: sin el teléfono a la vista no se sabe a cuál se le manda. */
+export function nombresRepetidos(personas: { id: string; nombre: string | null }[]): Set<string> {
+  const porNombre = new Map<string, Set<string>>();
+  for (const { id, nombre } of personas) {
+    const clave = paraBuscar(nombre ?? "");
+    if (clave) porNombre.set(clave, (porNombre.get(clave) ?? new Set()).add(id));
+  }
+  return new Set([...porNombre.values()].filter((ids) => ids.size > 1).flatMap((ids) => [...ids]));
+}
+
+export interface ClienteDeCasa {
+  id: string;
+  nombre: string | null;
+  telefono: string;
+  etapa: Etapa;
+  /** Por qué le sirve: "Busca en Escazú", "Entra en su presupuesto". */
+  porque: string[];
+  /** Por qué no se le puede escribir desde aquí; null si WhatsApp deja. */
+  cerrada: string | null;
+  /** Hay otra persona en la lista con el mismo nombre. */
+  repetido: boolean;
+}
+
+/** Una casa nueva y a quiénes les sirve, con las fechas y los montos ya escritos. */
+export interface CasaDeRevisar {
+  casa: CasaPropuesta;
+  precio: string;
+  /** "Escazú", "3 cuartos", "2½ baños". */
+  datos: string[];
+  /** Cuándo entró: "hoy", "ayer", "hace 5 días". */
+  entro: string;
+  clientes: ClienteDeCasa[];
+}
+
+export interface GrupoDeCasa {
+  casa: CasaPropuesta;
+  clientes: { cliente: ClientePropuesta; porque: string[]; ventana: { abierta: boolean; razon: string | null } }[];
+}
+
+export function casasDeRevisar(grupos: GrupoDeCasa[], ahora: Date, zona: string): CasaDeRevisar[] {
+  const hoy = fechaIso(fechaLocal(ahora, zona));
+  const repetidos = nombresRepetidos(grupos.flatMap((g) => g.clientes.map((c) => c.cliente)));
+  return grupos
+    .filter((g) => g.clientes.length > 0)
+    .map(({ casa, clientes }) => ({
+      casa,
+      precio: casa.precio ? `${precio(Number(casa.precio), casa.moneda)}${casa.operacion === "alquiler" ? " al mes" : ""}` : "Sin precio",
+      datos: [casa.zona?.trim() || null, casa.habitaciones ? `${casa.habitaciones} ${casa.habitaciones === 1 ? "cuarto" : "cuartos"}` : null, casa.banos ? textoBanos(Number(casa.banos)) : null].filter(
+        (x): x is string => !!x,
+      ),
+      entro: haceDias(diasEntreFechas(fechaIso(fechaLocal(new Date(casa.created_at), zona)), hoy)),
+      clientes: clientes.map(({ cliente, porque, ventana }) => ({
+        id: cliente.id,
+        nombre: cliente.nombre?.trim() || null,
+        telefono: cliente.telefono,
+        etapa: cliente.etapa as Etapa,
+        // Si lo que busca no da para una razón, al menos lo que pidió.
+        porque: porque.length ? porque : [resumenBusca(cliente.busca ?? {})].filter(Boolean),
+        cerrada: ventana.abierta ? null : (ventana.razon ?? "WhatsApp no deja escribirle desde aquí. Ábrelo en tu WhatsApp."),
+        repetido: repetidos.has(cliente.id),
+      })),
+    }));
+}
+
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** La línea debajo del título, con hechos: "5 clientes te esperan · 3 casas para 7 clientes". */
+export function resumenRevisar(d: { esperan: number; sinContestar: number; casas: CasaDeRevisar[] }): string {
+  const personas = new Set(d.casas.flatMap((c) => c.clientes.map((x) => x.id))).size;
+  return [
+    d.esperan ? cuantos(d.esperan, "cliente te espera", "clientes te esperan") : d.sinContestar ? cuantos(d.sinContestar, "cliente sin contestar", "clientes sin contestar") : "Nada por revisar",
+    d.casas.length ? `${cuantos(d.casas.length, "casa", "casas")} para ${cuantos(personas, "cliente", "clientes")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** El par cliente y casa, para reconocerlo en la pantalla. */
+export const parDe = (cliente: string, casa: string) => `${cliente}.${casa}`;
+
+// ---------- Quien espera ----------
+
+/** Lo que más pesa para contestarle, de una vez: qué ofreció o qué casa quiere y su próxima visita; si no hay nada, lo que busca. */
+export function hechosDe(t: Pick<Chat, "oferta" | "casa" | "proximaVisita" | "cliente">, zona: string): string[] {
+  const { oferta, casa, proximaVisita } = t;
+  const hechos = [
+    oferta ? `Ofreció ${montoExacto(oferta.monto, oferta.moneda)}${casa ? ` por ${casa.titulo}` : ""}` : casa ? `Le interesa ${casa.titulo}` : null,
+    proximaVisita ? `${proximaVisita.confirmada ? "Visita" : "Visita sin confirmar"} el ${etiquetaHorario(new Date(proximaVisita.inicio), zona)}` : null,
+  ].filter((x): x is string => !!x);
+  const busca = resumenBusca(t.cliente.busca);
+  return hechos.length || !busca ? hechos : [`Busca: ${busca}`];
+}
+
+/** Desde qué mensaje se muestra: lo último que se le dijo y todo lo que escribió después. Lo de antes queda a un toque. */
+export function desdeCual(mensajes: Pick<MensajeChat, "cuando">[], espera: string): number {
+  const primero = mensajes.findIndex((m) => Date.parse(m.cuando) >= Date.parse(espera));
+  return Math.max(0, (primero < 0 ? mensajes.length : primero) - 1);
+}
+
+// ---------- Lo que queda guardado en la pestaña ----------
+
+const esCodigoCorto = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f.-]{1,80}$/i.test(x);
+
+/** A quién se le abrió WhatsApp y falta saber si se le escribió. */
+export const listaDeCodigos = (v: unknown): string[] | null => (Array.isArray(v) && v.length <= 200 && v.every(esCodigoCorto) ? v : null);
+
+/** Las respuestas a medio escribir, por chat. */
+export const textosPorChat = (v: unknown): Record<string, string> | null =>
+  esObjeto(v) && Object.keys(v).length <= 200 && Object.entries(v).every(([k, t]) => esCodigoCorto(k) && typeof t === "string" && t.length <= 10_000) ? (v as Record<string, string>) : null;

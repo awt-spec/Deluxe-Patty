@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoDe, pasaFiltro, silencioDe, textoDelChat, vistaDe, type ChatEnLista, type UltimoMensaje } from "../lib/panel/bandeja-reglas";
+import { estadoDe, pasaFiltro, repartirChats, silencioDe, textoDelChat, trozoDe, vistaDe, type ChatEnLista, type UltimoMensaje } from "../lib/panel/bandeja-reglas";
 import { coincide } from "../lib/panel/formato-panel";
 
 const ahora = new Date("2026-12-23T17:00:00Z");
@@ -10,7 +10,9 @@ const estado = (x: Partial<Parameters<typeof estadoDe>[0]>) => estadoDe({ estado
 describe("en qué está cada chat", () => {
   it("de lo más urgente a lo más tranquilo", () => {
     expect(estado({ estado: "cerrada", conBorrador: true })).toBe("cerrado");
-    expect(estado({ conBorrador: true, estado: "escalada" })).toBe("respuesta");
+    // Pidió hablar con ella: la respuesta que haya es la de "ya le aviso", así que lo que se ve es que quiere hablar.
+    expect(estado({ conBorrador: true, estado: "escalada" })).toBe("hablar");
+    expect(estado({ conBorrador: true })).toBe("respuesta");
     expect(estado({ estado: "escalada" })).toBe("hablar");
     expect(estado({ ultimo: m() })).toBe("sin_contestar");
     expect(estado({ ultimo: m(), control: "corredor" })).toBe("sin_contestar");
@@ -25,6 +27,8 @@ describe("en qué está cada chat", () => {
     expect(silencioDe(m({ direccion: "saliente", created_at: hace(60 * 24 * 4 + 5) }), ahora)).toBe(4);
     expect(silencioDe(m(), ahora)).toBeNull();
     expect(silencioDe(null, ahora)).toBeNull();
+    // No contesta porque no le llegó: no está callado.
+    expect(silencioDe(m({ direccion: "saliente", estado_entrega: "fallido", created_at: hace(60 * 24 * 4) }), ahora)).toBeNull();
   });
 });
 
@@ -49,6 +53,8 @@ describe("filtros", () => {
     cuando: hace(1),
     abierto: true,
     silencio: null,
+    sinContestar: null,
+    casa: null,
     ...x,
   });
   it("te esperan: pidió hablar, respuesta lista o nadie contestó", () => {
@@ -68,5 +74,37 @@ describe("filtros", () => {
     expect(coincide(t, "solis")).toBe(true);
     expect(coincide(t, "8800 0001")).toBe(true);
     expect(coincide(t, "piscina")).toBe(true);
+    expect(coincide(textoDelChat(chat({ casa: { titulo: "Villa blanca", codigo: "DP-01" } })), "villa")).toBe(true);
+  });
+  it("los que esperan van arriba, primero quien lleva más tiempo; los demás, por lo más reciente", () => {
+    const lista = [
+      chat({ id: "a", cuando: hace(1) }),
+      chat({ id: "b", estado: "sin_contestar", cuando: hace(6), sinContestar: { cuantos: 1, desde: hace(6) } }),
+      chat({ id: "c", estado: "hablar", cuando: hace(10), sinContestar: { cuantos: 4, desde: hace(300) } }),
+      chat({ id: "d", estado: "respuesta", cuando: hace(20) }),
+      chat({ id: "e", estado: "tuyo", cuando: hace(0) }),
+    ];
+    const { esperan, resto } = repartirChats(lista);
+    expect(esperan.map((c) => c.id)).toEqual(["c", "d", "b"]);
+    expect(resto.map((c) => c.id)).toEqual(["e", "a"]);
+  });
+});
+
+describe("el pedazo donde está lo que se buscó", () => {
+  it("resalta lo que está escrito, con sus tildes, y corta en palabras completas", () => {
+    expect(trozoDe("¿Tiene *jardín* grande?", "jardin")).toEqual({ antes: "¿Tiene ", igual: "jardín", despues: " grande?" });
+    const largo = `${"palabra ".repeat(20)}la terraza ${"otra ".repeat(40)}`;
+    const t = trozoDe(largo, "TERRAZA")!;
+    expect(t.igual).toBe("terraza");
+    expect(t.antes).toMatch(/^…palabra (palabra )*la $/);
+    expect(t.despues).toMatch(/^( otra)+…$/);
+  });
+  it("con las palabras sueltas resalta la más larga, y si falta una no sirve", () => {
+    expect(trozoDe("Una casa con piscina", "piscina casa")).toEqual({ antes: "Una casa con ", igual: "piscina", despues: "" });
+    expect(trozoDe("Una casa con piscina", "casa jardín")).toBeNull();
+    expect(trozoDe("Una casa", " ")).toBeNull();
+  });
+  it("aguanta los caracteres dobles", () => {
+    expect(trozoDe("👍🏽 Sí, el sábado", "sabado")).toEqual({ antes: "👍🏽 Sí, el ", igual: "sábado", despues: "" });
   });
 });

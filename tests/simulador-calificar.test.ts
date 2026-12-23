@@ -58,10 +58,10 @@ describe("Qué se guarda al calificar una respuesta de prueba", () => {
     expect(queGuardar(pedido({ motivo: "otra" })).duda).toBeNull();
   });
 
-  it("debió pasármelo: nada, solo el aviso de Ajustes", () => {
+  it("debió pasármelo: nada, solo dónde se cambian los temas", () => {
     const plan = queGuardar(pedido({ motivo: "pasarmelo", texto: "Eso se lo paso a Patricia." }));
     expect(plan).toEqual({ correccion: null, conocimiento: null, duda: null, irAAjustes: true });
-    expect(fraseGuardado(plan)).toMatch(/Ajustes/);
+    expect(fraseGuardado(plan, "Lola")).toBe("Los temas que Lola te pasa se cambian en «Cómo contesta».");
   });
 
   it("sin la pregunta del cliente no hay tema: ni lo que sabe ni duda", () => {

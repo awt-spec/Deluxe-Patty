@@ -127,6 +127,26 @@ describe("imagen para redes", () => {
     expect(pedidos).toEqual([FOTO]);
   });
 
+  it("?precio=no quita el precio y ?titulo= cambia el título, sin pedir nada a internet", async () => {
+    const bytes = await foto("jpeg");
+    alPedirFoto = contesta(new Uint8Array(bytes));
+    const dibujar = async (extra = "") => Buffer.from(await (await pedir(ID.casa, extra)).arrayBuffer());
+    // El precio es lo único en el color principal entre la foto y la franja del logo.
+    const conColorDelPrecio = async (png: Buffer) => {
+      const puntos = await sharp(png).extract({ left: 0, top: 640, width: 1080, height: 310 }).removeAlpha().raw().toBuffer();
+      let n = 0;
+      for (let i = 0; i < puntos.length; i += 3) if (puntos[i] < 30 && Math.abs(puntos[i + 1] - 168) < 20 && Math.abs(puntos[i + 2] - 132) < 20) n++;
+      return n;
+    };
+    const normal = await dibujar();
+    expect(await conColorDelPrecio(normal)).toBeGreaterThan(200);
+    expect(await conColorDelPrecio(await dibujar("&precio=no"))).toBe(0);
+    expect((await dibujar(`&titulo=${encodeURIComponent("Vista al valle 🌿")}`)).equals(normal)).toBe(false);
+    // Un número que no es de la ficha no se dibuja: queda el título de la ficha.
+    expect((await dibujar(`&titulo=${encodeURIComponent("Solo $1.000")}`)).equals(normal)).toBe(true);
+    expect([...new Set(pedidos)]).toEqual([FOTO]);
+  });
+
   it("descargar manda el archivo con el código de la casa", async () => {
     const bytes = await foto("jpeg");
     alPedirFoto = contesta(new Uint8Array(bytes));

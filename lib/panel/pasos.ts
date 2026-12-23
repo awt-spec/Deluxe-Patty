@@ -2,13 +2,13 @@
 // cuál sigue, cuál va antes y dónde se recuerda en el navegador. Sin React ni navegador, para poder probarlas.
 //
 // Una guía es una lista de pasos cuyo último es la pantalla final ("listo"). Cada paso puede estar "cumplido"
-// según datos reales (hay casas, el anuncio ya está activo…): mientras la persona no haya vuelto atrás a
-// propósito, la guía salta los pasos cumplidos y muestra el primero que falta.
+// según datos reales (hay casas, el anuncio ya está activo…): al llegar, la guía salta los pasos cumplidos y muestra
+// el primero que falta; el que la persona abre a propósito se queda, aunque ya esté hecho.
 
-/** Lo que la persona eligió: el paso que tocó y si fue hacia atrás (eso apaga el avance automático). */
+/** El paso donde está y si se queda ahí aunque los datos lo den por hecho. */
 export interface Eleccion<P extends string> {
   elegido: P | null;
-  volvioAtras: boolean;
+  fijo: boolean;
 }
 
 export const indiceDe = <P extends string>(pasos: readonly P[], p: P) => Math.max(0, pasos.indexOf(p));
@@ -30,33 +30,23 @@ export function primerNoCumplido<P extends string>(pasos: readonly P[], cumplido
   return finalDe(pasos);
 }
 
-/**
- * El paso que se muestra. Si la persona volvió atrás (o empezó de nuevo), se respeta su paso aunque esté cumplido;
- * si no, desde el paso elegido (o el guardado, o el primero) se salta lo que ya está hecho.
- */
+/** El paso que se muestra: el que abrió la persona o, desde el guardado (o el primero), el primero que falta. */
 export function pasoVisible<P extends string>(pasos: readonly P[], e: Eleccion<P>, cumplido: (p: P) => boolean): P {
-  if (e.volvioAtras && e.elegido) return e.elegido;
+  if (e.fijo && e.elegido) return e.elegido;
   return primerNoCumplido(pasos, cumplido, e.elegido);
 }
 
-/** Lo que pasa al tocar "Siguiente": se avanza y vuelve el avance automático. */
-export function alSiguiente<P extends string>(pasos: readonly P[], actual: P): Eleccion<P> {
-  return { elegido: siguientePaso(pasos, actual), volvioAtras: false };
+/** Abrir un paso. Si ya estaba hecho se queda; si no, la guía sigue sola cuando los datos lo marquen. */
+export function alElegir<P extends string>(p: P, cumplido: (p: P) => boolean): Eleccion<P> {
+  return { elegido: p, fijo: cumplido(p) };
 }
 
-/** Lo que pasa al tocar "Atrás": se va al anterior y se queda ahí aunque esté hecho. */
-export function alAtras<P extends string>(pasos: readonly P[], actual: P): Eleccion<P> {
-  return { elegido: anteriorPaso(pasos, actual), volvioAtras: true };
+export function alSiguiente<P extends string>(pasos: readonly P[], actual: P, cumplido: (p: P) => boolean): Eleccion<P> {
+  return alElegir(siguientePaso(pasos, actual), cumplido);
 }
 
-/** Tocar un paso del progreso: hacia atrás se respeta; hacia adelante vuelve el avance automático. */
-export function alElegir<P extends string>(pasos: readonly P[], actual: P, p: P): Eleccion<P> {
-  return { elegido: p, volvioAtras: indiceDe(pasos, p) <= indiceDe(pasos, actual) };
-}
-
-/** "Empezar de nuevo": el primer paso, aunque esté hecho. */
-export function alEmpezarDeNuevo<P extends string>(pasos: readonly P[]): Eleccion<P> {
-  return { elegido: pasos[0], volvioAtras: true };
+export function alAtras<P extends string>(pasos: readonly P[], actual: P, cumplido: (p: P) => boolean): Eleccion<P> {
+  return alElegir(anteriorPaso(pasos, actual), cumplido);
 }
 
 /** "Paso 2 de 5" (la pantalla final no cuenta). */
@@ -85,16 +75,3 @@ export function pasoGuardado<P extends string>(pasos: readonly P[], valor: strin
   if (p && cumplido && p === finalDe(pasos) && pasos.slice(0, -1).some((x) => !cumplido(x))) return null;
   return p;
 }
-
-// --- "Más tarde" --------------------------------------------------------------------------------------
-
-const DIA = 24 * 60 * 60_000;
-
-/** ¿Sigue oculta una tarjeta que se cerró con "Más tarde"? `hasta` es la marca guardada (ms). */
-export function sigueOculta(hasta: string | null | undefined, ahora: number): boolean {
-  const n = Number(hasta);
-  return Number.isFinite(n) && n > ahora;
-}
-
-/** Hasta cuándo se oculta al tocar "Más tarde" (3 días). */
-export const ocultarHasta = (ahora: number, dias = 3) => String(ahora + dias * DIA);

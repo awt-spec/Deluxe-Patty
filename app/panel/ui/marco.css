@@ -411,9 +411,16 @@
     align-items: flex-start;
     border-top: 0;
   }
-  .u-aviso-llamar {
+  /* A la derecha de la fila, lo que se hace sin abrirla: llamar, "Ya lo hice", dejarlo para otro día. */
+  .u-aviso-item > :not(.u-aviso-fila, dialog) {
+    flex: none;
     align-self: center;
+    margin-right: 6px;
+  }
+  .u-aviso-item > :not(.u-aviso-fila, dialog):last-child {
     margin-right: 12px;
+  }
+  .u-aviso-llamar {
     border: 1px solid var(--u-borde);
     color: var(--u-verde-fuerte);
   }
@@ -454,6 +461,34 @@
     }
     .u-aviso-detalle {
       -webkit-line-clamp: 1;
+    }
+    /* Con botones al lado, "atrasado 4 días" baja a su renglón: si no, el nombre se parte en pedazos. */
+    .u-aviso-con-botones > .u-aviso-fila {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 2px;
+      padding-right: 6px;
+    }
+    .u-aviso-con-botones .u-aviso-derecha {
+      grid-column: 2;
+      justify-items: start;
+    }
+  }
+  /* En la campana de la computadora no cabe todo en un renglón: los botones van debajo del texto. */
+  @media (min-width: 900px) {
+    .u-hoja .u-aviso-con-botones {
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+    }
+    .u-hoja .u-aviso-con-botones > .u-aviso-fila {
+      flex: 1 0 100%;
+      padding-bottom: 8px;
+    }
+    .u-hoja .u-aviso-con-botones > .u-aviso-fila + * {
+      margin-left: 66px;
+    }
+    .u-hoja .u-aviso-con-botones .u-aviso-accion {
+      display: none;
     }
   }
 }

@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { filtrarConocidos } from "@/lib/panel/duenos";
+import type { Resultado } from "@/lib/panel/resultado";
 import { IconoBuscar } from "../../iconos";
+import { Formulario } from "../../ui/formulario";
 
 // La lista de corredores conocidos con un buscador (por nombre, empresa o teléfono). El filtro corre en el navegador
 // sobre lo que ya leyó la página con la sesión del corredor; "Quitar" usa la acción que le pasa la página.
@@ -17,8 +19,10 @@ export interface Conocido {
 
 const inicial = (c: Conocido) => (c.nombre ?? c.empresa ?? "").trim().slice(0, 1).toUpperCase() || "#";
 
-/** `quitar` es la acción del servidor (se puede pasar como prop a un componente del navegador). */
-export function ListaConocidos({ lista, quitar }: { lista: Conocido[]; quitar: (f: FormData) => void | Promise<void> }) {
+type Accion = (f: FormData) => Promise<Resultado>;
+
+/** `quitar` y `deshacer` son acciones del servidor (se pueden pasar como prop a un componente del navegador). */
+export function ListaConocidos({ lista, quitar, deshacer }: { lista: Conocido[]; quitar: Accion; deshacer: Accion }) {
   const [q, setQ] = useState("");
   const vistos = filtrarConocidos(lista, q);
   return (
@@ -60,12 +64,12 @@ export function ListaConocidos({ lista, quitar }: { lista: Conocido[]; quitar: (
             <span className="cc-origen" data-origen={c.anunciante_e24_id ? "anuncio" : "mano"}>
               {c.anunciante_e24_id ? "Desde un anuncio" : "Agregado a mano"}
             </span>
-            <form action={quitar} className="cc-quitar">
+            <Formulario accion={quitar} alDeshacer={deshacer} className="cc-quitar">
               <input type="hidden" name="id" value={c.id} />
               <button type="submit" className="chico peligro" aria-label={`Quitar a ${c.nombre ?? c.telefono ?? "este corredor"}`}>
                 Quitar
               </button>
-            </form>
+            </Formulario>
           </li>
         ))}
       </ul>

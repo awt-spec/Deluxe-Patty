@@ -1,175 +1,432 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, formulario, redirigeA, supabaseFalso } from "./entorno";
+import { ID, estado, formulario } from "./entorno";
+import { NO_LO_ENCONTRE, clienteCrm, hacer, montarCrm, vueltaDe } from "./base-crm";
 
-// Hallazgos del QA del panel (17-18 nov 2026) en la ficha del cliente: el cierre (reabrir y volver a cerrar, avisos
-// que no borran lo escrito, doble toque), el recordatorio (fecha vacía, nota larga, Enter) y la oferta ambigua.
+// El dinero de un cliente (la venta y la oferta) y su recordatorio, por la acción entera. La base en memoria rechaza lo que rechaza
+// Postgres. Los casos salen del QA del panel: cierres que se volvían a fechar, montos ambiguos, fechas vacías y dobles toques.
 
 vi.mock("next/navigation", () => import("./mocks/navegacion"));
 vi.mock("next/cache", () => import("./mocks/cache"));
 vi.mock("next/headers", () => import("./mocks/headers"));
-vi.mock("next/server", () => import("./mocks/servidor-next"));
 vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
-vi.mock("@/lib/asistente/dependencias", () => import("./mocks/dependencias"));
 
-const clientes = await import("@/app/panel/clientes/acciones");
+const acciones = await import("@/app/panel/clientes/acciones");
+type Accion = (f: FormData) => Promise<unknown>;
 
-const corredor = { id: ID.deluxe, activo: true, zona_horaria: "America/Costa_Rica", comision_pct: 5 };
-const CERRADO_EN_SEPTIEMBRE = {
+const AHORA = "2026-12-23T18:00:00.000Z"; // miércoles 23 de diciembre, mediodía en Costa Rica
+const OTRA_CASA = "60000000-0000-4000-8000-000000000003";
+const SEGUNDA_CITA = "50000000-0000-4000-8000-000000000003";
+const CERRO = {
   etapa: "cerrado",
-  etapa_at: "2026-09-10T15:00:00Z",
-  cierre_at: "2026-09-10T15:00:00Z",
-  cierre_precio: 300_000,
-  cierre_comision: 15_000,
+  etapa_at: "2026-08-10T15:00:00+00:00",
+  cierre_at: "2026-08-10T15:00:00+00:00",
+  cierre_precio: 372_000,
+  cierre_comision: 18_600,
   cierre_moneda: "USD",
-  cierre_propiedad_id: null,
-  busca: { operacion: "venta" },
+  cierre_propiedad_id: ID.casa,
 };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-18T04:30:00Z")); // martes 17 de noviembre, 22:30 en Costa Rica
-  const filas = {
-    contactos: [
-      { id: ID.cliente, corredor_id: ID.deluxe, etapa: "interesado", cierre_at: null, cierre_precio: null, seguimiento_fecha: "2026-11-24", seguimiento_nota: "Llamarla" },
-      { id: ID.clienteAjeno, corredor_id: ID.otro, etapa: "cerrado", cierre_at: "2026-09-10T15:00:00Z", cierre_precio: 400_000, cierre_moneda: "USD" },
-    ],
+const montar = (cliente: Record<string, unknown> = {}, casa: Record<string, unknown> = {}) =>
+  montarCrm({
+    contactos: [clienteCrm(cliente), clienteCrm({ ...CERRO, id: ID.clienteAjeno, corredor_id: ID.otro, nombre: "Otra", telefono: "+50688000002", seguimiento_fecha: "2026-12-24" })],
     propiedades: [
-      { id: ID.casa, corredor_id: ID.deluxe, titulo: "Apartamento", precio: 2_800, moneda: "USD", operacion: "alquiler" },
-      { id: ID.casaAjena, corredor_id: ID.otro, titulo: "Otra", precio: 100_000, moneda: "USD", operacion: "venta" },
+      { id: ID.casa, corredor_id: ID.deluxe, codigo: "DLX-001", titulo: "Casa en Escazú", precio: 385_000, moneda: "USD", operacion: "venta", estado: "activa", ...casa },
+      { id: OTRA_CASA, corredor_id: ID.deluxe, codigo: "DLX-002", titulo: "Apartamento en Lindora", precio: 2_800, moneda: "USD", operacion: "alquiler", estado: "activa" },
+      { id: ID.casaAjena, corredor_id: ID.otro, codigo: "OT-1", titulo: "Ajena", precio: 9_000_000, moneda: "USD", operacion: "venta", estado: "activa" },
     ],
-  };
-  estado.sesion = { corredor, usuario: { id: ID.usuario, email: "patricia@ejemplo.com" }, supabase: supabaseFalso(filas) };
-  estado.admin = supabaseFalso(structuredClone(filas));
+    actividades: [],
+    citas: [],
+  });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(AHORA));
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "clave de mentira para la prueba");
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
-const cliente = () => estado.admin.tablas.contactos[0];
-const historia = () => (estado.admin.tablas.actividades ?? []).map((a) => String(a.texto));
-const escrituras = () => [...estado.sesion!.supabase.escrituras, ...estado.admin.escrituras];
-const aviso = (url: string) => new URL(url, "https://x").searchParams.get("aviso");
+const con = (accion: Accion) => (campos: Record<string, string> = {}) => hacer(accion(formulario({ cliente: ID.cliente, ...campos })));
+const deshacer = (r: Awaited<ReturnType<typeof hacer>>) => hacer(acciones.deshacerCambio(vueltaDe(r)));
+/** Contra otro corredor ninguna acción escribe ni dice nada de ese cliente. */
+const conAjenoNoHaceNada = async (accion: Accion, campos: Record<string, string>) => {
+  const m = montar();
+  const antes = structuredClone(m.tablas);
+  expect(await con(accion)({ cliente: ID.clienteAjeno, seguro: "si", ...campos })).toEqual(NO_LO_ENCONTRE);
+  expect(m.escrituras()).toEqual([]);
+  expect(m.tablas).toEqual(antes);
+};
 
-describe("Cierre: reabrir y volver a cerrar es un cierre nuevo, con la fecha de hoy", () => {
-  it("desde la ficha: al sacarlo de Cerró se anula el cierre; al volver, el nuevo cuenta en noviembre", async () => {
-    Object.assign(cliente(), CERRADO_EN_SEPTIEMBRE);
-    await redirigeA(clientes.cambiarEtapa(formulario({ id: ID.cliente, etapa: "negociando" })));
-    expect(cliente()).toMatchObject({ etapa: "negociando", cierre_precio: null, cierre_comision: null, cierre_moneda: null, cierre_at: null });
-    expect(historia()).toContain("Cierre anulado: era $300.000,00".replace(/ /g, " "));
+describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
+  const cerrar = con(acciones.cerrarVenta);
+  const visita = { corredor_id: ID.deluxe, contacto_id: ID.cliente, fin: "2026-12-26T17:00:00+00:00", propiedades: { titulo: "Casa en Escazú" } };
 
-    await redirigeA(clientes.cambiarEtapa(formulario({ id: ID.cliente, etapa: "cerrado" })));
-    expect(cliente()).toMatchObject({ etapa: "cerrado", cierre_at: "2026-11-18T04:30:00.000Z", etapa_at: "2026-11-18T04:30:00.000Z", cierre_precio: null });
+  it("guarda con la casa que le interesa, estima la comisión y quita el recordatorio; Deshacer lo devuelve todo", async () => {
+    const m = montar({ etapa: "negociando", propiedad_interes_id: ID.casa, seguimiento_fecha: "2026-12-24", seguimiento_nota: "Llamarla por la oferta" });
+    const antes = { ...m.cliente() };
+    const r = await cerrar({ precio: "372.000", moneda: "USD", comision: "" });
+    expect(r).toMatchObject({ ok: true, aviso: "Felicidades: quedó en $372.000 y tu comisión es de $18.600. Quité su recordatorio." });
+    expect(m.cliente()).toMatchObject({ ...CERRO, etapa_at: AHORA, cierre_at: AHORA, seguimiento_fecha: null, seguimiento_nota: null });
+    expect(m.historia()).toEqual(["Cerró Casa en Escazú en $372.000,00 · comisión $18.600,00"]);
 
-    const r = await clientes.anotarCierre(formulario({ id: ID.cliente, precio: "450000", comision: "", moneda: "USD" }));
-    expect(r).toEqual({ ok: true, aviso: "¡Felicidades! Cierre guardado." });
-    expect(cliente()).toMatchObject({ cierre_precio: 450_000, cierre_at: "2026-11-18T04:30:00.000Z" });
-    expect(historia().at(-1)).not.toMatch(/corregido/);
+    expect(await deshacer(r)).toEqual({ ok: true, aviso: "Listo, quedó como estaba." });
+    expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });
+    expect(m.historia()).toEqual([]);
   });
 
-  it("desde el tablero igual: sacarlo de Cerró limpia el cierre (lo escribe el backend, filtrando por corredor)", async () => {
-    Object.assign(cliente(), CERRADO_EN_SEPTIEMBRE);
-    expect(await clientes.moverEtapa(ID.cliente, "negociando")).toBe(true);
-    expect(cliente()).toMatchObject({ etapa: "negociando", cierre_precio: null, cierre_at: null });
-    const cambio = estado.admin.escrituras.find((e) => e.tabla === "contactos" && e.op === "update")!;
-    expect(cambio.filtros).toEqual([["corredor_id", ID.deluxe], ["id", ID.cliente]]);
-    expect(await clientes.cerrarDesdeTablero(ID.cliente, { precio: "450000", moneda: "USD", comision: "" })).toEqual({ ok: true });
-    expect(cliente()).toMatchObject({ cierre_precio: 450_000, cierre_at: "2026-11-18T04:30:00.000Z" });
+  it("marca la casa y cancela solo las visitas que vienen a esa casa; avisa de las demás, y Deshacer repone todo", async () => {
+    const m = montar({ etapa: "negociando" });
+    m.tablas.citas!.push(
+      { ...visita, id: ID.cita, propiedad_id: ID.casa, inicio: "2026-12-26T16:00:00+00:00", estado: "confirmada" },
+      { ...visita, id: SEGUNDA_CITA, propiedad_id: OTRA_CASA, inicio: "2026-12-28T16:00:00+00:00", estado: "agendada" },
+      { ...visita, id: "50000000-0000-4000-8000-000000000004", propiedad_id: ID.casa, inicio: "2026-12-20T16:00:00+00:00", estado: "agendada" },
+      { ...visita, id: ID.citaAjena, corredor_id: ID.otro, contacto_id: ID.clienteAjeno, propiedad_id: ID.casa, inicio: "2026-12-26T16:00:00+00:00", estado: "agendada" },
+    );
+    const estados = () => [m.tablas.propiedades![0]!.estado, ...m.tablas.citas!.map((c) => c.estado)];
+    const r = await cerrar({ casa: ID.casa, precio: "372000", moneda: "USD", casa_cerrada: "si", cancelar_visitas: "si" });
+    expect(r).toMatchObject({
+      ok: true,
+      aviso:
+        "Felicidades: quedó en $372.000 y tu comisión es de $18.600. La casa quedó como vendida. Cancelé su visita del sábado 26 de diciembre: no le escribí. Todavía tiene una visita el lunes 28 de diciembre.",
+    });
+    expect(estados()).toEqual(["vendida", "cancelada", "agendada", "agendada", "agendada"]);
+    expect(m.historia()).toHaveLength(2);
+    await deshacer(r);
+    expect(estados()).toEqual(["activa", "confirmada", "agendada", "agendada", "agendada"]);
+    expect(m.historia()).toEqual([]);
   });
 
-  it("«Cambiar el cierre» de uno ya cerrado sigue sin volver a fecharlo", async () => {
-    Object.assign(cliente(), CERRADO_EN_SEPTIEMBRE);
-    expect(await clientes.anotarCierre(formulario({ id: ID.cliente, precio: "290000", comision: "", moneda: "USD" }))).toEqual({ ok: true, aviso: "Listo, cierre corregido." });
-    expect(cliente()).toMatchObject({ cierre_precio: 290_000, cierre_at: "2026-09-10T15:00:00Z", etapa_at: "2026-09-10T15:00:00Z" });
+  it("un alquiler queda como alquilado y la comisión es un mes de renta", async () => {
+    const m = montar({ etapa: "visita" });
+    expect(await cerrar({ casa: OTRA_CASA, precio: "2.700", moneda: "USD", casa_cerrada: "si" })).toMatchObject({
+      ok: true,
+      aviso: "Felicidades: quedó en $2.700 al mes y tu comisión es de $2.700. La casa quedó como alquilada.",
+    });
+    expect(m.historia()).toEqual(["Alquiló Apartamento en Lindora en $2.700,00 al mes · comisión $2.700,00"]);
+  });
+
+  it("si la casa no se pudo marcar, la venta queda guardada y se dice", async () => {
+    const m = montar();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    estado.sesion!.supabase.errorEn.propiedades = { code: "XX000" };
+    expect(await cerrar({ casa: ID.casa, precio: "372000", moneda: "USD", casa_cerrada: "si" })).toMatchObject({
+      ok: true,
+      aviso: expect.stringMatching(/ No pude marcar la casa como vendida: cámbiala en Mis casas\.$/),
+    });
+    expect(m.cliente()).toMatchObject({ etapa: "cerrado", cierre_precio: 372_000 });
+  });
+
+  it("puede dejar el recordatorio que tenía o poner uno para pedirle que lo recomiende", async () => {
+    const conRecordatorio = { seguimiento_fecha: "2026-12-24", seguimiento_nota: "Llevarle las llaves" };
+    let m = montar(conRecordatorio);
+    await cerrar({ precio: "372000", moneda: "USD", dejar_recordatorio: "si" });
+    expect(m.cliente()).toMatchObject({ etapa: "cerrado", ...conRecordatorio });
+    m = montar(conRecordatorio);
+    expect(await cerrar({ precio: "372000", moneda: "USD", seguimiento_dias: "30" })).toMatchObject({ aviso: expect.stringMatching(/ Te lo recuerdo el viernes 22 de enero de 2027\.$/) });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2027-01-22", seguimiento_nota: "Pedirle que te recomiende" });
+  });
+
+  it("un monto raro no es un error: se pregunta una vez, con todo lo raro junto, y con el sí se guarda", async () => {
+    const m = montar();
+    const r = await cerrar({ casa: ID.casa, precio: "3.720.000", moneda: "USD", comision: "15 %" });
+    expect(r).toEqual({
+      ok: false,
+      error: "Entendí $3.720.000: 9,7 veces lo que pide la casa ($385.000). Revisa que no sobre un cero. Tu comisión quedaría en $558.000, el 15\u00a0% del precio.",
+      seguir: "Sí, guardarlo así",
+    });
+    expect(m.escrituras()).toEqual([]);
+    expect(await cerrar({ casa: ID.casa, precio: "3.720.000", moneda: "USD", comision: "15 %", seguro: "si" })).toMatchObject({ ok: true });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 3_720_000, cierre_comision: 558_000 });
+  });
+
+  it("lo que está mal se dice en su campo y no se guarda nada", async () => {
+    const m = montar();
+    const base = { casa: ID.casa, precio: "372000", moneda: "USD" };
+    for (const [campos, campo, motivo] of [
+      [{ precio: "" }, "precio", /^Escribe el precio final/],
+      [{ precio: "1,180" }, "precio", /«1,180» puede ser 1,18 o 1\.180/],
+      [{ precio: "1,5" }, "precio", /Entendí \$1,50 y la casa está en \$385\.000,00/],
+      [{ precio: "372 mil" }, "precio", /así: 372\.000/],
+      [{ precio: "-3" }, "precio", /No entendí/],
+      [{ comision: "150000000" }, "comision", /no puede ser mayor que el precio/],
+      [{ comision: "150" }, "comision", /Entendí una comisión de \$150,00/],
+      [{ fecha: "2026-12-24" }, "fecha", /todavía no llega/],
+      [{ fecha: "2025-12-22" }, "fecha", /más de un año/],
+      [{ fecha: "2026-02-31" }, "fecha", /^Elige el día/],
+      [{ casa: "60000000-0000-4000-8000-00000000ffff" }, "casa", /^No encontré esa casa/],
+      [{ seguimiento_nota: "a".repeat(501) }, "seguimiento_nota", /hasta 500/],
+    ] as const) {
+      expect(await cerrar({ ...base, ...campos }), JSON.stringify(campos)).toMatchObject({ ok: false, campo, error: expect.stringMatching(motivo) });
+    }
+    expect(m.escrituras()).toEqual([]);
+  });
+
+  it("la casa de otro corredor no entra: ni el enlace ni su precio de lista (antes se guardaba sin casa y no se decía)", async () => {
+    const m = montar({ busca: { operacion: "venta" } });
+    const r = await cerrar({ casa: ID.casaAjena, precio: "300000", moneda: "USD", casa_cerrada: "si", seguro: "si" });
+    expect(r).toEqual({ ok: false, error: "No encontré esa casa. Elígela otra vez.", campo: "casa" });
+    expect(m.escrituras()).toEqual([]);
+    expect(m.tablas.propiedades![2]!.estado).toBe("activa");
+  });
+
+  it("se puede cerrar con la fecha de otro día: cuenta en ese mes y la Historia lo dice", async () => {
+    const m = montar({ propiedad_interes_id: ID.casa });
+    await cerrar({ precio: "372000", moneda: "USD", fecha: "2026-11-30" });
+    expect(m.cliente()).toMatchObject({ cierre_at: "2026-11-30T18:00:00.000Z", etapa_at: "2026-11-30T18:00:00.000Z" });
+    expect(m.historia()[0]).toMatch(/ · el lunes 30 de noviembre$/);
+  });
+
+  it("«Cambiar el cierre» corrige las cifras sin volver a fecharlo; guardarlo igual no escribe nada", async () => {
+    const m = montar({ ...CERRO, seguimiento_fecha: "2027-01-10", seguimiento_nota: "Saludarla" });
+    const r = await cerrar({ precio: "370.000", moneda: "USD", comision: "5" });
+    expect(r).toMatchObject({ ok: true, aviso: "Listo, corregido: quedó en $370.000 y tu comisión es de $18.500." });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 370_000, cierre_comision: 18_500, cierre_at: CERRO.cierre_at, etapa_at: CERRO.etapa_at, cierre_propiedad_id: ID.casa, seguimiento_fecha: "2027-01-10" });
+    expect(m.historia()).toEqual(["Cierre corregido: Cerró Casa en Escazú en $370.000,00 · comisión $18.500,00 (5 %)"]);
+    const escritas = m.escrituras().length;
+    expect(await cerrar({ precio: "370.000", moneda: "USD", comision: "5" })).toEqual({ ok: true, aviso: "Listo, el cierre ya estaba así." });
+    expect(m.escrituras()).toHaveLength(escritas);
+    await deshacer(r);
+    expect(m.cliente()).toMatchObject(CERRO);
+  });
+
+  it("al corregir, la comisión vacía se queda si no cambió el precio y se recalcula si cambió la moneda o la renta", async () => {
+    let m = montar({ ...CERRO, cierre_comision: 14_500 });
+    await cerrar({ precio: "372000", moneda: "USD", comision: "", fecha: "2026-08-11" });
+    expect(m.cliente()).toMatchObject({ cierre_comision: 14_500, cierre_at: "2026-08-11T18:00:00.000Z" });
+    await cerrar({ precio: "190000000", moneda: "CRC", comision: "" });
+    expect(m.cliente()).toMatchObject({ cierre_moneda: "CRC", cierre_comision: 9_500_000 });
+    m = montar({ ...CERRO, cierre_propiedad_id: OTRA_CASA, cierre_precio: 2_800, cierre_comision: 2_800 });
+    await cerrar({ precio: "2600", moneda: "USD", comision: "" });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 2_600, cierre_comision: 2_600 });
+  });
+
+  it("si la venta era de otra casa que ya estaba vendida, lo dice: no la vuelve a ofrecer sola", async () => {
+    const m = montar(CERRO, { estado: "vendida" });
+    expect(await cerrar({ casa: "", precio: "372000", moneda: "USD" })).toMatchObject({
+      ok: true,
+      aviso: expect.stringContaining("«Casa en Escazú» sigue como vendida: si vuelve a estar en oferta, cámbiala en Mis casas."),
+    });
+    expect(m.cliente().cierre_propiedad_id).toBeNull();
+    expect(m.tablas.propiedades![0]!.estado).toBe("vendida");
+  });
+
+  it("reabrir y volver a cerrar es una venta nueva, con la fecha de hoy", async () => {
+    const m = montar(CERRO);
+    await hacer(acciones.moverEtapa(ID.cliente, "negociando", true));
+    expect(await cerrar({ precio: "380000", moneda: "USD" })).toMatchObject({ ok: true, aviso: expect.stringMatching(/^Felicidades/) });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 380_000, cierre_at: AHORA });
+    expect(m.historia().at(-1)).not.toMatch(/corregido/);
+  });
+
+  it("ponerle el precio días después a quien ya estaba en Cerró no le cambia la fecha", async () => {
+    const m = montar({ ...CERRO, cierre_precio: null, cierre_comision: null, cierre_propiedad_id: null });
+    expect(await cerrar({ casa: ID.casa, precio: "372000", moneda: "USD" })).toMatchObject({ ok: true, aviso: expect.stringMatching(/^Felicidades/) });
+    expect(m.cliente()).toMatchObject(CERRO);
+  });
+
+  it("si la base no guarda, no marca la casa ni cancela visitas ni anota", async () => {
+    const m = montar();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    estado.admin.errorEn.contactos = { code: "XX000" };
+    expect(await cerrar({ casa: ID.casa, precio: "372000", moneda: "USD", casa_cerrada: "si", cancelar_visitas: "si" })).toEqual({ ok: false, error: "No se pudo guardar. Vuelve a intentarlo." });
+    expect(m.escrituras()).toEqual([]);
+  });
+
+  it("con un cliente de otro corredor no hace nada", () => conAjenoNoHaceNada(acciones.cerrarVenta, { precio: "1000000", moneda: "USD", casa_cerrada: "si", cancelar_visitas: "si" }));
+});
+
+describe("la casa que le interesa y su oferta", () => {
+  const oferta = con(acciones.guardarOportunidad);
+  const OFRECIO = { etapa: "negociando", oferta_monto: 360_000, oferta_moneda: "USD", propiedad_interes_id: ID.casa };
+
+  it("una oferta creíble se guarda, lo pasa a Negociando y se puede deshacer", async () => {
+    const m = montar();
+    const antes = { ...m.cliente() };
+    const r = await oferta({ casa: OTRA_CASA, oferta: "2.500", oferta_moneda: "USD" });
+    expect(r).toMatchObject({ ok: true, aviso: "Listo, le interesa «Apartamento en Lindora». Anoté su oferta de $2.500 al mes. Pasó a Negociando." });
+    expect(m.cliente()).toMatchObject({ etapa: "negociando", etapa_at: AHORA, oferta_monto: 2_500, propiedad_interes_id: OTRA_CASA });
+    // El texto de la oferta lo lee la ficha de la casa para saber por cuál fue.
+    expect(m.historia()).toEqual(["Oferta de $2.500,00 por Apartamento en Lindora", "Pasó a Negociando"]);
+    await deshacer(r);
+    expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });
+  });
+
+  it("lo que no se entiende o no se cree no toca la que había y se dice en su campo", async () => {
+    const m = montar(OFRECIO);
+    for (const [escrita, motivo] of [
+      ["1,180", /«1,180» puede ser 1,18 o 1\.180/],
+      ["500", /Entendí \$500,00 y la casa está en \$385\.000,00/],
+      ["-5", /^Revisa la oferta/],
+      ["abc", /^Revisa la oferta/],
+      ["12 millones", /así: 12\.000\.000/],
+      ["0", /mayor que cero/],
+    ] as const) {
+      expect(await oferta({ casa: ID.casa, oferta: escrita, oferta_moneda: "USD" }), escrita).toMatchObject({ ok: false, campo: "oferta", error: expect.stringMatching(motivo) });
+    }
+    expect(m.escrituras()).toEqual([]);
+  });
+
+  it("más de tres veces la lista se pregunta, y con el sí se guarda", async () => {
+    const m = montar(OFRECIO);
+    const escrita = { casa: ID.casa, oferta: "3600000", oferta_moneda: "USD" };
+    expect(await oferta(escrita)).toMatchObject({ ok: false, seguir: "Sí, guardarlo así", error: expect.stringMatching(/9,4 veces lo que pide la casa/) });
+    expect(m.escrituras()).toEqual([]);
+    expect(await oferta({ ...escrita, seguro: "si" })).toMatchObject({ ok: true });
+    expect(m.cliente().oferta_monto).toBe(3_600_000);
+  });
+
+  it("vacía, a propósito, la quita; sin el campo no la toca; igual no escribe", async () => {
+    const m = montar(OFRECIO);
+    expect(await oferta({ oferta: "360.000", oferta_moneda: "USD" })).toEqual({ ok: true, aviso: "Listo, ya estaba así." });
+    expect(m.escrituras()).toEqual([]);
+    expect(await oferta({ casa: OTRA_CASA })).toMatchObject({
+      ok: true,
+      aviso: "Listo, le interesa «Apartamento en Lindora». Su oferta de $360.000 sigue anotada: cámbiala si era por otra casa.",
+    });
+    expect(m.cliente()).toMatchObject({ ...OFRECIO, propiedad_interes_id: OTRA_CASA });
+    expect(await oferta({ oferta: "" })).toMatchObject({ ok: true, aviso: "Quité su oferta de $360.000." });
+    expect(m.cliente()).toMatchObject({ oferta_monto: null, propiedad_interes_id: OTRA_CASA, etapa: "negociando" });
+    expect(m.historia()).toEqual(["Se quitó su oferta de $360.000,00"]);
+  });
+
+  it("cambiarle la casa a quien se regresó de etapa no lo vuelve a pasar a Negociando", async () => {
+    const m = montar({ ...OFRECIO, etapa: "visita" });
+    await oferta({ casa: "", oferta: "360000", oferta_moneda: "USD" });
+    expect(m.cliente()).toMatchObject({ etapa: "visita", propiedad_interes_id: null });
+  });
+
+  it("marcarInteres cambia solo la casa, aunque llegue una oferta", async () => {
+    const m = montar();
+    const interes = con(acciones.marcarInteres);
+    const r = await interes({ casa: ID.casa, oferta: "1" });
+    expect(r).toMatchObject({ ok: true, aviso: "Listo, le interesa «Casa en Escazú».", deshacer: { cliente: ID.cliente } });
+    expect(m.cliente()).toMatchObject({ propiedad_interes_id: ID.casa, oferta_monto: null, etapa: "interesado" });
+    expect(await interes({ casa: "" })).toMatchObject({ ok: true, aviso: "Listo, quité la casa que le interesaba." });
+    expect(await interes()).toMatchObject({ ok: false, campo: "casa" });
+  });
+
+  it("la casa de otro corredor no se guarda", async () => {
+    const m = montar();
+    for (const accion of [oferta, con(acciones.marcarInteres)]) expect(await accion({ casa: ID.casaAjena })).toMatchObject({ ok: false, campo: "casa" });
+    expect(m.escrituras()).toEqual([]);
   });
 
   it("con un cliente de otro corredor no hace nada", async () => {
-    expect(await clientes.moverEtapa(ID.clienteAjeno, "negociando")).toBe(false);
-    await redirigeA(clientes.cambiarEtapa(formulario({ id: ID.clienteAjeno, etapa: "negociando" })));
-    expect(await clientes.anotarCierre(formulario({ id: ID.clienteAjeno, precio: "450000", comision: "", moneda: "USD" }))).toEqual({ ok: false, motivo: "No se encontró el cliente." });
-    expect(escrituras()).toEqual([]);
-    expect(estado.admin.tablas.contactos[1]).toMatchObject({ etapa: "cerrado", cierre_precio: 400_000 });
+    await conAjenoNoHaceNada(acciones.guardarOportunidad, { oferta: "500000", oferta_moneda: "USD" });
+    await conAjenoNoHaceNada(acciones.marcarInteres, { casa: ID.casa });
   });
 });
 
-describe("Cierre: un aviso no borra lo escrito y un doble toque no duplica", () => {
-  it("con un precio ambiguo devuelve el motivo sin redirigir ni escribir (el formulario se queda con «1,180»)", async () => {
-    Object.assign(cliente(), { etapa: "cerrado" });
-    const r = await clientes.anotarCierre(formulario({ id: ID.cliente, precio: "1,180", comision: "", moneda: "USD" }));
-    expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(/«1,180» puede ser/) });
-    expect(escrituras()).toEqual([]);
+describe("el recordatorio", () => {
+  const poner = con(acciones.guardarSeguimiento);
+  const YA_TENIA = { seguimiento_fecha: "2026-12-26", seguimiento_nota: "Llamarla" };
+
+  it("un botón de días cuenta desde hoy en la zona del corredor (de noche, mañana es el 24) y se puede deshacer", async () => {
+    vi.setSystemTime(new Date("2026-12-24T04:30:00Z")); // miércoles 23, 10:30 p. m. en Costa Rica
+    const m = montar(YA_TENIA);
+    const r = await poner({ nota: "Llamarla temprano", dias: "1", fecha: "2026-12-26" });
+    expect(r).toMatchObject({ ok: true, aviso: "Te lo recuerdo mañana, jueves 24 de diciembre." });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-24", seguimiento_nota: "Llamarla temprano" });
+    await deshacer(r);
+    expect(m.cliente()).toMatchObject(YA_TENIA);
   });
 
-  it("guardar el mismo cierre dos veces escribe una vez y no anota un «Cierre corregido» que no corrigió nada", async () => {
-    Object.assign(cliente(), { etapa: "cerrado", busca: { operacion: "venta" } });
-    const datos = { id: ID.cliente, precio: "450000", comision: "5", moneda: "USD" };
-    expect(await clientes.anotarCierre(formulario(datos))).toEqual({ ok: true, aviso: "¡Felicidades! Cierre guardado." });
-    expect(await clientes.anotarCierre(formulario(datos))).toEqual({ ok: true, aviso: "Listo, el cierre ya estaba así." });
-    expect(estado.admin.escrituras.filter((e) => e.tabla === "contactos")).toHaveLength(1);
-    expect(historia().filter((t) => /Cierre corregido/.test(t))).toEqual([]);
+  it("si no es de este año, el aviso dice el año", async () => {
+    montar();
+    expect(await poner({ nota: "Saludarlo", fecha: "2027-01-15" })).toMatchObject({ aviso: "Te lo recuerdo el viernes 15 de enero de 2027." });
   });
 
-  it("guardarCierre (sin JavaScript) sigue volviendo con el aviso", async () => {
-    Object.assign(cliente(), { etapa: "cerrado" });
-    expect(aviso(await redirigeA(clientes.guardarCierre(formulario({ id: ID.cliente, precio: "", comision: "", moneda: "USD" }))))).toBe("Escribe el precio final.");
-  });
-});
-
-describe("Recordatorio", () => {
-  it("«Otro día» con la fecha vacía no borra el recordatorio: pide el día", async () => {
-    const url = await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.cliente, nota: "Llamarla", fecha: "" })));
-    expect(aviso(url)).toBe("Elige el día del recordatorio.");
-    expect(cliente()).toMatchObject({ seguimiento_fecha: "2026-11-24", seguimiento_nota: "Llamarla" });
-    expect(escrituras()).toEqual([]);
+  it("sin día, con uno que no existe o uno que ya pasó no toca nada y lo dice en la fecha", async () => {
+    const m = montar(YA_TENIA);
+    for (const fecha of ["", "2026-02-31"]) expect(await poner({ nota: "x", fecha }), fecha).toEqual({ ok: false, error: "Elige el día del recordatorio.", campo: "fecha" });
+    expect(await poner({ nota: "x", fecha: "2026-12-22" })).toMatchObject({ ok: false, campo: "fecha", error: expect.stringMatching(/ya pasó/) });
+    expect(m.escrituras()).toEqual([]);
   });
 
-  it("una fecha que no existe tampoco toca nada", async () => {
-    await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.cliente, nota: "x", fecha: "2026-02-31" })));
-    expect(escrituras()).toEqual([]);
+  it("a más de un año pregunta (2062 por 2026 no volvía a salir nunca)", async () => {
+    const m = montar();
+    expect(await poner({ nota: "x", fecha: "2062-12-26" })).toMatchObject({ ok: false, seguir: "Sí, ese día", error: expect.stringMatching(/más de un año.*2062/) });
+    expect(m.escrituras()).toEqual([]);
+    expect(await poner({ nota: "x", fecha: "2062-12-26", seguro: "si" })).toMatchObject({ ok: true });
   });
 
-  it("Enter en el texto (sin botón de días) guarda el texto con la fecha que ya tenía, no «Mañana»", async () => {
-    await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.cliente, nota: "Llamarla para la segunda visita", fecha: "2026-11-24" })));
-    expect(estado.sesion!.supabase.tablas.contactos[0]).toMatchObject({ seguimiento_fecha: "2026-11-24", seguimiento_nota: "Llamarla para la segunda visita" });
+  it("cambiar solo la nota deja el día, también si ya venció; sin el campo se queda la nota", async () => {
+    const m = montar({ seguimiento_fecha: "2026-12-20", seguimiento_nota: "Llamarla" });
+    await poner({ nota: "Llamarla para la segunda visita", fecha: "2026-12-20" });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-20", seguimiento_nota: "Llamarla para la segunda visita" });
+    await poner({ dias: "3" });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-26", seguimiento_nota: "Llamarla para la segunda visita" });
+    expect(await poner({ nota: "a".repeat(501), dias: "1" })).toMatchObject({ ok: false, campo: "nota", error: expect.stringMatching(/hasta 500/) });
   });
 
-  it("«Mañana» es el día siguiente en la zona del corredor (de noche, el 18)", async () => {
-    await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.cliente, nota: "Llamarla", dias: "1", fecha: "2026-11-24" })));
-    expect(estado.sesion!.supabase.tablas.contactos[0]).toMatchObject({ seguimiento_fecha: "2026-11-18" });
+  it("quitarlo no deja un «Hecho» en la Historia", async () => {
+    const m = montar(YA_TENIA);
+    expect(await poner({ quitar: "si" })).toMatchObject({ ok: true, aviso: "Listo, quité su recordatorio.", deshacer: { cliente: ID.cliente } });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: null, seguimiento_nota: null });
+    expect(m.historia()).toEqual([]);
   });
 
-  it("una nota de más de 500 letras no se corta a escondidas: se avisa y no se guarda", async () => {
-    const url = await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.cliente, nota: "a".repeat(600), fecha: "2026-11-24" })));
-    expect(aviso(url)).toMatch(/hasta 500/);
-    expect(escrituras()).toEqual([]);
+  describe("«Ya lo hice»", () => {
+    const cumplir = con(acciones.cumplirSeguimiento);
+
+    it("queda en la Historia y se quita; Deshacer lo devuelve", async () => {
+      const m = montar(YA_TENIA);
+      const r = await cumplir();
+      expect(r).toMatchObject({ ok: true, aviso: "Hecho. Quedó en su Historia." });
+      expect(m.cliente()).toMatchObject({ seguimiento_fecha: null, seguimiento_nota: null });
+      expect(m.historia()).toEqual(["Hecho: Llamarla"]);
+      await deshacer(r);
+      expect(m.cliente()).toMatchObject(YA_TENIA);
+      expect(m.historia()).toEqual([]);
+    });
+
+    it("pone el siguiente, y un doble toque no lo da por hecho", async () => {
+      const m = montar(YA_TENIA);
+      expect(await cumplir({ siguiente: "7" })).toMatchObject({ ok: true, aviso: "Hecho. El próximo, el miércoles 30 de diciembre." });
+      expect(await cumplir({ siguiente: "7" })).toMatchObject({ ok: true });
+      expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-30", seguimiento_nota: "Llamarla" });
+      expect(m.historia()).toEqual(["Hecho: Llamarla"]);
+      vi.setSystemTime(new Date("2026-12-23T18:05:00Z"));
+      await cumplir({ siguiente: "1", nota: "Mandarle el contrato" });
+      expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-24", seguimiento_nota: "Mandarle el contrato" });
+    });
+
+    it("si no quedó en la Historia, el recordatorio sigue ahí", async () => {
+      const m = montar(YA_TENIA);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      estado.admin.errorEn.actividades = { code: "XX000" };
+      expect(await cumplir()).toMatchObject({ ok: false });
+      expect(m.cliente()).toMatchObject(YA_TENIA);
+    });
+
+    it("sin recordatorio no anota nada", async () => {
+      const m = montar();
+      expect(await cumplir()).toEqual({ ok: true, aviso: "Listo, ya no tenía recordatorio." });
+      expect(m.escrituras()).toEqual([]);
+    });
   });
 
-  it("«Ya lo hice» lo quita; con un cliente de otro corredor no toca nada", async () => {
-    await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.clienteAjeno, quitar: "1" })));
-    await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.clienteAjeno, nota: "x", fecha: "2026-11-24" })));
-    expect(estado.sesion!.supabase.escrituras.every((e) => e.filtros.some(([c, v]) => c === "corredor_id" && v === ID.deluxe))).toBe(true);
-    expect(estado.sesion!.supabase.tablas.contactos[1].seguimiento_fecha).toBeUndefined();
-    await redirigeA(clientes.guardarSeguimiento(formulario({ id: ID.cliente, quitar: "1" })));
-    expect(estado.sesion!.supabase.tablas.contactos[0]).toMatchObject({ seguimiento_fecha: null, seguimiento_nota: null });
-  });
-});
-
-describe("Oferta con el mismo criterio que el cierre", () => {
-  it("«1,180» se pregunta y no pasa al cliente a Negociando", async () => {
-    const url = await redirigeA(clientes.guardarOportunidad(formulario({ id: ID.cliente, casa: ID.casa, oferta: "1,180", oferta_moneda: "USD" })));
-    expect(aviso(url)).toMatch(/Revisa la oferta: «1,180» puede ser 1,18 o 1\.180/);
-    expect(cliente()).toMatchObject({ etapa: "interesado" });
-    expect(escrituras()).toEqual([]);
+  it("posponer cuenta desde su día o, si ya venció, desde hoy", async () => {
+    const despues = con(acciones.posponerSeguimiento);
+    let m = montar(YA_TENIA);
+    expect(await despues({ dias: "3" })).toMatchObject({ ok: true, aviso: "Te lo recuerdo el martes 29 de diciembre.", deshacer: { cliente: ID.cliente } });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-29", seguimiento_nota: "Llamarla" });
+    m = montar({ ...YA_TENIA, seguimiento_fecha: "2026-12-10" });
+    await despues({ dias: "1" });
+    expect(m.cliente().seguimiento_fecha).toBe("2026-12-24");
+    expect(await despues({ dias: "400" })).toMatchObject({ ok: false, campo: "dias" });
+    montar();
+    expect(await despues({ dias: "1" })).toMatchObject({ ok: false, error: expect.stringMatching(/^Ya no tiene recordatorio/) });
   });
 
-  it("una oferta de menos del 20 % de la lista se explica y no se guarda", async () => {
-    const url = await redirigeA(clientes.guardarOportunidad(formulario({ id: ID.cliente, casa: ID.casa, oferta: "500", oferta_moneda: "USD" })));
-    expect(aviso(url)).toMatch(/Revisa la oferta\. Entendí \$500,00 y la casa está en \$2\.800,00/);
-    expect(escrituras()).toEqual([]);
-  });
-
-  it("una oferta creíble se guarda y lo pasa a Negociando", async () => {
-    const url = await redirigeA(clientes.guardarOportunidad(formulario({ id: ID.cliente, casa: ID.casa, oferta: "2.500", oferta_moneda: "USD" })));
-    expect(aviso(url)).toBe("Guardado. Lo pasé a Negociando.");
-    expect(cliente()).toMatchObject({ etapa: "negociando", oferta_monto: 2_500 });
+  it("con un cliente de otro corredor no hace nada", async () => {
+    await conAjenoNoHaceNada(acciones.guardarSeguimiento, { nota: "x", fecha: "2026-12-26" });
+    await conAjenoNoHaceNada(acciones.guardarSeguimiento, { quitar: "si" });
+    await conAjenoNoHaceNada(acciones.cumplirSeguimiento, { siguiente: "1" });
+    await conAjenoNoHaceNada(acciones.posponerSeguimiento, { dias: "1" });
   });
 });

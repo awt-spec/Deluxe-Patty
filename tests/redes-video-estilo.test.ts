@@ -194,6 +194,8 @@ describe("datos y textos del video: nada fuera de la ficha", () => {
     expect(formatoCifra(4.5, 1)).toBe("4½");
     expect(formatoCifra(2, 0)).toBe("2");
     expect(Number(cifraEn(380, 0, 0.5))).toBeLessThanOrEqual(380);
+    // Miles con punto, como en el resto del panel (con el idioma del navegador salía «1 100»).
+    expect(formatoCifra(1100, 0)).toBe("1.100");
   });
 
   it("un texto de escena con una cifra que no está en la ficha no llega al video", () => {

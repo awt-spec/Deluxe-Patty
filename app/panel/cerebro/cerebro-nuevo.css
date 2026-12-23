@@ -1,0 +1,685 @@
+/* Cerebro de IA: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
+
+.u-cerebro-resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+}
+.u-cerebro-tablero {
+  display: grid;
+  gap: 12px;
+}
+.u-cerebro-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* Dos renglones: lo demás se lee en el chat. */
+.u-cerebro-dos {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-cerebro-cuando {
+  white-space: nowrap;
+}
+.u-cerebro-nada {
+  color: var(--u-tinta-3);
+}
+.u-cerebro-visita {
+  display: grid;
+  min-width: 0;
+}
+.u-cerebro-visita > .u-enlace {
+  justify-self: start;
+}
+.u-cerebro-visita > .u-corto {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-cerebro-voz {
+  color: var(--u-tinta-3);
+}
+/* Los anchos de las columnas se respetan: un nombre larguísimo se corta, no empuja a las demás. */
+@media (min-width: 900px) {
+  .u-cerebro-hechos .u-tabla {
+    table-layout: fixed;
+    min-width: 860px;
+  }
+  .u-cerebro-hechos .u-tabla-celda[data-lado="derecha"] {
+    white-space: nowrap;
+  }
+}
+.u-cerebro-cuando > small {
+  display: block;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+
+/* Preguntas para ti: una lista con columnas; cada una se abre y se contesta ahí mismo. */
+.u-cerebro-preguntas-titulos,
+.u-cerebro-pregunta-cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 128px 74px 18px;
+  gap: 12px;
+  align-items: center;
+  padding: 0 var(--u-tarjeta-relleno);
+}
+.u-cerebro-preguntas-titulos {
+  padding-block: 9px;
+  border-block: 1px solid var(--u-borde);
+  background: #f8faf9;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--u-tinta-3);
+}
+.u-cerebro-pregunta {
+  border-top: 1px solid var(--u-borde);
+}
+.u-cerebro-pregunta:first-child {
+  border-top: 0;
+}
+.u-cerebro-pregunta-cabeza {
+  min-height: 52px;
+  padding-block: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.u-cerebro-pregunta-cabeza::-webkit-details-marker {
+  display: none;
+}
+.u-cerebro-pregunta-cabeza:hover {
+  background: var(--u-pasar);
+}
+.u-cerebro-pregunta-cabeza:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: -2px;
+}
+.u-cerebro-pregunta-tema {
+  font-weight: 600;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-cerebro-pregunta-datos {
+  display: contents;
+  color: var(--u-tinta-2);
+}
+.u-cerebro-pregunta-flecha {
+  color: var(--u-tinta-3);
+  transition: transform 0.15s;
+}
+.u-cerebro-pregunta-caja[open] .u-cerebro-pregunta-flecha {
+  transform: rotate(180deg);
+}
+.u-cerebro-pregunta-cuerpo {
+  padding: 2px var(--u-tarjeta-relleno) 16px;
+}
+.u-cerebro-contestar {
+  display: grid;
+  gap: 10px;
+}
+.u-cerebro-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-cerebro-botones > .u-enlace {
+  margin-left: auto;
+}
+.u-cerebro-zona {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) auto auto;
+  align-items: end;
+  justify-content: start;
+  gap: 8px;
+}
+.u-cerebro-zona > .u-enlace {
+  align-self: center;
+  margin: 18px 0 0 6px;
+}
+.u-cerebro-mas {
+  padding: 10px var(--u-tarjeta-relleno) 14px;
+  border-top: 1px solid var(--u-borde);
+}
+
+.u-cerebro-esperan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Qué tan completa está. */
+.u-cerebro-avance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--u-tarjeta-relleno) 14px;
+}
+.u-cerebro-avance > .u-num {
+  white-space: nowrap;
+}
+.u-cerebro-avance > .u-medidor {
+  flex: 1;
+}
+.u-cerebro-completa .u-lista {
+  border-top: 1px solid var(--u-borde);
+}
+.u-cerebro-accion {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+  white-space: nowrap;
+}
+.u-cerebro-ya-tiene {
+  padding: 11px var(--u-tarjeta-relleno) 14px;
+  border-top: 1px solid var(--u-borde);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+
+/* Enseñarle. */
+.u-cerebro-cosa {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.u-cerebro-cosa > strong,
+.u-cerebro-cosa-tema {
+  font-weight: 600;
+  color: var(--u-tinta);
+  text-align: left;
+}
+.u-cerebro-cosa-tema {
+  border-radius: 4px;
+  cursor: pointer;
+}
+.u-cerebro-cosa-tema:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-cerebro-cosa > .u-enlace {
+  font-size: inherit;
+}
+.u-cerebro-cosa-pie {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-cerebro-saber-tabla .u-tabla-celda {
+  padding-block: 11px;
+}
+.u-cerebro-ensenar,
+.u-cerebro-ensenar-campos,
+.u-cerebro-editar {
+  display: grid;
+  gap: 14px;
+}
+.u-cerebro-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u-cerebro-idea {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--u-borde-fuerte);
+  border-radius: 99px;
+  background: var(--u-superficie);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+  cursor: pointer;
+}
+.u-cerebro-idea:hover {
+  background: var(--u-pasar);
+  color: var(--u-tinta);
+}
+.u-cerebro-idea[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+}
+.u-cerebro-olvidadas > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+@media (min-width: 900px) {
+  .u-cerebro-saber-tabla .u-tabla {
+    table-layout: fixed;
+  }
+}
+
+/* Cómo contesta: lo que propuso y lo que se mandó, con lo que cambió marcado. */
+.u-cerebro-texto {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.u-cerebro-texto[data-corto="si"] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.u-cerebro-texto > :is(del, ins) {
+  border-radius: 3px;
+  padding-inline: 1px;
+}
+.u-cerebro-texto > del {
+  background: var(--u-rojo-suave);
+  color: var(--u-rojo-tinta);
+  text-decoration-thickness: 1px;
+}
+.u-cerebro-texto > ins {
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  text-decoration: none;
+}
+.u-cerebro-ver {
+  margin-top: 4px;
+  cursor: pointer;
+}
+@media (min-width: 900px) {
+  .u-cerebro-correcciones .u-tabla {
+    table-layout: fixed;
+    min-width: 860px;
+  }
+  .u-cerebro-correcciones .u-tabla-celda {
+    padding-block: 12px;
+    vertical-align: top;
+  }
+}
+
+/* Lo que dijo el cliente y lo que ella contestó, como en el chat. */
+.u-cerebro-charla {
+  display: grid;
+  gap: 6px;
+}
+.u-cerebro-charla + .u-cerebro-charla {
+  padding-top: 14px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-cerebro-charla-quien {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-cerebro-charla-quien small {
+  display: inline;
+  font-size: inherit;
+}
+.u-cerebro-globo {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--u-relleno);
+  overflow-wrap: anywhere;
+}
+.u-cerebro-globo[data-de="asistente"] {
+  justify-self: end;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--u-verde-suave);
+}
+
+/* El mapa. */
+.u-cerebro-mapa-todo {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 12px;
+  padding: 22px 32px 18px;
+}
+.u-cerebro-mapa {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 0;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  overflow: hidden;
+}
+.u-cerebro-mapa-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-cerebro-mapa-filtros,
+.u-cerebro-mapa-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo) {
+  --c: var(--u-verde);
+  --c-suave: var(--u-verde-suave);
+  --c-tinta: var(--u-verde-fuerte);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="azul"] {
+  --c: var(--u-azul);
+  --c-suave: var(--u-azul-suave);
+  --c-tinta: var(--u-azul-tinta);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="morado"] {
+  --c: var(--u-morado);
+  --c-suave: var(--u-morado-suave);
+  --c-tinta: var(--u-morado-tinta);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="ambar"] {
+  --c: var(--u-ambar);
+  --c-suave: var(--u-ambar-suave);
+  --c-tinta: var(--u-ambar-tinta);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="gris"] {
+  --c: var(--u-gris);
+  --c-suave: var(--u-gris-suave);
+  --c-tinta: var(--u-gris-tinta);
+}
+.u-cerebro-mapa-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: var(--c-suave);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--c-tinta);
+  cursor: pointer;
+}
+.u-cerebro-mapa-filtro::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.u-cerebro-mapa-filtro[aria-pressed="false"] {
+  border-color: var(--u-borde-fuerte);
+  background: var(--u-superficie);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-cerebro-mapa-filtro[aria-pressed="false"]::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--u-tinta-3);
+}
+.u-cerebro-mapa-lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #fbfcfb;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.u-cerebro-mapa-lienzo:active {
+  cursor: grabbing;
+}
+/* Hasta medir el lienzo no se sabe qué parte mostrar: se ve de una vez en su lugar. */
+.u-cerebro-mapa-lienzo[data-medido="no"] {
+  visibility: hidden;
+}
+.u-cerebro-mapa-union {
+  stroke: var(--c);
+  stroke-opacity: 0.35;
+  stroke-width: 1.4;
+}
+.u-cerebro-mapa-union[data-fuerte="si"] {
+  stroke-opacity: 0.6;
+  stroke-width: 2.4;
+}
+.u-cerebro-mapa-nodo {
+  cursor: pointer;
+  outline: none;
+}
+.u-cerebro-mapa-nodo[data-tipo="centro"] {
+  cursor: grab;
+}
+:is(.u-cerebro-mapa-nodo, .u-cerebro-mapa-union)[data-apagada="si"] {
+  opacity: 0.28;
+}
+.u-cerebro-mapa-nodo > circle {
+  fill: var(--c);
+}
+.u-cerebro-mapa-nodo > text {
+  fill: var(--u-tinta);
+}
+.u-cerebro-mapa-nodo[data-tipo="rama"] > circle {
+  fill: var(--c-suave);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.u-cerebro-mapa-nodo[data-tipo="rama"] > text {
+  fill: var(--c-tinta);
+}
+.u-cerebro-mapa-nodo[data-tipo="centro"] > text {
+  fill: #fff;
+}
+.u-cerebro-mapa-nodo > .u-cerebro-mapa-toque {
+  fill: transparent;
+  stroke: none;
+}
+.u-cerebro-mapa-nodo:focus-visible > circle:not(.u-cerebro-mapa-toque) {
+  stroke: var(--u-tinta);
+  stroke-width: 3;
+}
+.u-cerebro-mapa-nodo:is(:hover, :focus-visible)[data-tipo="hoja"] > text {
+  font-weight: 600;
+  /* El nombre completo se lee encima de lo que tenga al lado. */
+  paint-order: stroke;
+  stroke: #fbfcfb;
+  stroke-width: 5px;
+}
+.u-cerebro-mapa-pie {
+  padding: 9px 14px;
+  border-top: 1px solid var(--u-borde);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+
+/* En el teléfono, una sola columna: primero lo que hay que contestar. */
+@media (max-width: 899px) {
+  .u-cerebro-columnas,
+  .u-cerebro-columnas > .u-columna {
+    display: contents;
+  }
+  .u-cerebro-tablero {
+    order: 2;
+  }
+  .u-cerebro-de-preguntas {
+    order: 1;
+  }
+  .u-cerebro-resumen[data-preguntas="no"] > .u-cerebro-tablero {
+    order: 0;
+  }
+  .u-cerebro-fue {
+    order: 3;
+  }
+  .u-cerebro-ultimos {
+    order: 4;
+  }
+  .u-cerebro-preguntan {
+    order: 5;
+  }
+  .u-cerebro-dias {
+    order: 6;
+  }
+  .u-cerebro-completa {
+    order: 7;
+  }
+  .u-cerebro-ultimos .u-tabla[data-movil="tarjetas"] .u-tabla-fila:nth-child(n + 6) {
+    display: none;
+  }
+  /* La fila como en Chats: nombre y hora, lo que se dijo en un renglón, lo que hizo en dos y cómo salió. */
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda {
+    grid-column: 1 / -1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:first-child {
+    grid-area: 1 / 1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Cuándo"] {
+    grid-area: 1 / 2;
+    align-content: center;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Tardó"] {
+    grid-area: 4 / 2;
+    align-content: center;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Cómo salió"], [data-nombre="De qué"]) {
+    grid-area: 4 / 1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre]:not([data-nombre="Tardó"])::before,
+  .u-cerebro-hechos .u-tabla-celda:has(> .u-cerebro-nada) {
+    display: none !important;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Tardó"] {
+    display: block;
+    justify-self: end;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Tardó"]::before {
+    content: "Tardó ";
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Le dijeron"] {
+    color: var(--u-tinta-3);
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Le dijeron"] > .u-cerebro-dos {
+    -webkit-line-clamp: 1;
+  }
+  .u-cerebro-cuando > small {
+    display: inline;
+    font-size: inherit;
+  }
+  .u-cerebro-pregunta-cabeza {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 2px 10px;
+    padding-block: 11px;
+  }
+  .u-cerebro-pregunta-datos {
+    grid-row: 2;
+    display: flex;
+    min-width: 0;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+    white-space: nowrap;
+  }
+  .u-cerebro-pregunta-datos > .u-cerebro-nada {
+    display: none;
+  }
+  .u-cerebro-pregunta-datos > * + *::before {
+    content: "·";
+    margin-inline: 6px;
+  }
+  .u-cerebro-pregunta-flecha {
+    grid-area: 1 / 2 / 3;
+  }
+  .u-cerebro-zona {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-cerebro-idea {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .u-cerebro-ideas {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--u-tarjeta-relleno) * -1);
+    padding-inline: var(--u-tarjeta-relleno);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .u-cerebro-idea {
+    flex: none;
+  }
+  .u-cerebro-mapa-todo {
+    grid-template-rows: auto auto;
+    padding: 0;
+  }
+  .u-cerebro-mapa-todo > .u-cabecera {
+    padding: 14px 14px 0;
+  }
+  .u-cerebro-mapa {
+    position: relative;
+    grid-template-rows: auto auto auto;
+    margin-bottom: 14px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .u-cerebro-mapa-barra {
+    padding: 8px 0;
+  }
+  .u-cerebro-mapa-filtros {
+    flex-wrap: nowrap;
+    padding-inline: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .u-cerebro-mapa-filtro {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .u-cerebro-mapa-lienzo {
+    height: max(360px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 260px));
+  }
+  /* Encima del mapa, arriba: abajo está la barra. */
+  .u-cerebro-mapa-zoom {
+    position: absolute;
+    top: 70px;
+    right: 10px;
+    z-index: 1;
+  }
+  .u-cerebro-mapa-zoom > .u-boton {
+    min-width: 44px;
+  }
+  .u-cerebro-cosa-tema {
+    min-height: 44px;
+    margin-block: -9px;
+    padding-block: 9px;
+  }
+  .u-cerebro-cosa > .u-enlace {
+    margin-block: -11px;
+  }
+  .u-cerebro-zona > .u-enlace {
+    justify-self: start;
+    margin: 0;
+  }
+}
+@media (min-width: 900px) {
+  .u-cerebro-veces {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

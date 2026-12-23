@@ -5,6 +5,7 @@ import type { Corredor, DatosPlan, EstadoCita } from "../datos/tipos";
 import { errorSeguro } from "../monitoreo/errores";
 import { pideApartarLibre } from "./apartar-ia";
 import { pideBloqueo } from "./bloquear";
+import { notaComoFue, notaRecordatorio } from "./estado-visita";
 import { horaCorta } from "./formato";
 import { fechaIso, fechaLocal, limitesDia, minutosLocales, sumarDias } from "./tiempo";
 import { sinTildes } from "./zonas";
@@ -323,14 +324,11 @@ async function anotarUna(
   await deps.repo.anotarActividad(corredor.id, cita.contacto_id, "visita", historia, "asistente");
   // Lo que contó el corredor, con sus palabras (salvo un "no vino" pelado, que ya dice la línea de arriba).
   const limpio = texto.trim();
-  if (estado === "realizada" || limpio.length > 25) {
-    const nota = `Cómo fue la visita: ${limpio}`;
-    await deps.repo.anotarActividad(corredor.id, cita.contacto_id, "nota", nota.length > 500 ? `${nota.slice(0, 499)}…` : nota, "corredor");
-  }
+  if (estado === "realizada" || limpio.length > 25) await deps.repo.anotarActividad(corredor.id, cita.contacto_id, "nota", notaComoFue(limpio), "corredor");
   let recordatorio = false;
   if (estado === "realizada") {
     const manana = fechaIso(sumarDias(fechaLocal(ahora, zona), 1));
-    recordatorio = await deps.repo.ponerSeguimiento(corredor.id, cita.contacto_id, manana, `Preguntarle qué le pareció ${cita.propiedad ?? "la casa"}`);
+    recordatorio = await deps.repo.ponerSeguimiento(corredor.id, cita.contacto_id, manana, notaRecordatorio(cita.propiedad));
   }
   return { estado, recordatorio };
 }

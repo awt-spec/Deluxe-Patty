@@ -12,6 +12,8 @@ import {
   type AnalisisCrudo,
   type FotoParaAnalisis,
 } from "@/lib/redes/analisis-fotos";
+import { huellaFoto } from "@/lib/fotos/copiar";
+import { TOTAL_CASAS, casaDemo } from "@/lib/panel/demo/casas";
 import { cifrasPermitidas } from "@/lib/redes/cifras";
 import { fotosGuardadas } from "@/lib/redes/guardado-estratega";
 
@@ -140,6 +142,25 @@ describe("Resumen: portadas, mejoras, faltantes y carrusel", () => {
     const d = revisarAnalisis(analisisDemo(fotos), fotos);
     expect(d).toHaveLength(fotos.length);
     expect(resumirFotos(d, "casa").portadaFeed).not.toBeNull();
+  });
+
+  // Las fotos de ejemplo se copian al Storage con su huella en el nombre.
+  const deEjemplo = (n: number) =>
+    casaDemo(n).fotos.map((f, i) => ({ ...foto(i + 1), url: `https://sb.test/storage/v1/object/public/fotos/c/demo-ejemplos/originales/demo-${huellaFoto(f.url)}.jpg` }));
+
+  it("la demo dice lo que de verdad muestra cada foto de ejemplo (antes a una cama le decía «Piscina»)", () => {
+    const de = (n: number) => revisarAnalisis(analisisDemo(deEjemplo(n)), deEjemplo(n));
+    expect(de(1).map((f) => f.espacio)).toEqual(["piscina", "sala", "sala", "cocina", "dormitorio_principal", "bano_principal"]);
+    for (let n = 1; n <= TOTAL_CASAS; n++) for (const f of de(n)) expect(f.muestra, `casa ${n}, ${f.id}`).not.toBe("Foto de ejemplo");
+    // Una foto que no es de las de ejemplo: no se adivina qué es.
+    expect(analisisDemo([foto(1)])[0]).toMatchObject({ espacio: "otro", muestra: "Foto de ejemplo" });
+  });
+
+  it("el consejo de la demo va con la nota: «tal cual» solo en las buenas", () => {
+    const d = revisarAnalisis(analisisDemo(Array.from({ length: 12 }, (_, i) => foto(i + 1))), Array.from({ length: 12 }, (_, i) => foto(i + 1)));
+    const talCual = d.filter((f) => f.consejo.includes("tal cual"));
+    expect(talCual.length).toBeGreaterThan(0);
+    for (const f of d) expect(f.consejo.includes("tal cual"), `${f.puntaje}: ${f.consejo}`).toBe(f.puntaje >= 75);
   });
 
   it("lo guardado en el navegador vale solo para fotos que la casa tiene hoy, con su tamaño medido", () => {

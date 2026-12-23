@@ -1,4 +1,4 @@
-// Calificar las respuestas de "Probar la asistente". Lógica pura (sin servidor): la usan el navegador, para
+// Calificar las respuestas de Probarla. Lógica pura (sin servidor): la usan el navegador, para
 // mostrar qué se va a guardar, y la acción del servidor, que decide qué escribe. Todo lo que llega del
 // navegador es dato del corredor: se recorta y nunca se trata como instrucciones.
 
@@ -26,6 +26,9 @@ export function recortar(texto: unknown, max = MAX_TEXTO_CALIFICACION): string {
     .slice(0, max)
     .trim();
 }
+
+/** Las correcciones que salen de una prueba llevan un id propio (UUID v8, app/panel/probar/calificar.ts): no son de un mensaje. */
+export const esDePrueba = (mensajeId: string) => mensajeId.charAt(14) === "8";
 
 const comparable = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -69,7 +72,7 @@ export interface PlanGuardado {
   conocimiento: { tema: string; respuesta: string } | null;
   /** Duda pendiente en el Cerebro, para contestarla luego. */
   duda: string | null;
-  /** "Debió pasármelo": los temas que van al corredor se cambian en Ajustes; aquí no se guarda nada. */
+  /** "Debió pasármelo": los temas que van al corredor se cambian en Cómo contesta; aquí no se guarda nada. */
   irAAjustes: boolean;
 }
 
@@ -96,7 +99,7 @@ export const cosasEnsenadas = (plan: PlanGuardado) => [plan.correccion, plan.con
 
 /** Lo que el corredor ve después de "Enseñárselo". */
 export function fraseGuardado(plan: PlanGuardado, nombre = "la asistente"): string {
-  if (plan.irAAjustes) return `Los temas que ${nombre} te debe pasar se cambian en Ajustes.`;
+  if (plan.irAAjustes) return `Los temas que ${nombre} te pasa se cambian en «Cómo contesta».`;
   const partes: string[] = [];
   if (plan.correccion) partes.push("va a escribir como tú");
   if (plan.conocimiento) partes.push("ya sabe ese dato");

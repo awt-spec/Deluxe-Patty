@@ -70,6 +70,7 @@ describe("los números del menú", () => {
       a("respuesta", "/panel/conversaciones/1", "ya"),
       a("respuesta", "/panel/conversaciones/1", "ya"),
       a("hablar", "/panel/conversaciones/2", "ya"),
+      a("sin_contestar", "/panel/conversaciones/4", "ya"),
       a("no_llego", "/panel/conversaciones/3", "ya"),
       a("visita_hoy", "/panel/agenda/visita/1"),
       a("visita_sin_confirmar", "/panel/agenda/visita/2"),
@@ -79,13 +80,13 @@ describe("los números del menú", () => {
       a("duenos", "/panel/duenos", "pronto", 1),
       a("anuncio", "/panel/anuncios/1", "pronto"),
     ]);
-    expect(c.chats).toEqual({ n: 2, dice: "2 clientes te esperan", urgente: true });
+    expect(c.chats).toEqual({ n: 3, dice: "3 clientes te esperan", urgente: true });
     expect(c.agenda).toEqual({ n: 2, dice: "2 visitas hoy" });
     expect(c.clientes?.dice).toBe("1 cliente por llamar");
     expect(c.cerebro).toEqual({ n: 4, dice: "4 preguntas para ti" });
     expect(c.duenos?.dice).toBe("1 dueño sin escribirle");
     expect(c.anuncios?.n).toBe(1);
-    expect(c.avisos?.n).toBe(7);
+    expect(c.avisos?.n).toBe(8);
   });
   it("sin nada pendiente no hay números", () => {
     expect(contadoresDe([])).toEqual({});

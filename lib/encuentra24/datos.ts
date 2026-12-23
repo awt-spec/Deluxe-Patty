@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Corredor } from "../datos/tipos";
+import { todas } from "../datos/todas";
 import type { Bloqueado, LeadDueno } from "./busqueda";
 import { permisoVigente, type AlmacenExtension, type EstadoBusqueda } from "./extension";
 import type { AnuncioE24 } from "./parsear";
@@ -34,15 +35,16 @@ export async function corredoresConBusqueda(db: SupabaseClient): Promise<Corredo
 }
 
 export async function idsVistos(db: SupabaseClient, corredorId: string): Promise<Set<string>> {
-  const { data, error } = await db.from("leads_duenos").select("e24_id").eq("corredor_id", corredorId);
-  verificar(error, "idsVistos");
-  return new Set((data ?? []).map((l) => l.e24_id as string));
+  const filas = await todas<{ e24_id: string }>("idsVistos", (desde, hasta) =>
+    db.from("leads_duenos").select("e24_id").eq("corredor_id", corredorId).order("e24_id").range(desde, hasta),
+  );
+  return new Set(filas.map((l) => l.e24_id));
 }
 
 export async function bloqueados(db: SupabaseClient, corredorId: string): Promise<Bloqueado[]> {
   const { data, error } = await db
     .from("corredores_bloqueados")
-    .select("nombre, anunciante_e24_id")
+    .select("nombre, anunciante_e24_id, telefono")
     .eq("corredor_id", corredorId);
   verificar(error, "bloqueados");
   return (data ?? []) as Bloqueado[];

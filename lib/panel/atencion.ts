@@ -1,13 +1,45 @@
 import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Corredor } from "../datos/tipos";
+import type { Corredor, EstadoCita } from "../datos/tipos";
 import { fechaIso, fechaLocal, limitesDia, sumarDias } from "../agenda/tiempo";
 import { armarAtencion, type AvisoPanel, type DatosAtencion } from "./atencion-reglas";
+import { sinContestarPorChat } from "./bandeja";
+import { GRACIA_MS, vistaDe, type UltimoMensaje } from "./bandeja-reglas";
 import { pendientesDe } from "./pendientes";
 
 const DIA = 24 * 60 * 60_000;
 const uno = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+
+type Persona = { nombre: string | null; telefono: string };
+
+/**
+ * Los que escribieron en las últimas dos semanas y siguen sin respuesta, con la misma cuenta que la lista de chats. Primero se
+ * mira de quién es el último mensaje y solo esos se leen más atrás.
+ */
+async function sinContestarDe(supabase: SupabaseClient, corredorId: string, ahora: Date): Promise<DatosAtencion["sinContestar"]> {
+  const { data, error } = await supabase
+    .from("conversaciones")
+    .select("id, contactos!inner(nombre, telefono, es_corredor), mensajes(contenido, direccion, autor, tipo, created_at, estado_entrega)")
+    .eq("corredor_id", corredorId)
+    .eq("estado", "abierta")
+    .eq("contactos.es_corredor", false)
+    .gte("ultimo_mensaje_cliente_at", new Date(ahora.getTime() - 14 * DIA).toISOString())
+    .lt("ultimo_mensaje_cliente_at", new Date(ahora.getTime() - GRACIA_MS).toISOString())
+    .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)", { referencedTable: "mensajes" })
+    .order("ultimo_mensaje_cliente_at", { ascending: false })
+    .order("created_at", { referencedTable: "mensajes", ascending: false })
+    .limit(1, { referencedTable: "mensajes" })
+    .limit(100);
+  if (error) throw error;
+  const dudosos = ((data ?? []) as unknown as { id: string; contactos: Persona | Persona[]; mensajes: UltimoMensaje[] }[]).filter(({ mensajes: [m] }) => m && (m.direccion === "entrante" || m.tipo === "plantilla" || m.estado_entrega === "fallido"));
+  const esperan = await sinContestarPorChat(supabase, corredorId, dudosos.map((c) => c.id));
+  return dudosos.flatMap((c) => {
+    const espera = esperan.get(c.id);
+    const ultimo = c.mensajes[0]!;
+    return espera ? [{ conversacionId: c.id, cliente: uno(c.contactos)!, dijo: ultimo.direccion === "entrante" ? vistaDe(ultimo) : null, ...espera }] : [];
+  });
+}
 
 /**
  * Todo lo que pide atención del corredor, en una sola lista ordenada por urgencia: la usan la campana de arriba y el Inicio,
@@ -21,10 +53,11 @@ export const atencionDe = cache(async (supabase: SupabaseClient, corredor: Corre
   const hoyIso = fechaIso(hoy);
   const finManana = limitesDia(new Date(ahora.getTime() + DIA), zona).hasta;
   const de = (tabla: string) => supabase.from(tabla);
-  const [pendientes, citas, seguimientos, ofertas, anuncios, dudas, duenos, google, fallidos, correos] = await Promise.all([
+  const [pendientes, sinContestar, citas, seguimientos, ofertas, anuncios, dudas, duenos, google, fallidos, correos] = await Promise.all([
     pendientesDe(supabase, corredor.id, ahora),
+    sinContestarDe(supabase, corredor.id, ahora),
     de("citas")
-      .select("id, inicio, fin, estado, contactos(nombre, telefono), propiedades(titulo, zona)")
+      .select("id, inicio, fin, estado, contactos(id, nombre, telefono), propiedades(titulo, zona)")
       .eq("corredor_id", corredor.id)
       .in("estado", ["agendada", "confirmada"])
       .gte("inicio", new Date(ahora.getTime() - 7 * DIA).toISOString())
@@ -83,7 +116,6 @@ export const atencionDe = cache(async (supabase: SupabaseClient, corredor: Corre
   const fallo = [citas, seguimientos, ofertas, anuncios, dudas, duenos, google, fallidos, correos].find((r) => r.error)?.error;
   if (fallo) throw fallo;
 
-  type Persona = { nombre: string | null; telefono: string };
   type Casa = { titulo: string; zona?: string | null; estado?: string };
   const datos: DatosAtencion = {
     ahora,
@@ -91,12 +123,13 @@ export const atencionDe = cache(async (supabase: SupabaseClient, corredor: Corre
     hoyIso,
     asistente: corredor.nombre_asistente ?? "Patty",
     pendientes,
+    sinContestar,
     citas: (citas.data ?? []).map((c) => ({
       id: c.id as string,
       inicio: c.inicio as string,
       fin: c.fin as string,
-      estado: c.estado as string,
-      cliente: uno(c.contactos as unknown as Persona | Persona[] | null),
+      estado: c.estado as EstadoCita,
+      cliente: uno(c.contactos as unknown as (Persona & { id: string }) | (Persona & { id: string })[] | null),
       casa: uno(c.propiedades as unknown as Casa | Casa[] | null),
     })),
     seguimientos: (seguimientos.data ?? []) as DatosAtencion["seguimientos"],

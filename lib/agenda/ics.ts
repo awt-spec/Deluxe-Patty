@@ -1,4 +1,4 @@
-import type { CitaCalendario } from "../datos/tipos";
+import type { CitaCalendario, EstadoCita } from "../datos/tipos";
 
 // Calendario iCalendar (RFC 5545) de solo lectura con las citas del corredor, para suscribirse
 // desde el calendario del teléfono (iPhone, Google Calendar, Outlook).
@@ -34,6 +34,15 @@ function plegar(linea: string): string {
   return partes.join("\r\n ");
 }
 
+/** Cómo sale cada visita. Unos calendarios esconden las canceladas y otros las dejan con el mismo título: por eso el título lo dice. */
+const COMO_SALE: Record<EstadoCita, { status: string; titulo: string }> = {
+  agendada: { status: "TENTATIVE", titulo: "Visita" },
+  confirmada: { status: "CONFIRMED", titulo: "Visita" },
+  realizada: { status: "CONFIRMED", titulo: "Visita" },
+  no_asistio: { status: "CANCELLED", titulo: "No llegó" },
+  cancelada: { status: "CANCELLED", titulo: "Visita cancelada" },
+};
+
 export function calendarioIcs(nombre: string, citas: CitaCalendario[], ahora = new Date()): string {
   const lineas = [
     "BEGIN:VCALENDAR",
@@ -47,7 +56,8 @@ export function calendarioIcs(nombre: string, citas: CitaCalendario[], ahora = n
   ];
   for (const c of citas) {
     const cliente = c.cliente_nombre ?? c.cliente_telefono;
-    const resumen = `Visita: ${cliente}${c.propiedad_titulo ? ` · ${c.propiedad_titulo}` : ""}`;
+    const { status, titulo } = COMO_SALE[c.estado];
+    const resumen = `${titulo}: ${cliente}${c.propiedad_titulo ? ` · ${c.propiedad_titulo}` : ""}`;
     const descripcion = [
       `Cliente: ${cliente}`,
       `Teléfono: ${c.cliente_telefono}`,
@@ -56,8 +66,6 @@ export function calendarioIcs(nombre: string, citas: CitaCalendario[], ahora = n
     ]
       .filter(Boolean)
       .join("\n");
-    const estado =
-      c.estado === "cancelada" ? "CANCELLED" : c.estado === "agendada" ? "TENTATIVE" : "CONFIRMED";
     lineas.push(
       "BEGIN:VEVENT",
       `UID:${c.id}@asistente`,
@@ -67,7 +75,7 @@ export function calendarioIcs(nombre: string, citas: CitaCalendario[], ahora = n
       `DTEND:${fechaUtc(c.fin)}`,
       `SUMMARY:${escapar(resumen)}`,
       `DESCRIPTION:${escapar(descripcion)}`,
-      `STATUS:${estado}`,
+      `STATUS:${status}`,
       "END:VEVENT",
     );
   }

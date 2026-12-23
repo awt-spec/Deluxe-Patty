@@ -1,200 +1,206 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { enLista } from "@/lib/panel/ajustes-reglas";
+import { datosPuesta, leFalta, pasoPedido, renglonesPuesta, rutaPuesta, type RenglonPuesta } from "@/lib/panel/puesta";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { clavePasos } from "@/lib/panel/pasos";
-import { datosPuesta, estadoPuesta } from "@/lib/panel/puesta";
-import { Aviso } from "../aviso";
-import { IconoFlecha } from "../iconos";
-import { EncabezadoPagina } from "../piezas";
-import { AsistentePasos, type PasoGuia } from "../pasos/asistente-pasos";
-import { IlusCasas, IlusGoogle, IlusHorario, IlusPrecioFotos, IlusTemas, IlusTono } from "../pasos/ilustraciones";
-import { FormTemas, FormTono } from "./formularios";
+import { AvisoDeUnaVez } from "../aviso-de-una-vez";
+import { IconoAlerta, IconoAsistente, IconoAtras, IconoCheck, IconoCorreo, IconoFlecha, IconoIdea, IconoProbar } from "../iconos";
+import { EnlaceRapido } from "../ui/enlace-rapido";
+import { BotonEnlace, Cabecera, CajaIcono, Chip, Fila, Lista, Nota, Pagina, Tarjeta } from "../ui/piezas";
+import { ESTADO_PASO, PASOS, type PropsPaso } from "./pasos";
+import "../ajustes/ajustes.css";
+import "./empezar.css";
 
-// Puesta en marcha: seis pasos para dejar lista a la asistente. Cada paso se marca solo con los datos reales (casas
-// activas, precio y fotos, horario, tono, temas y Google), con las mismas reglas del Cerebro (lib/panel/puesta.ts).
+// Puesta en marcha: los seis pasos a la vista con su dato real y uno abierto a la vez (`?paso=`). Lo que está hecho sale de los
+// datos (lib/panel/puesta.ts), con las mismas reglas del Cerebro. En la computadora abre en el primero que falta; en el
+// teléfono la lista es la pantalla. Con lo obligatorio hecho, abre en lo que sigue: probarla y dejar que conteste sola.
 
-export default async function Empezar({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
-  const { aviso } = await searchParams;
+type Pedido = { searchParams: Promise<{ paso?: string | string[]; aviso?: string }> };
+
+export async function generateMetadata({ searchParams }: Pedido): Promise<Metadata> {
+  const paso = pasoPedido((await searchParams).paso);
+  return { title: paso ? `${PASOS[paso].titulo} · Puesta en marcha` : "Puesta en marcha" };
+}
+
+export default async function Empezar({ searchParams }: Pedido) {
+  const { paso: pedido, aviso } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
   const datos = await datosPuesta(supabase, corredor);
-  const estado = estadoPuesta(datos);
   const asistente = corredor.nombre_asistente ?? "Patty";
-
-  const pasos: PasoGuia[] = [
-    {
-      id: "casas",
-      nombre: "Tus casas",
-      titulo: "Cuéntale tus casas",
-      ilustracion: <IlusCasas asistente={asistente} />,
-      contenido: (
-        <>
-          <p className="pap-instruccion">
-            {asistente} solo ofrece las casas que están en <strong>Mis casas</strong>. Cuéntale una con tus palabras y ella arma la ficha.
-          </p>
-          {datos.casas.length > 0 && (
-            <p className="pap-nota">
-              Tienes {datos.casas.length} {datos.casas.length === 1 ? "casa disponible" : "casas disponibles"}.
-            </p>
-          )}
-          <Link href="/panel/propiedades/nueva" className="boton primario pap-accion" data-patty="empezar-agregar-casa">
-            {datos.casas.length ? "Agregar otra casa" : "Agregar una casa"}
-          </Link>
-        </>
-      ),
-      ayuda: [
-        { p: "Tengo muchas casas", r: <>Empieza por las tres que más te preguntan. Las demás las agregas cuando puedas.</> },
-        { p: "Mis casas ya están en mi sitio web", r: <>Si tu sitio está conectado, llegan solas a Mis casas cada 10 minutos.</> },
-      ],
-    },
-    {
-      id: "fichas",
-      nombre: "Precio y fotos",
-      titulo: "Ponles precio y fotos",
-      ilustracion: <IlusPrecioFotos />,
-      contenido: (
-        <>
-          <p className="pap-instruccion">Sin precio ni fotos, {asistente} no puede contestar lo primero que preguntan los clientes.</p>
-          {estado.incompletas.length > 0 ? (
-            <ul className="pap-lista" data-patty="empezar-incompletas">
-              {estado.incompletas.slice(0, 8).map((c) => (
-                <li key={c.id}>
-                  <Link href={`/panel/propiedades/${c.id}${c.fotos === 0 ? "#fotos" : ""}`}>
-                    <span>
-                      <strong>{c.titulo}</strong>
-                      <small>{[!c.precio ? "Falta el precio" : null, c.fotos === 0 ? "Faltan las fotos" : null].filter(Boolean).join(" · ")}</small>
-                    </span>
-                    <IconoFlecha tamano={20} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : datos.casas.length === 0 ? (
-            <p className="pap-nota">Primero agrega una casa (paso 1).</p>
-          ) : null}
-          {estado.incompletas.length > 8 && <p className="pap-nota">Y {estado.incompletas.length - 8} más en Mis casas.</p>}
-        </>
-      ),
-      ayuda: [{ p: "Las fotos pesan mucho", r: <>Súbelas desde el teléfono: se achican solas antes de subir.</> }],
-    },
-    {
-      id: "horario",
-      nombre: "Horario",
-      titulo: "Dile cuándo enseñas casas",
-      ilustracion: <IlusHorario />,
-      contenido: (
-        <>
-          <p className="pap-instruccion">
-            Toca <strong>Mañana</strong> o <strong>Tarde</strong> en cada día. {asistente} solo ofrece visitas en esas horas y nunca encima de otra.
-          </p>
-          <Link href="/panel/agenda/horario" className="boton primario pap-accion" data-patty="empezar-horario">
-            Poner mi horario
-          </Link>
-        </>
-      ),
-      ayuda: [{ p: "Un día no puedo", r: <>En la Agenda, «Apartar tiempo» bloquea ese día o esas horas.</> }],
-    },
-    {
-      id: "tono",
-      nombre: "Cómo escribe",
-      titulo: "Elige cómo escribe",
-      ilustracion: <IlusTono asistente={asistente} />,
-      siguiente: "Saltar por ahora",
-      contenido: <FormTono actual={corredor.tono ?? ""} />,
-    },
-    {
-      id: "temas",
-      nombre: "Qué te pasa",
-      titulo: "Lo que te pasa a ti",
-      ilustracion: <IlusTemas asistente={asistente} corredor={corredor.nombre_contacto ?? ""} />,
-      siguiente: "Saltar por ahora",
-      contenido: (
-        <>
-          <p className="pap-instruccion">
-            Hay temas que prefieres contestar tú. Cuando un cliente los toca, {asistente} no contesta: le dice que lo consulta y te avisa.
-          </p>
-          <FormTemas actuales={corredor.reglas_escalamiento ?? []} />
-          <p className="pap-nota">
-            También se cambian en <Link href="/panel/ajustes#reglas">Ajustes</Link>.
-          </p>
-        </>
-      ),
-    },
-    {
-      id: "google",
-      nombre: "Google y probar",
-      titulo: "Conecta Google y pruébala",
-      ilustracion: <IlusGoogle />,
-      siguiente: "Saltar este paso",
-      contenido: (
-        <>
-          <p className="pap-instruccion">
-            <strong>Opcional.</strong> Con tu Gmail, {asistente} te deja las respuestas a correos de clientes listas en Gmail y pone las visitas en tu
-            calendario de Google.
-          </p>
-          {datos.google ? (
-            <p className="pap-nota pap-nota-verde">Google ya está conectado.</p>
-          ) : (
-            <>
-              <a href="/api/google/conectar" className="boton primario pap-accion" data-patty="empezar-google">
-                Conectar Google
-              </a>
-              <p className="pap-nota">Google te pide permiso y te devuelve a Ajustes. Para seguir aquí, abre Más y luego Puesta en marcha.</p>
-            </>
-          )}
-          <p className="pap-instruccion">
-            <strong>Pruébala:</strong> escríbele como si fueras un cliente. Nada sale por WhatsApp.
-          </p>
-          <Link href="/panel/probar" className="boton pap-accion" data-patty="empezar-probar">
-            Probar la asistente
-          </Link>
-        </>
-      ),
-      ayuda: [
-        { p: "Google dice que la app no está verificada", r: <>Toca «Configuración avanzada» y luego «Ir a…». Es tu propio panel.</> },
-        { p: "No uso Gmail", r: <>No pasa nada: salta este paso. Todo lo demás funciona igual.</> },
-      ],
-    },
-  ];
-
+  const renglones = renglonesPuesta(datos);
+  const falta = leFalta(renglones);
+  const google = renglones.find((r) => r.paso === "google")?.estado;
+  const abierto = pasoPedido(pedido);
+  const primero = renglones.find((r) => r.estado === "falta");
+  // Sin paso pedido: el primero que falta, o lo que sigue si ya no falta nada.
+  const enPantalla = renglones.find((r) => r.paso === abierto) ?? primero ?? null;
+  const listos = renglones.filter((r) => r.estado === "hecho").length;
+  const apoyo = `${listos} de ${renglones.length} listos${
+    falta.length ? ` · te falta: ${enLista(falta)}` : google === "revisar" ? " · revisa la conexión de Google" : google === "opcional" ? " · Google es opcional" : ""
+  }`;
+  const comun: PropsPaso = { corredor, datos, asistente };
   return (
-    <div className="pasos-pagina">
-      <EncabezadoPagina
-        titulo="Puesta en marcha"
-        apoyo={`${estado.listos} de ${estado.total} listos. Seis pasos para que ${asistente} conteste como tú; cada uno se marca solo cuando está hecho.`}
-        atras={{ href: "/panel", texto: "Inicio" }}
-      />
-      <Aviso texto={aviso} />
-      <AsistentePasos
-        id="empezar"
-        etiqueta={`Pasos para preparar a ${asistente}`}
-        pasos={pasos}
-        cumplidos={estado.hechos}
-        clave={clavePasos("empezar", corredor.id)}
-        porDatos
-        final={{
-          titulo: `${asistente} está lista`,
-          contenido: (
-            <>
-              <p>Ya conoce tus casas, tu horario, cómo escribes y qué te toca a ti. Mientras tanto, cada respuesta te espera en Revisar antes de salir.</p>
-              <div className="pap-final-grilla">
-                <div className="pap-final-item">
-                  <h3>¿Que conteste sola?</h3>
-                  <p>Cuando veas que casi no le corriges nada, revisa paso a paso si ya está lista.</p>
-                  <Link href="/panel/empezar/sola" className="boton primario" data-patty="empezar-ir-sola">
-                    {corredor.respuesta_automatica ? "Ya contesta sola: ver" : "Revisarlo"}
-                  </Link>
-                </div>
-                <div className="pap-final-item">
-                  <h3>Enséñale lo de siempre</h3>
-                  <p>Mascotas, formas de pago, parqueo: lo que más te preguntan.</p>
-                  <Link href="/panel/cerebro#ensenar" className="boton">
-                    Enseñarle
-                  </Link>
-                </div>
-              </div>
-            </>
-          ),
-        }}
-      />
-    </div>
+    <Pagina className="u-ajustes">
+      <div className={abierto ? "u-solo-pc" : undefined}>
+        <Cabecera
+          titulo="Puesta en marcha"
+          apoyo={apoyo}
+          acciones={
+            <BotonEnlace href="/panel/probar" Icono={IconoProbar} dataPatty="empezar-probar">
+              Probarla
+            </BotonEnlace>
+          }
+        />
+      </div>
+      {abierto && (
+        <header className="u-cabecera u-solo-tel">
+          <Link href={rutaPuesta()} className="u-volver" data-patty="empezar-empezar-de-nuevo">
+            <IconoAtras tamano={20} />
+            Puesta en marcha
+          </Link>
+          <h1 className="u-oculto">Puesta en marcha: {PASOS[abierto].titulo.toLowerCase()}</h1>
+        </header>
+      )}
+      {aviso && (
+        <Nota rol="status">
+          {aviso}
+          <AvisoDeUnaVez />
+        </Nota>
+      )}
+      <div className="u-ajustes-marco" data-abierta={abierto ? "si" : undefined} data-lista={enPantalla ? undefined : "si"} data-patty="empezar-guia">
+        <nav className="u-ajustes-indice" aria-label="Los seis pasos">
+          <ol className="u-ajustes-indice-lista">
+            {renglones.map((r, i) => (
+              <li key={r.paso}>
+                <EnlaceRapido
+                  href={rutaPuesta(r.paso)}
+                  className="u-ajustes-renglon"
+                  data-puesta={r === enPantalla ? "si" : undefined}
+                  aria-current={r.paso === abierto ? "step" : undefined}
+                  data-patty={`empezar-paso-${r.paso}`}
+                >
+                  <span className="u-ajustes-renglon-icono u-empezar-numero" data-estado={r.estado} aria-hidden>
+                    {r.estado === "hecho" ? <IconoCheck tamano={18} /> : r.estado === "revisar" ? <IconoAlerta tamano={18} /> : i + 1}
+                  </span>
+                  <span className="u-ajustes-renglon-texto">
+                    <span className="u-ajustes-renglon-nombre">{r.nombre}</span>
+                    <span className="u-ajustes-renglon-valor" data-revisar={r.estado === "falta" || r.estado === "revisar" ? "si" : undefined}>
+                      {r.valor}
+                    </span>
+                  </span>
+                  <span className="u-oculto">{ESTADO_PASO[r.estado].texto}</span>
+                  <span className="u-solo-tel" aria-hidden>
+                    <IconoFlecha tamano={18} />
+                  </span>
+                </EnlaceRapido>
+              </li>
+            ))}
+          </ol>
+          {primero && (
+            <div className="u-solo-tel u-empezar-seguir">
+              <BotonEnlace href={rutaPuesta(primero.paso)} tipo="primario" ancho="todo">
+                Seguir: {primero.nombre}
+              </BotonEnlace>
+            </div>
+          )}
+        </nav>
+        <div className="u-ajustes-contenido">
+          {enPantalla ? <Paso r={enPantalla} renglones={renglones} {...comun} /> : <YaEsta google={google} {...comun} />}
+        </div>
+      </div>
+    </Pagina>
+  );
+}
+
+/** El paso abierto: lo que hay, dónde se hace y a cuál seguir. */
+function Paso({ r, renglones, ...comun }: PropsPaso & { r: RenglonPuesta; renglones: RenglonPuesta[] }) {
+  const { titulo, Cuerpo, Dibujo, ayuda, guarda } = PASOS[r.paso];
+  const i = renglones.indexOf(r);
+  const antes = renglones[i - 1];
+  const sigue = renglones[i + 1];
+  const primero = renglones.find((x) => x.estado === "falta" && x !== r);
+  const estado = ESTADO_PASO[r.estado];
+  return (
+    <Tarjeta
+      titulo={titulo}
+      accion={
+        <Chip tono={estado.tono} punto>
+          {estado.texto}
+        </Chip>
+      }
+      pie={
+        <nav className="u-empezar-pie" aria-label="Paso anterior y siguiente">
+          {antes && (
+            <EnlaceRapido href={rutaPuesta(antes.paso)} className="u-enlace" data-patty="empezar-atras">
+              <IconoAtras tamano={16} />
+              {antes.nombre}
+            </EnlaceRapido>
+          )}
+          {/* Hecho el paso, lo que sigue es el botón de la pantalla; los que se guardan aquí mismo ya traen el suyo. */}
+          <BotonEnlace href={rutaPuesta(sigue?.paso ?? primero?.paso)} tipo={r.estado === "hecho" && !guarda ? "primario" : undefined} dataPatty="empezar-siguiente">
+            {sigue ? `Siguiente: ${sigue.nombre}` : primero ? `Te falta: ${primero.nombre}` : "Ver lo que sigue"}
+          </BotonEnlace>
+        </nav>
+      }
+    >
+      <div className="u-empezar-paso" data-dibujo={Dibujo ? "si" : undefined}>
+        <div className="u-empezar-cuerpo">
+          <Cuerpo {...comun} />
+          {ayuda && (
+            <details data-patty="empezar-ayuda">
+              <summary className="u-enlace">¿No te sale así?</summary>
+              <dl className="u-empezar-ayuda">
+                {ayuda.map((a) => (
+                  <div key={a.p}>
+                    <dt>{a.p}</dt>
+                    <dd>{a.r}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
+        </div>
+        {Dibujo && (
+          <div className="u-empezar-dibujo">
+            <Dibujo asistente={comun.asistente} />
+          </div>
+        )}
+      </div>
+    </Tarjeta>
+  );
+}
+
+/** Con lo obligatorio hecho: probarla, dejar que conteste sola y enseñarle más. */
+function YaEsta({ corredor, datos: { casas }, asistente, google }: PropsPaso & { google?: RenglonPuesta["estado"] }) {
+  const sola = corredor.respuesta_automatica;
+  const flecha = <IconoFlecha tamano={18} />;
+  return (
+    <Tarjeta titulo={`${asistente} está lista`} sinRelleno>
+      <p className="u-empezar-lista">
+        Ya conoce {casas.length === 1 ? "tu casa" : `tus ${casas.length} casas`}, cuándo recibes visitas, cómo escribes y qué te toca a ti.{" "}
+        {sola ? "Contesta sola; tus temas y lo que no sabe te los pasa." : "Cada respuesta espera tu visto bueno antes de salir."}
+      </p>
+      <Lista etiqueta="Lo que sigue">
+        <Fila href="/panel/probar" izquierda={<CajaIcono Icono={IconoProbar} tono="verde" />} titulo="Pruébala como cliente" detalle="Nada sale por WhatsApp" derecha={flecha} />
+        <Fila
+          href="/panel/empezar/sola"
+          izquierda={<CajaIcono Icono={IconoAsistente} tono="verde" />}
+          titulo={sola ? "Ya contesta sola" : "¿Que conteste sola?"}
+          detalle={sola ? "Cómo le va y dónde se apaga" : "Cómo le ha ido y dónde se enciende"}
+          derecha={flecha}
+          dataPatty="empezar-ir-sola"
+        />
+        <Fila href="/panel/cerebro?ver=sabe#ensenar" izquierda={<CajaIcono Icono={IconoIdea} />} titulo="Enséñale lo que te preguntan" detalle="Mascotas, formas de pago, parqueo" derecha={flecha} />
+        {google !== "hecho" && (
+          <Fila
+            href={rutaPuesta("google")}
+            izquierda={<CajaIcono Icono={IconoCorreo} tono={google === "revisar" ? "ambar" : "gris"} />}
+            titulo={google === "revisar" ? "Vuelve a conectar Google" : "Conecta tu Google"}
+            detalle={google === "revisar" ? "Tus visitas no pasan a tu calendario" : "Opcional: tu calendario y tu correo"}
+            derecha={flecha}
+          />
+        )}
+      </Lista>
+    </Tarjeta>
   );
 }

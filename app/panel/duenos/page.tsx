@@ -2,14 +2,16 @@ import Link from "next/link";
 import manifiesto from "@/extension/manifest.json";
 import { precio } from "@/lib/formato";
 import { leerSenales } from "@/lib/encuentra24/senales";
-import { accionesDueno, diasQuieto, embudoDuenos, ETAPAS_DUENO, etapaElegida, haceCuanto, mensajeParaDueno, razonesDueno } from "@/lib/panel/duenos";
+import { accionesDueno, diasQuieto, ETAPAS_DUENO, etapaElegida, haceCuanto, razonesDueno } from "@/lib/panel/duenos";
+import { duenosDe } from "@/lib/panel/duenos-datos";
 import { duenosDeLaUltima } from "@/lib/panel/extension-hero";
 import { energiaDelCorredor } from "@/lib/panel/energia";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../aviso";
 import { IconoLlave } from "../iconos";
 import { EncabezadoPagina, Vacio } from "../piezas";
-import { crearMensajesDueno, desconectarExtension, marcarLead, pasarAMisCasas } from "./acciones";
+import { Formulario } from "../ui/formulario";
+import { crearMensajesDueno, descartarDueno, desconectarExtension, deshacerDueno, esCorredor, moverDueno, pasarAMisCasas } from "./acciones";
 import { EstadoExtensionDuenos } from "./estado-extension";
 import { estadoDelServidor } from "./estado-servidor";
 import { InstagramDueno, type MarcaTarjeta } from "./fotos-dueno";
@@ -23,26 +25,6 @@ import "./duenos.css";
 // cada etapa, y los dueños de la etapa elegida, cada uno con una acción principal. La asistente nunca les escribe:
 // "Escribirle por WhatsApp" abre WhatsApp del corredor con un mensaje amable listo para que lo mande él.
 
-type Lead = {
-  id: string;
-  url: string;
-  titulo: string | null;
-  zona: string | null;
-  precio: number | null;
-  moneda: string | null;
-  puntaje: number | null;
-  /** Razones y fotos (ver lib/encuentra24/senales.ts): se leen con leerSenales, nunca directo. */
-  senales: unknown;
-  foto_url: string | null;
-  es_dueno: boolean | null;
-  estado_contacto: string;
-  estado_at: string | null;
-  created_at: string;
-  propiedad_id: string | null;
-  telefono: string | null;
-  nombre_anunciante: string | null;
-};
-
 const VACIO_ETAPA: Record<string, string> = {
   nuevo: "No hay dueños nuevos por escribir. La próxima búsqueda trae más.",
   contactado: "Cuando le escribas a un dueño, toca «Ya le escribí» y pasa aquí.",
@@ -55,60 +37,58 @@ const VACIO_ETAPA: Record<string, string> = {
 export default async function Duenos({ searchParams }: { searchParams: Promise<{ etapa?: string; aviso?: string }> }) {
   const { etapa: pedida, aviso } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
-  const [{ data }, extension, energia] = await Promise.all([
-    supabase
-      .from("leads_duenos")
-      .select("id, url, titulo, zona, precio, moneda, puntaje, senales, foto_url, es_dueno, estado_contacto, estado_at, created_at, propiedad_id, telefono, nombre_anunciante")
-      .eq("corredor_id", corredor.id)
-      .eq("es_dueno", true)
-      .neq("estado_contacto", "descartado")
-      .order("puntaje", { ascending: false })
-      .limit(300),
+  const [{ duenos, descartados, embudo, cifras }, extension, energia] = await Promise.all([
+    duenosDe(supabase, corredor),
     estadoDelServidor({ supabase, corredor }),
     corredor.activo === false ? Promise.resolve(null) : energiaDelCorredor(corredor.id),
   ]);
-  const leads = (data ?? []) as Lead[];
-  const embudo = embudoDuenos(leads.map((l) => l.estado_contacto));
   const elegida = etapaElegida(pedida, embudo);
   const etapa = ETAPAS_DUENO.find((e) => e.clave === elegida)!;
-  const visibles = leads.filter((l) => l.estado_contacto === elegida);
+  const visibles = duenos.filter((l) => l.estado_contacto === elegida);
   const ahora = Date.now();
   const asistente = corredor.nombre_asistente || "Patty";
   const marca = await marcaTarjeta(supabase, corredor);
 
+  const suyo = (d: DuenoVista) => (
+    <>
+      <input type="hidden" name="lead" value={d.id} />
+      <input type="hidden" name="desde" value={elegida} />
+    </>
+  );
   const formularios: FormulariosDueno = {
     etapa: (d, estado, texto, principal) => (
-      <form action={marcarLead}>
-        <input type="hidden" name="lead" value={d.id} />
-        <input type="hidden" name="volver" value={elegida} />
+      <Formulario accion={moverDueno} alDeshacer={deshacerDueno}>
+        {suyo(d)}
         <button type="submit" name="estado" value={estado} className={principal ? "primario" : undefined}>
           {texto}
         </button>
-      </form>
+      </Formulario>
     ),
     misCasas: (d) => (
-      <form action={pasarAMisCasas}>
-        <input type="hidden" name="lead" value={d.id} />
+      <Formulario accion={pasarAMisCasas} alDeshacer={deshacerDueno}>
+        {suyo(d)}
         <button type="submit" className="primario">
           Pasarla a Mis casas
         </button>
-      </form>
+      </Formulario>
     ),
     patty: (d, principal) => {
-      const l = leads.find((x) => x.id === d.id);
+      const l = duenos.find((x) => x.id === d.id);
       return <MensajePatty leadId={d.id} asistente={asistente} telefono={l?.telefono ?? null} url={d.url} principal={principal} pedir={crearMensajesDueno} />;
     },
     descartar: (d) => (
-      <form action={marcarLead} className="dd-mas-botones">
-        <input type="hidden" name="lead" value={d.id} />
-        <input type="hidden" name="volver" value={elegida} />
-        <button type="submit" name="estado" value="corredor" className="peligro">
-          Es corredor
-        </button>
-        <button type="submit" name="estado" value="descartado">
-          Ya no me interesa
-        </button>
-      </form>
+      <div className="dd-mas-botones">
+        <Formulario accion={esCorredor} alDeshacer={deshacerDueno}>
+          {suyo(d)}
+          <button type="submit" className="peligro">
+            Es corredor
+          </button>
+        </Formulario>
+        <Formulario accion={descartarDueno} alDeshacer={deshacerDueno}>
+          {suyo(d)}
+          <button type="submit">Ya no me interesa</button>
+        </Formulario>
+      </div>
     ),
   };
 
@@ -131,19 +111,19 @@ export default async function Duenos({ searchParams }: { searchParams: Promise<{
         demo={extension.demo}
         corredor={extension.corredor}
         asistente={extension.asistente}
-        ultima={{ en: extension.ultimaBusqueda, duenos: duenosDeLaUltima(leads.map((l) => l.created_at), extension.ultimaBusqueda) }}
+        ultima={{ en: extension.ultimaBusqueda, duenos: duenosDeLaUltima([...duenos, ...descartados].map((l) => l.created_at), extension.ultimaBusqueda) }}
         energia={energia}
         ahora={ahora}
         desconectar={
-          <form action={desconectarExtension}>
+          <Formulario accion={desconectarExtension}>
             <button type="submit" className="dd-enlace" data-patty="duenos-desconectar">
               Desconectar
             </button>
-          </form>
+          </Formulario>
         }
       />
 
-      {leads.length === 0 ? (
+      {cifras.total === 0 ? (
         <Vacio
           Icono={IconoLlave}
           titulo="Todavía no hay dueños directos"
@@ -161,6 +141,7 @@ export default async function Duenos({ searchParams }: { searchParams: Promise<{
           <EmbudoDuenos pasos={embudo} elegida={elegida} />
           <p className="dd-ayuda-etapa">
             <strong>{etapa.nombre}:</strong> {etapa.ayuda}
+            {cifras.cayeron > 0 && (cifras.cayeron === 1 ? " Se cayó 1: cuenta hasta la etapa en que iba." : ` Se cayeron ${cifras.cayeron}: cuentan hasta la etapa en que iban.`)}
           </p>
           {visibles.length === 0 ? (
             <Vacio Icono={IconoLlave} compacto>
@@ -174,18 +155,17 @@ export default async function Duenos({ searchParams }: { searchParams: Promise<{
                   id: l.id,
                   url: l.url,
                   titulo: l.titulo,
-                  zona: l.zona,
+                  zona: l.lugar ?? l.zona,
                   precio: l.precio ? precio(l.precio, l.moneda) : null,
                   puntaje: l.puntaje,
-                  esDueno: l.es_dueno !== false,
+                  esDueno: l.es_dueno,
                   razones: razonesDueno(senales.razones),
                   fotos: senales.fotos,
-                  cuando: elegida === "nuevo" ? `Encontrado ${haceCuanto(l.created_at, ahora) ?? ""}`.trim() : (haceCuanto(l.estado_at, ahora) ?? null),
-                  quieto: diasQuieto(l.estado_at, ahora),
+                  cuando: elegida === "nuevo" ? `Encontrado ${haceCuanto(l.created_at, ahora, corredor.zona_horaria) ?? ""}`.trim() : haceCuanto(l.estado_at, ahora, corredor.zona_horaria),
+                  quieto: diasQuieto(l.estado_at, ahora, corredor.zona_horaria),
                   nombre: l.nombre_anunciante,
                 };
-                const mensaje = mensajeParaDueno({ nombre: l.nombre_anunciante, titulo: l.titulo, zona: l.zona, corredor: corredor.nombre });
-                const { principal, segunda } = accionesDueno(elegida, { url: l.url, telefono: l.telefono, propiedadId: l.propiedad_id, mensaje });
+                const { principal, segunda } = accionesDueno(elegida, { url: l.url, telefono: l.telefono, propiedadId: l.propiedad_id, mensaje: l.mensaje });
                 const instagram = d.fotos[0] ? <InstagramDueno foto={d.fotos[0]} marca={marca} precio={d.precio} zona={d.zona} /> : null;
                 return <TarjetaDueno key={l.id} d={d} etapa={elegida} principal={principal} segunda={segunda} formularios={formularios} instagram={instagram} />;
               })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bloques, esRutaDelPanel, separarPedido, trozos } from "@/lib/panel/markdown";
+import { bloques, esCifra, esRutaDelPanel, separarPedido, textoParaCopiar, trozos } from "@/lib/panel/markdown";
 
 describe("Lo que escribe Patty, en bloques", () => {
   it("separa títulos, párrafos, listas, tablas, citas y diagramas", () => {
@@ -53,5 +53,32 @@ describe("Lo que escribe Patty, en bloques", () => {
     expect(separarPedido("# Informe\n\nTexto\n<<pdf Informe de noviembre>>")).toEqual({ texto: "# Informe\n\nTexto", pdf: "Informe de noviembre", png: null });
     expect(separarPedido("Resumen\n<<png Clientes de hoy>>")).toEqual({ texto: "Resumen", pdf: null, png: "Clientes de hoy" });
     expect(separarPedido("Sin pedido")).toEqual({ texto: "Sin pedido", pdf: null, png: null });
+  });
+});
+
+describe("Copiar una respuesta", () => {
+  it("queda lista para WhatsApp: su negrita, sin enlaces del panel, imágenes ni diagramas", () => {
+    const t = [
+      "Te propongo esto:",
+      "",
+      "> Hola, doña Laura. La casa **DP-01** sigue disponible.",
+      "> ¿Le queda bien el jueves?",
+      "",
+      "[Ver su ficha](/panel/clientes/abc) o mira [el anuncio](https://www.encuentra24.com/a?x=1).",
+      "![sala](https://ejemplo.test/a.png)",
+      "```mermaid",
+      "graph TD; A-->B",
+      "```",
+    ].join("\n");
+    expect(textoParaCopiar(t)).toBe(
+      ["Te propongo esto:", "", "Hola, doña Laura. La casa *DP-01* sigue disponible.", "¿Le queda bien el jueves?", "", "Ver su ficha o mira el anuncio: https://www.encuentra24.com/a?x=1."].join("\n"),
+    );
+  });
+});
+
+describe("Cifras de una tabla", () => {
+  it("reconoce montos, cantidades y porcentajes, y no lo que solo trae un número", () => {
+    for (const c of ["$1.250.000", "₡ 85.000.000", "3", "+12 %", "-$25.000", "**$450.000**", "210 m²", "15 días", "4,5%", "USD 2.500"]) expect(esCifra(c), c).toBe(true);
+    for (const c of ["DP-01", "3 cuartos", "Escazú", "", "jueves 24", "24 dic", "2:30 p. m."]) expect(esCifra(c), c).toBe(false);
   });
 });

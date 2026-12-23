@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { acomodar, armar, DIBUJO, encimados, ESCALA_MINIMA, limites, ramasDelMapa, RECOGIDAS, vistaInicial, VISTA_SIN_MEDIR, type Rama } from "@/lib/panel/cerebro-mapa";
+
+// El mapa de lo que sabe la asistente: ramas, orden y qué se ve al abrir.
+
+const hojas = (n: number) => Array.from({ length: n }, (_, i) => ({ texto: `Tema número ${i + 1} con su nombre`, href: `/panel/x/${i}` }));
+const ramas: Rama[] = [
+  { clave: "casas", nombre: "Casas", tono: "verde", hojas: hojas(8) },
+  { clave: "sabe", nombre: "Lo que sabe", tono: "azul", hojas: hojas(13) },
+  { clave: "dudas", nombre: "Preguntas", tono: "ambar", hojas: hojas(2) },
+  { clave: "temas", nombre: "Te los pasa", tono: "gris", hojas: hojas(4) },
+];
+const todas = new Set(ramas.map((r) => r.clave));
+
+describe("Las ramas", () => {
+  const nada = { casas: [], sabe: [], preguntas: [], correcciones: [], franjas: [], temas: [] };
+
+  it("lo que está vacío no sale", () => {
+    expect(ramasDelMapa(nada)).toEqual([]);
+    expect(ramasDelMapa({ ...nada, temas: ["Ofertas"] }).map((r) => r.clave)).toEqual(["temas"]);
+  });
+
+  it("cada elemento lleva a donde se cambia", () => {
+    const r = ramasDelMapa({
+      casas: [{ id: "c1", titulo: "Villa" }],
+      sabe: [
+        { tema: "¿Aceptan mascotas?", casaId: null },
+        { tema: "Dónde queda Villa", casaId: "c1" },
+      ],
+      preguntas: [{ tema: "¿Hay gimnasio?", ubicacion: null }, { tema: "Ubicación…", ubicacion: { codigo: "A", titulo: "Finca", sitio: "x", opciones: [], casa: null } }],
+      correcciones: ["Con gusto le ayudo."],
+      franjas: [{ dia_semana: 1, hora_inicio: "08:00:00", hora_fin: "12:00:00" }],
+      temas: ["ofertas formales"],
+    });
+    const de = Object.fromEntries(r.map((x) => [x.clave, x.hojas]));
+    expect(de.casas![0]!.href).toBe("/panel/propiedades/c1");
+    expect(new URL(de.sabe![0]!.href, "http://x").searchParams.get("q")).toBe("¿Aceptan mascotas?");
+    expect(de.sabe![1]!.href).toBe("/panel/propiedades/c1");
+    expect(de.dudas!.map((h) => h.texto)).toEqual(["¿Hay gimnasio?", "¿Dónde queda Finca?"]);
+    expect(de.horario!.map((h) => h.texto)).toEqual(["Lunes 8–12"]);
+    expect(de.temas!.map((h) => h.texto)).toEqual(["Ofertas formales"]);
+    for (const h of Object.values(de).flat()) expect(h.href.startsWith("/panel/")).toBe(true);
+  });
+});
+
+describe("Armar y acomodar", () => {
+  it("al centro va la asistente por su nombre; una fuente recogida enseña unos cuantos y dice cuántos faltan", () => {
+    const { nodos } = armar(ramas, "Sofía", todas, new Set());
+    expect(nodos[0]).toMatchObject({ tipo: "centro", texto: "Sofía" });
+    const deSabe = nodos.filter((n) => n.tipo === "hoja" && n.rama === "sabe");
+    expect(deSabe).toHaveLength(RECOGIDAS + 1);
+    expect(deSabe.at(-1)).toMatchObject({ texto: "y 8 más", href: undefined });
+    expect(armar(ramas, "Sofía", todas, new Set(["sabe"])).nodos.filter((n) => n.tipo === "hoja" && n.rama === "sabe")).toHaveLength(13);
+  });
+
+  it("ocultar una fuente la quita con sus elementos, y las demás se quedan donde estaban", () => {
+    const antes = armar(ramas, "Patty", todas, new Set());
+    acomodar(antes);
+    const previos = new Map(antes.nodos.map((n) => [n.id, n]));
+    const { nodos, aristas } = armar(ramas, "Patty", new Set(["sabe", "dudas"]), new Set(), previos);
+    expect(nodos.some((n) => n.rama === "casas")).toBe(false);
+    const ids = new Set(nodos.map((n) => n.id));
+    expect(aristas.every((a) => ids.has(a.de) && ids.has(a.a))).toBe(true);
+    for (const n of nodos) expect([n.x, n.y]).toEqual([previos.get(n.id)!.x, previos.get(n.id)!.y]);
+  });
+
+  it("da siempre lo mismo (el servidor y el navegador dibujan igual) y nada queda encima de nada", () => {
+    const uno = armar(ramas, "Patty", todas, new Set());
+    const dos = armar(ramas, "Patty", todas, new Set());
+    acomodar(uno);
+    acomodar(dos);
+    expect(uno.nodos.map((n) => [n.x, n.y])).toEqual(dos.nodos.map((n) => [n.x, n.y]));
+    for (const a of uno.nodos) for (const b of uno.nodos) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(DIBUJO.letra);
+  });
+
+  it("dos nodos en el mismo punto se separan sin números raros", () => {
+    const g = armar([ramas[2]!], "Patty", todas, new Set());
+    for (const n of g.nodos) n.x = n.y = 5;
+    acomodar(g, 1, 60);
+    expect(g.nodos.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y))).toBe(true);
+    expect(Math.hypot(g.nodos[0]!.x - g.nodos[1]!.x, g.nodos[0]!.y - g.nodos[1]!.y)).toBeGreaterThan(30);
+  });
+});
+
+describe("Qué se ve al abrir", () => {
+  const g = armar(ramas, "Patty", todas, new Set());
+  acomodar(g);
+
+  it("en una computadora toma la forma del lienzo: cabe entero, con la letra legible y casi sin textos encimados", () => {
+    for (const [ancho, alto] of [[1112, 577], [1592, 760]] as const) {
+      const m = armar(ramas, "Patty", todas, new Set());
+      acomodar(m, ancho / alto);
+      const [l, v] = [limites(m.nodos), vistaInicial(m.nodos, ancho, alto)];
+      expect(l.x0 >= v.x && l.x1 <= v.x + v.w && l.y0 >= v.y && l.y1 <= v.y + v.h).toBe(true);
+      expect(encimados(m.nodos)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("sin medir todavía, una vista cualquiera", () => {
+    expect(vistaInicial(g.nodos, 0, 0)).toBe(VISTA_SIN_MEDIR);
+  });
+
+  it("guarda la proporción del lienzo y la letra nunca baja de lo legible", () => {
+    for (const [ancho, alto] of [[1176, 700], [1016, 480], [1600, 900], [390, 520], [360, 420]] as const) {
+      const v = vistaInicial(g.nodos, ancho, alto);
+      expect(v.w / v.h).toBeCloseTo(ancho / alto, 5);
+      const letra = (ancho / v.w) * DIBUJO.letra;
+      expect(letra).toBeGreaterThanOrEqual(ancho < 600 ? 14 : 12.5);
+      expect(ancho / v.w).toBeGreaterThanOrEqual(ancho < 600 ? ESCALA_MINIMA.telefono : ESCALA_MINIMA.computadora - 1e-9);
+    }
+  });
+
+  it("si no cabe todo, la asistente queda en el medio", () => {
+    const v = vistaInicial(g.nodos, 390, 480);
+    const c = g.nodos[0]!;
+    expect(v.x + v.w / 2).toBeCloseTo(c.x, 5);
+    expect(v.y + v.h / 2).toBeCloseTo(c.y, 5);
+  });
+});

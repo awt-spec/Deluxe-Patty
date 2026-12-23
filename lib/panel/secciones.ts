@@ -97,7 +97,7 @@ const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? un
 export function contadoresDe(avisos: AvisoPanel[]): Contadores {
   const de = (...tipos: AvisoPanel["tipo"][]) => avisos.filter((a) => tipos.includes(a.tipo));
   // Por cliente, no por respuesta: quien escribió dos veces cuenta una.
-  const esperan = new Set(de("respuesta", "hablar").map((a) => a.href)).size;
+  const esperan = new Set(de("respuesta", "hablar", "sin_contestar").map((a) => a.href)).size;
   const visitas = de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy").length;
   const llamar = de("seguimiento").length;
   const anuncios = de("anuncio").length;

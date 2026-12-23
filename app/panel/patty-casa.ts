@@ -1,6 +1,5 @@
 "use client";
 
-import { createClient } from "@supabase/supabase-js";
 import { pedirSubidas, registrarFotos } from "./propiedades/acciones";
 
 // Fotos de una casa que se cargó desde el chat de Patty. Las miniaturas del chat (y lo que va al modelo) son
@@ -21,6 +20,12 @@ export function anotarFotos(clave: string, archivos: File[]): number {
 
 export const fotosAnotadas = (clave: string) => fotosEnCurso.get(clave)?.length ?? 0;
 export const olvidarFotos = (clave: string) => void fotosEnCurso.delete(clave);
+/** Las saca y las devuelve, para poder volver a ponerlas con Deshacer. */
+export function sacarFotos(clave: string): File[] {
+  const archivos = fotosEnCurso.get(clave) ?? [];
+  fotosEnCurso.delete(clave);
+  return archivos;
+}
 
 // Al volver a dibujarla se le quitan los datos ocultos (como la ubicación GPS). La usa también el envío al sitio.
 export async function achicar(archivo: File): Promise<Blob | null> {
@@ -39,8 +44,7 @@ export async function achicar(archivo: File): Promise<Blob | null> {
 
 /** Sube las fotos anotadas a la casa recién guardada. Devuelve una frase para el chat (o null si no había fotos). */
 export async function subirFotosAnotadas(clave: string, propiedadId: string): Promise<string | null> {
-  const archivos = fotosEnCurso.get(clave) ?? [];
-  fotosEnCurso.delete(clave);
+  const archivos = sacarFotos(clave);
   if (archivos.length === 0) return null;
   const subidas = await pedirSubidas(
     propiedadId,
@@ -48,6 +52,8 @@ export async function subirFotosAnotadas(clave: string, propiedadId: string): Pr
   );
   // En la demo (o si no caben) pedirSubidas explica por qué: se dice tal cual.
   if ("error" in subidas) return subidas.error;
+  // Solo hace falta aquí y pesa: no se descarga al abrir el chat.
+  const { createClient } = await import("@supabase/supabase-js");
   const almacen = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { persistSession: false },
   }).storage.from("fotos");

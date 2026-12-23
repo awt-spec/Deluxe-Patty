@@ -2,13 +2,11 @@ import { RechazoModelo, type Cerebro } from "../asistente/cerebro";
 import { precio as formatoPrecio } from "../formato";
 import { SIN_CONSUMO, sumar, type Consumo } from "../asistente/costo";
 import { fechaIso, fechaLocal, sumarDias } from "../agenda/tiempo";
+import { esConocido, type Bloqueado } from "./conocidos";
 import { anunciosDePagina, esDesafio, urlListado, type AnuncioE24 } from "./parsear";
 import { textoSenal, type SenalCruda } from "./senales";
 
-export interface Bloqueado {
-  nombre: string | null;
-  anunciante_e24_id: string | null;
-}
+export type { Bloqueado };
 
 export interface ParametrosBusqueda {
   categoria: string;
@@ -41,16 +39,6 @@ export interface ResultadoBusqueda {
 
 /** Encuentra24 bloqueó la página o no trajo anuncios: el portal pudo cambiar. */
 export class BusquedaSinResultados extends Error {}
-
-export function normalizarNombre(nombre: string): string {
-  return nombre
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /**
  * Recorrido de las zonas por turnos (página 1 de cada una, luego página 2…) para repartir la búsqueda
@@ -108,15 +96,11 @@ export function anotarPagina(e: EstadoRecorrido, zona: string, r: "desafio" | { 
 
 /** Filtro antes de Haiku: no se declara agente, no visto antes, no es corredor conocido y está en rango. */
 export function esCandidato(p: Pick<ParametrosBusqueda, "yaVistos" | "bloqueados" | "precioMin" | "precioMax">) {
-  const bloqueadosId = new Set(p.bloqueados.map((b) => b.anunciante_e24_id).filter(Boolean));
-  const bloqueadosNombre = new Set(
-    p.bloqueados.map((b) => (b.nombre ? normalizarNombre(b.nombre) : "")).filter((n) => n.length > 0),
-  );
+  const conocido = esConocido(p.bloqueados);
   return (a: AnuncioE24): boolean => {
     if (a.tipoAnunciante === "Agente") return false;
     if (p.yaVistos.has(a.id)) return false;
-    if (a.anunciante.id && bloqueadosId.has(a.anunciante.id)) return false;
-    if (a.anunciante.nombre && bloqueadosNombre.has(normalizarNombre(a.anunciante.nombre))) return false;
+    if (conocido(a)) return false;
     if (a.precio !== null && a.moneda === "USD") {
       if (p.precioMin !== null && a.precio < p.precioMin) return false;
       if (p.precioMax !== null && a.precio > p.precioMax) return false;

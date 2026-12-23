@@ -2,7 +2,9 @@ import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../aviso";
 import { IconoPersonas } from "../../iconos";
 import { EncabezadoPagina, Vacio } from "../../piezas";
-import { agregarCorredores, quitarCorredor } from "./acciones";
+import { CampoArea } from "../../ui/campos";
+import { Formulario } from "../../ui/formulario";
+import { agregarCorredores, deshacerConocido, quitarCorredor } from "./acciones";
 import { ListaConocidos, type Conocido } from "./lista";
 import "../duenos.css";
 
@@ -31,13 +33,17 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
 
       <details className="cc-agregar" open={lista.length === 0}>
         <summary>Agregar corredores</summary>
-        <form action={agregarCorredores} className="pila">
-          <label htmlFor="lista">Pega la lista: uno por línea, con nombre, teléfono o ambos</label>
-          <textarea id="lista" name="lista" rows={5} placeholder={"María Solís, 8888-1234, RE/MAX\n7000-1111\nInmobiliaria del Oeste"} />
+        <Formulario accion={agregarCorredores} alDeshacer={deshacerConocido} limpiar className="pila">
+          <CampoArea
+            nombre="lista"
+            etiqueta="Pega la lista: uno por línea, con nombre, teléfono o ambos"
+            renglones={5}
+            marcador={"María Solís, 8888-1234, RE/MAX\n7000-1111\nInmobiliaria del Oeste"}
+          />
           <button type="submit" className="primario">
             Agregar
           </button>
-        </form>
+        </Formulario>
       </details>
 
       {lista.length === 0 ? (
@@ -45,10 +51,7 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
           Agrega los que conoces, o toca «Es corredor» en un anuncio de Dueños directos: así no vuelven a salir.
         </Vacio>
       ) : (
-        <ListaConocidos
-          lista={lista}
-          quitar={quitarCorredor}
-        />
+        <ListaConocidos lista={lista} quitar={quitarCorredor} deshacer={deshacerConocido} />
       )}
     </div>
   );

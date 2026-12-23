@@ -1,0 +1,73 @@
+/* La ventana de cerrar la venta (cerrar.tsx). Aparte de la ficha porque también se abre desde la lista de clientes. */
+@layer legado, u-base, u-kit;
+
+/* En columna y no en rejilla: así los botones se quedan pegados abajo mientras lo demás se desplaza. */
+.u-cliente-cerrar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.u-cliente-cerrar-espera {
+  min-height: 320px;
+  color: var(--u-tinta-2);
+}
+.u-cliente-cerrar-ojo {
+  color: var(--u-rojo-tinta);
+}
+/* Los campos a un lado y la cuenta al otro: ve lo que gana mientras escribe. */
+.u-cliente-cerrar-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px 20px;
+}
+.u-cliente-cerrar-campos {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.u-cliente-cerrar-falta {
+  color: var(--u-tinta-2);
+  text-align: center;
+}
+.u-cliente-cerrar-ademas {
+  display: grid;
+  gap: 10px;
+}
+.u-cliente-cerrar-ademas > .u-campo-nombre {
+  margin-bottom: 8px;
+}
+.u-cliente-cerrar-ademas .u-suave {
+  font-size: var(--u-letra-chica);
+}
+/* La duda ("¿no sobra un cero?") va encima de los botones, no debajo de lo que está pegado. */
+.u-cliente-cerrar > .u-formulario-pie {
+  order: 1;
+}
+.u-cliente-cerrar-botones {
+  position: sticky;
+  z-index: 2;
+  order: 2;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}
+@media (min-width: 600px) {
+  .u-cliente-cerrar-cuerpo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .u-cliente-cerrar-botones {
+    margin-bottom: calc(-20px - env(safe-area-inset-bottom));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .u-cliente-cerrar-botones > .u-boton {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}

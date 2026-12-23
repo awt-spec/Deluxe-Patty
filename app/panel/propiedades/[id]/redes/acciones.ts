@@ -33,7 +33,7 @@ import { cifrasPermitidas } from "@/lib/redes/cifras";
 import { ESTILOS_LISTA, type EstiloVideo } from "@/lib/redes/estilo-video";
 import { fotosParaRedes, mejoresReales, opcionesDeFoto, type OpcionFoto } from "@/lib/redes/fotos";
 import { lineaContacto, precioCasa } from "@/lib/redes/texto";
-import { MAX_TEXTO_REDES, esModoTexto, revisarTextoIA, textoDemo } from "@/lib/redes/texto-ia";
+import { esModoTexto, motivoTextoLargo, revisarTextoIA, textoAlDia, textoDemo } from "@/lib/redes/texto-ia";
 import {
   FORMATOS_VIDEO,
   MAX_FOTOS_VIDEO,
@@ -110,12 +110,17 @@ export async function mejorarTextoRedes(propiedadId: unknown, texto: unknown, mo
   const r = await casaPropia(propiedadId);
   if (!r) return { ok: false, motivo: NO_ES_TUYA };
   if (!esModoTexto(modo)) return { ok: false, motivo: "No entendí qué quieres hacer con el texto." };
-  const anterior = String(texto ?? "").trim();
-  if (!anterior) return { ok: false, motivo: "Primero escribe algo en el texto (o toca «Volver al original»)." };
-  if (anterior.length > MAX_TEXTO_REDES) return { ok: false, motivo: `El texto es muy largo: déjalo en menos de ${MAX_TEXTO_REDES.toLocaleString("es-CR")} letras.` };
+  const escrito = String(texto ?? "").trim();
+  if (!escrito) return { ok: false, motivo: "Primero escribe algo en el texto (o toca «Volver al de la ficha»)." };
+  const largo = motivoTextoLargo(escrito);
+  if (largo) return { ok: false, motivo: largo };
+  // Un texto guardado puede traer el precio de antes: la IA trabaja con el de la ficha y se dice cuál se cambió.
+  const { texto: anterior, aviso: puestoAlDia } = textoAlDia(escrito, r.casa);
 
   // La cuenta de demo no gasta IA de verdad.
-  if (r.corredor.activo === false) return { ok: true, texto: textoDemo(modo, anterior), aviso: "En la demostración el texto no lo escribe la IA de verdad." };
+  if (r.corredor.activo === false) {
+    return { ok: true, texto: textoDemo(modo, anterior), aviso: [puestoAlDia, "En la demostración el texto no lo escribe la IA de verdad."].filter(Boolean).join(" ") };
+  }
   const deps = dependenciasPara(r.corredor);
   if (!(await hayPresupuestoHoy(deps.repo, r.corredor))) return { ok: false, motivo: SIN_PRESUPUESTO };
 
@@ -126,11 +131,8 @@ export async function mejorarTextoRedes(propiedadId: unknown, texto: unknown, mo
     await sumarConsumo(deps.repo, r.corredor.id, propuesto.consumo);
     const revisado = revisarTextoIA(propuesto.texto, { ficha, anterior, casa: r.casa, contacto: contactoDe(r.corredor), modo });
     if (!revisado.ok) return revisado;
-    return {
-      ok: true,
-      texto: revisado.texto,
-      aviso: revisado.repuesto.length ? `La IA había quitado ${revisado.repuesto.join(" y ")}: lo volví a poner al final.` : null,
-    };
+    const repuesto = revisado.repuesto.length ? `La IA había quitado ${revisado.repuesto.join(" y ")}: lo volví a poner al final.` : null;
+    return { ok: true, texto: revisado.texto, aviso: [puestoAlDia, repuesto].filter(Boolean).join(" ") || null };
   } catch (e) {
     await sumarSiRechazo(deps.repo, r.corredor.id, e);
     console.error(JSON.stringify({ evento: "error_texto_redes", corredorId: r.corredor.id, error: errorSeguro(e) }));
@@ -384,10 +386,12 @@ export async function pedirTextoRedes(
   if (!r) return { ok: false, motivo: NO_ES_TUYA };
   const pedido = limpiarPedido(pedidoCrudo);
   if (!pedido) return { ok: false, motivo: "Escríbeme qué quieres cambiar del texto." };
-  const anterior = String(textoCrudo ?? "").trim();
-  if (!anterior) return { ok: false, motivo: "Primero escribe algo en el texto (o toca «Volver al original»)." };
-  if (anterior.length > MAX_TEXTO_REDES) return { ok: false, motivo: `El texto es muy largo: déjalo en menos de ${MAX_TEXTO_REDES.toLocaleString("es-CR")} letras.` };
+  const escrito = String(textoCrudo ?? "").trim();
+  if (!escrito) return { ok: false, motivo: "Primero escribe algo en el texto (o toca «Volver al de la ficha»)." };
+  const largo = motivoTextoLargo(escrito);
+  if (largo) return { ok: false, motivo: largo };
   if (!(await hayTurnoChat(r.corredor.id))) return { ok: false, motivo: MUCHOS_PEDIDOS };
+  const { texto: anterior, aviso: puestoAlDia } = textoAlDia(escrito, r.casa);
 
   if (r.corredor.activo === false) {
     return { ok: true, respuesta: "(Demostración) Aquí la IA reescribiría el texto como me pediste.", texto: textoDemo("mejorar", anterior) };
@@ -402,8 +406,13 @@ export async function pedirTextoRedes(
     const ingles = /ingl[eé]s|english/i.test(pedido);
     const revisado = revisarTextoIA(propuesto.texto, { ficha, anterior, casa: r.casa, contacto: contactoDe(r.corredor), modo: ingles ? "ingles" : "mejorar", dichoPorCorredor: pedido });
     if (!revisado.ok) return revisado;
-    const repuesto = revisado.repuesto.length ? ` La IA había quitado ${revisado.repuesto.join(" y ")}: lo volví a poner al final.` : "";
-    return { ok: true, respuesta: `${propuesto.respuesta || "Listo."}${repuesto}`, texto: revisado.texto };
+    const notas = [
+      puestoAlDia,
+      // Pidió otro precio u otros cuartos con sus palabras: en el texto manda la ficha, y se dice dónde se cambia.
+      revisado.corregido.length ? `Dejé lo de la ficha. ${revisado.corregido.join(" ")} Si cambió, cámbialo en la ficha y vuelve a pedírmelo.` : null,
+      revisado.repuesto.length ? `La IA había quitado ${revisado.repuesto.join(" y ")}: lo volví a poner al final.` : null,
+    ];
+    return { ok: true, respuesta: [propuesto.respuesta || "Listo.", ...notas].filter(Boolean).join(" "), texto: revisado.texto };
   } catch (e) {
     await sumarSiRechazo(deps.repo, r.corredor.id, e);
     console.error(JSON.stringify({ evento: "error_chat_texto_redes", corredorId: r.corredor.id, error: errorSeguro(e) }));

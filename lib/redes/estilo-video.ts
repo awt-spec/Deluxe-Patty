@@ -1,4 +1,5 @@
 import { numeroBanos } from "../formato";
+import { miles } from "../panel/formato-panel";
 import { cifrasInventadas } from "./cifras";
 import type { DatosVideo, Escena, TipoEscena } from "./video";
 
@@ -297,12 +298,10 @@ export function textoSobre(fondo: string, oscuro: string): string {
 
 // --- Datos con cifra -------------------------------------------------------------------------------
 
-/**
- * "1 250" o "3½": como se escribe en Costa Rica. Con `decimales` 1 es la cifra de los baños (medio baño = ½).
- */
+/** "1.250" o "3½": como se escribe en Costa Rica. Con `decimales` 1 es la cifra de los baños (medio baño = ½). */
 export function formatoCifra(valor: number, decimales: number): string {
   if (decimales === 1) return numeroBanos(valor);
-  return valor.toLocaleString("es-CR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+  return miles(valor, decimales);
 }
 
 /** La cifra mientras cuenta (de 0 a su valor, con curva) y exacta al terminar. */

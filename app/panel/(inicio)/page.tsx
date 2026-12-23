@@ -6,11 +6,13 @@ import { hayMonto, montoExacto } from "@/lib/crm/dinero";
 import { totalesCartera } from "@/lib/crm/cartera";
 import { ETAPAS, NOMBRE_ETAPA, resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
 import { precio } from "@/lib/formato";
+import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { datosInicio, type VisitaInicio } from "@/lib/panel/inicio";
 import { cuandoCorto, partesDinero, saludo } from "@/lib/panel/inicio-reglas";
 import { PASOS_PUESTA } from "@/lib/panel/puesta";
 import { sesionConCorredor } from "@/lib/panel/sesion";
+import { ComoTeFue } from "../agenda/como-te-fue";
 import { PreguntaBloqueo } from "../agenda/pregunta-bloqueo";
 import { Aviso } from "../aviso";
 import { TarjetaPuesta } from "../empezar/tarjeta";
@@ -22,10 +24,12 @@ import { Barras, BotonEnlace, Cabecera, Chip, Cifra, Cifras, Columna, Enlace, Fi
 import { Preguntar } from "../ui/preguntar";
 import { TarjetaPlegable } from "../ui/tarjeta-plegable";
 import { Tareas } from "../ui/tareas";
+import { Tratos } from "./tratos";
 import "./inicio.css";
 
 // Inicio: el tablero del día. Arriba, cómo va el mes; luego lo que hay que hacer (la misma lista de la campana) y la agenda de
-// hoy; abajo, los chats, los clientes por etapa, las casas que le sirven a alguien y lo que hizo la asistente.
+// hoy; abajo, lo que se negocia, las casas que le sirven a alguien, los clientes por etapa, lo que hizo la asistente y los
+// chats que no esperan nada.
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -39,7 +43,7 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
   const hecha = v.estado === "realizada";
   // Ya terminó: el mapa sobra y lo que falta es anotar cómo salió.
   const paso = !hecha && Date.parse(v.fin) < ahora.getTime();
-  const chip = hecha ? { tono: "gris" as const, texto: "Hecha" } : paso ? { tono: "morado" as const, texto: "Falta anotar" } : v.estado === "confirmada" ? { tono: "verde" as const, texto: "Confirmada" } : { tono: "ambar" as const, texto: "Por confirmar" };
+  const chip = hecha ? { tono: "gris" as const, texto: "Hecha" } : v.estado === "confirmada" ? { tono: "verde" as const, texto: "Confirmada" } : { tono: "ambar" as const, texto: "Por confirmar" };
   return (
     <li className="u-inicio-visita" data-hecha={hecha || paso ? "si" : undefined}>
       <span className="u-inicio-hora">{hora(v.inicio, zona)}</span>
@@ -58,9 +62,13 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
           </span>
         )}
       </div>
-      <Chip tono={chip.tono} punto>
-        {chip.texto}
-      </Chip>
+      {paso && v.cliente ? (
+        <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: nombre(v.cliente) } }, zona)} tipo="suave" chico />
+      ) : (
+        <Chip tono={chip.tono} punto>
+          {chip.texto}
+        </Chip>
+      )}
     </li>
   );
 }
@@ -125,19 +133,36 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             )}
           </Tarjeta>
 
-          <Tarjeta titulo="Chats recientes" className="u-inicio-chats" id="chats" accion={<Enlace href="/panel/conversaciones">Ver todos</Enlace>} sinRelleno>
-            {d.chats.length ? (
-              <Lista etiqueta="Chats recientes">
-                {d.chats.map((c) => (
-                  <FilaChat key={c.id} chat={c} cuando={cuandoCorto(c.cuando, ahora, zona, (f) => hora(f, zona))} />
-                ))}
-              </Lista>
-            ) : (
-              <Vacio Icono={IconoChats} titulo="Todavía no te ha escrito ningún cliente" accion={<BotonEnlace href="/panel/probar">Probar a {asistente}</BotonEnlace>}>
-                Cuando escriban por WhatsApp los ves aquí.
-              </Vacio>
-            )}
-          </Tarjeta>
+          {d.tratos.length > 0 && (
+            <TarjetaPlegable
+              titulo="Lo que estás negociando"
+              numero={d.tratos.length}
+              resumen={hayMonto(totales.comisionPosible) ? `Si cierran, ganas ${[partesDinero(totales.comisionPosible).principal, partesDinero(totales.comisionPosible).ademas].filter(Boolean).join(" y ")}` : "Falta anotar la casa o la oferta"}
+              className="u-inicio-negociando"
+              accion={
+                <span className="u-solo-pc">
+                  <Enlace href="/panel/clientes?etapa=negociando">Ver en Clientes</Enlace>
+                </span>
+              }
+              sinRelleno
+              pie={
+                hayMonto(totales.comisionPosible) ? (
+                  <>
+                    Si cierran todos, ganas <strong>{partesDinero(totales.comisionPosible).principal}</strong>
+                    {partesDinero(totales.comisionPosible).ademas && (
+                      <>
+                        {" "}
+                        y <strong>{partesDinero(totales.comisionPosible).ademas}</strong>
+                      </>
+                    )}
+                    . Cada casa se cuenta una vez.
+                  </>
+                ) : undefined
+              }
+            >
+              <Tratos tratos={d.tratos} ahora={ahora} zona={zona} />
+            </TarjetaPlegable>
+          )}
 
           {d.propuestas.length > 0 && (
             <Tarjeta
@@ -216,14 +241,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             className="u-inicio-etapas"
             apoyo={totales.activos === 0 ? undefined : totales.activos === 1 ? "1 cliente activo" : `${totales.activos} clientes activos`}
             accion={<Enlace href="/panel/clientes">Ver clientes</Enlace>}
-            pie={
-              hayMonto(totales.comisionPosible) ? (
-                <>
-                  Si cierran los que negocian, ganas <strong>{partesDinero(totales.comisionPosible).principal}</strong>
-                  {partesDinero(totales.comisionPosible).ademas && <> y {partesDinero(totales.comisionPosible).ademas}</>}.
-                </>
-              ) : undefined
-            }
           >
             {totales.activos === 0 ? (
               <Vacio
@@ -303,6 +320,29 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               />
             )}
           </TarjetaPlegable>
+
+          {(d.chats.length > 0 || !d.hayChats) && (
+            <Tarjeta
+              titulo={d.hayChats ? "Otros chats recientes" : "Chats"}
+              apoyo={d.hayChats ? "Los que no esperan nada de ti." : undefined}
+              className="u-inicio-chats"
+              id="chats"
+              accion={<Enlace href="/panel/conversaciones">Ver todos</Enlace>}
+              sinRelleno
+            >
+              {d.hayChats ? (
+                <Lista etiqueta="Chats recientes">
+                  {d.chats.map((c) => (
+                    <FilaChat key={c.id} chat={c} cuando={cuandoCorto(c.cuando, ahora, zona, (f) => hora(f, zona))} />
+                  ))}
+                </Lista>
+              ) : (
+                <Vacio Icono={IconoChats} titulo="Todavía no te ha escrito ningún cliente" accion={<BotonEnlace href="/panel/probar">Probar a {asistente}</BotonEnlace>}>
+                  Cuando escriban por WhatsApp los ves aquí.
+                </Vacio>
+              )}
+            </Tarjeta>
+          )}
         </Columna>
       </Rejilla>
     </Pagina>

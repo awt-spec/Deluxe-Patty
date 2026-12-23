@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
-import { cifrasInicio, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana } from "../lib/panel/inicio-reglas";
+import { cifrasInicio, contraLista, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
 import { hora } from "../lib/panel/formato-panel";
 
 const ZONA = "America/Costa_Rica";
@@ -84,5 +84,42 @@ describe("el resto de Inicio", () => {
     const v = (id: string, inicio: string) => ({ id, inicio, fin: inicio, estado: "agendada" });
     const r = repartirVisitas([v("a", cr("2026-12-23", "08:00")), v("b", cr("2026-12-24")), v("c", cr("2026-12-27"))], AHORA, ZONA);
     expect([r.hoy, r.manana, r.despues].map((l) => (Array.isArray(l) ? l : l ? [l] : []).map((x) => x.id))).toEqual([["a"], ["b"], ["c"]]);
+  });
+});
+
+describe("lo que se está negociando", () => {
+  const casas = new Map(CASAS.map((c) => [c.id, c]));
+  const negocia = (x: Partial<FilaCliente>) => ({ etapa: "negociando" as const, propiedad_interes_id: "k1", ...x });
+
+  it("dice cuánto ofrece contra lo que pide la casa y cuándo lo ofreció", () => {
+    const [t] = tratosAbiertos(cartera([negocia({ oferta_monto: 440_000, oferta_moneda: "USD" })]), casas, new Map([["c0", cr("2026-12-20")]]));
+    expect(t).toMatchObject({ oferta: { monto: 440_000, moneda: "USD" }, lista: { monto: 500_000, moneda: "USD" }, diferencia: -0.12, ofrecio: cr("2026-12-20"), casa: { titulo: "Casa" } });
+    expect(contraLista(t!.diferencia)).toBe("12 % menos");
+    expect([contraLista(0), contraLista(0.035), contraLista(null)]).toEqual(["lo que pide", "3,5 % más", null]);
+  });
+
+  it("sin oferta, sin casa o en otra moneda no inventa una diferencia", () => {
+    const [enColones, sinOferta, sinCasa] = [
+      negocia({ oferta_monto: 220_000_000, oferta_moneda: "CRC" }),
+      negocia({}),
+      negocia({ propiedad_interes_id: null }),
+    ].map((x) => tratosAbiertos(cartera([x]), casas, new Map())[0]!);
+    expect(enColones).toMatchObject({ diferencia: null, ofrecio: null });
+    expect(sinOferta).toMatchObject({ oferta: null, lista: { monto: 500_000 }, diferencia: null });
+    expect(sinCasa).toMatchObject({ casa: null, oferta: null, lista: null });
+  });
+
+  it("solo los que negocian: primero los que más dejan, y los colones después de los dólares", () => {
+    const lista = tratosAbiertos(
+      cartera([
+        negocia({ oferta_monto: 200_000_000, oferta_moneda: "CRC" }),
+        negocia({ oferta_monto: 300_000, oferta_moneda: "USD" }),
+        { etapa: "visita", propiedad_interes_id: "k1" },
+        negocia({ oferta_monto: 450_000, oferta_moneda: "USD" }),
+      ]),
+      casas,
+      new Map(),
+    );
+    expect(lista.map((t) => t.cliente.id)).toEqual(["c3", "c1", "c0"]);
   });
 });

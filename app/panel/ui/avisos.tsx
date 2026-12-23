@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AvisoPanel, TipoAviso, Urgencia } from "@/lib/panel/atencion-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
+import { ComoTeFue } from "../agenda/como-te-fue";
 import { avisosDelPanel } from "../avisos-acciones";
 import {
   IconoAgenda,
@@ -17,6 +18,8 @@ import {
   IconoReloj,
   IconoTelefono,
 } from "../iconos";
+import { AccionesRecordatorio } from "./acciones-recordatorio";
+import { EVENTO } from "./aviso-flotante";
 import { EnlaceRapido } from "./enlace-rapido";
 import { Hoja } from "./hoja";
 import { CajaIcono, Numero, Vacio, type Icono, type Tono } from "./piezas";
@@ -24,6 +27,7 @@ import { CajaIcono, Numero, Vacio, type Icono, type Tono } from "./piezas";
 export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono }> = {
   respuesta: { Icono: IconoChats, tono: "verde" },
   hablar: { Icono: IconoTelefono, tono: "rojo" },
+  sin_contestar: { Icono: IconoReloj, tono: "rojo" },
   no_llego: { Icono: IconoAlerta, tono: "rojo" },
   visita_hoy: { Icono: IconoAgenda, tono: "morado" },
   visita_sin_confirmar: { Icono: IconoAgenda, tono: "ambar" },
@@ -43,7 +47,7 @@ const GRUPOS: { urgencia: Urgencia; nombre: string; tono: Tono }[] = [
   { urgencia: "pronto", nombre: "Esta semana", tono: "gris" },
 ];
 
-/** Un aviso como fila (en la campana y en Inicio). */
+/** Un aviso como fila (en la campana y en Inicio). Lo que se puede, se resuelve ahí mismo sin abrir otra pantalla. */
 export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void }) {
   const { Icono, tono } = ICONO_AVISO[a.tipo];
   const dentro = (
@@ -60,8 +64,12 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
     </>
   );
   return (
-    <li className="u-lista-item u-aviso-item">
-      {a.href.startsWith("https:") ? (
+    <li className={`u-lista-item u-aviso-item${a.recordatorioDe ? " u-aviso-con-botones" : ""}`}>
+      {a.visitaDe ? (
+        <ComoTeFue visita={a.visitaDe} className="u-fila u-aviso-fila" etiqueta={[a.titulo, a.detalle, a.cuando].filter(Boolean).join(". ")}>
+          {dentro}
+        </ComoTeFue>
+      ) : a.href.startsWith("https:") ? (
         <a href={a.href} className="u-fila u-aviso-fila" target="_blank" rel="noreferrer" onClick={alTocar}>
           {dentro}
         </a>
@@ -71,10 +79,11 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
         </EnlaceRapido>
       )}
       {a.telefono && (
-        <a href={`tel:${telefonoE164(a.telefono)}`} className="u-boton-icono u-aviso-llamar" aria-label={`${a.titulo} por teléfono`}>
+        <a href={`tel:${telefonoE164(a.telefono)}`} className="u-boton-icono u-aviso-boton u-aviso-llamar" aria-label={`${a.titulo} por teléfono`}>
           <IconoTelefono tamano={18} />
         </a>
       )}
+      {a.recordatorioDe && <AccionesRecordatorio cliente={a.recordatorioDe.id} nombre={a.recordatorioDe.nombre} />}
     </li>
   );
 }
@@ -104,6 +113,14 @@ export function Avisos({ asistente }: { asistente: string }) {
     window.addEventListener("abrir-avisos", abrir);
     return () => window.removeEventListener("abrir-avisos", abrir);
   }, [cargar]);
+
+  // Lo que se resuelve aquí mismo (o se deshace) cambia la lista.
+  useEffect(() => {
+    if (!abierta) return;
+    const otraVez = () => void cargar();
+    window.addEventListener(EVENTO, otraVez);
+    return () => window.removeEventListener(EVENTO, otraVez);
+  }, [abierta, cargar]);
 
   const cerrar = useCallback(() => setAbierta(false), []);
   return (

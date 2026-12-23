@@ -2,17 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   alAtras,
   alElegir,
-  alEmpezarDeNuevo,
   alSiguiente,
   anteriorPaso,
   clavePasos,
   numeroDePaso,
-  ocultarHasta,
   pasoGuardado,
   pasoVisible,
   primerNoCumplido,
   siguientePaso,
-  sigueOculta,
 } from "@/lib/panel/pasos";
 import { comoLeHaIdo, estadoPuesta, MINIMO_REVISADAS, type DatosPuesta } from "@/lib/panel/puesta";
 
@@ -37,26 +34,25 @@ describe("Asistente paso a paso: reglas comunes", () => {
   });
 
   it("sin elección abre en lo primero que falta y avanza solo cuando los datos lo marcan", () => {
-    const sinNada = { elegido: null, volvioAtras: false };
+    const sinNada = { elegido: null, fijo: false };
     expect(pasoVisible(PASOS, sinNada, hechos("casas"))).toBe("fichas");
     // Estaba en "fichas" (guardado) y ya subió las fotos: salta a horario.
-    expect(pasoVisible(PASOS, { elegido: "fichas", volvioAtras: false }, hechos("casas", "fichas"))).toBe("horario");
+    expect(pasoVisible(PASOS, { elegido: "fichas", fijo: false }, hechos("casas", "fichas"))).toBe("horario");
   });
 
-  it("respeta el Atrás aunque ese paso ya esté hecho", () => {
-    const e = alAtras(PASOS, "horario");
-    expect(e).toEqual({ elegido: "fichas", volvioAtras: true });
-    expect(pasoVisible(PASOS, e, hechos("casas", "fichas"))).toBe("fichas");
-    // Al volver a tocar Siguiente, vuelve el avance automático.
-    const s = alSiguiente(PASOS, "fichas");
-    expect(s.volvioAtras).toBe(false);
-    expect(pasoVisible(PASOS, s, hechos("casas", "fichas", "horario"))).toBe("tono");
+  // Antes, tocar "3 Horario" con ese paso ya hecho abría el último, y "Siguiente" iba del 1 al 6.
+  it("tocar un paso, Atrás o Siguiente abren ese paso aunque ya esté hecho", () => {
+    const hecho = hechos("casas", "fichas", "horario");
+    expect(pasoVisible(PASOS, alElegir("casas", hecho), hecho)).toBe("casas");
+    expect(pasoVisible(PASOS, alElegir("horario", hecho), hecho)).toBe("horario");
+    expect(pasoVisible(PASOS, alAtras(PASOS, "tono", hecho), hecho)).toBe("horario");
+    expect(pasoVisible(PASOS, alSiguiente(PASOS, "casas", hecho), hecho)).toBe("fichas");
   });
 
-  it("tocar el progreso: hacia atrás se respeta, hacia adelante no", () => {
-    expect(alElegir(PASOS, "tono", "casas")).toEqual({ elegido: "casas", volvioAtras: true });
-    expect(alElegir(PASOS, "casas", "tono")).toEqual({ elegido: "tono", volvioAtras: false });
-    expect(pasoVisible(PASOS, alEmpezarDeNuevo(PASOS), hechos("casas", "fichas", "horario", "tono"))).toBe("casas");
+  it("un paso abierto a mano que todavía falta también avanza solo cuando los datos lo marcan", () => {
+    const e = alElegir<P>("horario", hechos("casas"));
+    expect(pasoVisible(PASOS, e, hechos("casas"))).toBe("horario");
+    expect(pasoVisible(PASOS, e, hechos("casas", "horario"))).toBe("tono");
   });
 
   it("Paso N de M sin contar la pantalla final", () => {
@@ -77,15 +73,6 @@ describe("Asistente paso a paso: reglas comunes", () => {
     expect(pasoGuardado(PASOS, "listo", hechos("casas"))).toBeNull();
     expect(pasoGuardado(PASOS, "listo", hechos("casas", "fichas", "horario", "tono"))).toBe("listo");
     expect(pasoGuardado(PASOS, "listo")).toBe("listo");
-  });
-
-  it("Más tarde esconde la tarjeta tres días", () => {
-    const ahora = Date.UTC(2026, 10, 13);
-    const hasta = ocultarHasta(ahora);
-    expect(sigueOculta(hasta, ahora + 2 * 86_400_000)).toBe(true);
-    expect(sigueOculta(hasta, ahora + 3 * 86_400_000 + 1)).toBe(false);
-    expect(sigueOculta(null, ahora)).toBe(false);
-    expect(sigueOculta("basura", ahora)).toBe(false);
   });
 });
 

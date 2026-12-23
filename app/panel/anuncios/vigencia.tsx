@@ -1,42 +1,40 @@
-import { vigencia } from "@/lib/anuncios/vigencia";
+import { MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso, vigencia } from "@/lib/anuncios/vigencia";
 import { BotonEnviar } from "../boton-enviar";
-import { cambiarVencimiento, renovarAnuncio } from "./acciones";
+import { CampoTexto } from "../ui/campos";
+import { Formulario } from "../ui/formulario";
+import { cambiarVencimiento, deshacerAnuncio, quitarAnuncio, reactivarAnuncio, renovarAnuncio } from "./acciones";
 
-/** Cuándo vence un anuncio publicado y los dos botones para renovarlo o cambiar la fecha. */
-export function VigenciaAnuncio({
-  id,
-  estado,
-  venceEn,
-  hoy,
-  volver,
-}: {
-  id: string;
-  estado: string;
-  venceEn: string | null;
-  hoy: string;
-  volver: "lista" | "publicar";
-}) {
-  if (estado !== "activo" && estado !== "vencido") return null;
+/** Cuándo vence un anuncio que ya se publicó y qué se puede hacer con él. `cerrada`: su casa ya se vendió o se alquiló. */
+export function VigenciaAnuncio({ id, estado, venceEn, hoy, cerrada }: { id: string; estado: string; venceEn: string | null; hoy: string; cerrada: boolean }) {
+  if (estado !== "activo" && estado !== "vencido" && estado !== "pausado") return null;
   const v = vigencia(venceEn, hoy);
   const alerta = v.tipo === "por_vencer" || v.tipo === "vencido";
+  const [accion, boton] = cerrada ? [quitarAnuncio, "Ya lo quité"] : estado === "pausado" ? [reactivarAnuncio, "Reactivarlo"] : [renovarAnuncio, "Ya lo renové"];
   return (
     <div className="pila">
       {v.texto && <span className={`insignia ${alerta ? "alerta" : ""}`}>{v.texto}</span>}
-      <form action={renovarAnuncio} className="fila">
+      <Formulario accion={accion} alDeshacer={deshacerAnuncio} className="fila">
         <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="volver" value={volver} />
-        <BotonEnviar texto="Ya lo renové" pendiente="Guardando…" className={alerta ? "boton primario" : "boton"} />
-      </form>
-      <details>
-        <summary>Cambiar la fecha</summary>
-        <form action={cambiarVencimiento} className="pila">
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="volver" value={volver} />
-          <label htmlFor={`vence-${id}`}>¿Qué día vence en Encuentra24?</label>
-          <input id={`vence-${id}`} name="vence_en" type="date" required defaultValue={venceEn ?? undefined} />
-          <BotonEnviar texto="Guardar fecha" pendiente="Guardando…" className="boton" />
-        </form>
-      </details>
+        <BotonEnviar texto={boton} pendiente="Guardando…" className={alerta || cerrada ? "boton primario" : "boton"} />
+      </Formulario>
+      {!cerrada && (
+        <details>
+          <summary>Cambiar la fecha</summary>
+          <Formulario accion={cambiarVencimiento} alDeshacer={deshacerAnuncio} className="pila">
+            <input type="hidden" name="id" value={id} />
+            <CampoTexto
+              nombre="vence_en"
+              etiqueta="¿Qué día vence en Encuentra24?"
+              tipo="date"
+              obligatorio
+              valor={venceEn ?? undefined}
+              minimo={sumarDiasIso(hoy, -MAX_DIAS_ATRAS)}
+              tope={sumarDiasIso(hoy, MAX_DIAS_ADELANTE)}
+            />
+            <BotonEnviar texto="Guardar fecha" pendiente="Guardando…" className="boton" />
+          </Formulario>
+        </details>
+      )}
     </div>
   );
 }

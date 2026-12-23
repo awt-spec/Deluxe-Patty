@@ -7,22 +7,25 @@ import {
   KPIS,
   MAX_POST,
   calcularPauta,
+  calendarioDe,
+  campanasDe,
   cifrasDeLaCasa,
-  estrategiaDemo,
+  contraComision,
   estrategiaMarkdown,
   hashtagsLimpios,
   limpiarCaption,
   pasosAdsManager,
   pasosInstagram,
-  pautaDemo,
-  postDemo,
   presupuestoSugerido,
   revisarEstrategia,
   revisarPauta,
   revisarPost,
+  seccionesDe,
   sinCifrasAjenas,
+  usd,
   type EstrategiaCruda,
 } from "@/lib/redes/estratega";
+import { estrategiaDemo, pautaDemo, postDemo } from "@/lib/redes/estratega-demo";
 import { estrategiaGuardada, pautaGuardada } from "@/lib/redes/guardado-estratega";
 
 // Redes sociales (/panel/redes): lo que hace el código alrededor de la IA. Calculadora y presupuesto del código,
@@ -76,6 +79,22 @@ describe("Calculadora de la pauta", () => {
     expect(calcularPauta(10, 365).ok).toBe(false);
   });
 
+  it("entiende los miles como se escriben en Costa Rica y los muestra igual", () => {
+    // Antes «1.000» (que es el tope, escrito así en todo el panel) contestaba «desde USD $1».
+    expect(calcularPauta("1.000", 2)).toMatchObject({ ok: true, diario: 1000, total: 2000 });
+    expect(calcularPauta("1.001", 2)).toEqual({ ok: false, motivo: "Hasta USD $1.000 por día." });
+    expect(usd(12600)).toBe("USD $12.600");
+    expect(usd(12.5)).toBe("USD $12,50");
+  });
+
+  it("el gasto se compara con la comisión solo en la misma moneda", () => {
+    expect(contraComision(252, casa, 5)).toMatchObject({ comision: 62500, moneda: "USD", regla: "5%", pct: 0.4 });
+    // En colones no se convierte: se dice la comisión y nada más.
+    expect(contraComision(252, { ...casa, moneda: "CRC", precio: 90_000_000 }, 4)).toMatchObject({ comision: 3_600_000, moneda: "CRC", pct: null });
+    expect(contraComision(49, { ...casa, operacion: "alquiler", precio: 2800 }, 5)).toMatchObject({ comision: 2800, regla: "un mes de renta", pct: 1.8 });
+    expect(contraComision(252, { ...casa, precio: null }, 5)).toBeNull();
+  });
+
   it("el presupuesto sugerido sale del precio, sube con el rango y un alquiler barato es corto", () => {
     const barato = presupuestoSugerido({ ...casa, precio: 180000 });
     const lujo = presupuestoSugerido({ ...casa, precio: 2_500_000 });
@@ -98,6 +117,38 @@ describe("Calculadora de la pauta", () => {
     // Sin pauta de la IA también hay pasos (con lo de la casa).
     expect(pasosInstagram(null, casa, { diario: 8, dias: 7 }).length).toBeGreaterThan(4);
   });
+});
+
+describe("Pauta para Estados Unidos y Canadá: aparte y como «Vivienda»", () => {
+  const presupuesto = { diario: 18, dias: 14 };
+  const p = pautaDemo(casa);
+
+  it("separa esos países del público de aquí, escritos de cualquier forma", () => {
+    expect(campanasDe(p)).toMatchObject({ vivienda: ["Estados Unidos", "Canadá"], local: { paises: ["Costa Rica"], edadMin: 32, radioKm: 15 } });
+    const suelto = { ...p, publico: { ...p.publico, paises: ["EE. UU.", "canada", "USA", "España"], zonas: ["Escazú", "Miami, Florida"] } };
+    expect(campanasDe(suelto)).toMatchObject({ vivienda: ["EE. UU.", "canada", "USA", "Miami, Florida"], local: { paises: ["España"], zonas: ["Escazú"] } });
+    const soloAqui = { ...p, publico: { ...p.publico, paises: ["Costa Rica"] } };
+    expect(campanasDe(soloAqui).vivienda).toEqual([]);
+  });
+
+  for (const [nombre, pasos] of [["Instagram", pasosInstagram], ["Administrador de anuncios", pasosAdsManager]] as const) {
+    it(`${nombre}: la edad y el radio nunca van con esos países, y hay un paso aparte con la categoría`, () => {
+      const lista = pasos(p, casa, presupuesto);
+      const conEdad = lista.filter((x) => /edad 32 a 65/.test(x));
+      expect(conEdad).toHaveLength(1);
+      expect(conEdad[0]).not.toMatch(/Estados Unidos|Canadá/);
+      const aparte = lista.filter((x) => x.includes("Estados Unidos y Canadá"));
+      expect(aparte).toHaveLength(1);
+      expect(aparte[0]).toMatch(/aparte/);
+      expect(aparte[0]).toContain("«Vivienda»");
+      expect(aparte[0]).toMatch(/no deja escoger edad ni un radio chico/);
+    });
+
+    it(`${nombre}: sin esos países no hay paso aparte`, () => {
+      const aqui = { ...p, publico: { ...p.publico, paises: ["Costa Rica"] } };
+      expect(pasos(aqui, casa, presupuesto).join("\n")).not.toMatch(/aparte/);
+    });
+  }
 });
 
 describe("Nada de cifras que no están en la ficha", () => {
@@ -205,6 +256,19 @@ describe("Nada de cifras que no están en la ficha", () => {
     expect(md).toContain("Presupuesto sugerido: USD $18 al día por 14 días (total USD $252)");
     for (const k of KPIS) expect(md).toContain(k.nombre);
   });
+
+  it("el documento guardado se puede volver a leer: su calendario y sus partes", () => {
+    const e = estrategiaDemo(casa);
+    const md = estrategiaMarkdown(e, casa, presupuestoSugerido(casa), true);
+    expect(calendarioDe(md)).toEqual(e.calendario.map((c) => ({ dia: c.dia, formato: c.formato, tema: c.tema, gancho: c.gancho })));
+    const partes = seccionesDe(md);
+    expect(partes.map((p) => p.titulo)).toEqual([
+      "", "Posicionamiento", "Comprador ideal", "Lo que vende esta casa", "Calendario de 2 semanas", "Plan pagado", "Plan orgánico", "Métricas a mirar", "Siguientes pasos", "Por confirmar antes de usarlo",
+    ]);
+    expect(partes[1].cuerpo).toBe(e.posicionamiento);
+    expect(calendarioDe("## Otra cosa\n\n| 1 | Reel | x | y |")).toEqual([]);
+    expect(calendarioDe("## Calendario de 2 semanas\n\n| Día | Formato |\n| --- | --- |\n| 40 | Reel | x | y |\n| 2 | Podcast | x | y |\n| 3 | Post | Solo tema | — |")).toEqual([{ dia: 3, formato: "post", tema: "Solo tema", gancho: "" }]);
+  });
 });
 
 describe("Demo y entradas", () => {
@@ -219,6 +283,23 @@ describe("Demo y entradas", () => {
       { posicionamiento: e.posicionamiento, comprador_ideal: e.compradorIdeal, puntos_clave: e.puntosClave, calendario: e.calendario, plan_pagado: e.planPagado, plan_organico: e.planOrganico, siguientes_pasos: e.siguientesPasos, por_confirmar: e.porConfirmar },
       permitidas,
     )?.quitadas).toBe(0);
+  });
+
+  it.each([
+    ["lote", "Lote con vista en Ciudad Colón", "alquiler"],
+    ["finca", "Finca de café en Atenas", "venta"],
+    ["local", "Local en esquina, centro de Escazú", "alquiler"],
+    ["oficina", "Oficina en Lindora", "venta"],
+  ] as const)("a un %s no lo trata como una casa para vivir", (tipo, titulo, operacion) => {
+    const p: Propiedad = { ...casa, tipo, titulo, operacion, habitaciones: null, banos: null, amenidades: ["Calle pública"] };
+    const todo = JSON.stringify([postDemo("Se vende", p, contacto), pautaDemo(p), estrategiaDemo(p)]);
+    expect(todo.match(/.{0,30}(\bcasas?\b|casaen|vivir|se vive|\bsala\b|terraza|familias que se mudan|colegios|decoraci).{0,20}/gi) ?? []).toEqual([]);
+    expect(estrategiaDemo(p).calendario).toHaveLength(9);
+  });
+
+  it("nota si el texto ya trae el precio, escrito como sea", () => {
+    expect(postDemo("Casa en Escazú, $1.250.000", casa, contacto).fuerte).toContain("Trae el precio.");
+    expect(postDemo("Casa en Escazú", casa, contacto).fuerte).not.toContain("Trae el precio.");
   });
 
   it("limpia el texto pegado", () => {

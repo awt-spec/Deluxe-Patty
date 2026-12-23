@@ -1,3 +1,5 @@
+import { ordenarParaWhatsApp } from "../whatsapp/formato";
+
 // Lector de lo que escribe Patty (un markdown chico): títulos, párrafos, listas, tablas, citas y bloques de
 // código (```mermaid es un diagrama). Lo usan el chat (para mostrarlo ordenado) y el PDF (para armarlo con
 // la marca). Nunca interpreta HTML: todo queda como texto.
@@ -160,4 +162,20 @@ export function separarPedido(texto: string): { texto: string; pdf: string | nul
     return "";
   });
   return { texto: limpio.replace(/\n{3,}/g, "\n\n").trim(), pdf, png };
+}
+
+/** Una columna de cifras (montos, cantidades, porcentajes, metros): va alineada a la derecha para compararla de un vistazo. */
+export function esCifra(celda: string): boolean {
+  return /^[~≈+−-]?\s*(?:US\$|USD|CRC|[$₡])?\s*[+−-]?\d[\d.,\s]*(?:%|m²|m2|USD|CRC|mil|M|d[ií]as?|h|min)?$/i.test(celda.replace(/[*`]/g, "").trim());
+}
+
+/** Una respuesta para pegarla en WhatsApp o en un correo: sin los enlaces del panel, las imágenes ni los diagramas. */
+export function textoParaCopiar(texto: string): string {
+  return ordenarParaWhatsApp(
+    texto
+      .replace(/```mermaid[\s\S]*?(?:```|$)/g, "")
+      .replace(/!\[[^\]\n]*\]\([^)\s]+\)/g, "")
+      .replace(/\[([^\]\n]+)\]\(\/panel[^)\s]*\)/g, "$1")
+      .replace(/^>\s?/gm, ""),
+  );
 }

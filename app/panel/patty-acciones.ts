@@ -8,14 +8,12 @@ import { ErrorDocumento, LIMITE_DOCUMENTO, mensajeDeDocumento, textoDeDocumento 
 import { crearTranscriptor } from "@/lib/medios/transcribir";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { diaLargo } from "@/lib/agenda/formato";
-import type { TurnoPatty } from "@/lib/panel/patty";
 import { preguntarComoCorredor } from "@/lib/panel/patty-preguntar";
 import { generarPdfPatty } from "@/lib/panel/pdf-patty";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { TEXTO_MAX_PATTY } from "@/lib/panel/adjuntos-limites";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-/** El corredor le escribe a Patty. La sesión dice qué corredor es; los datos se leen solo de él. */
 const TIPOS_ADJUNTO = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"]);
 // Hasta 12 archivos (10 fotos y los fotogramas de un video caben) y 4 MiB en total en base64 o en texto: margen sobre
 // lo que manda el chat (2,8 MB de archivos, lib/panel/adjuntos-limites.ts) y debajo de lo que deja pasar Vercel.
@@ -79,13 +77,14 @@ export async function leerDocumento(f: FormData) {
   }
 }
 
-export async function preguntarAPatty(historial: TurnoPatty[], mensaje: string, ruta?: string, adjuntos?: unknown) {
+/** El corredor le escribe a la asistente. La sesión dice qué corredor es; los datos se leen solo de él. */
+export async function preguntarAPatty(historial: unknown, mensaje: unknown, ruta?: unknown, adjuntos?: unknown) {
   const { corredor } = await sesionConCorredor();
   const archivos = adjuntosValidos(adjuntos);
   if (archivos === null) return { ok: false as const, motivo: `Los archivos pesan demasiado. Manda menos o más livianos (hasta ${TEXTO_MAX_PATTY} entre todos).` };
   // El mismo corazón que usa la extensión (lib/panel/patty-preguntar.ts); el backend filtra cada consulta por el corredor.
-  return preguntarComoCorredor(dependenciasPara(corredor), createAdminClient(), corredor, historial, String(mensaje ?? ""), {
-    ruta: typeof ruta === "string" && ruta.startsWith("/panel") ? ruta : "/panel",
+  return preguntarComoCorredor(dependenciasPara(corredor), createAdminClient(), corredor, historial, mensaje, {
+    ruta: typeof ruta === "string" ? ruta : "/panel",
     adjuntos: archivos,
   });
 }

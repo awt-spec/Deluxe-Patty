@@ -26,6 +26,9 @@ export const NOMBRE_ACTIVIDAD: Record<TipoActividad, string> = {
   otro: "Otro",
 };
 
+/** Lo que admite la base en un renglón de la Historia. */
+export const TEXTO_MAXIMO = 500;
+
 export async function anotar(
   db: SupabaseClient,
   corredorId: string,
@@ -34,7 +37,7 @@ export async function anotar(
   texto: string,
   autor: "corredor" | "asistente" = "corredor",
 ): Promise<boolean> {
-  const limpio = texto.trim().slice(0, 500);
+  const limpio = texto.trim().slice(0, TEXTO_MAXIMO);
   if (!limpio) return false;
   const { error } = await db.from("actividades").insert({ corredor_id: corredorId, contacto_id: contactoId, tipo, texto: limpio, autor });
   return !error;

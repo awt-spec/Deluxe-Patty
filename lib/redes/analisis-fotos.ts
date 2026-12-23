@@ -335,25 +335,58 @@ export function dimensionesImagen(b: Uint8Array): { ancho: number; alto: number 
 
 const valido = (ancho: number, alto: number) => (ancho > 0 && alto > 0 && ancho < 50_000 && alto < 50_000 ? { ancho, alto } : null);
 
-// ---------------------------------------------------------------- Demo: notas fijas por posición, sin IA
+// ---------------------------------------------------------------- Demo: sin IA
 
-const ESPACIOS_DEMO: Espacio[] = ["sala", "cocina", "fachada", "dormitorio_principal", "piscina", "bano_principal", "comedor", "terraza", "dormitorio", "vista", "jardin", "bano"];
+/** Lo que muestra cada foto de ejemplo, por el comienzo de la huella con que se guarda (`demo-<huella>.jpg`). */
+const FOTOS_DEMO: Partial<Record<Espacio, string>> = {
+  fachada: "f971eaab 109078cc ac6e873c 4d01a0bb 4ebc37a4 96b3c7d1 874d0485 b1871597 1f3f001a 972aadd2 b7fe858c c6b80b86",
+  sala: "96781908 e4f4d59e 350041fe 444c9642 361854b8 e65c3a16 1f61abf8 28092112 796c196d 7b6d2370 a847f0f2 4b6328cd",
+  cocina: "12761cf3 d4ba38a8 930f436a 3f374c70 1996411e 68389b78 903691a5",
+  comedor: "a0d49099 52b2cb66 9c00a6bd",
+  dormitorio: "8daf3fdd 6ea08a82 7a338852 53ee8b47 94b9b328 e1ca6cf2 3053bcab 4c22805f",
+  bano: "cd637be0 69eddf82 808d30d8 6304b942 93c993dd",
+  terraza: "c55f7842",
+  piscina: "a238a530 48523e48 3643bd3a 28a379f5 75ce6d18",
+  vista: "8074be8d 2ada6e4f 5cb5779f 7a452c5e e684f5cc",
+  otro: "e23760af 7c973ff6",
+};
 
+function espacioDemo(url: string): Espacio | null {
+  const huella = /\/demo-([0-9a-f]{8})/.exec(url)?.[1];
+  return huella ? (ESPACIOS.find((e) => FOTOS_DEMO[e]?.includes(huella)) ?? null) : null;
+}
+
+const consejoDemo = (n: Notas) =>
+  puntajeFoto(n) >= 75
+    ? "Lista para publicar: úsala tal cual."
+    : n.luz <= 3
+      ? "Repítela de día con las cortinas abiertas, o mejórala con IA."
+      : n.encuadre <= 3
+        ? "Tómala desde una esquina y con el teléfono derecho, para que se vea completo."
+        : "Recoge lo que está a la vista y repítela.";
+
+/** Notas fijas por posición; el espacio, solo si es una de las fotos de ejemplo. */
 export function analisisDemo(fotos: FotoParaAnalisis[]): AnalisisCrudo[] {
+  const vistos = new Set<Espacio>();
   return fotos.map((f, i) => {
+    const visto = espacioDemo(f.url);
+    const principal = visto === "dormitorio" ? "dormitorio_principal" : visto === "bano" ? "bano_principal" : null;
+    const espacio = principal && !vistos.has(principal) ? principal : (visto ?? "otro");
+    vistos.add(espacio);
     const luz = [5, 4, 3, 4, 5, 2, 4, 3, 3, 5, 4, 2][i % 12];
     const encuadre = [4, 4, 4, 3, 5, 3, 4, 3, 2, 5, 3, 3][i % 12];
-    const espacio = ESPACIOS_DEMO[i % ESPACIOS_DEMO.length];
+    const orden = [4, 5, 4, 3, 5, 3, 4, 4, 3, 5, 4, 3][i % 12];
+    const nitidez = [5, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4, 2][i % 12];
     return {
       foto: f.id,
       espacio,
-      muestra: `${NOMBRE_ESPACIO[espacio]} (ejemplo de la demostración)`,
+      muestra: visto ? `${espacio === "otro" ? "Interior" : NOMBRE_ESPACIO[espacio]}, foto de ejemplo` : "Foto de ejemplo",
       luz,
       encuadre,
-      orden: [4, 5, 4, 3, 5, 3, 4, 4, 3, 5, 4, 3][i % 12],
-      nitidez: [5, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4, 2][i % 12],
+      orden,
+      nitidez,
       mejorar: luz <= 3,
-      consejo: luz <= 3 ? "Repítela de día con las cortinas abiertas, o mejórala con IA." : "Buena para el feed: úsala tal cual.",
+      consejo: consejoDemo({ luz, encuadre, orden, nitidez }),
     };
   });
 }

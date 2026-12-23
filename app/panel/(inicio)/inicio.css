@@ -50,6 +50,80 @@
   color: var(--u-tinta-2);
 }
 
+/* Lo que se negocia: una tabla en la computadora y una ficha corta por cliente en el teléfono. Toda la fila abre su ficha. */
+.u-inicio-tratos {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.u-inicio-tratos-titulo {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--u-borde);
+  background: #f8faf9;
+  color: var(--u-tinta-3);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.u-inicio-trato {
+  position: relative;
+}
+.u-inicio-trato:hover {
+  background: var(--u-pasar);
+}
+.u-inicio-trato-quien,
+.u-inicio-trato-oferta,
+.u-inicio-trato-comision,
+.u-inicio-trato-paso {
+  padding: 12px 10px;
+  border-top: 1px solid var(--u-borde);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.u-inicio-trato:first-child > * {
+  border-top: 0;
+}
+.u-inicio-tratos-titulo:first-child,
+.u-inicio-trato-quien {
+  padding-left: var(--u-tarjeta-relleno);
+}
+.u-inicio-tratos-titulo:last-child,
+.u-inicio-trato-paso {
+  padding-right: var(--u-tarjeta-relleno);
+}
+.u-inicio-trato-quien > .u-enlace {
+  color: var(--u-tinta);
+}
+.u-inicio-trato-quien > .u-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.u-inicio-trato .u-suave {
+  display: block;
+  font-size: var(--u-letra-chica);
+  overflow-wrap: anywhere;
+}
+.u-inicio-trato-oferta,
+.u-inicio-trato-comision {
+  white-space: nowrap;
+}
+.u-inicio-trato-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.u-inicio-trato-paso {
+  color: var(--u-tinta);
+}
+.u-inicio-trato-paso[data-tono="rojo"] > :first-child {
+  color: var(--u-rojo-tinta);
+  font-weight: 600;
+}
+
 .u-inicio-casa-foto {
   display: grid;
   place-items: center;
@@ -110,17 +184,54 @@
   .u-inicio > .u-cifras {
     order: 3;
   }
-  .u-inicio-casas {
+  .u-inicio-negociando {
     order: 4;
   }
-  .u-inicio-etapas {
+  .u-inicio-casas {
     order: 5;
   }
-  .u-inicio-trabajos {
+  .u-inicio-etapas {
     order: 6;
   }
-  .u-inicio-chats {
+  .u-inicio-trabajos {
     order: 7;
+  }
+  .u-inicio-chats {
+    order: 8;
+  }
+  .u-inicio-tratos,
+  .u-inicio-tratos > tbody {
+    display: block;
+  }
+  .u-inicio-tratos > thead {
+    display: none;
+  }
+  .u-inicio-trato {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px var(--u-tarjeta-relleno);
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-inicio-trato > * {
+    padding: 0;
+    border: 0;
+  }
+  .u-inicio-trato-quien > .u-enlace {
+    min-height: 0;
+  }
+  .u-inicio-trato-quien,
+  .u-inicio-trato-paso {
+    grid-column: 1 / -1;
+  }
+  .u-inicio-trato > .u-inicio-trato-comision {
+    text-align: right;
+  }
+  .u-inicio-trato-paso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
   }
   .u-inicio-chats:not(:target),
   .u-inicio-trabajos .u-grafico,
@@ -148,6 +259,11 @@
     grid-area: 2 / 2;
     justify-self: start;
     margin-bottom: 0;
+  }
+  .u-inicio-visita > .u-boton {
+    grid-area: 2 / 2;
+    justify-self: start;
+    margin-block: 6px 8px;
   }
   .u-inicio-visita-texto > .u-enlace {
     min-height: 0;

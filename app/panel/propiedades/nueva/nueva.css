@@ -1,0 +1,70 @@
+@layer legado, u-base, u-kit;
+/* Agregar casa y los bloques de sus datos (formulario-bloques.tsx). Prefijo: u-casanueva-. */
+
+/* ---------- Bloques de datos ---------- */
+.u-casanueva-campos {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+/* Medidas: dos por renglón también en el teléfono, que son cifras cortas. */
+.u-casanueva-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.u-casanueva-precio,
+.u-casanueva-zona {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.u-casanueva-asi {
+  display: grid;
+  gap: 6px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+}
+.u-casanueva-asi:empty {
+  display: none;
+}
+.u-casanueva-asi[data-tono="duda"] {
+  padding: 8px 12px;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-ambar-suave);
+  color: var(--u-ambar-tinta);
+}
+.u-casanueva-sugeridas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-casanueva-lugar-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+  cursor: pointer;
+  list-style: none;
+}
+.u-casanueva-lugar-titulo::-webkit-details-marker {
+  display: none;
+}
+.u-casanueva-lugar-titulo::after {
+  content: "Cambiar";
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+}
+.u-casanueva-lugar[open] > .u-casanueva-lugar-titulo::after {
+  content: "Cerrar";
+}
+.u-casanueva-lugar[open] > .u-campos {
+  padding-top: 8px;
+}
+@media (max-width: 899px) {
+  .u-casanueva-lugar-titulo {
+    min-height: 44px;
+  }
+}

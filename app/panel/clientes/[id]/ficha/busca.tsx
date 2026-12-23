@@ -1,7 +1,8 @@
 import { ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
 import type { Busca } from "@/lib/crm/perfil";
 import { resumenBusca } from "@/lib/panel/movil";
-import { guardarBusca } from "../../acciones";
+import { deshacerCambio, guardarBusca } from "../../acciones";
+import { FormularioAlPie } from "../../formulario-al-pie";
 import { SeccionPlegable } from "../movil";
 import type { DatoBusca } from "./reglas";
 import { BotonEnviar } from "../../../boton-enviar";
@@ -35,8 +36,9 @@ export function QueBusca({ id, busca, datos, asistente }: { id: string; busca: B
 
 function FormularioBusca({ id, busca }: { id: string; busca: Busca }) {
   return (
-    <form action={guardarBusca} className="fc-form">
-      <input type="hidden" name="id" value={id} />
+    // Al guardar (o deshacer) vuelve a empezar con lo que quedó: las zonas se guardan con su nombre de la lista.
+    <FormularioAlPie key={JSON.stringify(busca)} accion={guardarBusca} alDeshacer={deshacerCambio} className="fc-form">
+      <input type="hidden" name="cliente" value={id} />
       <div className="fc-dos">
         <div className="fc-campo">
           <label htmlFor="operacion">Para</label>
@@ -60,7 +62,7 @@ function FormularioBusca({ id, busca }: { id: string; busca: Busca }) {
       </datalist>
       <label htmlFor="presupuesto">Presupuesto máximo</label>
       <div className="fc-monto">
-        <input id="presupuesto" name="presupuesto" type="text" inputMode="numeric" defaultValue={busca.presupuesto_max ?? ""} />
+        <input id="presupuesto" name="presupuesto" type="text" inputMode="decimal" defaultValue={busca.presupuesto_max ?? ""} />
         <select id="moneda" name="moneda" aria-label="Moneda" defaultValue={busca.moneda ?? "USD"}>
           <option value="USD">Dólares</option>
           <option value="CRC">Colones</option>
@@ -69,6 +71,6 @@ function FormularioBusca({ id, busca }: { id: string; busca: Busca }) {
       <label htmlFor="habitaciones">Cuartos</label>
       <input id="habitaciones" name="habitaciones" type="number" min={0} defaultValue={busca.habitaciones ?? ""} />
       <BotonEnviar texto="Guardar" pendiente="Guardando…" className="primario" />
-    </form>
+    </FormularioAlPie>
   );
 }

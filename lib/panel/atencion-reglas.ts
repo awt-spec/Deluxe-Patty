@@ -2,7 +2,9 @@ import { diaLargo, horaCorta } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { monedaDe, montoExacto } from "../crm/dinero";
 import { telefonoBonito } from "../crm/perfil";
-import type { Pendiente } from "./pendientes";
+import type { EstadoCita } from "../datos/tipos";
+import { porAnotar, type VisitaPorAnotar } from "./como-te-fue";
+import type { EnCola } from "./pendientes";
 
 // Qué pide atención y en qué orden, con el texto que se ve. Puro: lo que se lee de la base viene en `DatosAtencion`.
 
@@ -12,6 +14,7 @@ export type Urgencia = "ya" | "hoy" | "pronto";
 export type TipoAviso =
   | "respuesta"
   | "hablar"
+  | "sin_contestar"
   | "no_llego"
   | "visita_hoy"
   | "visita_sin_confirmar"
@@ -30,7 +33,7 @@ export interface AvisoPanel {
   urgencia: Urgencia;
   titulo: string;
   detalle?: string;
-  /** A la derecha: "hace 3 días", "10:00 a. m.". */
+  /** A la derecha: "hace 3 h", "hace 3 días", "10:00 a. m.". */
   cuando?: string;
   href: string;
   /** Lo que se hace ahí, para el botón: "Revisar", "Confirmar". */
@@ -39,6 +42,10 @@ export interface AvisoPanel {
   cuantos?: number;
   /** Con teléfono se puede llamar sin abrir la ficha. */
   telefono?: string;
+  /** Es un recordatorio de este cliente: se marca como hecho o se deja para otro día ahí mismo. */
+  recordatorioDe?: { id: string; nombre: string };
+  /** Es una visita que ya pasó: la fila abre «¿Cómo te fue?» en la misma pantalla. */
+  visitaDe?: VisitaPorAnotar;
 }
 
 type Persona = { nombre: string | null; telefono: string };
@@ -48,8 +55,10 @@ export interface DatosAtencion {
   zona: string;
   hoyIso: string;
   asistente: string;
-  pendientes: Pendiente[];
-  citas: { id: string; inicio: string; fin: string; estado: string; cliente: Persona | null; casa: { titulo: string; zona?: string | null } | null }[];
+  pendientes: EnCola[];
+  /** Chats en que lo último lo dijo el cliente y nadie le ha contestado (ni la asistente dejó una respuesta por aprobar). */
+  sinContestar: { conversacionId: string; cliente: Persona; dijo: string | null; cuantos: number; desde: string }[];
+  citas: { id: string; inicio: string; fin: string; estado: EstadoCita; cliente: (Persona & { id: string }) | null; casa: { titulo: string; zona?: string | null } | null }[];
   seguimientos: { id: string; nombre: string | null; telefono: string; seguimiento_fecha: string; seguimiento_nota: string | null }[];
   ofertas: { id: string; nombre: string | null; telefono: string; oferta_monto: number | null; oferta_moneda: string | null; ultima_actividad_at: string }[];
   anuncios: { id: string; titulo: string; estado: string; vence_en: string; casaEstado: string | null }[];
@@ -75,7 +84,18 @@ export function haceDias(dias: number): string {
   return dias > 0 ? `hace ${dias} días` : `en ${-dias} días`;
 }
 
+/** Cuánto lleva esperando: "hace 20 min", "hace 3 h", "ayer", "hace 5 días". */
+export function haceRato(desde: string, ahora: Date, zona: string): string {
+  const dias = diasEntreFechas(fechaIso(fechaLocal(new Date(desde), zona)), fechaIso(fechaLocal(ahora, zona)));
+  if (dias > 0) return haceDias(dias);
+  const min = Math.max(1, Math.floor((ahora.getTime() - Date.parse(desde)) / 60_000));
+  return min < 60 ? `hace ${min} min` : `hace ${Math.floor(min / 60)} h`;
+}
+
 const ORDEN: Record<Urgencia, number> = { ya: 0, hoy: 1, pronto: 2 };
+/** Lo de hoy: primero lo que tiene hora (confirmar la visita), luego a quién llamar y al final lo que es solo anotar. */
+const PESO: Partial<Record<TipoAviso, number>> = { seguimiento: 1, visita_sin_resultado: 2, correo: 3, anuncio: 4 };
+const pesoDe = (a: AvisoPanel) => (a.urgencia === "hoy" ? (PESO[a.tipo] ?? 0) : 0);
 
 export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
   const avisos: AvisoPanel[] = [];
@@ -91,6 +111,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
         urgencia: "ya",
         titulo: `${quien} quiere hablar contigo`,
         detalle: p.dijo ? `«${corta(p.dijo)}»` : undefined,
+        cuando: haceRato(p.desde, d.ahora, d.zona),
         href: `/panel/conversaciones/${p.conversacionId}`,
         accion: "Contestar",
       });
@@ -101,10 +122,25 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
         urgencia: "ya",
         titulo: `Respuesta lista para ${quien}`,
         detalle: p.dijo ? `Dijo: «${corta(p.dijo)}»` : undefined,
+        cuando: haceRato(p.desde, d.ahora, d.zona),
         href: `/panel/conversaciones/${p.conversacionId}`,
         accion: "Revisar",
       });
   }
+
+  // Y los que escribieron y siguen sin respuesta: el que más lleva, primero.
+  const enCola = new Set(d.pendientes.map((p) => p.conversacionId));
+  for (const c of d.sinContestar.filter((x) => !enCola.has(x.conversacionId)).sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde)))
+    avisos.push({
+      clave: `sin-contestar-${c.conversacionId}`,
+      tipo: "sin_contestar",
+      urgencia: "ya",
+      titulo: `${nombreDe(c.cliente)} escribió y nadie le ha contestado`,
+      detalle: [c.cuantos > 1 ? `${c.cuantos} mensajes.` : "", c.dijo ? `«${corta(c.dijo)}»` : ""].filter(Boolean).join(" ") || undefined,
+      cuando: haceRato(c.desde, d.ahora, d.zona),
+      href: `/panel/conversaciones/${c.conversacionId}`,
+      accion: "Contestar",
+    });
 
   // Lo que no le llegó a un cliente: uno por chat (viene de lo más nuevo a lo más viejo).
   const conFalla = new Set<string>();
@@ -136,6 +172,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
         titulo: `¿Cómo te fue con ${nombreDe(c.cliente)}?`,
         cuando: haceDias(diasEntreFechas(diaCita, d.hoyIso)),
         accion: "Anotar",
+        visitaDe: c.cliente ? porAnotar({ ...c, cliente: { id: c.cliente.id, nombre: nombreDe(c.cliente) } }, d.zona) : undefined,
         ...base,
       });
     else if (diaCita === d.hoyIso)
@@ -172,6 +209,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       href: `/panel/clientes/${s.id}`,
       accion: "Abrir",
       telefono: s.telefono,
+      recordatorioDe: { id: s.id, nombre: nombreDe(s) },
     });
   }
 
@@ -250,7 +288,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
     });
 
   // Lo urgente primero; dentro de cada grupo se queda el orden de arriba.
-  return avisos.map((a, i) => ({ a, i })).sort((x, y) => ORDEN[x.a.urgencia] - ORDEN[y.a.urgencia] || x.i - y.i).map((x) => x.a);
+  return avisos.map((a, i) => ({ a, i })).sort((x, y) => ORDEN[x.a.urgencia] - ORDEN[y.a.urgencia] || pesoDe(x.a) - pesoDe(y.a) || x.i - y.i).map((x) => x.a);
 }
 
 /** "miércoles 23 de diciembre" con mayúscula al principio, para los títulos. */

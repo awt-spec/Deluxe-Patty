@@ -219,7 +219,7 @@ export function Cifra({
         <span className="u-cifra-pie">
           {cambio && <Cambio {...cambio} />}
           {cambio?.contra && <span className="u-cifra-nota">{cambio.contra}</span>}
-          {nota && <span className="u-cifra-nota">{nota}</span>}
+          {nota && <span className={unir("u-cifra-nota", cambio && "u-cifra-aparte")}>{nota}</span>}
         </span>
       )}
     </>

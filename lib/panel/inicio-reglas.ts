@@ -1,6 +1,6 @@
 import { aUtc, diasEntreFechas, fechaIso, fechaLocal, limitesDia, minutosLocales, sumarDias } from "../agenda/tiempo";
-import { fechaCierre, ganado, totalesCartera, type Cliente, type FilaVisita } from "../crm/cartera";
-import { hayMonto, montoExacto, type Moneda, type Montos } from "../crm/dinero";
+import { fechaCierre, ganado, totalesCartera, type Cliente, type FilaCasa, type FilaVisita } from "../crm/cartera";
+import { hayMonto, monedaDe, montoExacto, type Moneda, type Montos } from "../crm/dinero";
 import { comisiones, delMes, ultimosMeses } from "../crm/ganado";
 import { cambioEntre, cuantosEn, enCasillas, enTramo, rangoDe, tramoCorto, type CambioEntre } from "./periodos";
 
@@ -90,6 +90,48 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
       tendencia: porSemana(buenas.map((v) => v.inicio)),
     },
   };
+}
+
+/** Un cliente que está negociando: cuánto ofrece contra lo que pide la casa y cuánto le deja al corredor. */
+export interface Trato {
+  cliente: Cliente;
+  casa: Pick<FilaCasa, "id" | "titulo" | "zona" | "estado"> | null;
+  /** Lo que ofreció; null si todavía no ha dicho cuánto. */
+  oferta: { monto: number; moneda: Moneda } | null;
+  /** Cuándo la hizo (la última que quedó en su Historia); null si no se sabe. */
+  ofrecio: string | null;
+  /** Lo que pide la casa; null si no se sabe. */
+  lista: { monto: number; moneda: Moneda } | null;
+  /** -0,12 es "12 % menos de lo que pide". Null si no hay las dos cifras en la misma moneda. */
+  diferencia: number | null;
+}
+
+/** Los que negocian, primero los que más comisión dejan: los de dólares y después los de colones, que no se comparan. */
+export function tratosAbiertos(clientes: Cliente[], casas: Map<string, FilaCasa>, ofertas: Map<string, string>): Trato[] {
+  return clientes
+    .filter((c) => c.etapa === "negociando")
+    .map((c): Trato => {
+      const casa = casas.get(c.propiedad_interes_id ?? "") ?? null;
+      const oferta = Number(c.oferta_monto ?? 0) > 0 ? { monto: Number(c.oferta_monto), moneda: monedaDe(c.oferta_moneda) } : null;
+      const lista = Number(casa?.precio ?? 0) > 0 ? { monto: Number(casa!.precio), moneda: monedaDe(casa!.moneda) } : null;
+      return {
+        cliente: c,
+        casa: casa && { id: casa.id, titulo: casa.titulo, zona: casa.zona, estado: casa.estado },
+        oferta,
+        ofrecio: oferta ? (ofertas.get(c.id) ?? null) : null,
+        lista,
+        diferencia: oferta && lista && oferta.moneda === lista.moneda ? (oferta.monto - lista.monto) / lista.monto : null,
+      };
+    })
+    .sort((a, b) => Number(a.cliente.comision.moneda === "CRC") - Number(b.cliente.comision.moneda === "CRC") || b.cliente.comision.monto - a.cliente.comision.monto);
+}
+
+/** "12 % menos", "5 % más", "lo que pide". */
+export function contraLista(diferencia: number | null): string | null {
+  if (diferencia === null) return null;
+  const pct = Math.round(Math.abs(diferencia) * 1000) / 10;
+  if (pct === 0) return "lo que pide";
+  return `${String(pct).replace(".", ",")} % ${diferencia < 0 ? "menos" : "más"}`;
 }
 
 export interface TrabajoAsistente {

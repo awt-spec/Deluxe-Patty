@@ -1,8 +1,7 @@
 import { sinTildes } from "@/lib/agenda/zonas";
 
-// Reglas puras del Cerebro de la asistente: de qué trata cada cosa que sabe, qué cambió en una corrección,
-// la frase de arriba y la lista de "Qué tan lista está". Todo lo arma el código con lo que la página ya leyó:
-// nada de porcentajes ni cifras inventadas.
+// Reglas puras del Cerebro de la asistente: de qué trata cada cosa que sabe, qué cambió en una corrección, la lista de
+// "Qué tan lista está" y el horario en una línea por día. Todo lo arma el código con lo que la página ya leyó.
 
 // --- Categoría de lo que sabe -------------------------------------------------------------------------
 
@@ -21,6 +20,8 @@ export const CATEGORIAS: { clave: Categoria; nombre: string }[] = [
 // apartamento?" es de mascotas, no de casas).
 const PALABRAS: [Categoria, string[]][] = [
   ["mascotas", ["mascota", "perro", "perrit", "gato", "animal", "pet"]],
+  // Quién puede comprar no es de zonas, aunque se explique con la zona marítima.
+  ["otros", ["extranjer"]],
   [
     "pagos",
     ["pago", "pagar", "paga", "financ", "credito", "banco", "bancari", "deposito", "efectivo", "transferencia", "sinpe", "colones", "dolares", "comision", "prima", "hipoteca", "tarjeta", "cuota", "reserva", "contado", "descuento", "precio"],
@@ -115,22 +116,9 @@ export function diferenciaPalabras(antes: string, despues: string): { antes: Par
   return { antes: marcar(a, igualA), despues: marcar(b, igualB) };
 }
 
-// --- La frase de arriba -------------------------------------------------------------------------------
+// --- Qué tan lista está -------------------------------------------------------------------------------
 
 const cosas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
-
-/** "Patty sabe 4 cosas que le enseñaste, aprendió de 2 correcciones y tiene 1 pregunta para ti." */
-export function fraseEstado(nombre: string, n: { sabe: number; correcciones: number; preguntas: number }): string {
-  if (!n.sabe && !n.correcciones && !n.preguntas) {
-    return `${nombre} todavía no sabe nada tuyo: contesta con tus casas y tu horario. Enséñale lo que más te preguntan.`;
-  }
-  const sabe = n.sabe ? `sabe ${cosas(n.sabe, "cosa", "cosas")} que le enseñaste` : "todavía no sabe nada que le hayas enseñado";
-  const aprendio = n.correcciones ? `aprendió de ${cosas(n.correcciones, "corrección", "correcciones")}` : "todavía no tiene correcciones";
-  const preguntas = n.preguntas ? `tiene ${cosas(n.preguntas, "pregunta", "preguntas")} para ti` : "no tiene preguntas pendientes";
-  return `${nombre} ${sabe}, ${aprendio} y ${preguntas}.`;
-}
-
-// --- Qué tan lista está -------------------------------------------------------------------------------
 
 export type Renglon = { clave: string; listo: boolean; titulo: string; detalle: string; href: string; accion: string };
 
@@ -183,16 +171,16 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       listo: d.tono.trim().length > 0,
       titulo: "Cómo escribe",
       detalle: d.tono.trim() ? `«${d.tono.trim().length > 60 ? `${d.tono.trim().slice(0, 59)}…` : d.tono.trim()}»` : "No le has dicho cómo quieres que escriba",
-      href: "/panel/ajustes",
-      accion: "Ajustes",
+      href: "/panel/cerebro?ver=contesta#tono",
+      accion: "Decirle cómo",
     },
     {
       clave: "temas",
       listo: d.temasCorredor > 0,
       titulo: "Temas que van a ti",
       detalle: d.temasCorredor ? `${cosas(d.temasCorredor, "tema", "temas")} que no contesta y te pasa` : "No sabe qué temas pasarte a ti",
-      href: "/panel/ajustes",
-      accion: "Ajustes",
+      href: "/panel/cerebro?ver=contesta#reglas",
+      accion: "Elegirlos",
     },
     {
       clave: "ensenado",
@@ -213,37 +201,9 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
   ];
 }
 
-// --- Las tres secciones -------------------------------------------------------------------------------
-// El Cerebro responde tres preguntas: qué necesita de ti, qué sabe y cómo contesta. El mapa es otra forma de ver
-// "lo que sabe". Las direcciones viejas (?ver=dudas, errores, fuentes, inicio) siguen llevando a su lugar.
-
-export type Seccion = "necesita" | "sabe" | "contesta";
-export type VerCerebro = Seccion | "mapa";
-
-const VIEJAS: Record<string, { ver: VerCerebro; ancla?: string }> = {
-  necesita: { ver: "necesita" },
-  sabe: { ver: "sabe" },
-  contesta: { ver: "contesta" },
-  mapa: { ver: "mapa" },
-  dudas: { ver: "necesita" },
-  errores: { ver: "contesta", ancla: "correcciones" },
-  fuentes: { ver: "sabe" },
-};
-
-/**
- * Qué mostrar con el `?ver=` pedido. Sin `ver` (o uno que no existe, o el viejo "inicio") va a la portada, que es
- * "Lo que necesita de ti" si hay algo pendiente y "Lo que sabe" si no. `ancla` es dónde bajar al abrir.
- */
-export function vistaCerebro(pedido: string | undefined, pendientes: number): { ver: VerCerebro; ancla?: string; portada: boolean } {
-  const v = pedido && Object.hasOwn(VIEJAS, pedido) ? VIEJAS[pedido] : undefined;
-  if (v) return { ...v, portada: false };
-  return { ver: pendientes > 0 ? "necesita" : "sabe", portada: true };
-}
-
-/** Lo que falta de "Qué tan lista está", sin las preguntas (esas ya se cuentan aparte, una por una). */
 /**
  * Los renglones de la puesta en marcha (/panel/empezar): los mismos 6 pasos y el mismo conteo ("5 de 6"). Lo enseñado y
- * las preguntas no cuentan aquí: son pendientes propios del Cerebro (`preguntas` va aparte en `pendientesCerebro`).
+ * las preguntas no cuentan aquí: son pendientes propios del Cerebro.
  */
 export function listaPuesta(d: Omit<DatosLista, "sabe" | "preguntas"> & { google: boolean }): Renglon[] {
   const claves = ["casas", "fichas", "horario", "tono", "temas"];
@@ -255,84 +215,10 @@ export function listaPuesta(d: Omit<DatosLista, "sabe" | "preguntas"> & { google
       listo: d.google,
       titulo: "Google conectado",
       detalle: d.google ? "Tu calendario y tu correo están conectados" : "Opcional: conecta tu calendario y tu correo",
-      href: "/panel/ajustes",
+      href: "/panel/ajustes#google",
       accion: d.google ? "Ver" : "Conectar",
     },
   ];
-}
-
-export function faltaPreparacion(lista: Renglon[]): Renglon[] {
-  return lista.filter((r) => !r.listo && r.clave !== "preguntas");
-}
-
-export type Cuentas = {
-  preguntas: number;
-  porUbicar: number;
-  /** Renglones de la preparación que faltan (sin "preguntas"). */
-  falta: number;
-  ensenado: number;
-  ubicadas: number;
-  casas: number;
-  correcciones: number;
-  automatica: boolean;
-};
-
-/** Lo pendiente: preguntas, casas sin zona clara y lo que falta para que esté lista. */
-export const pendientesCerebro = (c: Pick<Cuentas, "preguntas" | "porUbicar" | "falta">) => c.preguntas + c.porUbicar + c.falta;
-
-export type InfoSeccion = {
-  clave: Seccion;
-  titulo: string;
-  corto: string;
-  numero: number | null;
-  linea: string;
-  urgente: boolean;
-};
-
-/** Las tres secciones como se ven en la navegación: título, nombre corto (teléfono), contador y una línea. */
-export function seccionesCerebro(c: Cuentas): InfoSeccion[] {
-  const pendientes = pendientesCerebro(c);
-  const partes = [
-    c.preguntas ? cosas(c.preguntas, "pregunta", "preguntas") : "",
-    c.porUbicar ? cosas(c.porUbicar, "casa sin zona", "casas sin zona") : "",
-    c.falta ? `${cosas(c.falta, "cosa", "cosas")} por preparar` : "",
-  ].filter(Boolean);
-  const sabe = c.ensenado + c.ubicadas;
-  return [
-    {
-      clave: "necesita",
-      titulo: "Lo que necesita de ti",
-      corto: "Te necesita",
-      numero: pendientes,
-      linea: partes.length ? partes.join(" · ") : "Todo al día",
-      urgente: pendientes > 0,
-    },
-    {
-      clave: "sabe",
-      titulo: "Lo que sabe",
-      corto: "Lo que sabe",
-      numero: sabe,
-      linea: `${cosas(c.casas, "casa", "casas")} · ${cosas(c.ensenado, "cosa enseñada", "cosas enseñadas")}`,
-      urgente: false,
-    },
-    {
-      clave: "contesta",
-      titulo: "Cómo contesta",
-      corto: "Cómo contesta",
-      numero: c.correcciones,
-      linea: `${c.automatica ? "Contesta sola" : "Espera tu visto bueno"} · ${cosas(c.correcciones, "corrección", "correcciones")}`,
-      urgente: false,
-    },
-  ];
-}
-
-/** Cuántas correcciones hizo en los últimos `dias` días (para "esta semana corregiste…"). */
-export function correccionesRecientes(fechas: string[], ahora: Date, dias = 7): number {
-  const desde = ahora.getTime() - dias * 86_400_000;
-  return fechas.filter((f) => {
-    const t = Date.parse(f);
-    return Number.isFinite(t) && t >= desde;
-  }).length;
 }
 
 // --- El horario en una línea por día ----------------------------------------------------------------

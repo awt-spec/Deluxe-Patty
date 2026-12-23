@@ -1,0 +1,33 @@
+import { ramasDelMapa } from "@/lib/panel/cerebro-mapa";
+import type { datosMapa } from "@/lib/panel/cerebro-datos";
+import { IconoIdea } from "../iconos";
+import { BotonEnlace, Cabecera, Vacio } from "../ui/piezas";
+import { MapaInteractivo } from "./mapa-interactivo";
+import { NOMBRE_CEREBRO } from "./nombre";
+
+/** El mapa de lo que sabe, a toda la pantalla en la computadora. */
+export function VistaMapa({ datos, asistente, temas }: { datos: Awaited<ReturnType<typeof datosMapa>>; asistente: string; temas: string[] }) {
+  const ramas = ramasDelMapa({ ...datos, temas });
+  const cuantos = ramas.reduce((n, r) => n + r.hojas.length, 0);
+  return (
+    <div className="u-cerebro-mapa-todo u-lienzo">
+      <Cabecera
+        titulo={`El mapa de ${asistente}`}
+        apoyo={cuantos ? `${cuantos} ${cuantos === 1 ? "cosa" : "cosas"} de ${ramas.length === 1 ? "1 fuente" : `${ramas.length} fuentes`}; en ámbar, lo que todavía no sabe` : undefined}
+        migas={[{ texto: NOMBRE_CEREBRO, href: "/panel/cerebro" }, { texto: "Enseñarle", href: "/panel/cerebro?ver=sabe" }, { texto: "Mapa" }]}
+        acciones={
+          <BotonEnlace href="/panel/cerebro?ver=sabe" dataPatty="cerebro-cerrar-mapa">
+            Cerrar el mapa
+          </BotonEnlace>
+        }
+      />
+      {ramas.length ? (
+        <MapaInteractivo ramas={ramas} asistente={asistente} />
+      ) : (
+        <Vacio Icono={IconoIdea} titulo={`${asistente} todavía no sabe nada tuyo`} accion={<BotonEnlace href="/panel/cerebro?ver=sabe#ensenar">Enseñarle algo</BotonEnlace>}>
+          Cuando agregues casas o le enseñes algo, aparece aquí.
+        </Vacio>
+      )}
+    </div>
+  );
+}

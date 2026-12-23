@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  MARGEN_MASCOTA,
   SUENO_INACTIVO_MS,
   SUENO_NOCHE_MS,
+  TAM_MASCOTA,
   acotar,
   aPixeles,
+  avisadoHoy,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
@@ -12,7 +15,9 @@ import {
   hayAviso,
   horaEnZona,
   limitesMascota,
+  moverConTecla,
   pegarAlBorde,
+  puestoDe,
   preferenciaValida,
   textoAviso,
   type EntradaEstado,
@@ -78,9 +83,10 @@ describe("hora de dormir en la zona del corredor", () => {
 
 describe("posición", () => {
   const l = limitesMascota(1440, 900, 264);
+  it("es chica: 64 px", () => expect(TAM_MASCOTA).toBe(64));
   it("no tapa el menú ni se sale de la ventana", () => {
     expect(l.minX).toBe(264 + 16);
-    expect(l.maxX).toBe(1440 - 88 - 16);
+    expect(l.maxX).toBe(1440 - TAM_MASCOTA - MARGEN_MASCOTA);
     expect(acotar(0, -50, l)).toEqual({ x: l.minX, y: l.minY });
     expect(acotar(5000, 5000, l)).toEqual({ x: l.maxX, y: l.maxY });
   });
@@ -93,8 +99,8 @@ describe("posición", () => {
     expect(limitesMascota(1440, 900, 72).minX).toBe(88);
     const chica = limitesMascota(900, 500, 264);
     const p = aPixeles({ lado: "der", y: 1 }, chica);
-    expect(p.x).toBeLessThanOrEqual(900 - 88);
-    expect(p.y).toBeLessThanOrEqual(500 - 88);
+    expect(p.x).toBeLessThanOrEqual(900 - TAM_MASCOTA);
+    expect(p.y).toBeLessThanOrEqual(500 - TAM_MASCOTA);
   });
   it("ida y vuelta pixeles ↔ guardado", () => {
     const g = desdePixeles(l.maxX, (l.minY + l.maxY) / 2, l);
@@ -102,10 +108,54 @@ describe("posición", () => {
     expect(g.y).toBeCloseTo(0.5, 5);
     expect(aPixeles(g, l).x).toBe(l.maxX);
   });
+  it("tampoco tapa la barra de arriba", () => {
+    expect(limitesMascota(1440, 900, 264, { arriba: 60 }).minY).toBe(60 + MARGEN_MASCOTA);
+    // Con la banda de la demo la barra está más abajo.
+    expect(limitesMascota(1440, 900, 264, { arriba: 96 }).minY).toBe(96 + MARGEN_MASCOTA);
+  });
+  it("se mueve con las flechas del teclado, sin salirse", () => {
+    const abajo = { lado: "der", y: 1 } as const;
+    expect(moverConTecla(abajo, "ArrowUp")).toEqual({ lado: "der", y: 0.9 });
+    expect(moverConTecla(abajo, "ArrowDown")).toEqual(abajo);
+    expect(moverConTecla(abajo, "ArrowLeft")).toEqual({ lado: "izq", y: 1 });
+    expect(moverConTecla({ lado: "izq", y: 0.05 }, "ArrowUp")).toEqual({ lado: "izq", y: 0 });
+    expect(moverConTecla(abajo, "Home")).toEqual({ lado: "der", y: 0 });
+    expect(moverConTecla(abajo, "Enter")).toBeNull();
+  });
   it("una ventana diminuta no da límites invertidos", () => {
     const m = limitesMascota(200, 100, 264);
     expect(m.maxX).toBeGreaterThanOrEqual(m.minX);
     expect(m.maxY).toBeGreaterThanOrEqual(m.minY);
+  });
+});
+
+describe("no estorba", () => {
+  const libre = () => false;
+  const siempre = () => true;
+  it("entera donde no tapa nada; si tapa, solo asoma por el borde; si ni así cabe, se aparta", () => {
+    expect(puestoDe({ entera: libre, asomada: libre })).toBe("entera");
+    expect(puestoDe({ entera: siempre, asomada: libre })).toBe("asomada");
+    expect(puestoDe({ entera: siempre, asomada: siempre })).toBe("aparte");
+  });
+});
+
+describe("el globo no insiste", () => {
+  const p = { oculta: false, posicion: { lado: "der", y: 0.9 } } as const;
+  it("cerrado (o ya visto) no vuelve al recargar; sí cuando llega otro cliente", () => {
+    const guardado = preferenciaValida(JSON.parse(JSON.stringify({ ...p, avisado: { n: 2, dia: "2026-12-23" } })))!;
+    const descartadoEn = avisadoHoy(guardado, "2026-12-23");
+    expect(descartadoEn).toBe(2);
+    expect(estadoMascota({ ...base, pendientes: 2, descartadoEn })).toBe("quieta");
+    expect(estadoMascota({ ...base, pendientes: 3, descartadoEn })).toBe("avisando");
+  });
+  it("al día siguiente avisa otra vez de los que siguen esperando", () => {
+    expect(avisadoHoy({ ...p, avisado: { n: 2, dia: "2026-12-22" } }, "2026-12-23")).toBe(0);
+    expect(avisadoHoy(p, "2026-12-23")).toBe(0);
+  });
+  it("lo guardado por la versión de antes sigue sirviendo, y lo mal formado del globo no borra la posición", () => {
+    expect(preferenciaValida(p)).toEqual(p);
+    expect(preferenciaValida({ ...p, avisado: { n: "dos", dia: 4 } })).toEqual(p);
+    expect(preferenciaValida({ ...p, avisado: { n: -3, dia: "2026-12-23" } })).toEqual(p);
   });
 });
 

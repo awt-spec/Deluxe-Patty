@@ -1,12 +1,15 @@
-// Lo que se guarda en `leads_duenos.senales` (jsonb, un arreglo). Sin migraciones, la columna lleva tres formas:
+// Lo que se guarda en `leads_duenos.senales` (jsonb, un arreglo). Sin migraciones, la columna lleva estas formas:
 //
 //   "Se declara Propietario"                              ← texto suelto (búsquedas viejas): se clasifica por palabras
 //   {"tipo": "pro",    "texto": "Texto en primera persona"} ← razón a favor de que sea el dueño (Haiku, búsquedas nuevas)
 //   {"tipo": "contra", "texto": "Tono comercial de agencia"} ← razón en contra o duda
 //   {"tipo": "foto",   "url": "https://photos.encuentra24.com/…"} ← hasta 4 fotos del anuncio (solo https de *.encuentra24.com)
+//   {"tipo": "caida",  "etapa": "visitada"} ← solo en un descartado: hasta qué etapa llegó. La escribe y la lee lib/panel/duenos.ts
+//                                             (`conCaida`, `etapaDeCaida`) para contarlo en el embudo; no es una razón
 //
-// Quien lea la columna usa `leerSenales` (o `textosDeSenales`): lo que no sea una de estas formas se ignora, y las
-// fotos se vuelven a validar al leer. Pura: sin base ni navegador (la usan el servidor, el panel y las pruebas).
+// Quien lea razones o fotos usa `leerSenales` (o `textosDeSenales`): lo que no sea una de esas formas se ignora, y las
+// fotos se vuelven a validar al leer. Quien vuelva a escribir la columna conserva la caída. Pura: sin base ni navegador (la usan
+// el servidor, el panel y las pruebas).
 
 export const MAX_FOTOS_LEAD = 4;
 const MAX_TEXTO_SENAL = 160;

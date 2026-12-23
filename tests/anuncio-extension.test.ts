@@ -147,6 +147,37 @@ describe("Leer este anuncio: anuncio preparado por la asistente", () => {
     expect(db.tablas.anuncios_e24[0]).toMatchObject({ estado: "activo", vence_en: "2026-12-13", aviso_vencimiento_enviado_at: null, publicado_en: "2026-09-01" });
   });
 
+  // Hoy es 13 de noviembre de 2026. Si se ve publicado y aquí la fecha ya pasó, es que lo renovó allá.
+  const leerDeNuevo = async (extra: Record<string, unknown>) => {
+    const { db, d } = entorno({
+      anuncios_e24: [
+        { id: "a1", corredor_id: ID.deluxe, propiedad_id: ID.casa, referencia: "A1B2C3", titulo: "Casa", publicado_en: "2026-09-01", aviso_vencimiento_enviado_at: "2026-09-28T10:00:00Z", ...extra },
+      ],
+      propiedades: [{ id: ID.casa, corredor_id: ID.deluxe, codigo: "P-001", titulo: "Casa en Escazú", url_e24: null }],
+    });
+    await leerAnuncio(d, corredor, pagina({ enlaces: [enlaceWhatsApp("+50688887777", "A1B2C3")] }));
+    return { anuncio: db.tablas.anuncios_e24[0], casa: db.tablas.propiedades[0] };
+  };
+
+  it.each(["pausado", "eliminado", "activo"])("uno %s con la fecha pasada queda activo con fecha nueva, no vencido", async (estado) => {
+    const { anuncio, casa } = await leerDeNuevo({ estado, vence_en: "2026-11-12" });
+    expect(anuncio).toMatchObject({ estado: "activo", vence_en: "2026-12-13", aviso_vencimiento_enviado_at: null, publicado_en: "2026-09-01" });
+    expect(casa.url_e24).toBe(URL_ANUNCIO);
+  });
+
+  it("sin fecha anotada y publicado hace más de 30 días, tampoco nace vencido", async () => {
+    const { anuncio } = await leerDeNuevo({ estado: "pausado", vence_en: null });
+    expect(anuncio).toMatchObject({ estado: "activo", vence_en: "2026-12-13", publicado_en: "2026-09-01" });
+  });
+
+  it.each([
+    ["pausado", "2026-11-13"],
+    ["eliminado", "2027-02-01"],
+  ])("uno %s que todavía no ha vencido (%s) conserva su fecha", async (estado, vence_en) => {
+    const { anuncio } = await leerDeNuevo({ estado, vence_en });
+    expect(anuncio).toMatchObject({ estado: "activo", vence_en, aviso_vencimiento_enviado_at: "2026-09-28T10:00:00Z" });
+  });
+
   it("con dos referencias propias en la página no marca ninguno (no adivina cuál es) y lo dice", async () => {
     const { db, d, fichaConversada } = entorno({
       anuncios_e24: [

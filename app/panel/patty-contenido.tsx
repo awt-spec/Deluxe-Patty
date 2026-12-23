@@ -2,71 +2,156 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { bloques, esEnlaceExterno, esRutaDelPanel, trozos, type Bloque } from "@/lib/panel/markdown";
+import { bloques, esCifra, esEnlaceExterno, esRutaDelPanel, textoParaCopiar, trozos, type Bloque, type Trozo } from "@/lib/panel/markdown";
+import { IconoCheck } from "./iconos";
+import { IconoCopiar, IconoDescargar } from "./patty-iconos";
+import "./patty-contenido.css";
 
 // Lo que contesta Patty, ordenado: títulos, párrafos, listas, tablas, citas, código y diagramas
 // (```mermaid, dibujados en el navegador). Nunca se interpreta HTML de la respuesta: solo estos bloques.
+// También lo usa la estrategia de Redes sociales (app/panel/redes/vistas.tsx).
 
 const BASE_FOTOS = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1/object/public/fotos/`;
 const esImagenPropia = (url: string) => !!process.env.NEXT_PUBLIC_SUPABASE_URL && url.startsWith(BASE_FOTOS) && !url.includes("..");
 
-function Linea({ texto, alIr }: { texto: string; alIr: () => void }) {
+type Ir = () => void;
+
+function Trocito({ t, alIr }: { t: Trozo; alIr: Ir }) {
+  switch (t.tipo) {
+    case "negrita":
+      return <strong className="u-patty-fuerte">{t.texto}</strong>;
+    case "cursiva":
+      return <em className="u-patty-cursiva">{t.texto}</em>;
+    case "codigo":
+      return <code className="u-patty-literal">{t.texto}</code>;
+    case "enlace":
+      if (esRutaDelPanel(t.url))
+        return (
+          <Link href={t.url} className="u-patty-enlace" onClick={alIr}>
+            {t.texto}
+          </Link>
+        );
+      // Una página de internet (fuentes de una búsqueda): se abre en otra pestaña, sin pasarle nada.
+      return esEnlaceExterno(t.url) ? (
+        <a href={t.url} target="_blank" rel="noopener noreferrer nofollow" className="u-patty-externo">
+          {t.texto}
+        </a>
+      ) : (
+        t.texto
+      );
+    case "imagen":
+      // Imágenes que hizo Patty: solo del almacenamiento de fotos de la app, nunca de afuera.
+      return esImagenPropia(t.url) ? (
+        <span className="u-patty-imagen">
+          <a href={t.url} target="_blank" rel="noreferrer" className="u-patty-imagen-ver">
+            {/* eslint-disable-next-line @next/next/no-img-element -- la guarda la app en su almacenamiento */}
+            <img src={t.url} alt={t.alt || "Imagen"} loading="lazy" />
+          </a>
+          <a href={t.url} download className="u-enlace">
+            <IconoDescargar tamano={16} /> Descargar
+          </a>
+        </span>
+      ) : null;
+    default:
+      return t.texto;
+  }
+}
+
+/** Un renglón que solo trae enlaces del panel («[Abrir la agenda](/panel/agenda)») son sus botones. */
+const sonBotones = (partes: Trozo[]) =>
+  partes.some((t) => t.tipo === "enlace" && esRutaDelPanel(t.url)) && partes.every((t) => (t.tipo === "enlace" ? esRutaDelPanel(t.url) : t.tipo === "texto" && /^[\s·|,.]*$/.test(t.texto)));
+
+function Linea({ texto, alIr }: { texto: string; alIr: Ir }) {
+  const partes = trozos(texto);
+  if (sonBotones(partes))
+    return (
+      <span className="u-patty-botones">
+        {partes.map((t, i) =>
+          t.tipo === "enlace" ? (
+            <Link key={i} href={t.url} className="u-boton" data-tipo="suave" data-tamano="chico" onClick={alIr}>
+              {t.texto}
+            </Link>
+          ) : null,
+        )}
+      </span>
+    );
+  return partes.map((t, i) => <Trocito key={i} t={t} alIr={alIr} />);
+}
+
+/** Texto con saltos de línea respetados. */
+function Parrafo({ texto, alIr }: { texto: string; alIr: Ir }) {
+  return (
+    <p className="u-patty-parrafo">
+      {texto.split("\n").map((renglon, i) => (
+        <span key={i} className="u-patty-renglon">
+          <Linea texto={renglon} alIr={alIr} />
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Copia y lo dice un momento en el mismo botón. */
+export function BotonCopiar({ texto, children }: { texto: string; children: string }) {
+  const [estado, setEstado] = useState<"" | "bien" | "mal">("");
+  useEffect(() => {
+    if (!estado) return;
+    const t = setTimeout(() => setEstado(""), estado === "bien" ? 1800 : 5000);
+    return () => clearTimeout(t);
+  }, [estado]);
+  const dicho = estado === "bien" ? "Copiado" : estado === "mal" ? "No se pudo: selecciona el texto y cópialo" : "";
   return (
     <>
-      {trozos(texto).map((t, i) => {
-        switch (t.tipo) {
-          case "negrita":
-            return <strong key={i}>{t.texto}</strong>;
-          case "cursiva":
-            return <em key={i}>{t.texto}</em>;
-          case "codigo":
-            return <code key={i}>{t.texto}</code>;
-          case "enlace":
-            return esRutaDelPanel(t.url) ? (
-              <Link key={i} href={t.url} className="patty-enlace" onClick={alIr}>
-                {t.texto}
-              </Link>
-            ) : esEnlaceExterno(t.url) ? (
-              // Una página de internet (fuentes de una búsqueda): se abre en otra pestaña, sin pasarle nada.
-              <a key={i} href={t.url} target="_blank" rel="noopener noreferrer nofollow">
-                {t.texto}
-              </a>
-            ) : (
-              <span key={i}>{t.texto}</span>
-            );
-          case "imagen":
-            // Imágenes que hizo Patty: solo del almacenamiento de fotos de la app, nunca de afuera.
-            return esImagenPropia(t.url) ? (
-              <span key={i} className="patty-imagen">
-                <a href={t.url} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={t.url} alt={t.alt || "Imagen"} loading="lazy" />
-                </a>
-                <a href={t.url} download className="patty-enlace">
-                  Descargar
-                </a>
-              </span>
-            ) : null;
-          default:
-            return <span key={i}>{t.texto}</span>;
+      <button
+        type="button"
+        className="u-patty-accion"
+        onClick={() =>
+          navigator.clipboard.writeText(textoParaCopiar(texto)).then(
+            () => setEstado("bien"),
+            () => setEstado("mal"),
+          )
         }
-      })}
+      >
+        {estado === "bien" ? <IconoCheck tamano={16} /> : <IconoCopiar tamano={16} />}
+        {dicho || children}
+      </button>
+      <span className="u-oculto" role="status">
+        {dicho}
+      </span>
     </>
   );
 }
 
-/** Texto con saltos de línea respetados. */
-function Parrafo({ texto, alIr }: { texto: string; alIr: () => void }) {
-  const partes = texto.split("\n");
+function Tabla({ cabecera, filas, alIr }: { cabecera: string[]; filas: string[][]; alIr: Ir }) {
+  const vacia = (c = "") => /^\s*[-–—]?\s*$/.test(c);
+  const cifras = cabecera.map((_, j) => filas.some((f) => !vacia(f[j])) && filas.every((f) => vacia(f[j]) || esCifra(f[j])));
+  const lado = (j: number) => (cifras[j] ? "si" : undefined);
   return (
-    <p>
-      {partes.map((p, i) => (
-        <span key={i}>
-          {i > 0 && <br />}
-          <Linea texto={p} alIr={alIr} />
-        </span>
-      ))}
-    </p>
+    // Se puede enfocar para desplazarla con las flechas cuando no cabe a lo ancho.
+    <div className="u-patty-tabla-caja" tabIndex={0} role="group" aria-label={`Tabla: ${cabecera.filter(Boolean).join(", ")}`}>
+      <table className="u-patty-tabla">
+        <thead className="u-patty-tabla-cabeza">
+          <tr className="u-patty-tabla-fila">
+            {cabecera.map((c, j) => (
+              <th key={j} scope="col" className="u-patty-tabla-titulo" data-cifra={lado(j)}>
+                <Linea texto={c} alIr={alIr} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="u-patty-tabla-cuerpo">
+          {filas.map((f, i) => (
+            <tr key={i} className="u-patty-tabla-fila">
+              {f.map((c, j) => (
+                <td key={j} className="u-patty-tabla-celda" data-cifra={lado(j)}>
+                  <Linea texto={c} alIr={alIr} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -165,20 +250,20 @@ function Diagrama({ codigo }: { codigo: string }) {
 
   if (estado === "error") {
     return (
-      <div className="patty-diagrama error">
-        <small>No pude dibujar este diagrama; este es su contenido:</small>
-        <pre>{codigo}</pre>
+      <div className="u-patty-diagrama">
+        <span className="u-patty-diagrama-nota">No pude dibujar este diagrama. Esto es lo que dice:</span>
+        <pre className="u-patty-codigo">{codigo}</pre>
       </div>
     );
   }
   return (
-    <figure className="patty-diagrama">
-      {estado === "dibujando" && <small className="suave">Dibujando el diagrama…</small>}
-      <div ref={caja} className="patty-diagrama-svg" />
+    <figure className="u-patty-diagrama">
+      {estado === "dibujando" && <span className="u-patty-diagrama-nota">Dibujando el diagrama…</span>}
+      <div ref={caja} className="u-patty-diagrama-dibujo" />
       {estado === "listo" && (
-        <figcaption>
-          <button type="button" className="patty-mini" onClick={() => void descargar()}>
-            Descargar PNG
+        <figcaption className="u-patty-diagrama-pie">
+          <button type="button" className="u-patty-accion" onClick={() => void descargar()}>
+            <IconoDescargar tamano={16} /> Descargar el diagrama
           </button>
         </figcaption>
       )}
@@ -186,79 +271,56 @@ function Diagrama({ codigo }: { codigo: string }) {
   );
 }
 
-function Bloques({ lista, alIr }: { lista: Bloque[]; alIr: () => void }) {
-  return (
-    <>
-      {lista.map((b, i) => {
-        switch (b.tipo) {
-          case "titulo": {
-            const Etiqueta = b.nivel === 1 ? "h3" : b.nivel === 2 ? "h4" : "h5";
-            return (
-              <Etiqueta key={i} className="patty-titulo-bloque">
-                <Linea texto={b.texto} alIr={alIr} />
-              </Etiqueta>
-            );
-          }
-          case "parrafo":
-            return <Parrafo key={i} texto={b.texto} alIr={alIr} />;
-          case "lista": {
-            const Etiqueta = b.ordenada ? "ol" : "ul";
-            return (
-              <Etiqueta key={i}>
-                {b.items.map((it, j) => (
-                  <li key={j}>
-                    <Linea texto={it} alIr={alIr} />
-                  </li>
-                ))}
-              </Etiqueta>
-            );
-          }
-          case "tabla":
-            return (
-              <div key={i} className="patty-tabla">
-                <table>
-                  <thead>
-                    <tr>
-                      {b.cabecera.map((c, j) => (
-                        <th key={j}>
-                          <Linea texto={c} alIr={alIr} />
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {b.filas.map((f, j) => (
-                      <tr key={j}>
-                        {f.map((c, k) => (
-                          <td key={k}>
-                            <Linea texto={c} alIr={alIr} />
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            );
-          case "cita":
-            return (
-              <blockquote key={i}>
-                <Parrafo texto={b.texto} alIr={alIr} />
-              </blockquote>
-            );
-          case "codigo":
-            return b.lenguaje === "mermaid" ? <Diagrama key={i} codigo={b.texto} /> : <pre key={i}>{b.texto}</pre>;
-        }
-      })}
-    </>
-  );
+function Pieza({ b, alIr }: { b: Bloque; alIr: Ir }) {
+  switch (b.tipo) {
+    case "titulo": {
+      const Etiqueta = b.nivel === 1 ? "h3" : b.nivel === 2 ? "h4" : "h5";
+      return (
+        <Etiqueta className="u-patty-subtitulo" data-nivel={b.nivel}>
+          <Linea texto={b.texto} alIr={alIr} />
+        </Etiqueta>
+      );
+    }
+    case "parrafo":
+      return <Parrafo texto={b.texto} alIr={alIr} />;
+    case "lista": {
+      const Etiqueta = b.ordenada ? "ol" : "ul";
+      return (
+        <Etiqueta className="u-patty-puntos">
+          {b.items.map((it, i) => (
+            <li key={i} className="u-patty-punto">
+              <Linea texto={it} alIr={alIr} />
+            </li>
+          ))}
+        </Etiqueta>
+      );
+    }
+    case "tabla":
+      return <Tabla cabecera={b.cabecera} filas={b.filas} alIr={alIr} />;
+    case "cita":
+      // Un mensaje para mandarle a un cliente (prompts/patty.md): se copia solo, sin lo que ella explica alrededor.
+      return (
+        <figure className="u-patty-cita">
+          <blockquote className="u-patty-cita-texto">
+            <Parrafo texto={b.texto} alIr={alIr} />
+          </blockquote>
+          <figcaption className="u-patty-cita-pie">
+            <BotonCopiar texto={b.texto}>Copiar el mensaje</BotonCopiar>
+          </figcaption>
+        </figure>
+      );
+    case "codigo":
+      return b.lenguaje === "mermaid" ? <Diagrama codigo={b.texto} /> : <pre className="u-patty-codigo">{b.texto}</pre>;
+  }
 }
 
-/** La respuesta de Patty ya ordenada. */
-export function Contenido({ texto, alIr }: { texto: string; alIr: () => void }) {
+/** La respuesta de Patty ya ordenada. `patty-contenido`: la busca el estilo de Redes sociales. */
+export function Contenido({ texto, alIr }: { texto: string; alIr: Ir }) {
   return (
-    <div className="patty-contenido">
-      <Bloques lista={bloques(texto)} alIr={alIr} />
+    <div className="u-patty-contenido patty-contenido">
+      {bloques(texto).map((b, i) => (
+        <Pieza key={i} b={b} alIr={alIr} />
+      ))}
     </div>
   );
 }
@@ -299,7 +361,7 @@ export async function svgAPng(svg: SVGSVGElement, ancho = 1600): Promise<string>
 export async function diagramasComoPng(dentro: HTMLElement | null): Promise<string[]> {
   if (!dentro) return [];
   const salida: string[] = [];
-  for (const svg of [...dentro.querySelectorAll<SVGSVGElement>(".patty-diagrama-svg svg")].slice(0, 6)) {
+  for (const svg of [...dentro.querySelectorAll<SVGSVGElement>(".u-patty-diagrama-dibujo svg")].slice(0, 6)) {
     // Si un diagrama no se puede pasar a imagen, el PDF lo deja fuera y sigue con lo demás.
     const png = await svgAPng(svg).catch(() => null);
     if (png) salida.push(png);
@@ -323,13 +385,13 @@ export async function laminaPng(contenido: HTMLElement, titulo: string, marca: M
   const { toPng } = await import("html-to-image");
   const c = marca.colores;
   const hoja = document.createElement("div");
-  hoja.className = "patty-lamina";
+  hoja.className = "u-patty-lamina";
   hoja.style.setProperty("--lamina-principal", c.principal);
   hoja.style.setProperty("--lamina-profundo", c.profundo);
   hoja.style.setProperty("--lamina-soporte", c.soporte);
 
   const franja = document.createElement("div");
-  franja.className = "patty-lamina-franja";
+  franja.className = "u-patty-lamina-franja";
   if (marca.logo) {
     const logo = document.createElement("img");
     logo.src = marca.logo;
@@ -337,30 +399,34 @@ export async function laminaPng(contenido: HTMLElement, titulo: string, marca: M
     logo.style.background = marca.fondoLogo ?? c.profundo;
     franja.append(logo);
   }
-  const nombre = document.createElement("strong");
+  const nombre = document.createElement("span");
+  nombre.className = "u-patty-lamina-marca";
   nombre.textContent = marca.nombre;
-  const dia = document.createElement("small");
+  const dia = document.createElement("span");
+  dia.className = "u-patty-lamina-fecha";
   dia.textContent = fecha;
   franja.append(nombre, dia);
 
   const cuerpo = document.createElement("div");
-  cuerpo.className = "patty-lamina-cuerpo";
-  const h = document.createElement("h1");
+  cuerpo.className = "u-patty-lamina-cuerpo";
+  const h = document.createElement("div");
+  h.className = "u-patty-lamina-titulo";
   h.textContent = titulo;
   const copia = contenido.cloneNode(true) as HTMLElement;
-  // Fuera los botones (Descargar PNG): en la imagen solo va el contenido.
-  copia.querySelectorAll("button, figcaption, .patty-acciones-mensaje").forEach((b) => b.remove());
+  // Fuera los botones: en la imagen solo va el contenido.
+  copia.querySelectorAll("button, figcaption, .u-patty-botones").forEach((b) => b.remove());
   // Si el contenido ya empieza con el mismo título, no se repite.
   const primero = copia.firstElementChild;
   if (primero && /^H[3-5]$/.test(primero.tagName) && primero.textContent?.trim() === titulo.trim()) primero.remove();
   cuerpo.append(h, copia);
 
   const pie = document.createElement("div");
-  pie.className = "patty-lamina-pie";
+  pie.className = "u-patty-lamina-pie";
   pie.textContent = marca.firma ?? marca.nombre;
 
   hoja.append(franja, cuerpo, pie);
-  document.body.append(hoja);
+  // Dentro del marco: de ahí salen los colores y medidas de las piezas (--u-…).
+  (document.querySelector(".marco.tema") ?? document.body).append(hoja);
   try {
     // Que cargue el logo antes de la foto.
     await Promise.all(

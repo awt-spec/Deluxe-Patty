@@ -1,7 +1,8 @@
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../../../boton-enviar";
 import { IconoCheck } from "../../../iconos";
-import { guardarSeguimiento } from "../../acciones";
+import { cumplirSeguimiento, deshacerCambio, guardarSeguimiento } from "../../acciones";
+import { FormularioAlPie } from "../../formulario-al-pie";
 import { pastillaRecordatorio, venceRecordatorio } from "./reglas";
 
 /** Recordatorio (#recordatorio): qué hacer y cuándo, con atajos de día y "Ya lo hice". */
@@ -13,8 +14,8 @@ export function Recordatorio({ id, fecha, nota, hoy, manana }: { id: string; fec
         <h2 data-patty="cliente-recordatorio">Recordatorio</h2>
         {fecha && <span className={`fc-pastilla${vence ? " vence" : ""}`}>{pastillaRecordatorio(fecha, hoy, manana)}</span>}
       </div>
-      <form action={guardarSeguimiento} className="fc-form">
-        <input type="hidden" name="id" value={id} />
+      <FormularioAlPie accion={guardarSeguimiento} alDeshacer={deshacerCambio} className="fc-form">
+        <input type="hidden" name="cliente" value={id} />
         {/* Enter (o "Ir" en el teclado del teléfono) usa el primer botón del formulario: este, que guarda el texto con el día
             que ya tenía (el de "Otro día"). Antes el primero era "Mañana" y Enter cambiaba la fecha. */}
         <button type="submit" className="oculto" tabIndex={-1} aria-hidden="true">
@@ -43,22 +44,23 @@ export function Recordatorio({ id, fecha, nota, hoy, manana }: { id: string; fec
               <BotonEnviar texto="Guardar" pendiente="Guardando…" className="primario" />
             </div>
           </details>
-          {fecha && (
-            <BotonEnviar
-              texto={
-                <>
-                  <IconoCheck tamano={18} />
-                  Ya lo hice
-                </>
-              }
-              pendiente="Un momento…"
-              name="quitar"
-              value="1"
-              className="fc-ya"
-            />
-          )}
         </div>
-      </form>
+      </FormularioAlPie>
+      {fecha && (
+        <FormularioAlPie accion={cumplirSeguimiento} alDeshacer={deshacerCambio} className="fc-fila-final">
+          <input type="hidden" name="cliente" value={id} />
+          <BotonEnviar
+            texto={
+              <>
+                <IconoCheck tamano={18} />
+                Ya lo hice
+              </>
+            }
+            pendiente="Un momento…"
+            className="fc-ya"
+          />
+        </FormularioAlPie>
+      )}
     </section>
   );
 }

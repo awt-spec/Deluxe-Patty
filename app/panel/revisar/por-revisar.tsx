@@ -1,0 +1,199 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { aQuien } from "@/lib/panel/chat-reglas";
+import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
+import { abrirEnFila, listaDeCodigos, nombresRepetidos, textosPorChat } from "@/lib/panel/revisar-reglas";
+import { IconoDesplegar, IconoFlecha } from "../iconos";
+import { avisar } from "../ui/aviso-flotante";
+import { Hoja } from "../ui/hoja";
+import { Enlace, Nota, Plegable } from "../ui/piezas";
+import { Atender, type AccionesChat } from "./atender";
+import { Cola } from "./cola";
+import type { Accion } from "./envio";
+import { useGuardado } from "./guardado";
+import { Sobre } from "./sobre";
+
+// Por revisar: quiénes esperan y, de uno en uno, lo que hay que contestarles. Al resolver a una persona se abre la que sigue sin recargar;
+// lo que se deja a medio escribir se queda, aunque se pase a otra o se cierre la pestaña.
+
+const NADA_ESCRITO: Record<string, string> = {};
+const NADIE: string[] = [];
+
+export function PorRevisar({
+  tarjetas,
+  total,
+  elegida: primera,
+  yaNoEspera,
+  nada,
+  ahora: iso,
+  zona,
+  asistente,
+  acciones,
+}: {
+  tarjetas: Espera[];
+  total: number;
+  elegida: string | null;
+  yaNoEspera: Contacto | null;
+  /** Lo que se ve cuando nadie espera. */
+  nada: React.ReactNode;
+  ahora: string;
+  zona: string;
+  asistente: string;
+  acciones: AccionesChat;
+}) {
+  const ahora = new Date(iso);
+  const pedida = useSearchParams().get("chat");
+  const [fila, setFila] = useState<{ tarjetas: Espera[]; pedida: string | null; elegida: string | null; seFue: Contacto | null }>({ tarjetas, pedida, elegida: primera, seFue: yaNoEspera });
+  const [tocada, setTocada] = useState<string | null>(null);
+  /** A quién se vuelve al deshacer: se abre cuando ya está otra vez en la fila. */
+  const [volver, setVolver] = useState<string | null>(null);
+  const [viendoFila, setViendoFila] = useState(false);
+  const [escritos, setEscritos] = useGuardado("revisar-escritos", textosPorChat, NADA_ESCRITO);
+  const [salieron, setSalieron] = useGuardado("revisar-salieron", listaDeCodigos, NADIE);
+  const caja = useRef<HTMLDivElement>(null);
+
+  if (fila.tarjetas !== tarjetas || fila.pedida !== pedida) {
+    const cambio = abrirEnFila({ ids: fila.tarjetas.map((t) => t.id), pedida: fila.pedida, elegida: fila.elegida }, { ids: tarjetas.map((t) => t.id), pedida }, tocada);
+    const quien = cambio?.seFue ?? null;
+    const suya = fila.tarjetas.find((t) => t.id === quien);
+    setFila({
+      tarjetas,
+      pedida,
+      elegida: cambio ? cambio.elegida : fila.elegida,
+      seFue: !cambio ? fila.seFue : suya ? { ...suya.cliente, id: suya.id } : yaNoEspera?.id === quien ? yaNoEspera : null,
+    });
+  }
+
+  if (volver && tarjetas.some((t) => t.id === volver)) {
+    setVolver(null);
+    setFila((f) => ({ ...f, elegida: volver, seFue: null }));
+  }
+
+  const i = tarjetas.findIndex((t) => t.id === fila.elegida);
+  const t = tarjetas[i] ?? null;
+  const abierta = t?.id ?? null;
+  const elegir = (id: string) => {
+    setVolver(null);
+    setFila((f) => ({ ...f, elegida: id, seFue: null }));
+  };
+
+  // Al cambiar de persona: la dirección queda al día (volver o recargar abre a la misma), el foco no se pierde y se ve desde el principio.
+  const anterior = useRef(abierta);
+  useEffect(() => {
+    if (anterior.current === abierta) return;
+    anterior.current = abierta;
+    const aqui = caja.current;
+    // Está viendo las casas: que alguien deje de esperar no la trae para acá.
+    if (!aqui?.offsetParent) return;
+    window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
+    if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
+    if (aqui.getBoundingClientRect().top < 0) aqui.scrollIntoView({ block: "start" });
+  }, [abierta]);
+
+  const accionesDe = ({ id, cliente, propuesta }: Espera): AccionesChat => {
+    const cajas = [id, propuesta?.mensaje];
+    /** Si ya pasó a otra persona, el motivo no tiene dónde salir: va en el aviso de abajo, con su nombre. */
+    const falla = (motivo: string) => {
+      if (!document.getElementById(`atender-${id}`)) avisar({ texto: `${aQuien(cliente)}: ${motivo}`, tono: "mal" });
+    };
+    const suya =
+      (accion: Accion, olvida = true): Accion =>
+      async (f) => {
+        setTocada(id);
+        try {
+          const r = await accion(f);
+          if (!r.ok) falla(r.error);
+          else if (olvida) {
+            // Resuelta: lo escrito y la pregunta de «¿ya le contestaste?» sobran.
+            setEscritos((e) => (cajas.some((c) => c && c in e) ? Object.fromEntries(Object.entries(e).filter(([c]) => !cajas.includes(c))) : e));
+            setSalieron((s) => (s.includes(id) ? s.filter((x) => x !== id) : s));
+          }
+          return r;
+        } catch (e) {
+          falla("no se pudo guardar. Vuelve a intentarlo.");
+          throw e;
+        }
+      };
+    return {
+      aprobar: suya(acciones.aprobar),
+      // Deshacer la trae de vuelta con lo que ella le había cambiado.
+      descartar: suya(acciones.descartar, false),
+      escribir: suya(acciones.escribir),
+      atendido: suya(acciones.atendido),
+      yoLeEscribo: suya(acciones.yoLeEscribo),
+      deshacer: async (f) => {
+        const r = await acciones.deshacer(f);
+        if (r.ok) setVolver(id);
+        return r;
+      },
+    };
+  };
+
+  const repetidos = nombresRepetidos(tarjetas.map((x) => x.cliente));
+  const cola = (alElegir: (id: string) => void) => <Cola tarjetas={tarjetas} elegida={abierta} repetidos={repetidos} total={total} ahora={ahora} zona={zona} alElegir={alElegir} />;
+
+  return (
+    <div className="u-revisar-respuestas" data-sola={tarjetas.length < 2 ? "si" : undefined}>
+      <p className="u-oculto" role="status">
+        {tarjetas.length === 0 ? "Nadie por revisar" : tarjetas.length === 1 ? "Queda 1 por revisar" : `Quedan ${tarjetas.length} por revisar`}
+      </p>
+      {tarjetas.length > 1 && <div className="u-tarjeta u-revisar-cola u-solo-pc">{cola(elegir)}</div>}
+      <div className="u-revisar-detalle" ref={caja}>
+        {fila.seFue && (
+          <Nota>
+            {aQuien(fila.seFue)} ya no espera nada. <Enlace href={`/panel/conversaciones/${fila.seFue.id}`}>Ver su chat</Enlace>
+          </Nota>
+        )}
+        {t && tarjetas.length > 1 && (
+          <nav className="u-revisar-paso u-solo-tel" aria-label="Quiénes esperan">
+            <button type="button" className="u-boton-icono u-revisar-paso-atras" disabled={i === 0} aria-label="La persona de antes" onClick={() => elegir(tarjetas[i - 1]!.id)}>
+              <IconoFlecha tamano={20} />
+            </button>
+            <button type="button" className="u-boton u-revisar-paso-cual" data-tipo="liso" onClick={() => setViendoFila(true)}>
+              {i + 1} de {tarjetas.length}
+              <span className="u-oculto">. Ver a todos los que esperan</span>
+              <IconoDesplegar tamano={16} />
+            </button>
+            <button type="button" className="u-boton-icono" disabled={i === tarjetas.length - 1} aria-label="La persona que sigue" onClick={() => elegir(tarjetas[i + 1]!.id)}>
+              <IconoFlecha tamano={20} />
+            </button>
+          </nav>
+        )}
+        {t ? (
+          <div className="u-revisar-dos">
+            <Atender
+              key={t.id}
+              t={t}
+              ahora={ahora}
+              zona={zona}
+              asistente={asistente}
+              repetido={repetidos.has(t.cliente.id)}
+              escritos={escritos}
+              alEscribir={(clave, texto) => setEscritos((e) => Object.fromEntries([...Object.entries(e).filter(([c]) => c !== clave), [clave, texto]].slice(-50)))}
+              salio={salieron.includes(t.id)}
+              alSalir={(si) => setSalieron((s) => [...s.filter((x) => x !== t.id), ...(si ? [t.id] : [])].slice(-50))}
+              acciones={accionesDe(t)}
+            />
+            <aside className="u-tarjeta u-revisar-lado u-solo-pc" aria-label={`Sobre ${aQuien(t.cliente)}`}>
+              <h2 className="u-tarjeta-titulo">Sobre {aQuien(t.cliente)}</h2>
+              <Sobre t={t} ahora={ahora} zona={zona} />
+            </aside>
+            <Plegable titulo={`Sobre ${aQuien(t.cliente)}`} className="u-solo-tel" key={`sobre-${t.id}`}>
+              <Sobre t={t} ahora={ahora} zona={zona} />
+            </Plegable>
+          </div>
+        ) : (
+          nada
+        )}
+      </div>
+      <Hoja abierta={viendoFila} alCerrar={() => setViendoFila(false)} titulo="Por revisar">
+        {cola((id) => {
+          setViendoFila(false);
+          elegir(id);
+        })}
+      </Hoja>
+    </div>
+  );
+}

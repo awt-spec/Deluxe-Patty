@@ -19,7 +19,7 @@ export function Marcador({ nota }: { nota: boolean }) {
   return (
     <div className="dd-foto-vacia">
       <IconoCasa tamano={30} />
-      {nota && <span>Las fotos llegan en la próxima búsqueda</span>}
+      {nota && <span>Sin fotos: míralas en Encuentra24</span>}
     </div>
   );
 }

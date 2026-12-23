@@ -2,10 +2,11 @@ import type { Cerebro } from "../asistente/cerebro";
 import { procesarMensaje } from "../asistente/procesar";
 import { mensajeFallaIA, type CausaFallaIA } from "../asistente/falla-ia";
 import type { Repositorio } from "../datos/repositorio";
-import type { Corredor, EstadoCita } from "../datos/tipos";
+import type { Corredor, EstadoCita, Propiedad } from "../datos/tipos";
 import type { EnviadorWhatsApp } from "../whatsapp/enviar";
 import { textoDeInteractivo } from "../whatsapp/interactivo";
-import { MAX_MENSAJES_SIMULACION, MAX_TEXTO_SIMULACION, type EstadoSimulacion, type TurnoSimulado } from "./estado";
+import { MAX_MENSAJES_SIMULACION, MAX_TEXTO_SIMULACION, type CitaSimulada, type EstadoSimulacion, type MensajeSimulado, type TurnoSimulado } from "./estado";
+import { queUso } from "./uso";
 
 // "Probar la asistente": el corredor le escribe a su asistente como si fuera un cliente. Corre el flujo
 // real (Claude, propiedades, horario, correcciones), pero la conversación, las citas y los avisos de la
@@ -28,6 +29,18 @@ const CORREDOR_SIMULADO = "+50600000001";
 const CONVERSACION = "simulacion";
 const CONTACTO = "cliente-de-prueba";
 
+/**
+ * Con quién se prueba cuando no es un cliente nuevo: lo que la asistente ya sabe de él. Se lee en cada turno con la sesión del
+ * corredor (`datos.ts`) y no pasa por el navegador. El teléfono de la prueba sigue siendo el de mentira.
+ */
+export interface ClienteDePrueba {
+  nombre: string | null;
+  /** Lo último que hablaron, de lo más viejo a lo más nuevo. */
+  historial: MensajeSimulado[];
+  /** Sus visitas de aquí en adelante, agendadas o confirmadas. */
+  citas: Omit<CitaSimulada, "id">[];
+}
+
 /** El estado viene del navegador: se valida y se recorta antes de usarlo. */
 export function estadoValido(x: unknown): EstadoSimulacion {
   const e = (x ?? {}) as Partial<EstadoSimulacion>;
@@ -38,6 +51,7 @@ export function estadoValido(x: unknown): EstadoSimulacion {
       direccion: m?.direccion === "saliente" ? "saliente" : "entrante",
       autor: m?.direccion === "saliente" ? "asistente" : "cliente",
       contenido: texto(m?.contenido),
+      ...(m?.direccion === "saliente" && (m.borrador === "pendiente" || m.borrador === "descartado") ? { borrador: m.borrador } : {}),
     })),
     citas: (Array.isArray(e.citas) ? e.citas : [])
       .slice(-10)
@@ -55,11 +69,19 @@ export function estadoValido(x: unknown): EstadoSimulacion {
 
 const activa = (c: { estado: EstadoCita }) => c.estado === "agendada" || c.estado === "confirmada";
 
-function repoSimulado(real: Repositorio, corredor: Corredor, estado: EstadoSimulacion, turno: TurnoSimulado): Repositorio {
-  let n = estado.mensajes.length;
+/** Lo que se le dio a la asistente para contestar este turno. */
+interface Leido {
+  casas: Propiedad[];
+  sabe: { tema: string; respuesta: string }[];
+}
+
+function repoSimulado(p: { real: Repositorio; corredor: Corredor; estado: EstadoSimulacion; turno: TurnoSimulado; cliente: ClienteDePrueba | null; leido: Leido }): Repositorio {
+  const { real, corredor, estado, turno, cliente, leido } = p;
+  const previos = cliente?.historial ?? [];
+  const casas = async (corredorId: string) => (leido.casas = await real.propiedadesActivas(corredorId));
   const simulado: Partial<Repositorio> = {
     corredorPorPhoneNumberId: async () => corredor,
-    contacto: async () => ({ id: CONTACTO, corredor_id: corredor.id, telefono: CLIENTE, nombre: "Cliente de prueba" }),
+    contacto: async () => ({ id: CONTACTO, corredor_id: corredor.id, telefono: CLIENTE, nombre: cliente ? cliente.nombre : "Cliente de prueba" }),
     conversacionActiva: async () => ({
       id: CONVERSACION,
       corredor_id: corredor.id,
@@ -68,8 +90,16 @@ function repoSimulado(real: Repositorio, corredor: Corredor, estado: EstadoSimul
       control: "asistente",
     }),
     guardarMensaje: async (m) => {
-      estado.mensajes.push({ direccion: m.direccion, autor: m.autor, contenido: m.contenido ?? "" });
-      return `sim-${++n}`;
+      const pendiente = m.estado_borrador === "pendiente";
+      estado.mensajes.push({ direccion: m.direccion, autor: m.autor, contenido: m.contenido ?? "", ...(pendiente ? { borrador: "pendiente" } : {}) });
+      if (pendiente) turno.porRevisar = m.contenido ?? "";
+      return `sim-${previos.length + estado.mensajes.length}`;
+    },
+    // Una respuesta por revisar reemplaza a la anterior. Las de verdad (en el historial del cliente) no se tocan.
+    resolverBorrador: async (_c, id, cambios) => {
+      const m = estado.mensajes[Number(id.slice("sim-".length)) - 1 - previos.length];
+      if (m && cambios.estado_borrador === "descartado") m.borrador = "descartado";
+      return !!m;
     },
     actualizarMensaje: async (_c, _id, cambios) => {
       if (cambios.intencion !== undefined) turno.intencion = cambios.intencion ?? null;
@@ -78,14 +108,16 @@ function repoSimulado(real: Repositorio, corredor: Corredor, estado: EstadoSimul
       if (cambios.estado === "escalada") estado.escalada = true;
     },
     historial: async (_c, _conv, limite) =>
-      estado.mensajes.slice(-limite).map((m, i) => ({
-        id: `sim-${i + 1}`,
-        direccion: m.direccion,
-        autor: m.autor,
-        contenido: m.contenido,
-        estado_borrador: null,
-        created_at: "",
-      })),
+      [...previos, ...estado.mensajes]
+        .map((m, i) => ({
+          id: `sim-${i + 1}`,
+          direccion: m.direccion,
+          autor: m.autor,
+          contenido: m.contenido,
+          estado_borrador: m.borrador ?? null,
+          created_at: "",
+        }))
+        .slice(-limite),
     atribuirContacto: async () => false,
     // La prueba no toca el CRM de nadie.
     actualizarPerfilCliente: async () => {},
@@ -105,25 +137,28 @@ function repoSimulado(real: Repositorio, corredor: Corredor, estado: EstadoSimul
     // Los topes de gasto son los reales: las pruebas también gastan.
     presupuestoIA: (corredorId) => real.presupuestoIA(corredorId),
     registrarImagenes: async () => {},
-    entrantesDesde: async () => estado.mensajes.filter((m) => m.direccion === "entrante").length,
-    propiedadesActivas: (corredorId) => real.propiedadesActivas(corredorId),
+    // El freno por muchos mensajes en una hora es para clientes insistentes; aquí frenan los topes de gasto.
+    entrantesDesde: async () => 0,
+    propiedadesActivas: casas,
     correccionesRecientes: (corredorId, limite) => real.correccionesRecientes(corredorId, limite),
-    conocimientoActivo: (corredorId, limite) => real.conocimientoActivo(corredorId, limite),
+    conocimientoActivo: async (corredorId, limite) => (leido.sabe = await real.conocimientoActivo(corredorId, limite)),
     // Los avisos "una vez por chat" (topes, archivos que no lee) se muestran siempre en la prueba; no tocan `alertas`.
     reclamarAlerta: async () => true,
     // En la prueba, lo que la asistente no sabe se muestra como aviso; no se anota en su cerebro.
     registrarDuda: async () => {},
-    // La agenda real ocupa los horarios; las citas de la prueba también, para que la conversación sea coherente.
+    // La agenda real ocupa los horarios; las citas de la prueba también, para que la conversación sea coherente. Las visitas del
+    // cliente con quien se prueba salen de `estado.citas`: así, si las cancela aquí, esa hora queda libre aquí.
     datosAgenda: async (corredorId, desde, hasta) => {
-      const datos = await real.datosAgenda(corredorId, desde, hasta);
-      const zonas = new Map((await real.propiedadesActivas(corredorId)).map((p) => [p.id, p.zona ?? p.canton ?? null]));
+      const [datos, enOferta] = await Promise.all([real.datosAgenda(corredorId, desde, hasta), casas(corredorId)]);
+      const zonas = new Map(enOferta.map((c) => [c.id, c.zona ?? c.canton ?? null]));
+      const suya = (c: { inicio: Date; fin: Date }) => cliente?.citas.some((x) => Date.parse(x.inicio) === c.inicio.getTime() && Date.parse(x.fin) === c.fin.getTime());
       const propias = estado.citas
         .filter(activa)
         .map((c) => ({ inicio: new Date(c.inicio), fin: new Date(c.fin), zona: c.propiedad_id ? (zonas.get(c.propiedad_id) ?? null) : null }));
-      return { ...datos, citas: [...datos.citas, ...propias] };
+      return { ...datos, citas: [...datos.citas.filter((c) => !suya(c)), ...propias] };
     },
     citasProximasContacto: async (corredorId, _contacto, desde) => {
-      const titulos = new Map((await real.propiedadesActivas(corredorId)).map((p) => [p.id, p.titulo]));
+      const titulos = new Map((await casas(corredorId)).map((c) => [c.id, c.titulo]));
       return estado.citas
         .filter((c) => activa(c) && new Date(c.inicio) >= desde)
         .map((c) => ({
@@ -169,18 +204,26 @@ export async function simularTurno(p: {
   corredor: Corredor;
   estado: EstadoSimulacion;
   texto: string;
+  /** El cliente tocó un horario de la lista: su id. */
+  opcion?: string | null;
+  cliente?: ClienteDePrueba | null;
   ahora: Date;
   /** Registro real para las fallas de configuración de la IA (alerta a soporte); el resto queda en la prueba. */
   alertar?: (evento: string, datos: Record<string, unknown>) => void;
 }): Promise<{ turno: TurnoSimulado; estado: EstadoSimulacion }> {
   const estado = structuredClone(p.estado);
-  const turno: TurnoSimulado = { respuestas: [], avisos: [], intencion: null, resultado: "", accionAgenda: null, error: false };
+  const cliente = p.cliente ?? null;
+  if (cliente && estado.mensajes.length === 0) estado.citas = cliente.citas.map((c, i) => ({ ...c, id: `sim-cita-${i + 1}` }));
+  const antes = [...(cliente?.historial ?? []), ...estado.mensajes].filter((m) => !m.borrador).map((m) => m.contenido);
+  const turno: TurnoSimulado = { respuestas: [], porRevisar: null, fotos: [], opciones: [], avisos: [], intencion: null, resultado: "", accionAgenda: null, uso: null, error: false };
   const corredor: Corredor = {
     ...p.corredor,
     whatsapp_phone_number_id: PNID,
     whatsapp_corredor: CORREDOR_SIMULADO,
     // En la prueba se ve lo que la asistente diría, aunque en vivo esté en piloto en sombra.
     respuesta_automatica: true,
+    // Y también en la demo: aquí nada sale por WhatsApp, y sin esto se callaba al pasarle un chat al corredor.
+    activo: true,
   };
   let n = 0;
   const whatsapp: EnviadorWhatsApp = {
@@ -189,19 +232,28 @@ export async function simularTurno(p: {
       return `sim.${++n}`;
     },
     interactivo: async (_p, para, mensaje) => {
-      if (para === CLIENTE) turno.respuestas.push(textoDeInteractivo(mensaje));
+      if (para === CLIENTE) {
+        turno.respuestas.push(textoDeInteractivo(mensaje));
+        const filas = mensaje.tipo === "lista" ? mensaje.secciones.flatMap((s) => s.filas) : mensaje.botones.map((b) => ({ ...b, descripcion: undefined }));
+        turno.opciones.push(...filas.map((f) => ({ id: f.id, titulo: f.titulo, detalle: f.descripcion ?? null })));
+      }
       return `sim.${++n}`;
     },
-    imagen: async () => `sim.${++n}`,
+    imagen: async (_p, para, url, pie) => {
+      if (para === CLIENTE) turno.fotos.push({ url, pie });
+      return `sim.${++n}`;
+    },
     documento: async () => `sim.${++n}`,
     plantilla: async (_p, para, _nombre, parametros) => {
       if (para === CORREDOR_SIMULADO) turno.avisos.push(parametros.join(" "));
       return `sim.${++n}`;
     },
   };
+  const leido: Leido = { casas: [], sabe: [] };
+  const texto = p.texto.slice(0, MAX_TEXTO_SIMULACION);
   const r = await procesarMensaje(
     {
-      repo: repoSimulado(p.real, corredor, estado, turno),
+      repo: repoSimulado({ real: p.real, corredor, estado, turno, cliente, leido }),
       cerebro: p.cerebro,
       whatsapp,
       plantillaAviso: "simulacion",
@@ -220,13 +272,18 @@ export async function simularTurno(p: {
       phoneNumberId: PNID,
       waMessageId: `sim.entrante.${Date.now()}.${Math.random()}`,
       telefono: CLIENTE,
-      nombrePerfil: "Cliente de prueba",
+      nombrePerfil: cliente ? null : "Cliente de prueba",
       tipo: "texto",
-      texto: p.texto.slice(0, MAX_TEXTO_SIMULACION),
+      texto,
+      ...(p.opcion ? { respuesta: { id: p.opcion, titulo: texto } } : {}),
       timestamp: p.ahora,
     },
   );
   turno.resultado = r.tipo;
   turno.accionAgenda = "accion" in r && r.tipo === "agenda" ? r.accion : null;
+  const dicho = [...turno.respuestas, turno.porRevisar ?? ""].join("\n").trim();
+  if (dicho && !turno.error) {
+    turno.uso = queUso({ respuesta: dicho, pregunta: texto, antes, casas: leido.casas, sabe: leido.sabe, accionAgenda: turno.accionAgenda, teLoPaso: r.tipo === "escalado" });
+  }
   return { turno, estado };
 }

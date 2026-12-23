@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { claveEstadoPortal } from "@/lib/sitio/marcas-de-estado";
 import { ID, conAlertasReales, estado, supabaseFalso } from "./entorno";
 
 // Casa nueva publicada en el sitio desde el chat de Patty: solo casas propias, nada en la demo, pedido firmado, la casa
@@ -145,6 +146,46 @@ describe("publicarCasaEnSitio", () => {
     const r = await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
     expect(r.ok).toBe(false);
     expect(estado.admin.tablas.propiedades.find((p) => p.id === ID.casa)!.codigo).toBe("P-007");
+  });
+
+  it.each([
+    ["vendida", /está vendida/],
+    ["reservada", /está reservada/],
+    ["alquilada", /está alquilada/],
+    ["inactiva", /está pausada/],
+  ])("una casa %s no se publica: el sitio la pondría otra vez en oferta", async (puesto, motivo) => {
+    estado.sesion!.supabase.tablas.propiedades.find((p) => p.id === ID.casa)!.estado = puesto;
+    const r = await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
+    expect(r).toMatchObject({ ok: false, motivo: expect.stringMatching(motivo) });
+    expect((r as { motivo: string }).motivo).toMatch(/en oferta/);
+    expect(fetchSitio).not.toHaveBeenCalled();
+    expect(estado.admin.escrituras).toEqual([]);
+  });
+
+  it("en la demo tampoco se hace como que se publicó una casa que no está en oferta", async () => {
+    preparar(false);
+    estado.sesion!.supabase.tablas.propiedades.find((p) => p.id === ID.casa)!.estado = "vendida";
+    expect((await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO })).ok).toBe(false);
+  });
+
+  it("si la marcan vendida mientras se publica, toma el código del sitio con su marca: la importación no la vuelve a ofrecer", async () => {
+    const enBase = estado.admin.tablas.propiedades.find((p) => p.id === ID.casa)!;
+    fetchSitio.mockImplementationOnce(async () => {
+      enBase.estado = "vendida";
+      return new Response(JSON.stringify({ ok: true, codigo: "DP-A1B2C3", fotos: [], url_casa: null }), { status: 200 });
+    });
+    const r = await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
+    expect(r).toMatchObject({ ok: true, aviso: expect.stringMatching(/vendida aquí.*cámbiala también allá/) });
+    expect(enBase.codigo).toBe("DP-A1B2C3");
+    expect((estado.admin.tablas.alertas ?? []).map((a) => a.clave)).toContain(claveEstadoPortal(ID.deluxe, ID.casa, "vendida"));
+    // La marca queda antes que el código: si se corta en medio, la importación nunca la ve en oferta sin marca.
+    const orden = estado.admin.escrituras.map((e) => `${e.tabla}:${e.op}`);
+    expect(orden.indexOf("alertas:upsert")).toBeLessThan(orden.indexOf("propiedades:update"));
+  });
+
+  it("una casa en oferta no deja marca: el estado lo sigue mandando el sitio", async () => {
+    await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
+    expect((estado.admin.tablas.alertas ?? []).filter((a) => String(a.clave).startsWith("estado_portal:"))).toEqual([]);
   });
 
   it("un segundo toque no la publica dos veces", async () => {

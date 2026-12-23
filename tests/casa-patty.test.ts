@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resumenParaGlobo } from "../app/panel/guia";
-import { pideCargarCasa } from "../lib/panel/casa-patty";
+import { esParaPatty, pideCargarCasa } from "../lib/panel/casa-patty";
 
 describe("Patty: pedir que cargue una casa", () => {
   it.each([
@@ -30,6 +30,59 @@ describe("Patty: pedir que cargue una casa", () => {
     "hazme una imagen de una casa con piscina",
     "bloquear mañana en la tarde",
   ])("no: %s", (texto) => expect(pideCargarCasa(texto)).toBe(false));
+});
+
+// Falla 4 del informe: con una casa a medias, todo lo que se escribía se iba a la ficha y Patty no contestaba nada más.
+describe("Con una casa a medias, qué mensajes son para Patty", () => {
+  it.each([
+    "¿Qué tengo hoy?",
+    "que tengo hoy",
+    "¿A quién debería llamar?",
+    "¿Cómo va el mes?",
+    "¿Cuántas visitas tengo mañana?",
+    "¿Dónde cambio mi horario?",
+    "Apartar mañana en la tarde",
+    "bloquear el viernes todo el día",
+    "Llévame a Ajustes",
+    "Busca en internet cuánto vale el metro en Lindora",
+    "hazme un post de la casa de Escazú",
+    "Revisa mis casas",
+    "escríbele un mensaje a Laura",
+    "¿Qué clientes buscan en Santa Ana?",
+    "recuérdame llamar a Diego",
+    "¿Cuánto llevo ganado este mes?",
+    "manda un mensaje a Laura",
+    "quien es Laura",
+    "¿Cuál es la comisión de esta casa?",
+  ])("para Patty: %s", (texto) => expect(esParaPatty(texto)).toBe(true));
+
+  it.each([
+    "3 cuartos y 2 baños",
+    "es en Escazú, 450 mil dólares",
+    "Venta",
+    "sí",
+    "no tiene parqueo",
+    "después",
+    "cámbiale el precio a 430 mil",
+    "ponle que tiene piscina",
+    "¿Qué te falta?",
+    "¿Qué más necesitas?",
+    "¿Cómo quedó?",
+    "¿Cómo va quedando la ficha?",
+    "¿Cuántas fotos le puedo poner?",
+    "¿Así está bien?",
+    "guárdala",
+    "Dime qué te falta",
+    "que tiene piscina y 3 cuartos",
+    "donde estaba la bodega ahora hay un cuarto",
+    "¿el precio va en dólares?",
+    "Apartamento en Escazú",
+    "tiene buena vista, a 5 minutos de Multiplaza y en condominio",
+    "La cuota de mantenimiento es de $300 al mes",
+    "Queda cerca de donde está la agencia de viajes",
+    "busca comprador rápido, precio negociable",
+    "",
+  ])("para la casa: %s", (texto) => expect(esParaPatty(texto)).toBe(false));
 });
 
 describe("Globo de la guía con la respuesta", () => {

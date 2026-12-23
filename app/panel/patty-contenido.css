@@ -1,0 +1,323 @@
+/* Lo que contesta la asistente (app/panel/patty-contenido.tsx), en el chat, en la estrategia de Redes sociales y en la lámina
+   que se descarga como imagen. */
+@layer legado, u-base, u-kit;
+
+.u-patty-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--u-letra);
+  line-height: 1.55;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-patty-renglon {
+  display: block;
+}
+.u-patty-renglon + .u-patty-renglon {
+  margin-top: 2px;
+}
+.u-patty-fuerte {
+  font-weight: 650;
+}
+.u-patty-cursiva {
+  font-style: italic;
+}
+.u-patty-literal {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--u-relleno);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+.u-patty-subtitulo {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.u-patty-subtitulo[data-nivel="1"] {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.u-patty-contenido > .u-patty-subtitulo:first-child {
+  margin-top: 0;
+}
+
+.u-patty-puntos {
+  display: grid;
+  gap: 5px;
+  padding-left: 20px;
+}
+ul.u-patty-puntos {
+  list-style: disc;
+}
+ol.u-patty-puntos {
+  list-style: decimal;
+}
+.u-patty-punto {
+  padding-left: 2px;
+}
+.u-patty-punto::marker {
+  color: var(--u-tinta-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Un enlace a una pantalla: dentro de una frase, señalado como lo que se toca; solo en su renglón, es un botón del kit. */
+.u-patty-enlace {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.u-patty-enlace:hover {
+  background: #d2eee3;
+}
+.u-patty-externo {
+  color: var(--u-azul-tinta);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.u-patty-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-patty-botones > .u-boton {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Las columnas de cifras van a la derecha. Si no cabe a lo ancho, se desplaza ella y no la conversación. */
+.u-patty-tabla-caja {
+  overflow-x: auto;
+  border: 1px solid var(--u-borde);
+  border-radius: 9px;
+}
+.u-patty-tabla {
+  font-size: var(--u-letra-chica);
+  line-height: 1.4;
+  overflow-wrap: normal;
+}
+.u-patty-tabla-titulo,
+.u-patty-tabla-celda {
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.u-patty-tabla-titulo {
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.u-patty-tabla-celda {
+  min-width: 84px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-patty-tabla [data-cifra="si"] {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.u-patty-cita {
+  overflow: hidden;
+  border: 1px solid var(--u-borde);
+  border-radius: 9px;
+  background: var(--u-pasar);
+}
+.u-patty-cita-texto {
+  padding: 10px 12px;
+}
+.u-patty-cita-pie {
+  display: flex;
+  padding: 2px 4px;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}
+.u-patty-codigo {
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 9px;
+  background: var(--u-relleno);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--u-letra-chica);
+  white-space: pre-wrap;
+}
+
+.u-patty-imagen {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.u-patty-imagen-ver img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 9px;
+}
+.u-patty-diagrama {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--u-borde);
+  border-radius: 9px;
+}
+.u-patty-diagrama-nota {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-patty-diagrama-dibujo {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+.u-patty-diagrama-dibujo > svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Copiar, guardar, descargar: discretas, siempre a la vista. */
+.u-patty-accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  font-weight: 550;
+}
+.u-patty-accion > svg {
+  flex: none;
+}
+.u-patty-accion:hover {
+  background: var(--u-relleno);
+  color: var(--u-tinta);
+}
+.u-patty-accion:disabled {
+  color: var(--u-tinta-3);
+  cursor: default;
+}
+@media (max-width: 899px) {
+  .u-patty-accion {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---- Lámina: la respuesta con la marca del corredor, para mandarla como imagen ----
+   Se arma fuera de la pantalla y se fotografía (html-to-image). Los tres colores son los de su marca. */
+.u-patty-lamina {
+  --lamina-principal: #b48e53;
+  --lamina-profundo: #0f1a22;
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 900px;
+  background: #fff;
+  color: #1f2a30;
+  font-family: Inter, system-ui, sans-serif;
+}
+.u-patty-lamina-franja {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 40px;
+  background: var(--lamina-profundo);
+  color: #fff;
+}
+.u-patty-lamina-franja img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.u-patty-lamina-marca,
+.u-patty-lamina-titulo {
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 500;
+}
+.u-patty-lamina-marca {
+  flex: 1;
+  font-size: 26px;
+  color: var(--lamina-principal);
+}
+.u-patty-lamina-fecha {
+  font-size: 15px;
+  opacity: 0.85;
+}
+.u-patty-lamina-cuerpo {
+  display: grid;
+  gap: 18px;
+  padding: 32px 40px 24px;
+}
+.u-patty-lamina-titulo {
+  font-size: 36px;
+  line-height: 1.2;
+  color: var(--lamina-profundo);
+}
+.u-patty-lamina-titulo::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 12px;
+  background: var(--lamina-principal);
+}
+.u-patty-lamina-pie {
+  padding: 16px 40px 24px;
+  border-top: 1px solid #eef0f3;
+  font-size: 14px;
+  color: #5d6970;
+}
+.u-patty-lamina .u-patty-contenido {
+  gap: 14px;
+  font-size: 18px;
+}
+.u-patty-lamina .u-patty-subtitulo {
+  font-size: 22px;
+  color: var(--lamina-profundo);
+}
+.u-patty-lamina .u-patty-subtitulo[data-nivel="2"] {
+  padding-left: 12px;
+  border-left: 4px solid var(--lamina-principal);
+}
+.u-patty-lamina .u-patty-puntos {
+  padding-left: 26px;
+}
+.u-patty-lamina .u-patty-punto::marker {
+  color: var(--lamina-principal);
+  font-weight: 700;
+}
+.u-patty-lamina .u-patty-enlace {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.u-patty-lamina .u-patty-tabla-caja {
+  overflow: hidden;
+}
+.u-patty-lamina .u-patty-tabla {
+  font-size: 16px;
+}
+.u-patty-lamina .u-patty-tabla-titulo {
+  background: var(--lamina-profundo);
+  color: #fff;
+}
+.u-patty-lamina .u-patty-tabla-titulo,
+.u-patty-lamina .u-patty-tabla-celda {
+  padding: 10px 14px;
+}
+.u-patty-lamina .u-patty-cita {
+  border: 0;
+  border-left: 4px solid var(--lamina-principal);
+  border-radius: 0 10px 10px 0;
+}

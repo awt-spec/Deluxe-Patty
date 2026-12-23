@@ -6,17 +6,24 @@ import {
   esHorarioSencillo,
   turnosDelDia,
 } from "@/lib/panel/formularios";
+import { ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { Aviso } from "../../aviso";
 import "../agenda-movil.css";
 import { BotonEnviar } from "../../boton-enviar";
+import { CampoLista, CampoTexto } from "../../ui/campos";
+import { Formulario } from "../../ui/formulario";
 import {
-  agregarBloqueo,
+  bloquearDesdeAgenda,
+  quitarBloqueoAgenda,
+  restaurarBloqueo,
+} from "../acciones";
+import { ErrorDeCampo } from "../error-de-campo";
+import {
   agregarFranja,
   guardarReglasVisitas,
   guardarTurnos,
-  quitarBloqueo,
   quitarFranja,
+  restaurarHorario,
 } from "./acciones";
 
 type Franja = {
@@ -37,12 +44,7 @@ const rango = (b: Bloqueo, zona: string) => rangoBloqueo(b, zona);
 // Lunes primero, como se lee una semana de trabajo.
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
-export default async function Horario({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string }>;
-}) {
-  const { aviso } = await searchParams;
+export default async function Horario() {
   const { supabase, corredor } = await sesionConCorredor();
   const zona = corredor.zona_horaria;
   const [{ data: franjas }, { data: bloqueos }] = await Promise.all([
@@ -68,9 +70,8 @@ export default async function Horario({
       <header className="encabezado">
         <h1>Mi horario</h1>
       </header>
-      <Aviso texto={aviso} />
 
-      <form action={guardarTurnos} className="pila tarjeta">
+      <Formulario accion={guardarTurnos} alDeshacer={restaurarHorario} className="pila tarjeta">
         <h2 style={{ marginTop: 0 }}>¿Qué días enseñas casas?</h2>
         <p className="suave">
           Toca para marcar. La asistente solo ofrece visitas en lo marcado.
@@ -88,6 +89,7 @@ export default async function Horario({
               <strong>{DIAS_SEMANA[d]}</strong>
               <label className="chip">
                 <input
+                  key={String(t.manana)}
                   type="checkbox"
                   name={`m${d}`}
                   defaultChecked={t.manana}
@@ -97,6 +99,7 @@ export default async function Horario({
               </label>
               <label className="chip">
                 <input
+                  key={String(t.tarde)}
                   type="checkbox"
                   name={`t${d}`}
                   defaultChecked={t.tarde}
@@ -109,20 +112,22 @@ export default async function Horario({
         })}
         <p className="suave">Mañana es de 8 a 12 y tarde de 1 a 5.</p>
         <BotonEnviar texto="Guardar mi horario" pendiente="Guardando…" className="primario grande" />
-      </form>
+      </Formulario>
 
-      <form action={agregarBloqueo} className="pila tarjeta">
+      <Formulario accion={bloquearDesdeAgenda} alDeshacer={quitarBloqueoAgenda} limpiar className="pila tarjeta">
         <h2 style={{ marginTop: 0 }}>¿Un día no puedes?</h2>
         <label htmlFor="dia_libre">Ese día no se agendan visitas</label>
-        <input id="dia_libre" name="fecha_desde" type="date" required />
+        <input id="dia_libre" name="fecha" type="date" required />
+        <ErrorDeCampo de={["fecha"]} />
+        <input type="hidden" name="rato" value="todo" />
         <input type="hidden" name="motivo" value="No disponible" />
         <BotonEnviar texto="No puedo ese día" pendiente="Un momento…" className="grande" />
-      </form>
+      </Formulario>
       {((bloqueos ?? []) as Bloqueo[]).length > 0 && (
         <h3>Días que no puedes</h3>
       )}
       {((bloqueos ?? []) as Bloqueo[]).map((b) => (
-        <form key={b.id} action={quitarBloqueo} className="tarjeta fila">
+        <Formulario key={b.id} accion={quitarBloqueoAgenda} alDeshacer={restaurarBloqueo} className="tarjeta fila">
           <div>
             <strong>{rango(b, zona)}</strong>
             {b.motivo && b.motivo !== "No disponible" && (
@@ -131,7 +136,7 @@ export default async function Horario({
           </div>
           <input type="hidden" name="id" value={b.id} />
           <BotonEnviar texto="Sí puedo" pendiente="Un momento…" className="chico" />
-        </form>
+        </Formulario>
       ))}
 
       <details style={{ marginTop: 20 }}>
@@ -145,154 +150,88 @@ export default async function Horario({
                   <span className="suave">Sin visitas</span>
                 )}
                 {porDia(d).map((f) => (
-                  <form key={f.id} action={quitarFranja} className="fila">
+                  <Formulario key={f.id} accion={quitarFranja} alDeshacer={agregarFranja} className="fila">
                     <span>
                       {f.hora_inicio.slice(0, 5)} a {f.hora_fin.slice(0, 5)}
                     </span>
                     <input type="hidden" name="id" value={f.id} />
-                    <button
-                      type="submit"
+                    <BotonEnviar
+                      texto="Quitar"
+                      pendiente="Un momento…"
                       className="chico peligro"
-                      aria-label={`Quitar ${DIAS_SEMANA[d]} ${f.hora_inicio.slice(0, 5)}`}
-                    >
-                      Quitar
-                    </button>
-                  </form>
+                      ariaLabel={`Quitar ${DIAS_SEMANA[d]} ${f.hora_inicio.slice(0, 5)}`}
+                    />
+                  </Formulario>
                 ))}
               </div>
             </div>
           ))}
         </section>
 
-        <form action={agregarFranja} className="pila tarjeta">
+        <Formulario accion={agregarFranja} alDeshacer={quitarFranja} className="pila tarjeta">
           <h2 style={{ marginTop: 0 }}>Agregar franja</h2>
-          <label htmlFor="dia">Día</label>
-          <select id="dia" name="dia" defaultValue="1">
-            {ORDEN.map((d) => (
-              <option key={d} value={d}>
-                {DIAS_SEMANA[d]}
-              </option>
-            ))}
-          </select>
-          <div className="fila campos">
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="desde">Desde</label>
-              <input
-                id="desde"
-                name="desde"
-                type="time"
-                required
-                defaultValue="09:00"
-              />
-            </div>
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="hasta">Hasta</label>
-              <input
-                id="hasta"
-                name="hasta"
-                type="time"
-                required
-                defaultValue="12:00"
-              />
-            </div>
+          <CampoLista
+            nombre="dia"
+            etiqueta="Día"
+            valor="1"
+            opciones={ORDEN.map((d) => ({ valor: String(d), nombre: DIAS_SEMANA[d] }))}
+          />
+          <div className="u-campos" data-columnas="2">
+            <CampoTexto nombre="desde" etiqueta="Desde" tipo="time" valor="09:00" obligatorio />
+            <CampoTexto nombre="hasta" etiqueta="Hasta" tipo="time" valor="12:00" obligatorio />
           </div>
           <BotonEnviar texto="Agregar" pendiente="Guardando…" className="primario" />
-        </form>
+        </Formulario>
       </details>
 
       <details>
         <summary>Apartar varios días o unas horas</summary>
-        <form action={agregarBloqueo} className="pila tarjeta">
+        <Formulario accion={bloquearDesdeAgenda} alDeshacer={quitarBloqueoAgenda} limpiar className="pila tarjeta">
           <h3>Apartar fechas</h3>
-          <div className="fila campos">
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="fecha_desde">Desde el</label>
-              <input id="fecha_desde" name="fecha_desde" type="date" required />
-            </div>
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="fecha_hasta">Hasta el</label>
-              <input id="fecha_hasta" name="fecha_hasta" type="date" />
-            </div>
+          <div className="u-campos" data-columnas="2">
+            <CampoTexto nombre="fecha" etiqueta="Desde el" tipo="date" />
+            <CampoTexto nombre="fecha_hasta" etiqueta="Hasta el" tipo="date" opcional />
+            <CampoLista
+              nombre="rato"
+              etiqueta="¿Qué parte del día?"
+              vacia="Elige"
+              opciones={[
+                { valor: "todo", nombre: "Todo el día" },
+                { valor: "horas", nombre: "Solo unas horas" },
+              ]}
+            />
           </div>
           <details>
             <summary>Solo unas horas</summary>
-            <div className="fila campos">
-              <div className="pila" style={{ flex: 1 }}>
-                <label htmlFor="hora_desde">Desde las</label>
-                <input id="hora_desde" name="hora_desde" type="time" />
-              </div>
-              <div className="pila" style={{ flex: 1 }}>
-                <label htmlFor="hora_hasta">Hasta las</label>
-                <input id="hora_hasta" name="hora_hasta" type="time" />
-              </div>
+            <div className="u-campos" data-columnas="2">
+              <CampoTexto nombre="hora_desde" etiqueta="Desde las" tipo="time" />
+              <CampoTexto nombre="hora_hasta" etiqueta="Hasta las" tipo="time" />
             </div>
           </details>
-          <label htmlFor="motivo">Motivo (solo lo ves tú)</label>
-          <input
-            id="motivo"
-            name="motivo"
-            type="text"
-            maxLength={120}
-            placeholder="Vacaciones"
-          />
-          <BotonEnviar texto="Bloquear" pendiente="Un momento…" className="primario" />
-        </form>
+          <CampoTexto nombre="motivo" etiqueta="Motivo (solo lo ves tú)" marcador="Vacaciones" maximo={120} opcional />
+          <BotonEnviar texto="Apartar" pendiente="Un momento…" className="primario" />
+        </Formulario>
       </details>
 
       <details>
         <summary>Visitas y traslados</summary>
-        <form action={guardarReglasVisitas} className="pila tarjeta">
-          <label htmlFor="zona_base">¿De dónde sales cada día?</label>
-          <input id="zona_base" name="zona_base" type="text" defaultValue={corredor.zona_base ?? ""} placeholder="Lindora" />
-          <p className="suave">
-            Con esto la asistente calcula cuánto tardas en llegar a cada casa y junta las visitas de una misma zona el mismo día.
-          </p>
-          <div className="fila campos">
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="duracion">Duración de la visita (min)</label>
-              <input
-                id="duracion"
-                name="duracion"
-                type="number"
-                inputMode="numeric"
-                defaultValue={corredor.duracion_visita_min}
-              />
-            </div>
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="margen">Tiempo entre visitas (min)</label>
-              <input
-                id="margen"
-                name="margen"
-                type="number"
-                inputMode="numeric"
-                defaultValue={corredor.margen_visitas_min}
-              />
-            </div>
-          </div>
-          <div className="fila campos">
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="anticipacion">Aviso mínimo (horas)</label>
-              <input
-                id="anticipacion"
-                name="anticipacion"
-                type="number"
-                inputMode="numeric"
-                defaultValue={corredor.anticipacion_min_horas}
-              />
-            </div>
-            <div className="pila" style={{ flex: 1 }}>
-              <label htmlFor="horizonte">Ofrecer hasta (días)</label>
-              <input
-                id="horizonte"
-                name="horizonte"
-                type="number"
-                inputMode="numeric"
-                defaultValue={corredor.horizonte_agenda_dias}
-              />
-            </div>
+        <Formulario accion={guardarReglasVisitas} alDeshacer={guardarReglasVisitas} className="pila tarjeta">
+          <CampoTexto
+            nombre="zona_base"
+            etiqueta="¿De dónde sales cada día?"
+            valor={corredor.zona_base ?? ""}
+            marcador="Lindora"
+            opciones={ZONAS_CONOCIDAS}
+            ayuda="Con esto la asistente calcula cuánto tardas en llegar a cada casa y junta las visitas de una misma zona el mismo día."
+          />
+          <div className="u-campos" data-columnas="2">
+            <CampoTexto nombre="duracion" etiqueta="Duración de la visita" valor={String(corredor.duracion_visita_min)} modo="numeric" despues="min" />
+            <CampoTexto nombre="margen" etiqueta="Tiempo entre visitas" valor={String(corredor.margen_visitas_min)} modo="numeric" despues="min" />
+            <CampoTexto nombre="anticipacion" etiqueta="Aviso mínimo" valor={String(corredor.anticipacion_min_horas)} modo="numeric" despues="horas" />
+            <CampoTexto nombre="horizonte" etiqueta="Ofrecer hasta" valor={String(corredor.horizonte_agenda_dias)} modo="numeric" despues="días" />
           </div>
           <BotonEnviar texto="Guardar" pendiente="Guardando…" />
-        </form>
+        </Formulario>
       </details>
     </>
   );

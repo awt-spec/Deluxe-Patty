@@ -1,0 +1,46 @@
+/* La cuenta de una venta (cuenta.tsx). */
+@layer legado, u-base, u-kit;
+
+.u-cliente-cuenta {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+.u-cliente-cuenta-renglon {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.u-cliente-cuenta-concepto {
+  min-width: 0;
+  color: var(--u-tinta-2);
+}
+.u-cliente-cuenta-detalle {
+  display: block;
+  font-size: var(--u-letra-mini);
+}
+.u-cliente-cuenta-monto {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.u-cliente-cuenta-renglon[data-tipo="total"] > .u-cliente-cuenta-concepto,
+.u-cliente-cuenta-renglon[data-tipo="total"] > .u-cliente-cuenta-monto {
+  color: var(--u-tinta);
+  font-weight: 650;
+}
+/* Donde acaba el precio de la casa y empieza lo que gana ella. */
+.u-cliente-cuenta-renglon[data-grupo="operacion"] + .u-cliente-cuenta-renglon[data-grupo="comision"] {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--u-borde-fuerte);
+}
+.u-cliente-cuenta-renglon[data-grupo="operacion"] + .u-cliente-cuenta-renglon[data-grupo="comision"] > .u-cliente-cuenta-monto {
+  color: var(--u-verde-fuerte);
+  font-size: 17px;
+  font-weight: 700;
+}

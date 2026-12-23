@@ -9,6 +9,7 @@ import type { Consumo } from "@/lib/asistente/costo";
 import type { Corredor, Foto, Propiedad } from "@/lib/datos/tipos";
 import { esFotoPropia, fotosPropias } from "@/lib/fotos/origen";
 import { errorSeguro } from "@/lib/monitoreo/errores";
+import { miles } from "@/lib/panel/formato-panel";
 import { nombreArchivo } from "@/lib/panel/nombre-archivo";
 import { generarPdfPatty } from "@/lib/panel/pdf-patty";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -24,15 +25,13 @@ import {
   type FotoAnalizada,
   type FotoParaAnalisis,
 } from "@/lib/redes/analisis-fotos";
+import { corregirConFicha, fraseDiferencia } from "@/lib/redes/comparar-ficha";
 import {
   MAX_POST,
   PEDIDOS_POR_MINUTO,
   cifrasDeLaCasa,
-  estrategiaDemo,
   estrategiaMarkdown,
   limpiarCaption,
-  pautaDemo,
-  postDemo,
   presupuestoSugerido,
   revisarEstrategia,
   revisarPauta,
@@ -42,6 +41,7 @@ import {
   type Presupuesto,
   type ResultadoPost,
 } from "@/lib/redes/estratega";
+import { estrategiaDemo, pautaDemo, postDemo } from "@/lib/redes/estratega-demo";
 import { fotosParaRedes, mejoresReales, opcionesDeFoto } from "@/lib/redes/fotos";
 
 // Redes sociales (/panel/redes): la estratega comercial del corredor. Cada acción comprueba con la sesión que la casa
@@ -100,20 +100,26 @@ const quitadasAviso = (n: number, que: string) =>
 
 // ---------------------------------------------------------------- Mejorar un post
 
-/** "Mejorar un post": el texto que pegó (y, si eligió, la casa) → crítica y 2 o 3 versiones con WhatsApp y hashtags. */
-export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promise<Resultado<{ post: ResultadoPost }>> {
+/**
+ * "Mejorar un post": el texto que pegó (y, si eligió, la casa) → crítica y 2 o 3 versiones con WhatsApp y hashtags. Si el texto
+ * trae un precio, cuartos o metros que no son los de la ficha, se trabaja con los de la ficha y `corregido` dice cuáles.
+ */
+export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promise<Resultado<{ post: ResultadoPost; corregido: string[] }>> {
   const s = await sesionConCorredor();
-  const caption = limpiarCaption(captionCrudo);
-  if (!caption) return { ok: false, motivo: "Pega el texto de tu publicación para revisarlo." };
-  if (caption.length > MAX_POST) return { ok: false, motivo: `El texto es muy largo: déjalo en menos de ${MAX_POST.toLocaleString("es-CR")} letras (el límite de Instagram).` };
+  const pegado = limpiarCaption(captionCrudo);
+  if (!pegado) return { ok: false, motivo: "Pega el texto de tu publicación para revisarlo." };
+  if (pegado.length > MAX_POST) return { ok: false, motivo: `El texto es muy largo: déjalo en menos de ${miles(MAX_POST)} letras (el límite de Instagram).` };
   const conCasa = typeof casaId === "string" && casaId !== "";
   const casa = conCasa ? await casaPropia(s, casaId) : null;
   if (conCasa && !casa) return { ok: false, motivo: NO_ES_TUYA };
   const corredor = s.corredor as Corredor;
   if (!(await turno(corredor.id))) return { ok: false, motivo: MUCHOS_PEDIDOS };
   const contacto = contactoDe(corredor);
+  const conFicha = casa ? corregirConFicha(pegado, casa) : { texto: pegado, corregidas: [], quedan: [] };
+  const caption = conFicha.texto;
+  const corregido = [...conFicha.corregidas, ...conFicha.quedan].map(fraseDiferencia);
 
-  if (corredor.activo === false) return { ok: true, demo: true, aviso: AVISO_DEMO, post: postDemo(caption, casa, contacto) };
+  if (corredor.activo === false) return { ok: true, demo: true, aviso: AVISO_DEMO, corregido, post: postDemo(caption, casa, contacto) };
   const e = await conEnergia(corredor);
   if (!e.ok) return e;
   if (!e.deps.cerebro.mejorarPostRedes) return { ok: false, motivo: NO_DISPONIBLE };
@@ -123,7 +129,7 @@ export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promi
     await sumarConsumo(e.deps, corredor.id, r.consumo);
     const revisado = revisarPost(r.post, { casa, contacto, permitidas: cifrasDeLaCasa(ficha, casa, contacto, caption) });
     if (!revisado.ok) return revisado;
-    return { ok: true, demo: false, aviso: quitadasAviso(revisado.post.quitadas, "una versión o comentario"), post: revisado.post };
+    return { ok: true, demo: false, aviso: quitadasAviso(revisado.post.quitadas, "una versión o comentario"), corregido, post: revisado.post };
   } catch (err) {
     return falla(e.deps, corredor, "redes_post", err);
   }

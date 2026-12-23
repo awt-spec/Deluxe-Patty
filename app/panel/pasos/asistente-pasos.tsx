@@ -1,23 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import {
-  alAtras,
-  alElegir,
-  alEmpezarDeNuevo,
-  alSiguiente,
-  numeroDePaso,
-  pasoGuardado,
-  pasoVisible,
-  type Eleccion,
-} from "@/lib/panel/pasos";
+import { alAtras, alElegir, alSiguiente, numeroDePaso, pasoGuardado, pasoVisible, type Eleccion } from "@/lib/panel/pasos";
 import { IconoAtras, IconoCheck, IconoFlecha } from "../iconos";
+import { avisar } from "../ui/aviso-flotante";
 import "./pasos.css";
 
-// Asistente paso a paso del panel, sacado del de la extensión (app/panel/duenos/extension/): "Paso N de M", un paso
-// por pantalla (título, instrucción, dibujo y la acción del paso), "Atrás / Ya lo hice, siguiente", "¿No te sale
-// así?" plegado, el paso recordado en el navegador y el avance solo cuando los datos dicen que el paso está hecho
-// (respetando el "Atrás" de la persona). Las reglas están en lib/panel/pasos.ts.
+// Guía paso a paso del panel: "Paso N de M", un paso por pantalla (título, instrucción, dibujo y la acción del paso),
+// "Atrás / Ya lo hice, siguiente", "¿No te sale así?" plegado, el paso recordado en el navegador y el avance solo
+// cuando los datos dicen que el paso está hecho. Cualquier paso se abre tocándolo. Las reglas, en lib/panel/pasos.ts.
 
 export const FINAL = "listo";
 
@@ -40,12 +31,10 @@ export interface PropsAsistente {
   etiqueta: string;
   pasos: PasoGuia[];
   final: { titulo: string; contenido: React.ReactNode; ilustracion?: React.ReactNode };
-  /** Pasos que los datos dan por hechos: se saltan solos y se marcan en el progreso. */
+  /** Pasos que los datos dan por hechos: al llegar se saltan solos y se marcan en el progreso. */
   cumplidos?: string[];
   /** Clave de localStorage (clavePasos); null: no se recuerda. */
   clave?: string | null;
-  /** El progreso marca "hecho" por los datos (y deja tocar cualquier paso), no solo por ir antes. */
-  porDatos?: boolean;
 }
 
 interface Control {
@@ -76,12 +65,12 @@ function guardar(clave: string, valor: string) {
   }
 }
 
-export function AsistentePasos({ id, etiqueta, pasos, final, cumplidos, clave = null, porDatos = false }: PropsAsistente) {
+export function AsistentePasos({ id, etiqueta, pasos, final, cumplidos, clave = null }: PropsAsistente) {
   const ids = useMemo(() => [...pasos.map((p) => p.id), FINAL], [pasos]);
   const hechos = useMemo(() => new Set(cumplidos ?? []), [cumplidos]);
   const conDatos = cumplidos !== undefined;
   const cumplido = (p: string) => hechos.has(p);
-  const [eleccion, setEleccion] = useState<Eleccion<string>>({ elegido: null, volvioAtras: false });
+  const [eleccion, setEleccion] = useState<Eleccion<string>>({ elegido: null, fijo: false });
   const [leido, setLeido] = useState(!clave);
   const raiz = useRef<HTMLDivElement>(null);
 
@@ -90,7 +79,7 @@ export function AsistentePasos({ id, etiqueta, pasos, final, cumplidos, clave = 
     if (!clave) return;
     const g = pasoGuardado(ids, leer(clave), conDatos ? (p) => hechos.has(p) : undefined);
     /* eslint-disable react-hooks/set-state-in-effect -- localStorage solo existe en el navegador: se lee ya montado para no desajustar la hidratación */
-    if (g) setEleccion((e) => (e.elegido ? e : { elegido: g, volvioAtras: false }));
+    if (g) setEleccion((e) => (e.elegido ? e : { elegido: g, fijo: false }));
     setLeido(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     // Solo al llegar: después manda lo que la persona toque.
@@ -104,50 +93,50 @@ export function AsistentePasos({ id, etiqueta, pasos, final, cumplidos, clave = 
     if (clave && leido) guardar(clave, paso);
   }, [clave, leido, paso]);
 
-  // Al cambiar de paso, el foco va al título (lector de pantalla y teclado) y el paso queda a la vista.
-  const primero = useRef(true);
+  // Al cambiar de paso, el foco va al título (lector de pantalla y teclado) y el paso queda a la vista. Al llegar, no.
+  const mostrado = useRef<string | null>(null);
   useEffect(() => {
-    if (primero.current) {
-      primero.current = false;
-      return;
-    }
+    if (!leido) return;
+    const antes = mostrado.current;
+    mostrado.current = paso;
+    if (antes === null || antes === paso) return;
     const t = raiz.current?.querySelector<HTMLElement>(`#${id}-paso-titulo`);
     t?.focus({ preventScroll: true });
     const caja = raiz.current?.getBoundingClientRect();
     if (caja && caja.top < 0) raiz.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [paso, id]);
+  }, [paso, leido, id]);
 
   const control: Control = {
     paso,
-    siguiente: () => setEleccion(alSiguiente(ids, paso)),
-    ir: (p) => setEleccion(alElegir(ids, paso, p)),
+    siguiente: () => setEleccion(alSiguiente(ids, paso, cumplido)),
+    ir: (p) => setEleccion(alElegir(p, cumplido)),
   };
   const { numero, total } = numeroDePaso(ids, paso);
   const indiceActual = ids.indexOf(paso);
 
   return (
     <ContextoPasos.Provider value={control}>
-      <div className="pap" ref={raiz} data-paso={paso} data-patty={`${id}-guia`}>
-        <nav className="pap-progreso" aria-label={etiqueta} data-por-datos={porDatos ? "" : undefined}>
-          <p className="pap-cuenta">{paso === FINAL ? "Todo listo" : `Paso ${numero} de ${total}`}</p>
-          <ol>
+      <div className="u-pasos" ref={raiz} data-paso={paso} data-patty={`${id}-guia`}>
+        <nav className="u-pasos-indice" aria-label={etiqueta}>
+          <p className="u-pasos-cuenta">{paso === FINAL ? "Todo listo" : `Paso ${numero} de ${total}`}</p>
+          <ol className="u-pasos-lista">
             {pasos.map((p, i) => {
-              const hecho = porDatos ? cumplido(p.id) : i < indiceActual;
+              const hecho = cumplido(p.id) || i < indiceActual;
               const esActual = p.id === paso;
               return (
-                <li key={p.id} data-estado={esActual ? "actual" : hecho ? "hecho" : "falta"}>
+                <li key={p.id} className="u-pasos-punto" data-estado={esActual ? "actual" : hecho ? "hecho" : "falta"}>
                   <button
                     type="button"
+                    className="u-pasos-ir"
                     onClick={() => control.ir(p.id)}
                     aria-current={esActual ? "step" : undefined}
-                    disabled={!porDatos && i > indiceActual}
                     data-patty={`${id}-paso-${p.id}`}
                   >
-                    <span className="pap-num" aria-hidden>
-                      {hecho && !esActual ? <IconoCheck tamano={16} /> : i + 1}
+                    <span className="u-pasos-numero" aria-hidden>
+                      {hecho && !esActual ? <IconoCheck tamano={15} /> : i + 1}
                     </span>
-                    <span className="pap-nombre">{p.nombre}</span>
-                    {hecho && <span className="solo-lector"> (hecho)</span>}
+                    <span className="u-pasos-nombre">{p.nombre}</span>
+                    {hecho && <span className="u-oculto"> (hecho)</span>}
                   </button>
                 </li>
               );
@@ -155,73 +144,61 @@ export function AsistentePasos({ id, etiqueta, pasos, final, cumplidos, clave = 
           </ol>
         </nav>
 
-        <div className="pap-tarjeta">
-          {actual ? (
-            <section className={`pap-paso${actual.ilustracion ? "" : " sin-dibujo"}`} aria-labelledby={`${id}-paso-titulo`}>
-              <div className="pap-texto">
-                <h2 id={`${id}-paso-titulo`} tabIndex={-1}>
-                  {actual.titulo}
-                </h2>
-                {porDatos && cumplido(actual.id) && (
-                  <p className="pap-hecho" role="status">
-                    <IconoCheck tamano={18} /> Esto ya está hecho.
-                  </p>
+        <section className="u-tarjeta u-pasos-tarjeta" aria-labelledby={`${id}-paso-titulo`}>
+          <div className="u-pasos-paso" data-dibujo={(actual ?? final).ilustracion ? "si" : undefined}>
+            <div className="u-pasos-texto">
+              <h2 id={`${id}-paso-titulo`} className="u-pasos-titulo" tabIndex={-1}>
+                {!actual && (
+                  <span className="u-pasos-listo" aria-hidden>
+                    <IconoCheck tamano={18} />
+                  </span>
                 )}
-                {actual.contenido}
-                <div className="pap-botonera">
-                  {indiceActual > 0 ? (
-                    <button type="button" className="pap-atras" onClick={() => setEleccion(alAtras(ids, paso))} data-patty={`${id}-atras`}>
-                      <IconoAtras tamano={18} />
-                      Atrás
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                  {actual.siguiente !== null && (
-                    <button
-                      type="button"
-                      className={`pap-siguiente${cumplido(actual.id) ? " primario" : ""}`}
-                      onClick={control.siguiente}
-                      data-patty={`${id}-siguiente`}
-                    >
-                      {cumplido(actual.id) ? "Siguiente" : (actual.siguiente ?? "Ya lo hice, siguiente")}
-                      <IconoFlecha tamano={18} />
-                    </button>
-                  )}
-                </div>
-                {actual.ayuda && actual.ayuda.length > 0 && (
-                  <details className="pap-ayuda" data-patty={`${id}-ayuda`}>
-                    <summary>¿No te sale así?</summary>
-                    <dl>
-                      {actual.ayuda.map((a) => (
-                        <div key={a.p}>
-                          <dt>{a.p}</dt>
-                          <dd>{a.r}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </details>
-                )}
-              </div>
-              {actual.ilustracion && <div className="pap-dibujo">{actual.ilustracion}</div>}
-            </section>
-          ) : (
-            <section className="pap-final" aria-labelledby={`${id}-paso-titulo`}>
-              <span className="pap-final-check" aria-hidden>
-                <IconoCheck tamano={34} />
-              </span>
-              <h2 id={`${id}-paso-titulo`} tabIndex={-1}>
-                {final.titulo}
+                {(actual ?? final).titulo}
               </h2>
-              {final.ilustracion && <div className="pap-final-dibujo">{final.ilustracion}</div>}
-              {final.contenido}
-            </section>
+              {(actual ?? final).contenido}
+              {actual?.ayuda && actual.ayuda.length > 0 && (
+                <details data-patty={`${id}-ayuda`}>
+                  <summary className="u-enlace">¿No te sale así?</summary>
+                  <dl className="u-pasos-ayuda">
+                    {actual.ayuda.map((a) => (
+                      <div key={a.p}>
+                        <dt>{a.p}</dt>
+                        <dd>{a.r}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
+            </div>
+            {(actual ?? final).ilustracion && <div className="u-pasos-dibujo">{(actual ?? final).ilustracion}</div>}
+          </div>
+          {actual && (
+            <div className="u-tarjeta-pie u-pasos-pie">
+              {indiceActual > 0 && (
+                <button type="button" className="u-boton" data-tipo="liso" onClick={() => setEleccion(alAtras(ids, paso, cumplido))} data-patty={`${id}-atras`}>
+                  <IconoAtras tamano={17} />
+                  Atrás
+                </button>
+              )}
+              {(actual.siguiente !== null || cumplido(actual.id)) && (
+                <button
+                  type="button"
+                  className="u-boton u-pasos-siguiente"
+                  data-tipo={cumplido(actual.id) ? "primario" : undefined}
+                  onClick={control.siguiente}
+                  data-patty={`${id}-siguiente`}
+                >
+                  {cumplido(actual.id) ? "Siguiente" : (actual.siguiente ?? "Ya lo hice, siguiente")}
+                  <IconoFlecha tamano={17} />
+                </button>
+              )}
+            </div>
           )}
-        </div>
+        </section>
 
         {indiceActual > 0 && (
-          <p className="pap-empezar">
-            <button type="button" className="enlace" onClick={() => setEleccion(alEmpezarDeNuevo(ids))} data-patty={`${id}-empezar-de-nuevo`}>
+          <p className="u-pasos-otra-vez">
+            <button type="button" className="u-enlace" onClick={() => control.ir(ids[0])} data-patty={`${id}-empezar-de-nuevo`}>
               Empezar de nuevo
             </button>
           </p>
@@ -238,7 +215,8 @@ export function BotonCopiar({ texto, etiqueta = "Copiar", patty, principal = fal
     <>
       <button
         type="button"
-        className={`pap-copiar${principal ? " primario" : ""}${copiado ? " copiado" : ""}`}
+        className="u-boton"
+        data-tipo={principal ? "suave" : undefined}
         data-patty={patty}
         onClick={async () => {
           try {
@@ -246,14 +224,14 @@ export function BotonCopiar({ texto, etiqueta = "Copiar", patty, principal = fal
             setCopiado(true);
             setTimeout(() => setCopiado(false), 2500);
           } catch {
-            // sin permiso para copiar: el texto queda a la vista para copiarlo a mano
+            avisar({ texto: "El navegador no dejó copiar. Selecciona el texto y cópialo a mano.", tono: "mal" });
           }
         }}
       >
-        {copiado ? <IconoCheck tamano={18} /> : null}
+        {copiado ? <IconoCheck tamano={17} /> : null}
         {copiado ? "Copiado" : etiqueta}
       </button>
-      <span className="solo-lector" aria-live="polite">
+      <span className="u-oculto" aria-live="polite">
         {copiado ? "Copiado" : ""}
       </span>
     </>

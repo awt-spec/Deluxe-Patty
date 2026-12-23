@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { IconoBateria } from "./iconos";
 import { subtextoEnergia, textoEnergia, tituloEnergia, type EstadoEnergia } from "@/lib/ia/energia";
+import { rutaAjustes } from "@/lib/panel/ajustes-secciones";
+import { IconoBateria } from "./iconos";
+import { Medidor, Nota, Tarjeta } from "./ui/piezas";
 
 // "Energía" de la asistente en el mes, como la batería de un teléfono: un porcentaje que baja (lib/ia/energia.ts).
-// Verde normal, ámbar con poco, rojo agotado; colores en las variables --t-* de globals.css (PALETA_ENERGIA,
+// Verde normal, ámbar con poco, rojo agotado; en el menú, con las variables --t-* de globals.css (PALETA_ENERGIA,
 // probadas AA en tests/colores-menu.test.ts). Sin hooks: sirve en el menú (cliente) y en Ajustes y Más (servidor).
 // Sin tope no se muestra nada (más calmado que un "sin límite").
 
@@ -24,7 +26,7 @@ export function EnergiaMenu({ estado, asistente }: { estado: EstadoEnergia | nul
   if (!estado || estado.nivel === "sin_tope") return null;
   const texto = estado.nivel === "bien" ? textoEnergia(estado, asistente) : subtextoEnergia(estado, asistente);
   return (
-    <Link href="/panel/ajustes#energia" className={`tk tk-menu tk-${estado.nivel}`} data-tip={texto} data-patty="nav-energia">
+    <Link href={`${rutaAjustes("consumo")}#energia`} className={`tk tk-menu tk-${estado.nivel}`} data-tip={texto} data-patty="nav-energia">
       <span className="u-oculto">{texto}</span>
       <span className="lat-icono tk-icono-riel" aria-hidden>
         <Bateria e={estado} tamano={26} />
@@ -47,24 +49,24 @@ export function EnergiaMenu({ estado, asistente }: { estado: EstadoEnergia | nul
 /** Tarjeta para Ajustes y Más (también en el teléfono). */
 export function EnergiaTarjeta({ estado, id, asistente }: { estado: EstadoEnergia | null; id?: string; asistente?: string | null }) {
   if (!estado || estado.nivel === "sin_tope") return null;
-  const sub = subtextoEnergia(estado, asistente);
+  const { restante, nivel } = estado;
+  const tono = nivel === "agotado" ? "rojo" : nivel === "poco" ? "ambar" : undefined;
   return (
-    <section className={`tarjeta pila tk tk-tarjeta tk-${estado.nivel}`} id={id} aria-label={`${tituloEnergia(asistente)} este mes`}>
-      <div className="fila">
-        <span className="tk-titulo-tarjeta">
-          <Bateria e={estado} tamano={28} />
+    <Tarjeta
+      id={id}
+      titulo={
+        <>
+          <span style={{ display: "inline-flex", color: `var(--u-${tono ?? "verde"})` }}>
+            <IconoBateria pct={restante} tamano={26} />
+          </span>
           {tituloEnergia(asistente)}
-        </span>
-        <strong>{estado.restante} %</strong>
-      </div>
-      <Barra e={estado} />
-      {estado.nivel === "bien" ? (
-        <p className="suave">{sub}. Cada respuesta, foto o nota de voz con IA gasta un poco; se llena de nuevo el primer día del mes.</p>
-      ) : (
-        <p className="tk-aviso" role="status">
-          {sub}
-        </p>
-      )}
-    </section>
+        </>
+      }
+      accion={<strong>{restante} %</strong>}
+    >
+      <Medidor pct={restante} etiqueta="Energía que queda este mes" tono={tono} />
+      {tono && <Nota tono={tono}>{subtextoEnergia(estado, asistente)}</Nota>}
+      <p className="u-suave u-chico">Se gasta con cada respuesta, foto y nota de voz con IA. Se llena otra vez el primer día del mes.</p>
+    </Tarjeta>
   );
 }

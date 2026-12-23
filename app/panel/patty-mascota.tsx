@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import {
   CONTENTA_MS,
-  POSICION_INICIAL,
+  GLOBO_MS,
+  MARGEN_MASCOTA,
+  TAM_MASCOTA,
   acotar,
   aPixeles,
+  asomoDe,
+  avisadoHoy,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
@@ -15,79 +20,145 @@ import {
   estadoMascota,
   hayAviso,
   limitesMascota,
+  moverConTecla,
   pegarAlBorde,
+  puestoDe,
   textoAviso,
+  umbralSueno,
   type Limites,
-  type PosicionMascota,
+  type Puesto,
 } from "@/lib/panel/mascota";
 import { abrirPatty } from "./abrir-patty";
-import { EVENTO_MASCOTA, guardarMascota, leerMascota } from "./mascota-almacen";
+import { guardarMascota, leerMascota, useMascota } from "./mascota-almacen";
 import { PattyDibujo } from "./patty-dibujo";
 import "./patty-mascota.css";
 
-type Props = { nombre: string; teNecesitan: number; zona: string };
+type Props = { nombre: string; teNecesitan: number | null; zona: string };
 
 const UMBRAL_ARRASTRE = 5;
+const GLOBO = { ancho: 210, alto: 46, aire: 8 };
 
-/** Los límites de hoy: la ventana menos el menú de la izquierda (que Patty nunca tapa). */
+/** Los límites de hoy: la ventana menos el menú de la izquierda y la barra de arriba, que nunca tapa. */
 function limitesAhora(): Limites {
   const menu = document.querySelector<HTMLElement>(".lateral");
-  const ancho = menu && menu.offsetParent !== null ? menu.getBoundingClientRect().width : 0;
-  return limitesMascota(window.innerWidth, window.innerHeight, ancho);
+  const lateral = menu && menu.getClientRects().length ? menu.getBoundingClientRect().right : 0;
+  const arriba = document.querySelector(".u-barra")?.getBoundingClientRect().bottom ?? 0;
+  return limitesMascota(document.documentElement.clientWidth, window.innerHeight, lateral, { arriba });
+}
+
+type Caja = { x: number; y: number; ancho: number; alto: number };
+const UTIL = "a, button, input, select, textarea, label, summary, [role=button], [role=tab], img, video, canvas, svg";
+
+/** ¿Hay debajo un botón, un enlace, una foto o un renglón de texto? El fondo de una tarjeta no cuenta. */
+function tapaAlgo(c: Caja, propio: Element | null): boolean {
+  const vistos = new Set<Element>();
+  for (let x = c.x + 1; x < c.x + c.ancho; x += 9) {
+    for (let y = c.y + 1; y < c.y + c.alto; y += 9) {
+      const debajo = document.elementsFromPoint(x, y).find((e) => !propio?.contains(e));
+      if (!debajo || vistos.has(debajo)) continue;
+      vistos.add(debajo);
+      if (debajo.closest(UTIL)) return true;
+      for (const nodo of debajo.childNodes) {
+        if (nodo.nodeType !== Node.TEXT_NODE || !nodo.textContent?.trim()) continue;
+        const rango = document.createRange();
+        rango.selectNodeContents(nodo);
+        for (const r of rango.getClientRects()) if (r.left < c.x + c.ancho && r.right > c.x && r.top < c.y + c.alto && r.bottom > c.y) return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**
- * Patty flotante (solo computadora): una mascota que se queda sobre el panel. Avisa cuando hay clientes esperando,
- * se duerme sola, se arrastra a cualquier borde y al tocarla abre el chat. Las reglas están en lib/panel/mascota.ts.
+ * Patty flotante (solo computadora): avisa cuando hay clientes esperando, se duerme sola, se arrastra (o se mueve con las
+ * flechas) a cualquier borde y al tocarla abre el chat. Nunca se queda encima de un botón o de un texto: si su lugar está
+ * ocupado, asoma por el borde y al acercarse sale entera. Las reglas están en lib/panel/mascota.ts.
  */
 export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
   const ruta = usePathname();
-  const [oculta, setOculta] = useState(false);
-  const [posicion, setPosicion] = useState<PosicionMascota>(POSICION_INICIAL);
+  const pref = useMascota();
   const [limites, setLimites] = useState<Limites | null>(null);
+  const [puesto, setPuesto] = useState<Puesto>("aparte");
+  const [cabeGlobo, setCabeGlobo] = useState(false);
   const [arrastre, setArrastre] = useState<{ x: number; y: number } | null>(null);
-  const [descartadoEn, setDescartadoEn] = useState(0);
   const [pensando, setPensando] = useState(false);
   const [contenta, setContenta] = useState(false);
   const [chatAbierto, setChatAbierto] = useState(false);
-  const [inactivoMs, setInactivoMs] = useState(0);
-  const [noche, setNoche] = useState(false);
+  const [dormida, setDormida] = useState(false);
   const [reducido, setReducido] = useState(false);
   const [visible, setVisible] = useState(true);
-  const ultima = useRef(0);
+  const nodo = useRef<HTMLElement>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gesto = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; movio: boolean } | null>(null);
   const ignorarClic = useRef(false);
 
-  // Lo recordado en este navegador.
-  useEffect(() => {
-    const p = leerMascota();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo existe en el navegador: se lee al montar para no romper la hidratación.
-    setOculta(p.oculta);
-    setPosicion(p.posicion);
-    const cambio = (e: Event) => {
-      const d = (e as CustomEvent<{ oculta: boolean; posicion: PosicionMascota }>).detail;
-      if (!d) return;
-      setOculta(d.oculta);
-      setPosicion(d.posicion);
-    };
-    window.addEventListener(EVENTO_MASCOTA, cambio);
-    return () => window.removeEventListener(EVENTO_MASCOTA, cambio);
+  const hoy = () => fechaIso(fechaLocal(new Date(), zona));
+  const descartadoEn = limites ? avisadoHoy(pref, hoy()) : 0;
+  const pendientes = teNecesitan ?? 0;
+  const aviso = hayAviso(pendientes, descartadoEn);
+
+  // Su lugar: los límites de ahora y si ahí tapa algo. Se revisa cuando la pantalla se queda quieta, no mientras se mueve.
+  const revisar = useCallback(() => {
+    const yo = nodo.current;
+    const l = limitesAhora();
+    setLimites((antes) => (antes && antes.minX === l.minX && antes.maxX === l.maxX && antes.minY === l.minY && antes.maxY === l.maxY ? antes : l));
+    // Con el ratón o el teclado encima está entera porque la están usando.
+    if (gesto.current || yo?.matches(":hover, :focus-within")) return;
+    const { posicion } = leerMascota();
+    const p = aPixeles(posicion, l);
+    const asomo = asomoDe(window.innerWidth);
+    const orilla = posicion.lado === "der" ? document.documentElement.clientWidth - asomo : l.minX - MARGEN_MASCOTA;
+    setPuesto(
+      puestoDe({
+        entera: () => tapaAlgo({ x: p.x, y: p.y, ancho: TAM_MASCOTA, alto: TAM_MASCOTA }, yo),
+        asomada: () => tapaAlgo({ x: orilla, y: p.y, ancho: asomo, alto: TAM_MASCOTA }, yo),
+      }),
+    );
+    const arriba = p.y - l.minY > GLOBO.alto + GLOBO.aire;
+    setCabeGlobo(
+      !tapaAlgo(
+        {
+          x: posicion.lado === "der" ? p.x + TAM_MASCOTA - GLOBO.ancho : p.x,
+          y: arriba ? p.y - GLOBO.alto - GLOBO.aire : p.y + TAM_MASCOTA + GLOBO.aire,
+          ancho: GLOBO.ancho,
+          alto: GLOBO.alto,
+        },
+        yo,
+      ),
+    );
   }, []);
 
-  // Límites: al cambiar la ventana o el ancho del menú (contraído o abierto) Patty se queda dentro.
   useEffect(() => {
-    const medir = () => setLimites(limitesAhora());
-    medir();
-    window.addEventListener("resize", medir);
-    const menu = document.querySelector(".lateral");
-    const observador = menu && typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
-    if (menu) observador?.observe(menu);
-    return () => {
-      window.removeEventListener("resize", medir);
-      observador?.disconnect();
+    let espera: ReturnType<typeof setTimeout> | null = null;
+    const luego = (ms: number) => () => {
+      if (espera) clearTimeout(espera);
+      espera = setTimeout(revisar, ms);
     };
-  }, []);
+    const quieta = luego(220);
+    const trasTocar = luego(350);
+    window.addEventListener("resize", quieta);
+    window.addEventListener("scroll", quieta, { passive: true, capture: true });
+    window.addEventListener("click", trasTocar, { capture: true });
+    const menu = document.querySelector(".lateral");
+    const observador = menu && typeof ResizeObserver !== "undefined" ? new ResizeObserver(quieta) : null;
+    if (menu) observador?.observe(menu);
+    // Lo que llega tarde (una lista que se abre, datos que terminan de cargar) se nota en la próxima vuelta.
+    const reloj = setInterval(revisar, 3000);
+    return () => {
+      if (espera) clearTimeout(espera);
+      window.removeEventListener("resize", quieta);
+      window.removeEventListener("scroll", quieta, { capture: true });
+      window.removeEventListener("click", trasTocar, { capture: true });
+      observador?.disconnect();
+      clearInterval(reloj);
+    };
+  }, [revisar]);
+
+  // Al llegar a otra pantalla, una vez dibujada; y otra vez cuando ya cargó lo suyo.
+  useEffect(() => {
+    const vueltas = [250, 1200].map((ms) => setTimeout(revisar, ms));
+    return () => vueltas.forEach(clearTimeout);
+  }, [ruta, pref.oculta, chatAbierto, revisar]);
 
   // Menos movimiento y pestaña a la vista.
   useEffect(() => {
@@ -104,28 +175,21 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     };
   }, []);
 
-  // Actividad del corredor (para dormirse) y hora de la zona (de noche duerme sola hasta que mueva el ratón).
+  // Se duerme si nadie toca nada (de noche, antes) y se despierta con el ratón. De noche arranca dormida.
   useEffect(() => {
-    const de_noche = () => esDeNoche(new Date(), zona);
-    const arranque = de_noche();
-    // De noche arranca dormida (sin actividad); de día, despierta.
-    ultima.current = arranque ? 0 : Date.now();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora y la actividad vienen del navegador: se leen al montar para no romper la hidratación.
-    setNoche(arranque);
-    setInactivoMs(arranque ? Number.MAX_SAFE_INTEGER : 0);
+    let ultima = esDeNoche(new Date(), zona) ? 0 : Date.now();
+    const mirar = () => setDormida(Date.now() - ultima >= umbralSueno(esDeNoche(new Date(), zona)));
     const actividad = () => {
-      ultima.current = Date.now();
-      setInactivoMs((x) => (x === 0 ? x : 0));
-    };
-    const revisar = () => {
-      setNoche(de_noche());
-      setInactivoMs(ultima.current === 0 ? Number.MAX_SAFE_INTEGER : Date.now() - ultima.current);
+      ultima = Date.now();
+      setDormida(false);
     };
     const eventos = ["mousemove", "mousedown", "keydown", "wheel", "scroll", "touchstart"] as const;
     for (const e of eventos) window.addEventListener(e, actividad, { passive: true, capture: true });
-    const reloj = setInterval(revisar, 4000);
+    const arranque = setTimeout(mirar, 0);
+    const reloj = setInterval(mirar, 4000);
     return () => {
       for (const e of eventos) window.removeEventListener(e, actividad, { capture: true });
+      clearTimeout(arranque);
       clearInterval(reloj);
     };
   }, [zona]);
@@ -160,15 +224,23 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     };
   }, [alegrar]);
 
-  // Si los clientes que esperan bajan, el globo cerrado se reinicia (el próximo aviso sí se ve).
+  const yaAvise = useCallback(
+    (n: number) => guardarMascota({ ...leerMascota(), avisado: { n, dia: fechaIso(fechaLocal(new Date(), zona)) } }),
+    [zona],
+  );
+  // El globo sale unos segundos y queda solo el número. Se recuerda: no vuelve a salir al recargar ni al cambiar de pantalla.
+  const aLaVista = limites !== null && puesto !== "aparte" && !chatAbierto && !pref.oculta;
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- derivado de un valor que viene del servidor: se reajusta al cambiar el número.
-    setDescartadoEn((d) => descarteTrasCambio(teNecesitan, d));
-  }, [teNecesitan]);
-
-  const esconder = () => {
-    guardarMascota({ oculta: true, posicion });
-  };
+    if (!aviso || !aLaVista) return;
+    const fin = setTimeout(() => yaAvise(pendientes), GLOBO_MS);
+    return () => clearTimeout(fin);
+  }, [aviso, aLaVista, pendientes, yaAvise]);
+  // Si los clientes que esperan bajan, el próximo que llegue sí se avisa. Sin número (no se pudo leer), se deja como estaba.
+  useEffect(() => {
+    if (teNecesitan === null || !limites) return;
+    const nuevo = descarteTrasCambio(teNecesitan, descartadoEn);
+    if (nuevo !== descartadoEn) yaAvise(nuevo);
+  }, [teNecesitan, limites, descartadoEn, yaAvise]);
 
   const alSoltar = (e: React.PointerEvent<HTMLButtonElement>) => {
     const g = gesto.current;
@@ -184,9 +256,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     const l = limitesAhora();
     const p = acotar(e.clientX - g.dx, e.clientY - g.dy, l);
     setArrastre(null);
-    const nueva = desdePixeles(p.x, p.y, l);
-    setPosicion(nueva);
-    guardarMascota({ oculta: false, posicion: nueva });
+    guardarMascota({ ...leerMascota(), posicion: desdePixeles(p.x, p.y, l) });
   };
 
   const alMover = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -197,32 +267,39 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     setArrastre(acotar(e.clientX - g.dx, e.clientY - g.dy, limitesAhora()));
   };
 
-  // En su propia pantalla el chat ya está a la vista y el flotante abierto se la come: Patty se aparta.
-  const aparte = chatAbierto || ruta.startsWith("/panel/patty");
-  if (oculta || aparte) return null;
+  // En su propia pantalla el chat ya está a la vista, y abierto a la derecha ocupa su lugar: se aparta.
+  if (pref.oculta || chatAbierto || !limites || ruta.startsWith("/panel/patty")) return null;
 
-  const estado = estadoMascota({ pendientes: teNecesitan, descartadoEn, pensando, contenta, inactivoMs, noche });
-  const anima = conAnimacion(reducido, visible);
-  const l = limites;
-  const px = arrastre ?? (l ? aPixeles(posicion, l) : { x: 0, y: 0 });
-  const lado = l ? (arrastre ? pegarAlBorde(arrastre.x, l) : posicion.lado) : posicion.lado;
-  const abajo = px.y < 120;
-  const aviso = hayAviso(teNecesitan, descartadoEn) && !arrastre;
+  const estado = estadoMascota({ pendientes, descartadoEn, pensando, contenta, inactivoMs: dormida ? Number.MAX_SAFE_INTEGER : 0, noche: false });
+  const px = arrastre ?? aPixeles(pref.posicion, limites);
+  const lado = arrastre ? pegarAlBorde(arrastre.x, limites) : pref.posicion.lado;
+  const globo = aviso && puesto === "entera" && cabeGlobo && !arrastre;
 
   return (
-    <div
-      className={`mascota lado-${lado}${abajo ? " abajo" : ""}${arrastre ? " arrastrando" : ""}${l ? "" : " sin-medir"}${anima ? " anima" : ""} estado-${estado}`}
-      style={{ transform: `translate(${px.x}px, ${px.y}px)` }}
+    <aside
+      ref={nodo}
+      className="u-mascota"
+      aria-label={`${nombre} flotante`}
       data-patty="mascota"
+      data-lado={lado}
+      data-puesto={arrastre ? "entera" : puesto}
+      data-arrastra={arrastre ? "si" : undefined}
+      data-anima={conAnimacion(reducido, visible) ? "si" : undefined}
+      data-estado={estado}
+      data-globo={px.y - limites.minY > GLOBO.alto + GLOBO.aire ? "arriba" : "abajo"}
+      style={{ "--x": `${px.x}px`, "--y": `${px.y}px` } as React.CSSProperties}
     >
-      {aviso && (
-        <div className="mascota-globo">
-          <Link href="/panel/revisar">{textoAviso(teNecesitan)}</Link>
+      {globo && (
+        <div className="u-mascota-globo">
+          <Link href="/panel/revisar" className="u-mascota-globo-texto">
+            {textoAviso(pendientes)}
+          </Link>
           <button
             type="button"
+            className="u-mascota-globo-cerrar"
             aria-label="Cerrar el aviso"
             onClick={() => {
-              setDescartadoEn(teNecesitan);
+              yaAvise(pendientes);
               alegrar();
             }}
           >
@@ -232,14 +309,22 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
       )}
       <button
         type="button"
-        className="mascota-boton"
-        aria-label={`Abrir el chat con ${nombre}`}
+        className="u-mascota-boton"
+        aria-label={`Abrir el chat con ${nombre}${pendientes ? `. ${textoAviso(pendientes)}` : ""}`}
+        aria-describedby="mascota-ayuda"
+        aria-haspopup="dialog"
         onClick={() => {
           if (ignorarClic.current) {
             ignorarClic.current = false;
             return;
           }
           abrirPatty();
+        }}
+        onKeyDown={(e) => {
+          const nueva = moverConTecla(pref.posicion, e.key);
+          if (!nueva) return;
+          e.preventDefault();
+          guardarMascota({ ...leerMascota(), posicion: nueva });
         }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -255,13 +340,27 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
         onPointerUp={alSoltar}
         onPointerCancel={alSoltar}
       >
-        <span className="mascota-cuerpo">
+        <span className="u-mascota-cuerpo">
           <PattyDibujo estado={estado} />
         </span>
+        {pendientes > 0 && (
+          <span className="u-mascota-numero" aria-hidden>
+            {pendientes > 9 ? "9+" : pendientes}
+          </span>
+        )}
       </button>
-      <button type="button" className="mascota-esconder" aria-label={`Esconder a ${nombre}`} title={`Esconder a ${nombre}`} onClick={esconder}>
+      <span className="u-oculto" id="mascota-ayuda">
+        Con las flechas del teclado la cambias de lugar.
+      </span>
+      <button
+        type="button"
+        className="u-mascota-esconder"
+        aria-label={`Esconder a ${nombre}`}
+        title={`Esconder a ${nombre}`}
+        onClick={() => guardarMascota({ ...leerMascota(), oculta: true })}
+      >
         ×
       </button>
-    </div>
+    </aside>
   );
 }

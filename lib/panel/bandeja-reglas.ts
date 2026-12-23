@@ -1,7 +1,8 @@
 import type { Etapa } from "../crm/perfil";
+import { cuerpoDe, enUnaLinea, resumenCuerpo } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
 
-// La lista de chats: en qué está cada uno y qué se ve de su último mensaje. Puro; se lee en `bandeja.ts`.
+// La lista de chats: en qué está cada uno, qué se ve de su último mensaje y cómo se busca. Puro; se lee en `bandeja.ts`.
 
 /**
  * "hablar": pidió hablar con el corredor. "respuesta": la asistente dejó una respuesta por aprobar. "sin_contestar": lo
@@ -29,41 +30,40 @@ export interface ChatEnLista {
   cuando: string;
   /** WhatsApp deja escribirle con texto libre hasta 24 horas después de su último mensaje. */
   abierto: boolean;
-  /** Días completos desde que se le escribió y no contesta; null si lo último lo dijo él. */
+  /** Días completos desde que se le escribió y no contesta; null si lo último lo dijo él o no le llegó. */
   silencio: number | null;
+  /** Lo que escribió el cliente y nadie ha contestado: cuántos mensajes (hasta 30) y desde cuándo espera. */
+  sinContestar: { cuantos: number; desde: string } | null;
+  /** La casa que le interesa. */
+  casa: { titulo: string; codigo: string } | null;
 }
 
 const DIA = 24 * 60 * 60_000;
 /** Lo que se tarda en contestar por su cuenta: antes de eso no está "sin contestar". */
 export const GRACIA_MS = 5 * 60_000;
 
-const NOMBRE_TIPO: Record<string, string> = { imagen: "Foto", audio: "Nota de voz", documento: "Documento", ubicacion: "Ubicación", plantilla: "Mensaje de aviso" };
+/** Una sola línea, sin saltos, asteriscos de WhatsApp ni direcciones de internet: "Foto: la cocina". */
+export const vistaDe = (m: UltimoMensaje | null): string => (m ? resumenCuerpo(cuerpoDe(m)) : "Todavía no hay mensajes");
 
-/** Una sola línea, sin saltos ni asteriscos de WhatsApp. */
-export function vistaDe(m: UltimoMensaje | null): string {
-  if (!m) return "Todavía no hay mensajes";
-  const texto = (m.contenido ?? "")
-    // Como WhatsApp: el signo va pegado a la palabra ("*Casa*"); en "2 * 3 * 4" se queda.
-    .replace(/(^|[\s(¿¡"«])([*_~])(\S(?:[^*_~\n]*\S)?)\2(?=$|[\s.,;:!?)»"])/gm, "$1$3")
-    .replace(/\s+/g, " ")
-    .trim();
-  return texto || NOMBRE_TIPO[m.tipo] || "Archivo";
-}
-
+/**
+ * `sinContestar`: lo que calculó `sinContestarDe` con sus últimos mensajes; si no se da, se mira solo de quién es el último. Pedir
+ * hablar con el corredor gana a la respuesta que haya dejado la asistente: esa solo le avisa que ya se lo pasó.
+ */
 export function estadoDe(
-  c: { estado: string; control: string; conBorrador: boolean; ultimo: UltimoMensaje | null },
+  c: { estado: string; control: string; conBorrador: boolean; ultimo: UltimoMensaje | null; sinContestar?: ChatEnLista["sinContestar"] },
   ahora: Date,
 ): EstadoChat {
   if (c.estado === "cerrada") return "cerrado";
-  if (c.conBorrador) return "respuesta";
   if (c.estado === "escalada") return "hablar";
-  if (c.ultimo?.direccion === "entrante" && ahora.getTime() - Date.parse(c.ultimo.created_at) > GRACIA_MS) return "sin_contestar";
+  if (c.conBorrador) return "respuesta";
+  const espera = c.sinContestar === undefined ? c.ultimo?.direccion === "entrante" : c.sinContestar !== null;
+  if (espera && c.ultimo && ahora.getTime() - Date.parse(c.ultimo.created_at) > GRACIA_MS) return "sin_contestar";
   return c.control === "corredor" ? "tuyo" : "asistente";
 }
 
-/** Días que lleva callado después de que se le escribió. */
+/** Días que lleva callado después de que se le escribió. Lo que no le llegó no cuenta: no está callado, no lo ha visto. */
 export function silencioDe(m: UltimoMensaje | null, ahora: Date): number | null {
-  return m?.direccion === "saliente" ? Math.floor((ahora.getTime() - Date.parse(m.created_at)) / DIA) : null;
+  return m?.direccion === "saliente" && m.estado_entrega !== "fallido" ? Math.floor((ahora.getTime() - Date.parse(m.created_at)) / DIA) : null;
 }
 
 export type FiltroChat = "todos" | "esperan" | "tuyos" | "callados" | "cerrados";
@@ -88,5 +88,74 @@ export function pasaFiltro(c: ChatEnLista, f: FiltroChat): boolean {
   return true;
 }
 
-/** Por nombre, teléfono o lo último que se dijo. */
-export const textoDelChat = (c: ChatEnLista) => paraBuscar(`${c.contacto.nombre ?? ""} ${c.contacto.telefono} ${c.vista}`);
+/** Los que esperan al corredor, primero quien lleva más tiempo, y después los demás, primero lo más reciente. */
+export function repartirChats(chats: ChatEnLista[]): { esperan: ChatEnLista[]; resto: ChatEnLista[] } {
+  const desde = (c: ChatEnLista) => Date.parse(c.sinContestar?.desde ?? c.cuando);
+  return {
+    esperan: chats.filter(esperaAlgo).sort((a, b) => desde(a) - desde(b)),
+    resto: chats.filter((c) => !esperaAlgo(c)).sort((a, b) => Date.parse(b.cuando) - Date.parse(a.cuando)),
+  };
+}
+
+/** Por nombre, teléfono, casa o lo último que se dijo: para filtrar lo que ya está en la pantalla. En todo lo dicho busca `buscarChats`. */
+export const textoDelChat = (c: ChatEnLista) =>
+  paraBuscar(`${c.contacto.nombre ?? ""} ${c.contacto.telefono} ${c.casa ? `${c.casa.titulo} ${c.casa.codigo}` : ""} ${c.vista}`);
+
+// ---------- Buscar en todos los chats ----------
+
+/** El pedazo donde está lo que se buscó, para mostrarlo con lo encontrado resaltado. */
+export interface Trozo {
+  antes: string;
+  igual: string;
+  despues: string;
+}
+
+/** Con menos letras, buscar en los mensajes trae casi todos los chats. */
+export const LETRAS_NOMBRE = 2;
+export const LETRAS_MENSAJE = 3;
+
+const CON_TILDE: Record<string, string> = { a: "aáàâãä", e: "eéèêë", i: "iíìîï", o: "oóòôõö", u: "uúùûü", n: "nñ", c: "cç" };
+/**
+ * Una palabra (ya sin tildes) como expresión para la base, que no sabe comparar sin tildes: cada letra que puede llevarla va con todas sus
+ * formas. Lo demás va tal cual: un punto es un punto.
+ */
+export const patronDe = (palabra: string): string =>
+  Array.from(palabra, (l) => {
+    const formas = CON_TILDE[l];
+    return formas ? `[${formas}${formas.toUpperCase()}]` : l.replace(/[.^$*+?()[\]{}|\\]/, "\\$&");
+  }).join("");
+
+/** ¿Es un teléfono? Sus números sin formato, o null. */
+export function digitosBuscados(busqueda: string): string | null {
+  const digitos = busqueda.replace(/\D/g, "");
+  return digitos.length >= 4 && /^[\d\s()+.-]+$/.test(busqueda) ? digitos : null;
+}
+
+/** Dónde aparece lo buscado: la frase completa o, si están todas las palabras pero sueltas, la más larga. null si falta alguna. */
+export function trozoDe(texto: string, busqueda: string, alrededor = 40): Trozo | null {
+  const letras = Array.from(enUnaLinea(texto).normalize("NFC"));
+  // Sin tildes ni mayúsculas, y de qué letra del texto viene cada una: para resaltar lo que de verdad está escrito.
+  let plano = "";
+  const origen: number[] = [];
+  letras.forEach((letra, i) => {
+    const simple = letra === " " ? letra : paraBuscar(letra);
+    plano += simple;
+    // Una por posición y no por letra: un emoji ocupa dos.
+    for (let k = 0; k < simple.length; k++) origen.push(i);
+  });
+  const frase = paraBuscar(busqueda);
+  const palabras = frase.split(" ").filter(Boolean);
+  if (palabras.length === 0 || !palabras.every((p) => plano.includes(p))) return null;
+  const buscada = plano.includes(frase) ? frase : palabras.sort((a, b) => b.length - a.length)[0]!;
+  const en = plano.indexOf(buscada);
+  const desde = origen[en]!;
+  const hasta = origen[en + buscada.length - 1]! + 1;
+  const antes = letras.slice(0, desde).join("");
+  const despues = letras.slice(hasta).join("");
+  return {
+    // Se corta en un espacio: media palabra al principio o al final no se entiende.
+    antes: antes.length > alrededor ? `…${antes.slice(-alrededor).replace(/^\S*\s/, "")}` : antes,
+    igual: letras.slice(desde, hasta).join(""),
+    despues: despues.length > alrededor * 2 ? `${despues.slice(0, alrededor * 2).replace(/\s\S*$/, "")}…` : despues,
+  };
+}

@@ -157,10 +157,10 @@ export function mensajePropuesta(
   return lineas.join("\n");
 }
 
-/** wa.me al número del cliente con el texto ya escrito, para abrirlo desde el WhatsApp de la corredora. */
-export function enlaceWhatsApp(telefono: string, texto: string): string {
+/** wa.me al número del cliente con el texto ya escrito (si hay), para abrirlo desde el WhatsApp de la corredora. */
+export function enlaceWhatsApp(telefono: string, texto = ""): string {
   const e164 = telefonoE164(telefono);
-  return `https://wa.me/${e164 ? e164.slice(1) : ""}?text=${encodeURIComponent(texto)}`;
+  return `https://wa.me/${e164 ? e164.slice(1) : ""}${texto.trim() ? `?text=${encodeURIComponent(texto.trim())}` : ""}`;
 }
 
 /** Lo que queda en la Historia del cliente. */

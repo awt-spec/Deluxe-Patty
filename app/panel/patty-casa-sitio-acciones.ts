@@ -9,15 +9,17 @@ import type { Corredor, FichaParcial, Foto } from "@/lib/datos/tipos";
 import { fotosPropias } from "@/lib/fotos/origen";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
-import { ordenarFotos } from "@/lib/panel/formularios";
+import { ETIQUETA_ESTADO, ordenarFotos } from "@/lib/panel/formularios";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { hayTurnoPorMinuto } from "@/lib/panel/turno-ia";
 import { reclamarEnvio } from "@/lib/panel/una-vez";
 import { MAX_TEXTO_CASA, conversarCasaTexto, textosLimpios, type ModoTexto } from "@/lib/propiedades/casa-texto";
 import { MAX_MENSAJES_FICHA, MAX_TEXTO_FICHA, fichaLimpia } from "@/lib/propiedades/conversar";
 import { MAX_FOTOS_CASA_SITIO, armarPedidoCasa, leerRespuestaCasa, urlFuncionCasa, type TextosCasa } from "@/lib/sitio/casa";
+import { notaDeEstado, type EstadoCasa } from "@/lib/sitio/casa-del-sitio";
 import { configFotosSitio, enviarAlSitio, mensajeFallaSitio } from "@/lib/sitio/fotos";
 import { fotosDeCasa, fuentesSitio, hostsDeFotos } from "@/lib/sitio/importar";
+import { marcarEstado } from "@/lib/sitio/marcas-de-estado";
 import { sitiosWeb } from "@/lib/sitio/modo-corredor";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -127,7 +129,7 @@ export async function armarCasaDesdeTexto(p: {
 type FilaCasa = {
   id: string;
   codigo: string;
-  estado: string;
+  estado: EstadoCasa;
   operacion: "venta" | "alquiler";
   tipo: FichaParcial["tipo"];
   precio: number | null;
@@ -151,7 +153,8 @@ function fichaDeFila(c: FilaCasa): FichaParcial {
   return fichaLimpia({ ...c, amenidades: c.amenidades ?? [] });
 }
 
-export type ResultadoPublicar = { ok: true; demo: boolean; codigo: string | null; urlCasa: string | null; fotos: string[] } | Fallo;
+/** `aviso`: algo que la persona tiene que saber aunque se publicó (por ejemplo, que en el sitio quedó disponible y aquí no). */
+export type ResultadoPublicar = { ok: true; demo: boolean; codigo: string | null; urlCasa: string | null; fotos: string[]; aviso?: string } | Fallo;
 
 /**
  * "Sí, guardar y publicar en el sitio": la casa ya está guardada en el portal (con sus fotos). Se manda firmada a
@@ -170,6 +173,10 @@ export async function publicarCasaEnSitio(p: { casaId: unknown; textos: unknown;
   if (!data) return { ok: false, motivo: "No encontré la casa." };
   const casa = data as FilaCasa;
   if (/^DP-/i.test(casa.codigo)) return { ok: false, motivo: "Esa casa ya está en el sitio." };
+  // El sitio la publica siempre como disponible, y desde ahí la importación la pondría en oferta también aquí.
+  if (casa.estado !== "activa") {
+    return { ok: false, motivo: `Esta casa está ${ETIQUETA_ESTADO[casa.estado].toLowerCase()} y al sitio solo van las que están en oferta. Ponla en oferta en Mis casas y vuelve a intentarlo.` };
+  }
   const textos = textosLimpios(p.textos) ?? {
     titulo_es: casa.titulo,
     titulo_en: casa.titulo,
@@ -211,19 +218,25 @@ export async function publicarCasaEnSitio(p: { casaId: unknown; textos: unknown;
     console.error(JSON.stringify({ evento: "error_sitio_casa", corredorId: corredor.id, causa: "respuesta" }));
     return { ok: true, demo: false, codigo: null, urlCasa: null, fotos: [] };
   }
-  await anotarCasaPublicada(admin, corredor.id, casa.id, respuesta.codigo, fotos, respuesta.fotos, hostExportacion).catch((e) =>
-    console.error(JSON.stringify({ evento: "error_sitio_casa_anotar", corredorId: corredor.id, error: errorSeguro(e) })),
-  );
+  let aviso: string | null = null;
+  try {
+    aviso = await anotarCasaPublicada(admin, corredor.id, casa.id, respuesta.codigo, fotos, respuesta.fotos, hostExportacion);
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "error_sitio_casa_anotar", corredorId: corredor.id, error: errorSeguro(e) }));
+  }
   console.info(JSON.stringify({ evento: "sitio_casa_publicada", corredorId: corredor.id, fotos: respuesta.fotos.length }));
   revalidatePath(`/panel/propiedades/${casa.id}`);
   revalidatePath("/panel/propiedades");
-  return { ok: true, demo: false, codigo: respuesta.codigo, urlCasa: respuesta.urlCasa, fotos: respuesta.fotos };
+  return { ok: true, demo: false, codigo: respuesta.codigo, urlCasa: respuesta.urlCasa, fotos: respuesta.fotos, ...(aviso ? { aviso } : {}) };
 }
 
 /**
  * La casa del portal pasa a ser "la del sitio": toma su código DP-XXXXXX (la importación la encuentra por ahí y no
  * crea otra) y cada foto enviada lleva `fuente` = su dirección en el sitio (normalizada como la importación) y
  * `al_sitio`, para que no se copie de nuevo ni se quite mientras la exportación del sitio todavía no la lista.
+ *
+ * Si mientras se publicaba dejó de estar en oferta (otra pantalla la marcó vendida), queda antes la marca que respeta la
+ * importación: sin ella, en 10 minutos volvería a ofrecerse. Devuelve lo que hay que decirle a la persona, o null.
  */
 async function anotarCasaPublicada(
   admin: ReturnType<typeof createAdminClient>,
@@ -233,10 +246,16 @@ async function anotarCasaPublicada(
   enviadas: Foto[],
   delSitio: string[],
   hostExportacion: string,
-) {
+): Promise<string | null> {
   const ahora = new Date().toISOString();
-  const { data } = await admin.from("propiedades").select("fotos").eq("corredor_id", corredorId).eq("id", casaId).maybeSingle();
-  const actuales = ordenarFotos(((data as { fotos?: Foto[] } | null)?.fotos ?? []) as Foto[]);
+  const { data } = await admin.from("propiedades").select("fotos, estado").eq("corredor_id", corredorId).eq("id", casaId).maybeSingle();
+  const fila = data as { fotos?: Foto[]; estado?: EstadoCasa } | null;
+  const estado = fila?.estado ?? "activa";
+  // Aunque la marca no quede, se anota el código: sin él la importación crearía la casa repetida. Lo revisa soporte.
+  if (estado !== "activa" && !(await marcarEstado(admin, corredorId, casaId, estado))) {
+    reportarFalla("error_marca_casa_publicada", { corredorId, error: "sin_marca" });
+  }
+  const actuales = ordenarFotos(fila?.fotos ?? []);
   const fuentes = fotosDeCasa(delSitio, hostExportacion);
   const porUrl = new Map(enviadas.map((f, i) => [f.url, fuentes.length === enviadas.length ? fuentes[i] : undefined]));
   const fotos = actuales.map((f) => {
@@ -245,4 +264,5 @@ async function anotarCasaPublicada(
   });
   const { error } = await admin.from("propiedades").update({ codigo, fotos }).eq("corredor_id", corredorId).eq("id", casaId);
   if (error) throw Object.assign(new Error("anotar"), { code: error.code });
+  return estado === "activa" ? null : notaDeEstado(estado, "activa");
 }

@@ -1,0 +1,317 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { telefonoBonito } from "@/lib/crm/perfil";
+import { MAX_FOTOS_PROPUESTA, mensajePropuesta } from "@/lib/crm/propuestas";
+import { aQuien } from "@/lib/panel/chat-reglas";
+import { listaDeCodigos, parDe, siguienteDe, type CasaDeRevisar, type ClienteDeCasa } from "@/lib/panel/revisar-reglas";
+import { BotonEnviar } from "../boton-enviar";
+import { EnlaceWhatsApp } from "../conversaciones/enlace-whatsapp";
+import { IconoCasa, IconoCheck, IconoDesplegar } from "../iconos";
+import { Miniatura } from "../miniatura";
+import { CampoArea } from "../ui/campos";
+import { EnlaceRapido } from "../ui/enlace-rapido";
+import { Formulario } from "../ui/formulario";
+import { BotonEnlace, ChipEtapa, FotoRedonda, Nota, Tarjeta, Vacio } from "../ui/piezas";
+import { useUnaVez, type Accion } from "./envio";
+import { useGuardado } from "./guardado";
+
+// Casas para tus clientes: cada casa nueva una vez, con todos a los que les sirve y por qué. El mensaje llega plegado y se abre uno a
+// la vez. «Abrir WhatsApp» no da nada por mandado: al volver se pregunta.
+
+export interface AccionesCasas {
+  enviar: Accion;
+  mandada: Accion;
+  descartar: Accion;
+  deshacer: Accion;
+}
+
+/** Con cinco clientes o menos no se esconde a nadie. */
+const CLIENTES_A_LA_VISTA = 4;
+/** Lo más largo que acepta WhatsApp en un mensaje. */
+const LARGO_MENSAJE = 4000;
+const NADIE: string[] = [];
+
+export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: string | null; acciones: AccionesCasas }) {
+  const pares = casas.flatMap((c) => c.clientes.map((x) => parDe(x.id, c.casa.id)));
+  const [abiertas, setAbiertas] = useGuardado("revisar-casas-abiertas", listaDeCodigos, NADIE);
+  const recordar = (par: string, si: boolean) => setAbiertas((a) => (si ? [...a.filter((x) => x !== par), par].slice(-100) : a.includes(par) ? a.filter((x) => x !== par) : a));
+  /** Cuál mensaje está abierto: uno a la vez. */
+  const [escribiendo, setEscribiendo] = useState<string | null>(null);
+  const [salio, setSalio] = useState<{ par: string; antes: string[] } | null>(null);
+  const yaFue = useRef<typeof salio>(null);
+
+  // Al salir una fila, el foco pasa a la que sigue sin mover la pantalla: si se pierde, el teclado vuelve al principio de la página.
+  useEffect(() => {
+    if (!salio || yaFue.current === salio || pares.includes(salio.par)) return;
+    yaFue.current = salio;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const sigue = siguienteDe(salio.antes, pares, salio.par);
+    const fila = sigue && document.getElementById(`revisar-${sigue}`);
+    const casa = fila && fila.closest("[data-casa]")?.querySelector<HTMLElement>("[aria-expanded]");
+    (fila && fila.offsetParent ? fila : casa || document.getElementById("revisar-casas"))?.focus({ preventScroll: true });
+  });
+
+  const resuelta = (par: string) => {
+    recordar(par, false);
+    setSalio({ par, antes: pares });
+    setEscribiendo((e) => (e === par ? null : e));
+  };
+
+  if (casas.length === 0)
+    return (
+      <Tarjeta sinRelleno>
+        <div id="revisar-casas" tabIndex={-1} className="u-revisar-nada">
+          <Vacio Icono={IconoCasa} titulo="Ninguna casa por mandar" accion={<BotonEnlace href="/panel/propiedades/nueva">Agregar una casa</BotonEnlace>}>
+            Cuando entre una casa que calce con lo que busca un cliente, sale aquí.
+          </Vacio>
+        </div>
+      </Tarjeta>
+    );
+
+  return (
+    <ul className="u-revisar-casas" id="revisar-casas" tabIndex={-1} aria-label="Casas nuevas y a quién le sirven">
+      {casas.map((c) => (
+        <Casa key={c.casa.id} c={c} sola={casas.length === 1}>
+          {(x) => {
+            const par = parDe(x.id, c.casa.id);
+            return (
+              <Cliente
+                key={par}
+                par={par}
+                c={x}
+                casa={c.casa}
+                yo={yo}
+                acciones={acciones}
+                abierto={escribiendo === par}
+                abrir={(si) => setEscribiendo(si ? par : null)}
+                pregunta={abiertas.includes(par)}
+                preguntar={(si) => recordar(par, si)}
+                alResolver={() => resuelta(par)}
+              />
+            );
+          }}
+        </Casa>
+      ))}
+    </ul>
+  );
+}
+
+function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children: (x: ClienteDeCasa) => React.ReactNode }) {
+  const { casa, clientes } = c;
+  // En el teléfono cada casa llega plegada; en la computadora se ven todas abiertas.
+  const [abierta, setAbierta] = useState(sola);
+  const [todos, setTodos] = useState(false);
+  const lista = useId();
+  const visibles = todos || clientes.length <= CLIENTES_A_LA_VISTA + 1 ? clientes : clientes.slice(0, CLIENTES_A_LA_VISTA);
+  const aCuantos = clientes.length === 1 ? `Le sirve a ${aQuien(clientes[0]!)}` : `Le sirve a ${clientes.length} clientes`;
+  return (
+    <li className="u-tarjeta u-revisar-casa" data-casa={casa.id} data-abierta={abierta ? "si" : undefined}>
+      <div className="u-revisar-casa-cabeza">
+        <span className="u-revisar-casa-foto">{casa.foto ? <Miniatura src={casa.foto} ancho={320} loading="lazy" /> : <IconoCasa tamano={26} />}</span>
+        <div className="u-revisar-casa-texto">
+          <h2 className="u-revisar-casa-titulo">
+            <EnlaceRapido href={`/panel/propiedades/${casa.id}`} className="u-revisar-casa-enlace u-solo-pc">
+              {casa.titulo}
+            </EnlaceRapido>
+            <span className="u-solo-tel">{casa.titulo}</span>
+          </h2>
+          <span className="u-revisar-casa-datos">
+            <strong className="u-num">{c.precio}</strong>
+            {c.datos.map((d) => (
+              <span key={d}>{d}</span>
+            ))}
+          </span>
+          <span className="u-revisar-casa-pie">
+            <span className="u-revisar-casa-cuantos">{aCuantos}</span>
+            <span className="u-suave">Entró {c.entro}</span>
+          </span>
+        </div>
+        <button type="button" className="u-boton-icono u-revisar-casa-flecha u-solo-tel" aria-expanded={abierta} aria-controls={lista} aria-label={`${casa.titulo}. ${aCuantos}`} onClick={() => setAbierta((a) => !a)}>
+          <IconoDesplegar tamano={18} />
+        </button>
+      </div>
+      <div className="u-revisar-casa-gente" id={lista}>
+        <ul className="u-revisar-clientes" aria-label={`A quién le sirve ${casa.titulo}`}>
+          {visibles.map(children)}
+        </ul>
+        {visibles.length < clientes.length && (
+          <button type="button" className="u-enlace u-revisar-mas" onClick={() => setTodos(true)}>
+            Ver los otros {clientes.length - visibles.length}
+          </button>
+        )}
+        <EnlaceRapido href={`/panel/propiedades/${casa.id}`} className="u-enlace u-revisar-mas u-solo-tel">
+          Ver la casa
+        </EnlaceRapido>
+      </div>
+    </li>
+  );
+}
+
+function Cliente({
+  par,
+  c,
+  casa,
+  yo,
+  acciones,
+  abierto,
+  abrir,
+  pregunta,
+  preguntar,
+  alResolver,
+}: {
+  par: string;
+  c: ClienteDeCasa;
+  casa: CasaDeRevisar["casa"];
+  yo: string | null;
+  acciones: AccionesCasas;
+  abierto: boolean;
+  abrir: (si: boolean) => void;
+  /** Se le abrió WhatsApp y falta saber si se le mandó. */
+  pregunta: boolean;
+  preguntar: (si: boolean) => void;
+  alResolver: () => void;
+}) {
+  const nombre = c.nombre ?? telefonoBonito(c.telefono);
+  const corto = aQuien(c);
+  // Lo que ella cambió se queda aunque cierre el mensaje.
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const texto = escrito ?? mensajePropuesta(c, casa, { nombre_contacto: yo });
+  const quien = (
+    <>
+      <input type="hidden" name="contacto" value={c.id} />
+      <input type="hidden" name="casa" value={casa.id} />
+    </>
+  );
+  const enWhatsApp = (clase: string) => (
+    <EnlaceWhatsApp telefono={c.telefono} texto={texto} alAbrir={() => preguntar(true)} className={clase}>
+      <span className="u-solo-pc">Abrir WhatsApp</span>
+      <span className="u-solo-tel">WhatsApp</span>
+      <span className="u-oculto"> con {nombre}</span>
+    </EnlaceWhatsApp>
+  );
+  return (
+    <li className="u-revisar-cliente" id={`revisar-${par}`} tabIndex={-1} data-abierto={abierto ? "si" : undefined}>
+      <FotoRedonda nombre={c.nombre} telefono={c.telefono} />
+      <div className="u-revisar-cliente-quien">
+        <EnlaceRapido href={`/panel/clientes/${c.id}`} className="u-revisar-cliente-nombre">
+          {nombre}
+        </EnlaceRapido>
+        <ChipEtapa etapa={c.etapa} />
+        {c.nombre && (
+          <span className={`u-revisar-cliente-telefono${c.repetido ? "" : " u-solo-pc"}`}>
+            {telefonoBonito(c.telefono)}
+            {c.repetido && <span className="u-revisar-cliente-repetido">Tienes otro cliente con este nombre</span>}
+          </span>
+        )}
+      </div>
+      {c.porque.length > 0 && (
+        <ul className="u-revisar-porque" aria-label={`Por qué le sirve a ${corto}`}>
+          {c.porque.map((p) => (
+            <li key={p} className="u-revisar-porque-razon">
+              <IconoCheck tamano={15} />
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {pregunta ? (
+        <div className="u-revisar-pregunta" role="group" aria-label={`Sobre el mensaje a ${corto}`}>
+          <strong>¿Se la mandaste a {corto}?</strong>
+          <Formulario accion={acciones.mandada} alDeshacer={acciones.deshacer} alListo={alResolver}>
+            {quien}
+            <BotonEnviar tipo="suave" chico texto="Sí, ya se la mandé" pendiente="Anotando…" />
+          </Formulario>
+          <button type="button" className="u-boton" data-tamano="chico" onClick={() => preguntar(false)}>
+            Todavía no
+          </button>
+        </div>
+      ) : abierto ? (
+        <Mensaje
+          corto={corto}
+          texto={texto}
+          cerrada={c.cerrada}
+          conFotos={!!casa.foto}
+          accion={acciones.enviar}
+          alEscribir={setEscrito}
+          alCerrar={() => {
+            abrir(false);
+            requestAnimationFrame(() => document.getElementById(`revisar-${par}`)?.querySelector<HTMLElement>("[data-abre]")?.focus({ preventScroll: true }));
+          }}
+          alResolver={alResolver}
+          enWhatsApp={enWhatsApp}
+        >
+          {quien}
+        </Mensaje>
+      ) : (
+        <div className="u-revisar-cliente-acciones">
+          {c.cerrada && enWhatsApp("u-boton u-revisar-boton u-revisar-boton-suave")}
+          <button type="button" className="u-boton u-revisar-boton" data-tipo={c.cerrada ? undefined : "suave"} data-abre onClick={() => abrir(true)}>
+            {c.cerrada ? "Ver mensaje" : "Mandársela"}
+            <span className="u-oculto"> a {nombre}</span>
+          </button>
+          {!c.cerrada && enWhatsApp("u-boton u-revisar-boton")}
+          <Formulario accion={acciones.descartar} alDeshacer={acciones.deshacer} alListo={alResolver} className="u-revisar-no">
+            {quien}
+            <BotonEnviar tipo="liso" className="u-revisar-boton" texto={<>No le sirve<span className="u-oculto"> a {nombre}</span></>} pendiente="Un momento…" />
+          </Formulario>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** El mensaje, para leerlo y cambiarlo antes de mandarlo. */
+function Mensaje({
+  corto,
+  texto,
+  cerrada,
+  conFotos,
+  accion,
+  alEscribir,
+  alCerrar,
+  alResolver,
+  enWhatsApp,
+  children,
+}: {
+  corto: string;
+  texto: string;
+  cerrada: string | null;
+  conFotos: boolean;
+  accion: Accion;
+  alEscribir: (t: string) => void;
+  alCerrar: () => void;
+  alResolver: () => void;
+  enWhatsApp: (clase: string) => React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const mandar = useUnaVez(accion);
+  const [inicial] = useState(texto);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    caja.current?.querySelector("textarea")?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className="u-revisar-mensaje" ref={caja} onInput={(e) => e.target instanceof HTMLTextAreaElement && alEscribir(e.target.value)}>
+      <Formulario accion={mandar} alListo={alResolver} className="u-revisar-mensaje-caja" etiqueta={`Mensaje para ${corto}`}>
+        {children}
+        {cerrada && <Nota tono="ambar">{cerrada}</Nota>}
+        <CampoArea
+          nombre="texto"
+          etiqueta={`Mensaje para ${corto}`}
+          valor={inicial}
+          renglones={Math.min(12, inicial.split("\n").length + 1)}
+          maximo={LARGO_MENSAJE}
+          ayuda={cerrada ? undefined : conFotos ? `Van también hasta ${MAX_FOTOS_PROPUESTA} fotos de la casa.` : "Esta casa no tiene fotos: va solo el texto."}
+        />
+        <div className="u-campos-pie">
+          {!cerrada && <BotonEnviar tipo="primario" texto="Mandar" pendiente="Mandando…" ariaLabel={`Mandar a ${corto}`} />}
+          {enWhatsApp(cerrada ? "u-boton u-revisar-boton-verde" : "u-boton")}
+          <button type="button" className="u-boton" data-tipo="liso" onClick={alCerrar}>
+            Cerrar
+          </button>
+        </div>
+      </Formulario>
+    </div>
+  );
+}

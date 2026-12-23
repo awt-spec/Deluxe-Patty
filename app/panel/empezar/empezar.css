@@ -1,0 +1,167 @@
+/* La puesta en marcha y «contesta sola». El índice y sus renglones son los de Ajustes (../ajustes/ajustes.css). */
+@layer legado, u-base, u-kit;
+
+.u-empezar-numero {
+  font-size: 14px;
+  font-weight: 700;
+}
+.u-empezar-numero[data-estado="hecho"] {
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+}
+.u-empezar-numero[data-estado="falta"],
+.u-empezar-numero[data-estado="revisar"] {
+  background: var(--u-ambar-suave);
+  color: var(--u-ambar-tinta);
+}
+
+/* Un paso: lo que hay y, si cabe al lado, su dibujo. */
+.u-empezar-paso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+.u-empezar-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-empezar-dibujo {
+  display: none;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--u-relleno);
+}
+.u-empezar-dibujo > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@container (min-width: 700px) {
+  .u-empezar-paso[data-dibujo] {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  }
+  .u-empezar-dibujo {
+    display: block;
+  }
+}
+.u-empezar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.u-empezar-casas {
+  overflow: hidden;
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+}
+.u-empezar-puntos {
+  display: grid;
+  gap: 7px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.u-empezar-correo {
+  overflow-wrap: anywhere;
+}
+.u-empezar-ayuda {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+}
+.u-empezar-ayuda dt {
+  font-weight: 650;
+}
+.u-empezar-ayuda dd {
+  margin: 0;
+  color: var(--u-tinta-2);
+}
+.u-empezar-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+.u-empezar-pie > .u-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+.u-empezar-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+/* Lo último que se le corrigió: lo que escribió y lo que se mandó, con su nombre al lado. */
+.u-empezar-correcciones > li + li {
+  border-top: 1px solid var(--u-borde);
+}
+.u-empezar-correcciones dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 12px var(--u-tarjeta-relleno);
+}
+.u-empezar-correcciones dt {
+  font-size: var(--u-letra-chica);
+  line-height: 1.6;
+  color: var(--u-tinta-3);
+}
+.u-empezar-correcciones dd {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.u-empezar-correcciones dd:first-of-type {
+  color: var(--u-tinta-3);
+}
+.u-empezar-correcciones dd:last-of-type {
+  font-weight: 550;
+}
+.u-empezar-lista {
+  max-width: 640px;
+  padding: 6px var(--u-tarjeta-relleno) 14px;
+}
+.u-empezar-seguir {
+  margin-top: 14px;
+}
+@media (max-width: 899px) {
+  /* Ya está lista: lo que sigue va primero y los pasos hechos debajo. */
+  .u-ajustes-marco[data-lista] > .u-ajustes-contenido {
+    display: grid;
+    order: -1;
+  }
+}
+
+/* En el Inicio, mientras falte algo. */
+.u-empezar-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px var(--u-tarjeta-relleno);
+}
+.u-empezar-tarjeta-texto {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.u-empezar-tarjeta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 899px) {
+  .u-empezar-tarjeta-acciones {
+    flex: 1;
+    justify-content: flex-end;
+  }
+}

@@ -94,7 +94,7 @@ export function Chat({ nombreCorredor, corredorId }: { nombreCorredor: string; c
     setTexto("");
     setLineas((l) => [...l, { tipo: "cliente", texto: limpio }]);
     try {
-      const r = await probarTurno(estado, limpio);
+      const r = await probarTurno(estado, { texto: limpio });
       if ("error" in r) {
         setError(r.error);
         setLineas((l) => l.slice(0, -1));

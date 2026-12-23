@@ -39,3 +39,66 @@ describe("contexto de Patty", () => {
     expect(demo).not.toContain("Buenos días");
   });
 });
+
+// Falla 10 del informe: la demo cortaba el plan en la primera línea vacía (la que va tras el saludo) y siempre decía "no veo nada pendiente".
+describe("la demo cuenta el plan de verdad", () => {
+  const corredor = { id: "c1", nombre_contacto: "Pati", zona_horaria: CR, zona_base: null } as never;
+  const cliente = { nombre: "Laura Ficticia", telefono: "+50600000001" };
+  const plan = {
+    citasHoy: [{ inicio: new Date("2026-11-18T16:00:00Z"), fin: new Date("2026-11-18T17:00:00Z"), cliente: cliente.nombre, propiedad: "Casa Escazú", zona: "Escazú", estado: "confirmada" }],
+    citasManana: 0,
+    borradoresPendientes: 2,
+    conversacionesEscaladas: ["Diego Ficticio"],
+    seguimientos: [{ cliente: "Marta Ficticia", nota: "Preguntarle por la oferta" }],
+    seguimientosTotal: 1,
+    sinRespuesta: [],
+    visitasSinResultado: [],
+  };
+  const ahora = new Date("2026-11-18T14:00:00Z");
+  const contexto = async (datos: object) => {
+    const vacio = { data: [], error: null };
+    const cadena: unknown = new Proxy({}, { get: (_t, k) => (k === "then" ? (f: (v: unknown) => unknown) => f(vacio) : () => cadena) });
+    const deps = { repo: { datosPlan: async () => datos, propiedadesActivas: async () => [] }, ahora: () => ahora } as never;
+    return contextoPatty(deps, { from: () => cadena } as never, corredor, ahora);
+  };
+
+  it("«¿Qué tengo hoy?» trae las visitas, las llamadas y lo que espera, y nada de lo que sigue en el contexto", async () => {
+    const r = respuestaPattyDemo(await contexto(plan), "¿Qué tengo hoy?");
+    expect(r).not.toContain("no veo nada pendiente");
+    for (const nombre of ["Laura Ficticia", "Marta Ficticia", "Diego Ficticio"]) expect(r).toContain(nombre);
+    expect(r).toContain("### Visitas de hoy (1)");
+    for (const otra of ["Casas activas", "Visitas de los próximos 7 días", "Buenos días", "¿Tienes algún compromiso"]) expect(r).not.toContain(otra);
+    // El formato de WhatsApp (*así* y _así_) no se ve crudo en el chat.
+    expect(r).not.toMatch(/(^|\s)_|[^*]\*[^*\s][^*\n]*[^*]\*([^*]|$)/m);
+  });
+
+  it("«¿A quién debería llamar?» contesta con las llamadas y quién espera, sin las visitas", async () => {
+    const r = respuestaPattyDemo(await contexto(plan), "¿A quién debería llamar?");
+    expect(r).toContain("Marta Ficticia (Preguntarle por la oferta)");
+    expect(r).toContain("Diego Ficticio");
+    expect(r).not.toContain("Laura Ficticia");
+    const vacio = respuestaPattyDemo(await contexto({ ...plan, borradoresPendientes: 0, conversacionesEscaladas: [], seguimientos: [], seguimientosTotal: 0 }), "¿A quién llamo?");
+    expect(vacio).toContain("no tienes llamadas pendientes");
+  });
+
+  it("«¿Cómo va el mes?» contesta con las cifras del negocio", async () => {
+    const r = respuestaPattyDemo(await contexto(plan), "¿Cómo va el mes?");
+    expect(r).toContain("- **Ganado este mes (noviembre):** sin cierres.");
+    expect(r).toContain("[Resultados](/panel/negocio)");
+    expect(r).not.toContain("está en cero");
+  });
+
+  it.each(["¿Cuánto gané?", "¿Cuánto ganó la oficina?", "dime mi comisión", "¿cuántas comisiones llevo?"])("«%s» también son las cifras del negocio", (pregunta) => {
+    const contexto = "Negocio (lo arma el código):\n- Ganado este mes: $12.000\n\nClientes:\n- Laura";
+    expect(respuestaPattyDemo(contexto, pregunta)).toContain("- **Ganado este mes:** $12.000");
+  });
+  it("una palabra que solo se parece no son las cifras", () => {
+    const contexto = "Negocio (lo arma el código):\n- Ganado este mes: $12.000\n\nClientes:\n- Laura";
+    expect(respuestaPattyDemo(contexto, "¿qué hago con los mesones?")).not.toContain("$12.000");
+  });
+
+  it("un día sin nada lo dice con sus palabras", async () => {
+    const r = respuestaPattyDemo(await contexto({ ...plan, citasHoy: [], borradoresPendientes: 0, conversacionesEscaladas: [], seguimientos: [], seguimientosTotal: 0 }), "¿Qué tengo hoy?");
+    expect(r).toContain("Hoy no tienes visitas agendadas.");
+  });
+});

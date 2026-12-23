@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { casaNombrada, filtrarCasas, pideHerramienta, problemasDeCasa, revisarCasas, rutaImagenRedes, type CasaHerramienta, type CasaParaRevisar } from "../lib/panel/herramientas-patty";
+import {
+  casaNombrada,
+  filtrarCasas,
+  pideHerramienta,
+  problemasDeCasa,
+  queTraer,
+  revisarCasas,
+  rutaImagenRedes,
+  type CasaHerramienta,
+  type CasaParaRevisar,
+} from "../lib/panel/herramientas-patty";
 
 // Herramientas del chat de Patty que resuelve el código: qué pide el mensaje y de qué casa.
 
@@ -34,6 +44,65 @@ describe("pideHerramienta", () => {
     "",
   ])("«%s» no es una herramienta", (texto) => {
     expect(pideHerramienta(texto)).toBeNull();
+  });
+});
+
+// Falla 7 del informe: palabras sueltas ("estado", "historia", "pdf", "publicación") abrían la tarjeta de una casa cuando la
+// pregunta era de clientes, ofertas o del mes. Esas las contesta Patty.
+describe("pideHerramienta no le quita preguntas a Patty", () => {
+  it.each([
+    "dame el estado de mis clientes",
+    "mándame el estado de las ofertas",
+    "prepárame un pdf con mis clientes",
+    "dame un resumen en pdf del mes",
+    "hazme un pdf de mis casas",
+    "dame la historia de Laura Méndez",
+    "muéstrame la historia del cliente de Escazú",
+    "quiero saber qué publicación funcionó mejor",
+    "quiero mejorar mi instagram",
+    "dame ideas para un reel",
+    "dame la ficha del cliente que vino ayer",
+    "revisa qué casas le sirven a Laura",
+    "¿Qué le digo a los dueños directos?",
+    "¿Cuántas fotos tiene la casa de Escazú?",
+    "¿Qué le falta al video de la casa?",
+    "mándame las fotos del cliente",
+    "necesito el estado de la visita de mañana",
+    "dame el estado de la casa de Escazú",
+    "la ficha de la casa de Escazú no tiene precio",
+    "consigue el teléfono del dueño de la casa de Escazú",
+  ])("«%s» es para Patty", (texto) => {
+    expect(pideHerramienta(texto)).toBeNull();
+  });
+
+  it.each([
+    ["hazme una historia", "historia"],
+    ["hazme una historia de Escazú", "historia"],
+    ["prepárame algo para mis estados de WhatsApp de la casa de Escazú", "historia"],
+    ["arma la historia de la casa de Santa Ana", "historia"],
+    ["dame el pdf de la casa de Escazú", "ficha"],
+    ["mándame la ficha de DP-01AB2C", "ficha"],
+    ["hazme una publicación de la casa de Escazú", "post"],
+    ["crea una imagen para instagram de la casa de Santa Ana", "post"],
+    ["hazme un post de la casa de Escazú para clientes extranjeros", "post"],
+    ["¿Me haces un post de la casa de Escazú?", "post"],
+    ["mándame la ficha para un cliente", "ficha"],
+    ["hazme historias de la casa de Escazú", "historia"],
+    ["post de la casa de Escazú", "post"],
+    ["mejorar mis fotos", "mejorar"],
+    ["dame las mejores fotos de la casa de Escazú", "fotos"],
+  ])("«%s» sí es %s", (texto, esperado) => {
+    expect(pideHerramienta(texto)).toBe(esperado);
+  });
+});
+
+// Falla 3: "Mejorar fotos con IA" pedía la ficha PDF en vez de las fotos.
+describe("qué se le pide al servidor con la casa ya elegida", () => {
+  it("fotos y mejorar piden las fotos; la ficha, la ficha; el diseño no pide nada", () => {
+    expect(queTraer("mejorar")).toBe("fotos");
+    expect(queTraer("fotos")).toBe("fotos");
+    expect(queTraer("ficha")).toBe("ficha");
+    for (const h of ["post", "historia", "video"] as const) expect(queTraer(h)).toBeNull();
   });
 });
 

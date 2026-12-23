@@ -3,8 +3,8 @@
 // lo usan las acciones del servidor y, para la vista previa, los formularios del navegador.
 // Dólares y colones nunca se mezclan: el precio de lista solo se compara si está en la misma moneda.
 
-import { montoContable, porcentaje, redondear } from "./contable";
-import { cifraAmbigua, comisionEstimada, leerCifra, monedaDe, NO_ENTENDI_MONTO, traeMiles, traeMoneda, validarOferta, type Moneda } from "./dinero";
+import { montoClaro, montoContable, porcentaje, redondear } from "./contable";
+import { cifraAmbigua, comisionEstimada, leerCifra, monedaDe, noEntendi, traeMiles, traeMoneda, validarOferta, type Moneda } from "./dinero";
 
 /** Precio de venta más bajo que se cree (más bajo es un error de dedo: "1,5" → $1,50). */
 export const MINIMO_VENTA: Record<Moneda, number> = { USD: 1_000, CRC: 500_000 };
@@ -16,6 +16,13 @@ export const PARTE_MINIMA_LISTA = 0.2;
 export const PORCENTAJE_IMPLICITO_MAX = 20;
 /** Una comisión escrita como monto que sea menos de esta parte del precio se cree un error ("5" leído como $5). */
 export const PARTE_MINIMA_COMISION = 0.005;
+/** Más de estas veces el precio de lista (misma moneda) casi siempre es un cero de más. */
+export const VECES_LISTA = 3;
+/** Sin precio de lista con el que comparar: por encima de esto se confirma. */
+export const MAXIMO_VENTA: Record<Moneda, number> = { USD: 20_000_000, CRC: 10_000_000_000 };
+export const MAXIMO_RENTA: Record<Moneda, number> = { USD: 50_000, CRC: 25_000_000 };
+/** Una comisión de venta por encima de este porcentaje, o del que cobra el corredor si es mayor, se confirma. */
+export const COMISION_ALTA_PCT = 10;
 
 export interface ContextoCierre {
   /** "venta" o "alquiler" (de la casa o de lo que buscaba el cliente). */
@@ -25,9 +32,9 @@ export interface ContextoCierre {
 }
 
 /** El precio de lista que sirve para comparar: solo en la misma moneda (dólares y colones no se comparan). */
-function listaComparable(moneda: Moneda, lista: ContextoCierre["lista"]): number | null {
-  if (!lista?.precio || !(lista.precio > 0) || lista.moneda === null || monedaDe(lista.moneda) !== moneda) return null;
-  return Number(lista.precio);
+export function listaComparable(moneda: Moneda, lista: { precio: number | string | null; moneda: string | null } | null | undefined): number | null {
+  const precio = Number(lista?.precio ?? 0);
+  return lista?.moneda && precio > 0 && monedaDe(lista.moneda) === moneda ? precio : null;
 }
 
 function creible(precio: number, moneda: Moneda, c: ContextoCierre): boolean {
@@ -58,12 +65,35 @@ export function precioIncreible(precio: number, moneda: Moneda, c: ContextoCierr
     : `${entendi}${contra}: no parece el precio final. Escríbelo completo, sin abreviar.`;
 }
 
+/**
+ * Un monto más alto de lo esperable no es un error (una casa se puede vender por encima de la lista), es una duda: se pregunta con
+ * lo que se entendió. null si no hay nada que confirmar.
+ */
+export function montoAlto(monto: number, moneda: Moneda, c: ContextoCierre = {}): string | null {
+  const lista = listaComparable(moneda, c.lista);
+  const alquiler = c.operacion === "alquiler";
+  if (lista !== null) {
+    if (monto <= lista * VECES_LISTA) return null;
+    const veces = String(Math.round((monto / lista) * 10) / 10).replace(".", ",");
+    return `Entendí ${montoClaro(monto, moneda)}: ${veces} veces lo que pide la casa (${montoClaro(lista, moneda)}). Revisa que no sobre un cero.`;
+  }
+  if (monto <= (alquiler ? MAXIMO_RENTA : MAXIMO_VENTA)[moneda]) return null;
+  return `Entendí ${montoClaro(monto, moneda)}${alquiler ? " al mes" : ""}. Revisa que no sobre un cero.`;
+}
+
+/** Lo mismo con la comisión. En alquiler no hace falta: nunca pasa de un mes de renta (`leerComision`). */
+export function comisionAlta(comision: number, precio: number, moneda: Moneda, operacion: string | null, pctCorredor: number | null | undefined): string | null {
+  const pct = redondear((comision / precio) * 100);
+  if (operacion === "alquiler" || pct <= Math.max(COMISION_ALTA_PCT, pctCorredor ?? 0)) return null;
+  return `Tu comisión quedaría en ${montoClaro(comision, moneda)}, el ${porcentaje(pct)} del precio.`;
+}
+
 export type ComisionLeida =
   | { ok: true; comision: number | null; porcentaje: number | null }
   | { ok: false; motivo: string };
 
 /** "«1,180» puede ser 1,18 o 1.180. Escribe … sin la coma: 1180, o con punto de miles: 1.180." */
-const ambigua = (texto: string, que: string) => {
+export const ambigua = (texto: string, que: string) => {
   const [a, b] = texto.replace(/[^\d,]/g, "").split(",");
   const decimal = b.replace(/0+$/, "");
   return `«${texto.trim()}» puede ser ${decimal ? `${a},${decimal}` : a} o ${a}.${b}. Escribe ${que} sin la coma: ${a}${b}, o con punto de miles: ${a}.${b}.`;
@@ -84,7 +114,7 @@ export function leerComision(texto: string, precio: number, moneda: Moneda): Com
   if (conPct && conMoneda) return { ok: false, motivo: "Revisa la comisión: escribe un porcentaje (5 %) o un monto ($15.000), no las dos cosas." };
   if (cifraAmbigua(sinPct) && !(conPct || conMoneda)) return { ok: false, motivo: `Revisa la comisión: ${ambigua(sinPct, "el monto")} Si es un porcentaje, agrégale %: 4,5 %.` };
   const n = leerCifra(sinPct);
-  if (n === null || n === "invalido") return { ok: false, motivo: `Revisa la comisión. ${NO_ENTENDI_MONTO} O un porcentaje: 5 %.` };
+  if (n === null || n === "invalido") return { ok: false, motivo: `Revisa la comisión. ${noEntendi(sinPct)} O un porcentaje: 5 %.` };
   const esPorcentaje = conPct || (!conMoneda && !traeMiles(sinPct) && n <= PORCENTAJE_IMPLICITO_MAX);
   if (esPorcentaje) {
     if (n > 100) return { ok: false, motivo: "Revisa la comisión: el porcentaje va de 0 a 100, por ejemplo 5 %." };
@@ -115,7 +145,7 @@ export function validarCierre(
   if (cifraAmbigua(precioTexto)) return { ok: false, motivo: `Revisa el precio: ${ambigua(precioTexto, "el precio")}` };
   const precio = leerCifra(precioTexto);
   if (precio === null) return { ok: false, motivo: "Escribe el precio final." };
-  if (precio === "invalido") return { ok: false, motivo: `Revisa el precio. ${NO_ENTENDI_MONTO}` };
+  if (precio === "invalido") return { ok: false, motivo: `Revisa el precio. ${noEntendi(precioTexto)}` };
   if (precio <= 0) return { ok: false, motivo: "El precio final tiene que ser mayor que cero." };
   const final = redondear(precio);
   const increible = precioIncreible(final, moneda, contexto);
@@ -172,26 +202,27 @@ export function previaComision(e: {
 export const etiquetaComision = (comisionPct: number, operacion: string | null) =>
   `Tu comisión: % o monto. Vacía: ${operacion === "alquiler" ? "un mes de renta" : porcentaje(comisionPct)}`;
 
-/** Las columnas del cierre anotado (precio, comisión, moneda, casa y fecha). */
-const SIN_CIERRE = { cierre_precio: null, cierre_comision: null, cierre_moneda: null, cierre_propiedad_id: null, cierre_at: null } as const;
+/** Sin cierre anotado. La moneda vuelve a la de por defecto: la columna no admite quedar vacía y la base rechazaba el cambio entero. */
+const SIN_CIERRE = { cierre_precio: null, cierre_comision: null, cierre_moneda: "USD", cierre_propiedad_id: null, cierre_at: null } as const;
+/** Con el que cerró o se perdió ya no queda nada que recordar: el recordatorio seguía saliendo en Inicio semanas después. */
+export const SIN_RECORDATORIO = { seguimiento_fecha: null, seguimiento_nota: null } as const;
 
 /**
  * Qué cambia en el cliente al moverlo de etapa (ficha o tablero). Entrar a "Cerró" desde otra etapa empieza un cierre
  * nuevo: se borra cualquier cierre viejo y la fecha es la de hoy, así lo ganado cuenta en este mes (antes un cliente
  * reabierto y vuelto a cerrar se quedaba con la fecha y las cifras del cierre anterior). Salir de "Cerró" anula el
- * cierre (`anulado`: había precio anotado; la Historia lo dice). "Cambiar el cierre" no pasa por aquí: corrige sin
- * volver a fechar.
+ * cierre (`anulado`: había precio o comisión anotados; se pregunta antes y la Historia lo dice). "Cambiar el cierre" no pasa
+ * por aquí: corrige sin volver a fechar.
  */
 export function cambiosDeEtapa(
-  antes: { etapa?: string | null; cierre_precio?: number | string | null },
+  antes: { etapa?: string | null; cierre_precio?: number | string | null; cierre_comision?: number | string | null },
   etapa: string,
   ahora: string,
 ): { cambios: Record<string, unknown>; anulado: boolean } {
-  const cambios: Record<string, unknown> = { etapa, etapa_at: ahora };
+  const cambios: Record<string, unknown> = { etapa, etapa_at: ahora, ...(etapa === "cerrado" || etapa === "perdido" ? SIN_RECORDATORIO : {}) };
   if (etapa === "cerrado" && antes.etapa !== "cerrado") return { cambios: { ...cambios, ...SIN_CIERRE, cierre_at: ahora }, anulado: false };
   if (antes.etapa === "cerrado" && etapa !== "cerrado") {
-    const habia = antes.cierre_precio !== null && antes.cierre_precio !== undefined;
-    return { cambios: { ...cambios, ...SIN_CIERRE }, anulado: habia };
+    return { cambios: { ...cambios, ...SIN_CIERRE }, anulado: (antes.cierre_precio ?? antes.cierre_comision ?? null) !== null };
   }
   return { cambios, anulado: false };
 }

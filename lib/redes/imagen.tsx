@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import type { Propiedad } from "../datos/tipos";
 import type { Marca } from "../fichas/marca";
 import { errorSeguro } from "../monitoreo/errores";
+import type { AjustesImagen } from "./ajustes-imagen";
 import { fotoParaDibujar, logoParaDibujar, type MotivoFoto } from "./foto-imagen";
 import { datosCortos, etiquetaCasa, precioCasa, TAMANOS, type Formato } from "./texto";
 
@@ -27,10 +28,9 @@ export type MotivoImagen = MotivoFoto | "no_se_pudo_dibujar";
 export type ImagenLista = { ok: true; png: ArrayBuffer } | { ok: false; motivo: MotivoImagen; error: string };
 
 export async function imagenRedes(opciones: {
-  propiedad: Pick<
-    Propiedad,
-    "titulo" | "operacion" | "tipo" | "precio" | "moneda" | "zona" | "canton" | "habitaciones" | "banos" | "m2_construccion" | "m2_terreno"
-  >;
+  propiedad: Pick<Propiedad, "operacion" | "tipo" | "precio" | "moneda" | "zona" | "canton" | "habitaciones" | "banos" | "m2_construccion" | "m2_terreno">;
+  /** El título que sale y si lleva el precio (`ajustesDeImagen`). */
+  ajustes: AjustesImagen;
   /** Dirección de una foto ya comprobada (`fotosParaRedes`): aquí se baja y se convierte. */
   foto: string;
   ilustrativa: boolean;
@@ -39,7 +39,7 @@ export async function imagenRedes(opciones: {
   nombreCorredor: string;
   contacto: string | null;
 }): Promise<ImagenLista> {
-  const { propiedad: p, ilustrativa, formato, marca, nombreCorredor, contacto } = opciones;
+  const { propiedad: p, ajustes, ilustrativa, formato, marca, nombreCorredor, contacto } = opciones;
   const { ancho, alto } = TAMANOS[formato];
   const c = marca?.colores ?? MARCA_NEUTRA;
   const fondoLogo = marca?.fondoLogo ?? c.profundo;
@@ -55,7 +55,7 @@ export async function imagenRedes(opciones: {
     fuente("inter", "inter-latin-ext-600-normal.woff"),
   ]);
   if (!foto.ok) return foto;
-  const precioTexto = precioCasa(p);
+  const precioTexto = ajustes.conPrecio ? precioCasa(p) : null;
   const datos = datosCortos(p);
 
   const imagen = new ImageResponse(
@@ -100,7 +100,7 @@ export async function imagenRedes(opciones: {
         </div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: vertical ? "56px 64px" : "34px 56px", gap: vertical ? 22 : 12, color: c.profundo }}>
           <div style={{ display: "flex", fontSize: vertical ? 32 : 26, color: c.soporte, letterSpacing: 1 }}>{etiquetaCasa(p).toUpperCase()}</div>
-          <div style={{ display: "flex", fontFamily: "Playfair", fontSize: vertical ? 64 : 50, lineHeight: 1.12 }}>{p.titulo.slice(0, 70)}</div>
+          <div style={{ display: "flex", fontFamily: "Playfair", fontSize: vertical ? 64 : 50, lineHeight: 1.12 }}>{ajustes.titulo}</div>
           {precioTexto && <div style={{ display: "flex", fontSize: vertical ? 64 : 52, fontWeight: 600, color: c.principal }}>{precioTexto}</div>}
           {datos.length > 0 && <div style={{ display: "flex", fontSize: vertical ? 34 : 28 }}>{datos.join("  ·  ")}</div>}
         </div>

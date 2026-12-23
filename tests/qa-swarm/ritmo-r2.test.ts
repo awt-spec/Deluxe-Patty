@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, Redireccion, conAlertasReales, estado, formulario, supabaseFalso, type SupabaseFalso } from "../acciones/entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso, type SupabaseFalso } from "../acciones/entorno";
 
 // QA ronda 2: frenos por minuto (hayTurnoPorMinuto), un toque un envío (reclamarEnvio) y la marca que se suelta si
 // falla, en acciones que la ronda 1 no tocó: publicar una casa en el sitio, subir fotos al sitio (3 por minuto),
@@ -316,23 +316,13 @@ describe("Visitas: mover y confirmar (un solo aviso al cliente)", () => {
 describe("Apartar tiempo desde la agenda (un toque, un bloqueo)", () => {
   let db: SupabaseFalso;
   const pedido = () => formulario({ rato: "tarde", fecha: "2026-11-20", motivo: "" });
-  const correr = async (p: Promise<unknown>) => {
-    try {
-      await p;
-    } catch (e) {
-      if (!(e instanceof Redireccion)) throw e;
-      return decodeURIComponent(new URL(e.url, "https://x").searchParams.get("aviso") ?? "");
-    }
-    return "";
-  };
-
   beforeEach(() => {
     db = unaBase({ bloqueos_agenda: [], citas: [] }, { id: ID.deluxe, activo: true, zona_horaria: "America/Costa_Rica" });
   });
 
   it("apartar el mismo rato dos veces seguidas: el segundo dice «Ese rato ya estaba apartado» y no repite", async () => {
-    expect(await correr(agenda.bloquearDesdeAgenda(pedido()))).toMatch(/Tiempo apartado/);
-    expect(await correr(agenda.bloquearDesdeAgenda(pedido()))).toBe("Ese rato ya estaba apartado.");
+    expect(await agenda.bloquearDesdeAgenda(pedido())).toMatchObject({ ok: true, aviso: expect.stringMatching(/Tiempo apartado/) });
+    expect(await agenda.bloquearDesdeAgenda(pedido())).toEqual({ ok: true, aviso: "Ese rato ya estaba apartado." });
     expect(db.tablas.bloqueos_agenda).toHaveLength(1);
   });
 

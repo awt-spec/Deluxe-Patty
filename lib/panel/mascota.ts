@@ -11,6 +11,8 @@ export const HORA_DORMIR = 21;
 export const HORA_DESPERTAR = 6;
 /** Cuánto dura el brinco de alegría. */
 export const CONTENTA_MS = 2200;
+/** Cuánto se queda el globo "2 clientes te esperan"; después, solo el número. */
+export const GLOBO_MS = 8000;
 
 export type EntradaEstado = {
   /** Clientes que esperan (el número verde del menú). */
@@ -79,8 +81,10 @@ export const textoAviso = (n: number) => (n === 1 ? "1 cliente te espera" : `${n
 
 // ---- Dónde está ----
 
-export const TAM_MASCOTA = 88;
+export const TAM_MASCOTA = 64;
 export const MARGEN_MASCOTA = 16;
+/** Lo que se le ve cuando asoma por el borde: cabe en el margen libre de las pantallas (32 px, o 22 en las angostas). */
+export const asomoDe = (ancho: number) => (ancho >= 1200 ? 30 : 20);
 
 export type Lado = "izq" | "der";
 /** Posición guardada: el borde donde está pegada y qué tan abajo (0 arriba, 1 abajo, del recorrido posible). */
@@ -89,12 +93,12 @@ export type Limites = { minX: number; maxX: number; minY: number; maxY: number }
 
 /**
  * Hasta dónde puede ir Patty: dentro de la ventana, con margen y sin tapar el menú de la izquierda (`lateral` = su
- * ancho en px; 0 si no se ve).
+ * ancho en px; 0 si no se ve) ni la barra de arriba (`arriba` = dónde termina).
  */
-export function limitesMascota(ancho: number, alto: number, lateral: number, tam = TAM_MASCOTA, margen = MARGEN_MASCOTA): Limites {
+export function limitesMascota(ancho: number, alto: number, lateral: number, { arriba = 0, tam = TAM_MASCOTA, margen = MARGEN_MASCOTA } = {}): Limites {
   const minX = Math.max(0, lateral) + margen;
   const maxX = Math.max(minX, ancho - tam - margen);
-  const minY = margen;
+  const minY = Math.max(0, arriba) + margen;
   const maxY = Math.max(minY, alto - tam - margen);
   return { minX, maxX, minY, maxY };
 }
@@ -123,12 +127,45 @@ export function desdePixeles(x: number, y: number, l: Limites): PosicionMascota 
   return { lado: pegarAlBorde(p.x, l), y: recorrido > 0 ? (p.y - l.minY) / recorrido : 1 };
 }
 
+/** Con las flechas (y Inicio o Fin) se mueve sin arrastrarla; null si la tecla no la mueve. */
+export function moverConTecla(p: PosicionMascota, tecla: string): PosicionMascota | null {
+  const y = (n: number): PosicionMascota => ({ lado: p.lado, y: Math.round(entre(n, 0, 1) * 100) / 100 });
+  if (tecla === "ArrowUp") return y(p.y - 0.1);
+  if (tecla === "ArrowDown") return y(p.y + 0.1);
+  if (tecla === "Home") return y(0);
+  if (tecla === "End") return y(1);
+  if (tecla === "ArrowLeft") return { ...p, lado: "izq" };
+  if (tecla === "ArrowRight") return { ...p, lado: "der" };
+  return null;
+}
+
+export type Puesto = "entera" | "asomada" | "aparte";
+
+/**
+ * Nunca encima de un botón o de un texto: entera si en su lugar no tapa nada; si tapa, asoma por el borde (al acercarse sale
+ * entera); y si ni ahí cabe, se aparta hasta que haya lugar.
+ */
+export function puestoDe(tapa: { entera: () => boolean; asomada: () => boolean }): Puesto {
+  if (!tapa.entera()) return "entera";
+  return tapa.asomada() ? "aparte" : "asomada";
+}
+
 export const POSICION_INICIAL: PosicionMascota = { lado: "der", y: 0.9 };
 
 // ---- Lo que se recuerda en este navegador ----
 
 export const CLAVE_MASCOTA = "patty-mascota";
-export type PreferenciaMascota = { oculta: boolean; posicion: PosicionMascota };
+/** `avisado`: con cuántos clientes esperando ya salió el globo, y qué día. */
+export type PreferenciaMascota = { oculta: boolean; posicion: PosicionMascota; avisado?: { n: number; dia: string } };
+
+/** Con cuántos clientes ya se avisó hoy: con ese número o menos, el globo no vuelve a salir (ni al recargar). */
+export const avisadoHoy = (p: PreferenciaMascota, dia: string): number => (p.avisado?.dia === dia ? p.avisado.n : 0);
+
+function avisadoValido(v: unknown): PreferenciaMascota["avisado"] {
+  if (typeof v !== "object" || v === null) return undefined;
+  const { n, dia } = v as Record<string, unknown>;
+  return typeof n === "number" && Number.isInteger(n) && n >= 0 && typeof dia === "string" ? { n, dia } : undefined;
+}
 
 /** Valida lo leído del navegador (puede venir de una versión vieja o de una edición a mano); null si no sirve. */
 export function preferenciaValida(v: unknown): PreferenciaMascota | null {
@@ -140,5 +177,6 @@ export function preferenciaValida(v: unknown): PreferenciaMascota | null {
   const q = p as Record<string, unknown>;
   if (q.lado !== "izq" && q.lado !== "der") return null;
   if (typeof q.y !== "number" || !Number.isFinite(q.y)) return null;
-  return { oculta: o.oculta, posicion: { lado: q.lado, y: entre(q.y, 0, 1) } };
+  const avisado = avisadoValido(o.avisado);
+  return { oculta: o.oculta, posicion: { lado: q.lado, y: entre(q.y, 0, 1) }, ...(avisado ? { avisado } : {}) };
 }

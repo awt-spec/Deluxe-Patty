@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoCerrar } from "../iconos";
+import { Formulario } from "../ui/formulario";
 import { BotonEnlace } from "../ui/piezas";
-import { bloquearRapido } from "./acciones";
+import { bloquearDesdeAgenda, quitarBloqueoAgenda } from "./acciones";
+import { ErrorDeCampo } from "./error-de-campo";
 
 // La pregunta de cada día: "¿Tienes algún compromiso mañana?". Con dos toques se aparta la mañana, la tarde o el día entero y la
-// asistente no agenda visitas ahí. Sale una vez al día (se recuerda en el navegador) y desaparece al contestar.
+// asistente no agenda visitas ahí. Sale una vez al día (se recuerda en el navegador) y desaparece al contestar: si no se pudo apartar,
+// sigue ahí con el motivo.
 
 const CLAVE = "patty-pregunta-bloqueo";
 const RATOS = [
@@ -21,7 +24,6 @@ export function PreguntaBloqueo({
   fecha,
   dia,
   hoy,
-  volverA,
 }: {
   nombre: string;
   /** Mañana, en AAAA-MM-DD (lo que se aparta). */
@@ -30,7 +32,8 @@ export function PreguntaBloqueo({
   dia: string;
   /** Hoy, en AAAA-MM-DD: la pregunta sale una vez por día. */
   hoy: string;
-  volverA: "/panel" | "/panel/agenda";
+  /** Ya no hace falta (la respuesta sale donde se está); Inicio todavía lo pasa. */
+  volverA?: string;
 }) {
   const [ver, setVer] = useState(false);
   const [abierta, setAbierta] = useState(false);
@@ -42,16 +45,13 @@ export function PreguntaBloqueo({
       setVer(true);
     }
   }, [hoy]);
-  const contestar = () => {
+  if (!ver) return null;
+  const libre = () => {
     try {
       localStorage.setItem(CLAVE, hoy);
     } catch {
       /* sin almacenamiento: vuelve a salir, no pasa nada */
     }
-  };
-  if (!ver) return null;
-  const libre = () => {
-    contestar();
     setVer(false);
   };
 
@@ -73,16 +73,16 @@ export function PreguntaBloqueo({
           </button>
         </div>
       ) : (
-        <form action={bloquearRapido} onSubmit={contestar} className="u-pregunta-botones">
+        <Formulario accion={bloquearDesdeAgenda} alDeshacer={quitarBloqueoAgenda} alListo={libre} className="u-pregunta-botones">
           <input type="hidden" name="fecha" value={fecha} />
-          <input type="hidden" name="volver_a" value={volverA} />
           {RATOS.map((r) => (
             <BotonEnviar key={r.rato} name="rato" value={r.rato} texto={r.texto} pendiente="Apartando…" tipo="normal" chico />
           ))}
           <BotonEnlace href={`/panel/agenda/bloquear?fecha=${fecha}`} tipo="liso" chico dataPatty="pregunta-bloqueo-dimelo">
             Otro día u hora
           </BotonEnlace>
-        </form>
+          <ErrorDeCampo de={["fecha", "rato"]} />
+        </Formulario>
       )}
     </div>
   );

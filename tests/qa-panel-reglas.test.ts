@@ -53,15 +53,30 @@ describe("un toque, un envío (lib/panel/una-vez.ts)", () => {
 
 describe("cierre: entrar o salir de Cerró (cambiosDeEtapa)", () => {
   const ahora = "2026-11-18T04:30:00.000Z";
-  it("entrar a Cerró empieza un cierre nuevo con la fecha de hoy, aunque quedara uno viejo", () => {
+  // La moneda nunca queda vacía: la columna es NOT NULL y con null la base rechazaba el cambio entero (nadie entraba ni salía de Cerró).
+  it("entrar a Cerró empieza un cierre nuevo con la fecha de hoy, aunque quedara uno viejo, y quita el recordatorio", () => {
     const r = cambiosDeEtapa({ etapa: "negociando", cierre_precio: 300_000 }, "cerrado", ahora);
     expect(r).toEqual({
-      cambios: { etapa: "cerrado", etapa_at: ahora, cierre_precio: null, cierre_comision: null, cierre_moneda: null, cierre_propiedad_id: null, cierre_at: ahora },
+      cambios: {
+        etapa: "cerrado",
+        etapa_at: ahora,
+        cierre_precio: null,
+        cierre_comision: null,
+        cierre_moneda: "USD",
+        cierre_propiedad_id: null,
+        cierre_at: ahora,
+        seguimiento_fecha: null,
+        seguimiento_nota: null,
+      },
       anulado: false,
     });
   });
-  it("salir de Cerró lo anula (y avisa si había precio)", () => {
-    expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: 300_000 }, "perdido", ahora)).toMatchObject({ cambios: { cierre_precio: null, cierre_at: null }, anulado: true });
+  it("salir de Cerró lo anula (y avisa si había precio o comisión)", () => {
+    expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: 300_000 }, "perdido", ahora)).toMatchObject({
+      cambios: { cierre_precio: null, cierre_moneda: "USD", cierre_at: null, seguimiento_fecha: null },
+      anulado: true,
+    });
+    expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: null, cierre_comision: 9_000 }, "visita", ahora).anulado).toBe(true);
     expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: null }, "perdido", ahora).anulado).toBe(false);
   });
   it("entre otras etapas no toca el cierre", () => {

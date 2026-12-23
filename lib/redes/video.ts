@@ -1,4 +1,6 @@
 import type { Propiedad } from "../datos/tipos";
+import { esObjeto, esTexto } from "../panel/almacen";
+import { miles } from "../panel/formato-panel";
 import { cifrasInventadas, cifrasPermitidas } from "./cifras";
 import { datosCortos, etiquetaCasa, precioCasa } from "./texto";
 
@@ -90,7 +92,7 @@ type CasaVideo = Pick<
 
 export function datosDelVideo(p: CasaVideo, contacto: string | null, nombreCorredor: string): DatosVideo {
   const datos = datosCortos(p);
-  if (p.m2_construccion && p.m2_terreno) datos.push(`${Number(p.m2_terreno).toLocaleString("es-CR")} m² de terreno`);
+  if (p.m2_construccion && p.m2_terreno) datos.push(`${miles(Number(p.m2_terreno))} m² de terreno`);
   const extras = (p.amenidades ?? []).slice(0, 4);
   const precio = precioCasa(p);
   const cifras = cifrasDeCasa(p);
@@ -157,6 +159,28 @@ export function guionPorDefecto(fotos: FotoEscena[], datos: Pick<DatosVideo, "ti
   ]);
 }
 
+/**
+ * Las escenas que el navegador tenía guardadas, con ids nuevos (los de esta visita empiezan otra vez de cero) y solo con las
+ * fotos que la casa tiene hoy. Si la portada perdió la suya, toma la siguiente. Vacío si no queda ninguna foto.
+ */
+export function escenasGuardadas(crudas: unknown, fotos: FotoEscena[]): Escena[] {
+  const deHoy = new Map(fotos.map((f) => [f.url, { url: f.url, ilustrativa: f.ilustrativa }]));
+  const fotoDe = (e: Record<string, unknown>) => (esObjeto(e.foto) && esTexto(e.foto.url) ? deHoy.get(e.foto.url) : undefined);
+  const lista = (Array.isArray(crudas) ? crudas : []).filter(esObjeto).flatMap((e): Escena[] => {
+    const tipo = (["portada", "foto", "datos", "cierre"] as const).find((t) => t === e.tipo);
+    const foto = tipo === "portada" || tipo === "foto" ? fotoDe(e) : undefined;
+    if (!tipo || (tipo === "foto" && !foto)) return [];
+    return [{ id: nuevoId(tipo), tipo, ...(foto ? { foto } : {}), texto: esTexto(e.texto) ? e.texto : "", duracion: typeof e.duracion === "number" && Number.isFinite(e.duracion) ? e.duracion : 3 }];
+  });
+  const portada = lista.find((e) => e.tipo === "portada");
+  if (!portada) return [];
+  if (portada.foto) return ajustar(lista);
+  const siguiente = lista.find((e) => e.tipo === "foto");
+  if (!siguiente) return [];
+  portada.foto = siguiente.foto;
+  return ajustar(lista.filter((e) => e !== siguiente));
+}
+
 export const duracionTotal = (escenas: Escena[]) => escenas.reduce((s, e) => s + e.duracion, 0);
 
 /**
@@ -206,6 +230,42 @@ export function mover(escenas: Escena[], indice: number, delta: -1 | 1): Escena[
   const copia = [...escenas];
   [copia[indice], copia[destino]] = [copia[destino], copia[indice]];
   return copia;
+}
+
+/** El lugar más cercano que puede ocupar una escena del medio: después de la portada y antes del cierre. */
+export function lugarLibre(escenas: Escena[], lugar: number): number {
+  const primero = escenas[0]?.tipo === "portada" ? 1 : 0;
+  const ultimo = escenas.length - (escenas.at(-1)?.tipo === "cierre" ? 2 : 1);
+  return Math.min(Math.max(lugar, primero), ultimo);
+}
+
+/** Lleva una escena del medio a otro lugar (al arrastrarla); la portada sigue primero y el cierre al final. */
+export function moverA(escenas: Escena[], desde: number, hasta: number): Escena[] {
+  const e = escenas[desde];
+  if (!e || e.tipo === "portada" || e.tipo === "cierre") return escenas;
+  const destino = lugarLibre(escenas, hasta);
+  if (destino === desde) return escenas;
+  const copia = escenas.filter((_, i) => i !== desde);
+  copia.splice(destino, 0, e);
+  return copia;
+}
+
+/** Sobre qué lugar va una fila que se arrastró `dy` píxeles: el de la última fila cuyo centro ya pasó. */
+export function lugarAlSoltar(filas: { arriba: number; alto: number }[], desde: number, dy: number): number {
+  const centro = (i: number) => filas[i].arriba + filas[i].alto / 2;
+  const aqui = centro(desde) + dy;
+  let lugar = desde;
+  while (lugar < filas.length - 1 && aqui > centro(lugar + 1)) lugar++;
+  while (lugar > 0 && lugar <= desde && aqui < centro(lugar - 1)) lugar--;
+  return lugar;
+}
+
+/** Pone otra foto en la portada o en una escena de foto; si esa foto ya estaba en otra, se intercambian. */
+export function cambiarFoto(escenas: Escena[], indice: number, foto: FotoEscena): Escena[] {
+  const e = escenas[indice];
+  if (!e?.foto || e.foto.url === foto.url) return escenas;
+  const anterior = e.foto;
+  return escenas.map((x, i) => (i === indice ? { ...x, foto } : x.foto?.url === foto.url ? { ...x, foto: anterior } : x));
 }
 
 /** Quita una escena de foto (portada, datos y cierre siempre van). */

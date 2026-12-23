@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diasEntreFechas } from "../lib/agenda/tiempo";
-import { armarAtencion, haceDias, type DatosAtencion } from "../lib/panel/atencion-reglas";
+import { armarAtencion, haceDias, haceRato, type DatosAtencion } from "../lib/panel/atencion-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const ahora = new Date("2026-12-23T17:00:00Z");
@@ -10,6 +10,7 @@ const base: DatosAtencion = {
   hoyIso: "2026-12-23",
   asistente: "Patty",
   pendientes: [],
+  sinContestar: [],
   citas: [],
   seguimientos: [],
   ofertas: [],
@@ -21,12 +22,12 @@ const base: DatosAtencion = {
   correos: [],
 };
 const ana = { nombre: "Ana Solís", telefono: "+50688000001" };
-const cita = (id: string, inicio: string, estado = "agendada", horas = 1) => ({
+const cita = (id: string, inicio: string, estado: "agendada" | "confirmada" = "agendada", horas = 1) => ({
   id,
   inicio,
   fin: new Date(Date.parse(inicio) + horas * 3600_000).toISOString(),
   estado,
-  cliente: ana,
+  cliente: { id: "c1", ...ana },
   casa: { titulo: "Casa con jardín", zona: "Escazú" },
 });
 
@@ -40,8 +41,8 @@ describe("lo que pide atención", () => {
       duenosNuevos: 3,
       seguimientos: [{ id: "c9", nombre: "Luis", telefono: "+50688000009", seguimiento_fecha: "2026-12-20", seguimiento_nota: "Mandarle opciones" }],
       pendientes: [
-        { tipo: "hablar", conversacionId: "v1", contacto: { id: "c1", ...ana }, dijo: "Quiero hablar con Patricia" },
-        { tipo: "respuesta", mensajeId: "m1", conversacionId: "v2", contacto: { id: "c2", nombre: null, telefono: "+50688000002" }, propuesta: "Claro", accion: null, dijo: "¿Sigue disponible?", abierta: true },
+        { tipo: "hablar", conversacionId: "v1", contacto: { id: "c1", ...ana }, dijo: "Quiero hablar con Patricia", desde: "2026-12-23T16:40:00Z" },
+        { tipo: "respuesta", mensajeId: "m1", conversacionId: "v2", contacto: { id: "c2", nombre: null, telefono: "+50688000002" }, propuesta: "Claro", accion: null, dijo: "¿Sigue disponible?", abierta: true, desde: "2026-12-22T17:00:00Z" },
       ],
     });
     expect(avisos.map((a) => [a.urgencia, a.tipo])).toEqual([
@@ -51,8 +52,31 @@ describe("lo que pide atención", () => {
       ["pronto", "duda"],
       ["pronto", "duenos"],
     ]);
-    expect(avisos[1]!.titulo).toBe("Respuesta lista para +506 8800 0002");
+    expect(avisos[0]!.cuando).toBe("hace 20 min");
+    expect(avisos[1]).toMatchObject({ titulo: "Respuesta lista para +506 8800 0002", cuando: "ayer" });
     expect(avisos[2]).toMatchObject({ titulo: "Llamar a Luis", cuando: "atrasado 3 días", detalle: "Mandarle opciones" });
+  });
+
+  it("quien escribió y nadie le contestó también espera: el que más lleva, primero, y sin repetir a quien ya está en la cola", () => {
+    const chat = (id: string, desde: string, cuantos = 1, dijo: string | null = "¿Sigue disponible?") => ({ conversacionId: id, cliente: { nombre: `Cliente ${id}`, telefono: "+50688000003" }, dijo, cuantos, desde });
+    const avisos = armarAtencion({
+      ...base,
+      pendientes: [{ tipo: "hablar", conversacionId: "v1", contacto: { id: "c1", ...ana }, dijo: null, desde: "2026-12-23T16:40:00Z" }],
+      sinContestar: [chat("v1", "2026-12-20T17:00:00Z"), chat("v3", "2026-12-23T14:00:00Z"), chat("v2", "2026-12-20T17:00:00Z", 3), chat("v4", "2026-12-23T16:59:50Z", 1, null)],
+    });
+    expect(avisos.map((a) => [a.tipo, a.titulo, a.detalle, a.cuando])).toEqual([
+      ["hablar", "Ana Solís quiere hablar contigo", undefined, "hace 20 min"],
+      ["sin_contestar", "Cliente v2 escribió y nadie le ha contestado", "3 mensajes. «¿Sigue disponible?»", "hace 3 días"],
+      ["sin_contestar", "Cliente v3 escribió y nadie le ha contestado", "«¿Sigue disponible?»", "hace 3 h"],
+      ["sin_contestar", "Cliente v4 escribió y nadie le ha contestado", undefined, "hace 1 min"],
+    ]);
+    expect(avisos.every((a) => a.urgencia === "ya")).toBe(true);
+  });
+
+  it("cuánto lleva esperando, en palabras", () => {
+    const rato = (desde: string) => haceRato(desde, ahora, "America/Costa_Rica");
+    // 11:00 p. m. del 22 en Costa Rica: hace 12 horas, pero ayer.
+    expect(["2026-12-23T16:45:00Z", "2026-12-23T16:00:00Z", "2026-12-23T07:00:00Z", "2026-12-23T05:00:00Z", "2026-12-18T17:00:00Z"].map(rato)).toEqual(["hace 15 min", "hace 1 h", "hace 10 h", "ayer", "hace 5 días"]);
   });
 
   it("las visitas: pasada sin resultado, la de hoy y la de mañana sin confirmar; la de mañana confirmada no molesta", () => {
@@ -66,14 +90,22 @@ describe("lo que pide atención", () => {
         cita("manana", "2026-12-24T16:00:00Z"),
         cita("manana-ok", "2026-12-24T18:00:00Z", "confirmada"),
       ],
+      seguimientos: [{ ...ana, id: "c1", seguimiento_fecha: "2026-12-21", seguimiento_nota: "Mandarle el plano" }],
     });
+    // Lo que tiene hora, luego a quién llamar y al final lo que es solo anotar.
     expect(avisos.map((a) => [a.clave, a.tipo, a.cuando?.replace(/\s/g, " ")])).toEqual([
-      ["resultado-pasada", "visita_sin_resultado", "ayer"],
-      ["resultado-temprano", "visita_sin_resultado", "hoy"],
       ["visita-tarde", "visita_sin_confirmar", "3:00 p. m."],
       ["visita-lista", "visita_hoy", "4:30 p. m."],
+      ["seguimiento-c1", "seguimiento", "atrasado 2 días"],
+      ["resultado-pasada", "visita_sin_resultado", "ayer"],
+      ["resultado-temprano", "visita_sin_resultado", "hoy"],
       ["visita-manana", "visita_sin_confirmar", "10:00 a. m."],
     ]);
+    // El recordatorio se resuelve en la misma fila: la pantalla sabe de quién es.
+    expect(avisos[2]!.recordatorioDe).toEqual({ id: "c1", nombre: "Ana Solís" });
+    // Y la visita que ya pasó abre «¿Cómo te fue?» ahí mismo; las que faltan, no.
+    expect(avisos.map((a) => a.visitaDe?.id)).toEqual([undefined, undefined, undefined, "pasada", "temprano", undefined]);
+    expect(avisos[3]!.visitaDe).toMatchObject({ cliente: { id: "c1", nombre: "Ana Solís" }, casa: "Casa con jardín", estado: "agendada" });
   });
 
   it("una visita que está pasando ahora todavía no pide resultado", () => {

@@ -1,0 +1,318 @@
+"use client";
+/* eslint-disable react-hooks/refs, react-hooks/immutability --
+   Simulación de fuerzas a propósito imperativa: las posiciones viven en un ref que el cuadro de animación
+   modifica 60 veces por segundo, y setCuadro fuerza el dibujo. Pasarlas a estado copiaría todo el grafo en
+   cada cuadro. Deuda anotada en el diagnóstico de salud: si el mapa crece, moverlo a un useSyncExternalStore. */
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { acomodar, armar, DIBUJO, haciaLaDerecha, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
+
+// El mapa de lo que sabe: la asistente al centro y alrededor cada fuente de la que aprende con sus elementos. Se arrastran los
+// círculos, se mueve y se acerca (rueda, dos dedos, botones o teclado), se prenden o apagan fuentes y cada una se abre o se recoge.
+
+const corto = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+/** Un decimal alcanza, y así el servidor y cualquier navegador escriben el mismo número. */
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const con = (s: ReadonlySet<string>, clave: string) => {
+  const n = new Set(s);
+  if (!n.delete(clave)) n.add(clave);
+  return n;
+};
+
+export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente: string }) {
+  const router = useRouter();
+  const [apagadas, setApagadas] = useState<ReadonlySet<string>>(new Set());
+  const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set());
+  const [vista, setVista] = useState(VISTA_SIN_MEDIR);
+  const [medido, setMedido] = useState(false);
+  const [, setCuadro] = useState(0);
+  const [foco, setFoco] = useState<string | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const grafo = useRef<{ nodos: Nodo[]; aristas: Arista[] }>({ nodos: [], aristas: [] });
+  const arrastre = useRef<{ id: string | null; movio: boolean; px: number; py: number } | null>(null);
+  const punteros = useRef(new Map<number, { x: number; y: number }>());
+  const animando = useRef(false);
+  /** El ancho del lienzo entre su alto: el mapa se acomoda a esa forma. Hasta medirlo, la de una computadora. */
+  const forma = useRef(1.9);
+  // Mientras nadie mueva ni acerque el mapa, la vista se ajusta sola al grafo y al tamaño del lienzo.
+  const auto = useRef(true);
+  const ajustarRef = useRef<() => void>(() => {});
+
+  const animar = useCallback(() => {
+    if (animando.current) return;
+    // Con «reducir movimiento» se acomoda de una vez, sin verse mover.
+    if (!arrastre.current?.id && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      acomodar(grafo.current, forma.current);
+      setCuadro((c) => c + 1);
+      ajustarRef.current();
+      return;
+    }
+    animando.current = true;
+    let vueltas = 0;
+    const cuadro = () => {
+      const energia = paso(grafo.current.nodos, grafo.current.aristas, arrastre.current?.id ?? null, forma.current);
+      setCuadro((c) => c + 1);
+      vueltas++;
+      if ((energia > 0.5 || arrastre.current?.id) && vueltas < 600) requestAnimationFrame(cuadro);
+      else {
+        animando.current = false;
+        ajustarRef.current();
+      }
+    };
+    requestAnimationFrame(cuadro);
+  }, []);
+
+  // Rearma el grafo al prender, apagar, abrir o recoger una fuente, conservando dónde quedó cada nodo.
+  useMemo(() => {
+    const previos = new Map(grafo.current.nodos.map((n) => [n.id, n]));
+    grafo.current = armar(ramas, asistente, new Set(ramas.map((r) => r.clave).filter((c) => !apagadas.has(c))), abiertas, previos);
+    // La primera vez se acomoda antes de dibujar, para no ver el salto.
+    if (previos.size === 0) acomodar(grafo.current, forma.current);
+  }, [ramas, asistente, apagadas, abiertas]);
+  useEffect(() => {
+    animar();
+  }, [apagadas, abiertas, animar]);
+
+  /** De un punto de la pantalla a las coordenadas del mapa. */
+  const aMapa = (cx: number, cy: number) => {
+    const r = svg.current!.getBoundingClientRect();
+    return { x: vista.x + ((cx - r.left) / r.width) * vista.w, y: vista.y + ((cy - r.top) / r.height) * vista.h };
+  };
+
+  const zoom = (factor: number, cx?: number, cy?: number) => {
+    auto.current = false;
+    setVista((v) => {
+      const w = Math.min(Math.max(v.w * factor, 240), 3000);
+      const h = (w * v.h) / v.w;
+      const r = svg.current?.getBoundingClientRect();
+      const fx = r && cx !== undefined ? (cx - r.left) / r.width : 0.5;
+      const fy = r && cy !== undefined ? (cy - r.top) / r.height : 0.5;
+      return { x: v.x + (v.w - w) * fx, y: v.y + (v.h - h) * fy, w, h };
+    });
+  };
+
+  // La rueda acerca el mapa sin mover la página.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const rueda = (e: WheelEvent) => {
+      e.preventDefault();
+      zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
+    };
+    el.addEventListener("wheel", rueda, { passive: false });
+    return () => el.removeEventListener("wheel", rueda);
+  }, []);
+
+  const alPresionar = (e: React.PointerEvent, id: string | null) => {
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    arrastre.current = { id, movio: false, px: e.clientX, py: e.clientY };
+    if (id) animar();
+  };
+
+  const alMover = (e: React.PointerEvent) => {
+    const antes = punteros.current.get(e.pointerId);
+    if (!antes) return;
+    // Dos dedos: acercar o alejar.
+    if (punteros.current.size === 2) {
+      const [a, b] = [...punteros.current.values()];
+      const otro = (a === antes ? b : a)!;
+      const d0 = Math.hypot(antes.x - otro.x, antes.y - otro.y);
+      const d1 = Math.hypot(e.clientX - otro.x, e.clientY - otro.y);
+      punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (arrastre.current) arrastre.current.movio = true;
+      if (d0 > 0 && d1 > 0) zoom(d0 / d1, (e.clientX + otro.x) / 2, (e.clientY + otro.y) / 2);
+      return;
+    }
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const a = arrastre.current;
+    if (!a) return;
+    if (Math.hypot(e.clientX - a.px, e.clientY - a.py) > 4) a.movio = true;
+    if (a.id) {
+      const n = grafo.current.nodos.find((x) => x.id === a.id);
+      if (!n || !a.movio) return;
+      Object.assign(n, aMapa(e.clientX, e.clientY), { fijo: true });
+      setCuadro((c) => c + 1);
+    } else {
+      const r = svg.current!.getBoundingClientRect();
+      auto.current = false;
+      setVista((v) => ({ ...v, x: v.x - ((e.clientX - antes.x) / r.width) * v.w, y: v.y - ((e.clientY - antes.y) / r.height) * v.h }));
+    }
+  };
+
+  /** Una fuente se abre o se recoge; un elemento lleva a donde se cambia. */
+  const abrir = (n: Nodo) => {
+    if (n.href) router.push(n.href);
+    else if (n.rama) setAbiertas((s) => con(s, n.rama!));
+  };
+
+  const alSoltar = (e: React.PointerEvent, nodo?: Nodo) => {
+    punteros.current.delete(e.pointerId);
+    const a = arrastre.current;
+    arrastre.current = null;
+    // Un toque, sin arrastrar.
+    if (a && !a.movio && nodo && e.type === "pointerup") abrir(nodo);
+  };
+
+  const ajustar = () => {
+    const r = svg.current?.getBoundingClientRect();
+    if (!r?.width || !r.height) return;
+    const f = r.width / r.height;
+    if (Math.abs(f - forma.current) > 0.1) {
+      forma.current = f;
+      acomodar(grafo.current, f);
+    }
+    setVista(vistaInicial(grafo.current.nodos, r.width, r.height));
+    setMedido(true);
+  };
+  ajustarRef.current = () => {
+    if (auto.current) ajustar();
+  };
+  // Al abrir y cuando cambia el tamaño del lienzo: lo mismo que hace «Centrar».
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const o = new ResizeObserver(() => ajustarRef.current());
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+
+  const centrar = () => {
+    for (const n of grafo.current.nodos) n.fijo = false;
+    auto.current = true;
+    ajustar();
+    animar();
+  };
+
+  /** Con el teclado: lo que recibe el foco se trae a la vista. */
+  const alEnfocar = (e: React.FocusEvent, n: Nodo) => {
+    setFoco(n.id);
+    if (!e.currentTarget.matches(":focus-visible")) return;
+    const dentro = n.x > vista.x + 60 && n.x < vista.x + vista.w - 60 && n.y > vista.y + 40 && n.y < vista.y + vista.h - 40;
+    if (dentro) return;
+    auto.current = false;
+    setVista((v) => ({ ...v, x: n.x - v.w / 2, y: n.y - v.h / 2 }));
+  };
+
+  const { nodos, aristas } = grafo.current;
+  const porId = new Map(nodos.map((n) => [n.id, n]));
+  // Con algo señalado, lo de las otras fuentes se atenúa.
+  const enFoco = (id: string) => {
+    const f = foco ? porId.get(foco) : undefined;
+    const n = porId.get(id);
+    return !f || !n || f.tipo === "centro" || n.tipo === "centro" || n.rama === f.rama;
+  };
+
+  return (
+    <div className="u-cerebro-mapa">
+      <div className="u-cerebro-mapa-barra">
+        <div className="u-cerebro-mapa-filtros" role="group" aria-label="Qué se ve en el mapa">
+          {ramas.map((r) => (
+            <button key={r.clave} type="button" className="u-cerebro-mapa-filtro" data-tono={r.tono} aria-pressed={!apagadas.has(r.clave)} onClick={() => setApagadas((s) => con(s, r.clave))}>
+              {r.nombre} <span className="u-num">{r.hojas.length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="u-cerebro-mapa-zoom" role="group" aria-label="Acercar el mapa">
+          <button type="button" className="u-boton" data-tamano="chico" onClick={() => zoom(1 / 1.25)} aria-label="Acercar">
+            +
+          </button>
+          <button type="button" className="u-boton" data-tamano="chico" onClick={() => zoom(1.25)} aria-label="Alejar">
+            −
+          </button>
+          <button type="button" className="u-boton" data-tamano="chico" onClick={centrar}>
+            Centrar
+          </button>
+        </div>
+      </div>
+
+      <svg
+        ref={svg}
+        className="u-cerebro-mapa-lienzo"
+        viewBox={`${vista.x} ${vista.y} ${vista.w} ${vista.h}`}
+        data-medido={medido ? "si" : "no"}
+        role="group"
+        aria-label={`Mapa de lo que sabe ${asistente}`}
+        onPointerDown={(e) => alPresionar(e, null)}
+        onPointerMove={alMover}
+        onPointerUp={(e) => alSoltar(e)}
+        onPointerCancel={(e) => alSoltar(e)}
+      >
+        {aristas.map((e) => {
+          const a = porId.get(e.de)!;
+          const b = porId.get(e.a)!;
+          return (
+            <line
+              key={`${e.de}-${e.a}`}
+              x1={r1(a.x)}
+              y1={r1(a.y)}
+              x2={r1(b.x)}
+              y2={r1(b.y)}
+              className="u-cerebro-mapa-union"
+              data-tono={b.tono}
+              data-fuerte={a.tipo === "centro" ? "si" : undefined}
+              data-apagada={enFoco(b.id) ? undefined : "si"}
+            />
+          );
+        })}
+        {nodos.map((n) => {
+          const lado = haciaLaDerecha(n, porId.get(`r:${n.rama}`)) ? 1 : -1;
+          const accion = n.tipo !== "centro";
+          return (
+            <g
+              key={n.id}
+              className="u-cerebro-mapa-nodo"
+              data-tipo={n.tipo}
+              data-tono={n.tono}
+              data-apagada={enFoco(n.id) ? undefined : "si"}
+              transform={`translate(${r1(n.x)} ${r1(n.y)})`}
+              onPointerDown={(e) => alPresionar(e, n.id)}
+              onPointerUp={(e) => alSoltar(e, n)}
+              onPointerEnter={() => setFoco(n.id)}
+              onPointerLeave={() => setFoco(null)}
+              onFocus={(e) => alEnfocar(e, n)}
+              onBlur={() => setFoco(null)}
+              {...(accion && {
+                tabIndex: 0,
+                role: n.href ? "link" : "button",
+                "aria-expanded": n.href ? undefined : abiertas.has(n.rama!),
+                "aria-label": n.tipo === "rama" ? `${n.texto}: ${n.total}` : n.texto,
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key !== "Enter" && (e.key !== " " || n.href)) return;
+                  e.preventDefault();
+                  abrir(n);
+                },
+              })}
+            >
+              {n.tipo === "hoja" ? (
+                <>
+                  {/* El dedo no tiene que atinarle al punto. */}
+                  <circle r={22} className="u-cerebro-mapa-toque" />
+                  <circle r={DIBUJO.hoja} />
+                  <text aria-hidden x={14 * lado} y={5} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
+                    {corto(n.texto, foco === n.id ? 80 : DIBUJO.letras)}
+                  </text>
+                </>
+              ) : (
+                <>
+                  <circle r={DIBUJO[n.tipo]} />
+                  {n.tipo === "rama" && (
+                    <text aria-hidden textAnchor="middle" y={-1} fontSize={20} fontWeight={700}>
+                      {n.total}
+                    </text>
+                  )}
+                  <text aria-hidden textAnchor="middle" y={n.tipo === "rama" ? 17 : 6} fontSize={n.tipo === "rama" ? 12.5 : 17} fontWeight={n.tipo === "rama" ? 600 : 700}>
+                    {corto(n.texto, n.tipo === "rama" ? 13 : 10)}
+                  </text>
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <p className="u-cerebro-mapa-pie">Arrastra para mover y acerca con la rueda o con dos dedos. Toca una fuente para abrirla, o un tema para ir a él.</p>
+    </div>
+  );
+}

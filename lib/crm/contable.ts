@@ -3,7 +3,7 @@
 // Sin React ni base: las piezas del panel solo dibujan las filas. Dólares y colones nunca se suman ni se restan entre
 // sí: una cifra en otra moneda no entra en la cuenta (se omite la fila), nunca se convierte.
 
-import { comisionEstimada, monedaDe, type Moneda } from "./dinero";
+import { comisionEstimada, monedaDe, montoExacto, type Moneda } from "./dinero";
 
 const SIMBOLO: Record<Moneda, string> = { USD: "$", CRC: "₡" };
 /** Signo menos de verdad (U+2212), no el guion. */
@@ -30,6 +30,9 @@ export function montoContable(n: number, moneda: Moneda, opciones: { signo?: boo
   if (valor < 0) return `${MENOS}${ESPACIO}${cifra}`;
   return opciones.signo ? `+${ESPACIO}${cifra}` : cifra;
 }
+
+/** "$372.000", o "$372.000,50" si tiene centavos: para los avisos, donde un ",00" estorba. */
+export const montoClaro = (n: number, moneda: Moneda): string => (Number.isInteger(redondear(n)) ? montoExacto(n, moneda) : montoContable(n, moneda));
 
 /** "5 %", "4,17 %": porcentaje con hasta dos decimales, coma decimal. */
 export function porcentaje(n: number): string {
