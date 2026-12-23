@@ -46,6 +46,3 @@ export function planearCumplido(r: Recordatorio, e: { siguiente: number | null; 
     aviso: fecha ? `Hecho. El próximo, ${cuando(fecha, e.hoy)}.` : "Hecho. Quedó en su Historia.",
   };
 }
-
-/** Los días se cuentan desde el recordatorio; si ya venció, desde hoy: "en 3 días" de uno de la semana pasada seguiría atrasado. */
-export const posponer = (actual: string, hoy: string, dias: number): string => enDias(actual > hoy ? actual : hoy, dias);

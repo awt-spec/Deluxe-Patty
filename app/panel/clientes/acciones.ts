@@ -10,7 +10,7 @@ import { monedaDe } from "@/lib/crm/dinero";
 import { leerMotivo, nombreCorto, planearEtapa } from "@/lib/crm/etapas";
 import { planearOferta } from "@/lib/crm/oferta";
 import { ETAPAS, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
-import { avisoRecordatorio, enDias, leerDiaRecordatorio, leerDias, planearCumplido, posponer } from "@/lib/crm/seguimiento";
+import { avisoRecordatorio, enDias, leerDiaRecordatorio, leerDias, planearCumplido } from "@/lib/crm/seguimiento";
 import { planDeUnir } from "@/lib/crm/unir";
 import { LIMITES, limpiarTexto, normalizarTelefono, textoLibre } from "@/lib/panel/formularios";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
@@ -253,14 +253,13 @@ export async function cumplirSeguimiento(f: FormData): Promise<Resultado> {
   });
 }
 
-/** Lo deja para después: `dias` (1, 3, 7 o 30). */
+/** Lo deja para después: `dias` (1, 3, 7 o 30) desde hoy, como dice el botón («Mañana» es mañana, aunque estuviera para el lunes). */
 export async function posponerSeguimiento(f: FormData): Promise<Resultado> {
   return conCliente(f, async (c) => {
-    const actual = c.cliente.seguimiento_fecha;
-    if (!actual) return mal("Ya no tiene recordatorio. Ponle uno nuevo en su ficha.");
+    if (!c.cliente.seguimiento_fecha) return mal("Ya no tiene recordatorio. Ponle uno nuevo en su ficha.");
     const dias = leerDias(f.get("dias"));
     if (!dias) return mal("Elige para cuándo lo dejas.", "dias");
-    const fecha = posponer(actual, c.hoy, dias);
+    const fecha = enDias(c.hoy, dias);
     return guardar(c, "posponer_recordatorio", { cambios: { seguimiento_fecha: fecha }, aviso: avisoRecordatorio(fecha, c.hoy) });
   });
 }

@@ -1,6 +1,6 @@
 import { etiquetaHorario } from "../agenda/formato";
 import { diasEntreFechas, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
-import { enLista } from "../formato";
+import { algunos } from "../formato";
 import { esCodigoDelSitio, type EstadoCasa } from "../sitio/casa-del-sitio";
 import type { AnuncioDeCasa } from "./casas";
 import { visitasQueVienen, type DetalleCasa } from "./casas-detalle";
@@ -146,7 +146,7 @@ export const quedaAbierto = (p: Pick<PreviaDeVender, "visitas" | "otros">, compr
 // --- Cómo se cuenta lo que se hizo ------------------------------------------------------------------------------
 
 /** "Ana, Luis, Eva y 2 más": en un aviso no caben diez nombres. */
-export const quienes = (nombres: string[]) => enLista(nombres.length > 4 ? [...nombres.slice(0, 3), `${nombres.length - 3} más`] : nombres);
+export const quienes = (nombres: string[]) => algunos(nombres, 4);
 
 /** null: no se pidió avisarle. "no_se": se intentó y no se sabe si le llegó. */
 export type AvisoAlCliente = "si" | "no" | "no_se" | null;

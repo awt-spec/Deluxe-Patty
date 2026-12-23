@@ -184,12 +184,6 @@
   .u-horario-apartado-fila > .u-boton {
     margin-right: -13px;
   }
-  /* Dentro de una frase se toca a 44 px sin abrir los renglones. */
-  .u-horario-choque > .u-enlace {
-    display: inline;
-    min-height: 0;
-    padding-block: 14px;
-  }
   /* A mano apenas hay algo escrito o elegido: dice qué va a guardar y qué falta. Antes no tapa los días. */
   .u-horario-enviar[data-fijo] {
     position: sticky;

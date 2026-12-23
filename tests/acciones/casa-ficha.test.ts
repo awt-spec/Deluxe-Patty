@@ -47,7 +47,12 @@ const FOTOS = [foto(1), foto(2, { mejorada_url: "https://fotos.ejemplo/2-mejorad
 
 let t: Tablas;
 let registro: ReturnType<typeof vi.spyOn>;
-const fotos = (casaId = CASA) => t.propiedades.find((p) => p.id === casaId)!.fotos as Foto[];
+/** Las de la base de mentira, no una copia: lo que se le agregue queda guardado. */
+function fotos(casaId = CASA) {
+  const suya = t.propiedades.find((p) => p.id === casaId);
+  if (!suya) throw new Error("No está esa casa");
+  return suya.fotos as Foto[];
+}
 const orden = (casaId = CASA) => [...fotos(casaId)].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map((f) => Number(/(\d+)\.jpg$/.exec(f.url)![1]));
 const historia = () => t.actividades.map((a) => a.texto);
 const mandados = () => Object.values(envios).flatMap((f) => f.mock.calls).length;
@@ -107,7 +112,7 @@ describe("el orden de las fotos", () => {
     expect(r.aviso).toBe("Listo, cambió la foto principal.");
     expect(orden()).toEqual([3, 1, 2]);
     // La mejorada y las ilustrativas viajan con su foto.
-    expect(fotos().find((f) => f.url === url(2))).toMatchObject({ mejorada_url: FOTOS[1]!.mejorada_url, variantes: [SALA] });
+    expect(fotos().find((f) => f.url === url(2))).toMatchObject({ mejorada_url: FOTOS[1].mejorada_url, variantes: [SALA] });
     expect((await sale(ordenarFotosCasa(formulario(r.deshacer!)))).ok).toBe(true);
     expect(orden()).toEqual([1, 2, 3]);
   });
@@ -127,7 +132,7 @@ describe("el orden de las fotos", () => {
 
 describe("si el sitio web manda sobre la casa", () => {
   const delSitio = () => {
-    const c = t.propiedades[0]!;
+    const c = t.propiedades[0];
     c.codigo = "DP-AB12CD";
     c.fotos = [foto(1, { fuente: "https://sitio.ejemplo/1.jpg" } as never), foto(2, { fuente: "https://sitio.ejemplo/2.jpg" } as never), foto(3)];
     sitio.dice = "disponible";
@@ -154,7 +159,7 @@ describe("quitar fotos", () => {
     expect(orden()).toEqual([3]);
     expect((await sale(reponerFotosCasa(formulario(r.deshacer!)))).aviso).toBe("Listo, volvieron a su lugar.");
     expect(orden()).toEqual([1, 2, 3]);
-    expect(fotos()[1]).toMatchObject({ mejorada_url: FOTOS[1]!.mejorada_url, variantes: [SALA] });
+    expect(fotos()[1]).toMatchObject({ mejorada_url: FOTOS[1].mejorada_url, variantes: [SALA] });
   });
   it("dos veces no falla ni cambia nada", async () => {
     await sale(quitar(1));
@@ -172,8 +177,8 @@ describe("quitar fotos", () => {
   });
   it("una ilustrativa se quita y vuelve; la original y la mejorada no se tocan", async () => {
     const r = await sale(quitarIlustrativa(formulario({ id: CASA, url: url(2), variante: SALA.url })));
-    expect(fotos()[1]).toMatchObject({ url: url(2), mejorada_url: FOTOS[1]!.mejorada_url });
-    expect(fotos()[1]!.variantes ?? []).toEqual([]);
+    expect(fotos()[1]).toMatchObject({ url: url(2), mejorada_url: FOTOS[1].mejorada_url });
+    expect(fotos()[1].variantes ?? []).toEqual([]);
     await sale(reponerIlustrativa(formulario(r.deshacer!)));
     expect(fotos()).toEqual(FOTOS);
     expect(await sale(quitarIlustrativa(formulario({ id: CASA, url: url(1), variante: SALA.url })))).toMatchObject({ aviso: "Esa imagen ya no estaba." });
@@ -182,7 +187,7 @@ describe("quitar fotos", () => {
 
 describe("mandarle la ficha o el enlace a un cliente", () => {
   const mandar = (x: Record<string, string> = {}) => mandarFichaOEnlace(formulario({ casa: CASA, contacto: LAURA, forma: "enlace", texto: TEXTO, envio: ENVIO, ...x }));
-  const chat = () => t.conversaciones[0]!;
+  const chat = () => t.conversaciones[0];
 
   it("el enlace sale como mensaje, queda en su Historia y no le quita el chat a la asistente", async () => {
     expect((await sale(mandar())).aviso).toMatch(/Laura/);

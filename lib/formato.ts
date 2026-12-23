@@ -60,3 +60,6 @@ export const enLista = (partes: string[]): string =>
   LISTA.formatToParts(partes)
     .map(({ value }, i, todas) => (i === todas.length - 2 && / [ye] /.test(todas[i - 1]?.value ?? "") ? `,${value}` : value))
     .join("");
+
+/** "Ana, Luis y 3 más": en una frase no caben diez nombres. */
+export const algunos = (nombres: string[], tope = 3): string => enLista(nombres.length > tope ? [...nombres.slice(0, tope - 1), `${nombres.length - tope + 1} más`] : nombres);

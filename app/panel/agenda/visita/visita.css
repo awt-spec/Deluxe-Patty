@@ -272,18 +272,17 @@
   .u-visita .u-cabecera-texto {
     flex-basis: 200px;
   }
+  /* Van solos en su renglón, no dentro de una frase: sin el relleno que el kit les pone en un párrafo. */
   .u-visita-persona-nombre > .u-enlace,
   .u-visita-casa-nombre > .u-enlace,
   .u-visita-antes-cabeza > .u-enlace {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    padding-block: 0;
   }
-  /* Dentro de una frase se toca a 44 px sin abrir los renglones. */
-  .u-visita-camino p > .u-enlace,
-  .u-visita-falta > .u-enlace,
-  .u-visita-nota-estado > .u-enlace,
-  .u-visita p.u-suave > .u-enlace {
+  /* Dentro de una frase que no es un párrafo: se toca a 44 px sin abrir los renglones. */
+  .u-visita-falta > .u-enlace {
     display: inline;
     min-height: 0;
     padding-block: 14px;

@@ -193,13 +193,6 @@
   .u-visita-mas-dias {
     margin-left: -13px;
   }
-  /* Dentro de una frase se toca a 44 px sin abrir los renglones. */
-  .u-visita-agendar .u-nota-texto > .u-enlace,
-  .u-visita-queda p > .u-enlace {
-    display: inline;
-    min-height: 0;
-    padding-block: 14px;
-  }
   .u-visita-armar-dos,
   .u-visita-armar-dos > .u-columna {
     display: contents;

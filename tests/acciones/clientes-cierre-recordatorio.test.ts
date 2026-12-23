@@ -410,11 +410,11 @@ describe("el recordatorio", () => {
     });
   });
 
-  it("posponer cuenta desde su día o, si ya venció, desde hoy", async () => {
+  it("posponer cuenta desde hoy, como dice el botón, esté por llegar o vencido", async () => {
     const despues = con(acciones.posponerSeguimiento);
     let m = montar(YA_TENIA);
-    expect(await despues({ dias: "3" })).toMatchObject({ ok: true, aviso: "Te lo recuerdo el martes 29 de diciembre.", deshacer: { cliente: ID.cliente } });
-    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-29", seguimiento_nota: "Llamarla" });
+    expect(await despues({ dias: "1" })).toMatchObject({ ok: true, aviso: "Te lo recuerdo mañana, jueves 24 de diciembre.", deshacer: { cliente: ID.cliente } });
+    expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2026-12-24", seguimiento_nota: "Llamarla" });
     m = montar({ ...YA_TENIA, seguimiento_fecha: "2026-12-10" });
     await despues({ dias: "1" });
     expect(m.cliente().seguimiento_fecha).toBe("2026-12-24");

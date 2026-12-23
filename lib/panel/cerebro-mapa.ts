@@ -128,7 +128,9 @@ export function armar(
     const lugar = { x: largo * Math.cos(a), y: largo * Math.sin(a) };
     poner({ id, tipo: "rama", rama: r.clave, texto: r.nombre, tono: r.tono, total: r.hojas.length, ...lugar });
     aristas.push({ de: "centro", a: id, largo });
-    const hojas = abierta ? r.hojas : r.hojas.slice(0, recogidas);
+    // «y 1 más» ocupa lo mismo que ese uno.
+    const caben = abierta || (recogidas > 0 && r.hojas.length === recogidas + 1) ? r.hojas.length : recogidas;
+    const hojas = r.hojas.slice(0, caben);
     // Cuantos más elementos, más largos los brazos: así caben sin encimarse.
     const brazo = ramita + Math.min(hojas.length, 14) * 5;
     const colgar = (hid: string, texto: string, j: number, href?: string) => {
@@ -138,7 +140,7 @@ export function armar(
       aristas.push({ de: id, a: hid, largo: brazo });
     };
     hojas.forEach((h, j) => colgar(`h:${r.clave}:${j}`, h.texto, j, h.href));
-    if (!abierta && recogidas > 0 && r.hojas.length > recogidas) colgar(`m:${r.clave}`, `y ${r.hojas.length - recogidas} más`, hojas.length);
+    if (caben > 0 && r.hojas.length > caben) colgar(`m:${r.clave}`, `y ${r.hojas.length - caben} más`, hojas.length);
   });
   return { nodos, aristas };
 }

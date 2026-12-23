@@ -584,13 +584,6 @@
   .u-anuncios-mas {
     margin-block: -8px;
   }
-  /* Un enlace en medio de una frase no abre el renglón. */
-  .u-anuncios-ventana p .u-enlace,
-  .u-anuncios .u-nota p .u-enlace,
-  .u-anuncios-ventana .u-nota .u-enlace {
-    display: inline;
-    min-height: 0;
-  }
 }
 /* A 320 px, con la foto, al motivo le quedaban 60 y se partían las palabras. */
 @media (max-width: 344px) {

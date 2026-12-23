@@ -99,6 +99,9 @@ export const ambigua = (texto: string, que: string) => {
   return `«${texto.trim()}» puede ser ${decimal ? `${a},${decimal}` : a} o ${a}.${b}. Escribe ${que} sin la coma: ${a}${b}, o con punto de miles: ${a}.${b}.`;
 };
 
+/** "0,3 %"; lo que redondeado daría cero, "menos del 0,01 %". */
+const partePequena = (parte: number) => (parte < 0.0001 ? `menos del ${porcentaje(0.01)}` : porcentaje(parte * 100));
+
 /**
  * La comisión escrita: vacía → null (se estima después); "5", "5%", "5 %", "4,5%" → porcentaje del precio (un número
  * sin "%" cuenta como porcentaje si es de 20 o menos y no trae símbolo de moneda ni miles); lo demás es un monto.
@@ -126,7 +129,7 @@ export function leerComision(texto: string, precio: number, moneda: Moneda): Com
   if (n > 0 && n < precio * PARTE_MINIMA_COMISION) {
     return {
       ok: false,
-      motivo: `Entendí una comisión de ${montoContable(n, moneda)}, que es ${porcentaje((n / precio) * 100)} del precio. Escribe el monto completo o el porcentaje con %, por ejemplo 5 %.`,
+      motivo: `Entendí una comisión de ${montoContable(n, moneda)}, que es ${partePequena(n / precio)} del precio. Escribe el monto completo o el porcentaje con %, por ejemplo 5 %.`,
     };
   }
   return { ok: true, comision: redondear(n), porcentaje: null };

@@ -4,13 +4,14 @@ import { useState } from "react";
 import { conPunto } from "@/lib/agenda/formato";
 import { etiquetaComision, previaComision } from "@/lib/crm/cierre";
 import { monedaDe } from "@/lib/crm/dinero";
+import { algunos } from "@/lib/formato";
 import { BotonEnviar } from "../../boton-enviar";
 import { CampoDinero, CampoTexto } from "../../ui/campos";
 import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { cerrarVenta, deshacerCambio } from "../acciones";
-import { cierreActual, cuentaDelCierre, enLista, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
+import { cierreActual, cuentaDelCierre, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
 import { Cuenta } from "./cuenta";
 import { Pedido } from "./pedido";
 import { sinPuntoSuelto } from "./reglas/palabras";
@@ -161,7 +162,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
               alCambiar={(visitas) => marcar({ visitas })}
               etiqueta={visitas.length === 1 ? "Cancelar la visita que tenía" : `Cancelar las ${visitas.length} visitas que tenía`}
             >
-              {sinPuntoSuelto(conPunto(`${visitas.length === 1 ? "Es" : "Son"} ${enLista(visitas.map((v) => `el ${v.cuando}`))}`))} No se le escribe.
+              {sinPuntoSuelto(conPunto(`${visitas.length === 1 ? "Es" : "Son"} ${algunos(visitas.map((v) => `el ${v.cuando}`))}`))} No se le escribe.
             </Marca>
           )}
           {!corrige && d.recordatorio && (
@@ -184,7 +185,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
       {quieren.length > 0 && (
         <p className="u-nota">
           <span>
-            {quieren.length === 1 ? "También la quiere" : "También la quieren"} <strong>{enLista(quieren)}</strong>: {quieren.length === 1 ? "cuéntale" : "cuéntales"} que ya se {alquiler ? "alquiló" : "vendió"}.
+            {quieren.length === 1 ? "También la quiere" : "También la quieren"} <strong>{algunos(quieren)}</strong>: {quieren.length === 1 ? "cuéntale" : "cuéntales"} que ya se {alquiler ? "alquiló" : "vendió"}.
           </span>
         </p>
       )}

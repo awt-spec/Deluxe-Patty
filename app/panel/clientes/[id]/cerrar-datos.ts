@@ -198,9 +198,3 @@ export const renglonesDeCuenta = (filas: FilaContable[]): FilaContable[] =>
 
 /** Las que cancela `cerrarVenta`: las que vienen a esa casa o, sin casa, todas. */
 export const visitasDelCierre = (d: DatosCierre, casa: string | null) => d.visitas.filter((v) => !casa || v.casa === casa);
-
-/** "Ana", "Ana y Luis", "Ana, Luis y 3 más". */
-export function enLista(nombres: string[], tope = 3): string {
-  const vistos = nombres.length > tope ? [...nombres.slice(0, tope - 1), `${nombres.length - tope + 1} más`] : nombres;
-  return vistos.length < 2 ? vistos.join("") : `${vistos.slice(0, -1).join(", ")} y ${vistos.at(-1)}`;
-}

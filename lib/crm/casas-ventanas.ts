@@ -1,3 +1,4 @@
+import { algunos } from "../formato";
 import { miles } from "../panel/formato-panel";
 import { montoEscrito } from "../propiedades/datos-casa";
 import type { Casa } from "./casas";
@@ -55,12 +56,8 @@ export function cuentaDeVender({ casa, comisionPct }: Pick<PreviaDeVender, "casa
   return { filas: liquidacionCierre({ precioFinal: leido.precio, moneda, comision: leido.comision, comisionPct, ...contexto }).filas, moneda };
 }
 
-/** "Ana (mañana, 10:00 a. m.), Luis (el viernes 26 de diciembre, 3:00 p. m.) y 2 más". */
-export function lasVisitas(visitas: Pick<VisitaAbierta, "cliente" | "cuando">[], tope = 3): string {
-  const partes = visitas.slice(0, visitas.length > tope + 1 ? tope : visitas.length).map((v) => `${v.cliente} (${horaJunta(v.cuando)})`);
-  if (partes.length < visitas.length) partes.push(`${visitas.length - partes.length} más`);
-  return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : (partes[0] ?? "");
-}
+/** "Ana (mañana, 10:00 a. m.), Luis (el viernes 26 de diciembre, 3:00 p. m.), Eva (…) y 2 más". */
+export const lasVisitas = (visitas: Pick<VisitaAbierta, "cliente" | "cuando">[]): string => algunos(visitas.map((v) => `${v.cliente} (${horaJunta(v.cuando)})`), 4);
 
 /** "Baja 7 % ($30.000)". null si queda igual, si no tenía precio o si cambia de moneda: esas no se comparan. */
 export function cambioDePrecio(nuevo: { precio: number; moneda: Moneda }, casa: Pick<Casa, "precio" | "moneda">): string | null {

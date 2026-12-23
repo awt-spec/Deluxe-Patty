@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enLista } from "../lib/formato";
+import { algunos, enLista } from "../lib/formato";
 
 describe("enLista: varias cosas en una frase", () => {
   it("una, dos o más; sin nada no dice nada", () => {
@@ -12,4 +12,9 @@ describe("enLista: varias cosas en una frase", () => {
     expect(enLista(["tus casas", "precio y fotos", "tu horario"])).toBe("tus casas, precio y fotos, y tu horario");
     expect(enLista(["precio y fotos", "cómo escribe", "tus temas"])).toBe("precio y fotos, cómo escribe y tus temas");
   });
+});
+
+it("algunos: los primeros por su nombre y los demás contados", () => {
+  expect([algunos([]), algunos(["Ana"]), algunos(["Ana", "Luis", "Marta"]), algunos(["Ana", "Luis", "Marta", "Pedro", "Rosa"])]).toEqual(["", "Ana", "Ana, Luis y Marta", "Ana, Luis y 3 más"]);
+  expect([algunos(["Ana", "Luis", "Marta", "Pedro"], 4), algunos(["Ana", "Luis", "Marta", "Pedro", "Rosa"], 4)]).toEqual(["Ana, Luis, Marta y Pedro", "Ana, Luis, Marta y 2 más"]);
 });

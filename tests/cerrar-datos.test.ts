@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cierreActual, cuentaDelCierre, datosDelCierre, enLista, operacionDe, pistaDeOferta, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
+import { cierreActual, cuentaDelCierre, datosDelCierre, operacionDe, pistaDeOferta, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
 import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "@/lib/crm/cartera";
 
 const AHORA = new Date("2026-12-23T18:00:00Z");
@@ -159,16 +159,6 @@ describe("la cuenta mientras escribe", () => {
     expect(con("380.000")).toBe(15_000);
     expect(con("390.000")).toBe(19_500);
   });
-});
-
-it("los nombres en una frase", () => {
-  expect([enLista([]), enLista(["Ana"]), enLista(["Ana", "Luis"]), enLista(["Ana", "Luis", "Marta"]), enLista(["Ana", "Luis", "Marta", "Pedro", "Rosa"])]).toEqual([
-    "",
-    "Ana",
-    "Ana y Luis",
-    "Ana, Luis y Marta",
-    "Ana, Luis y 3 más",
-  ]);
 });
 
 it("la cuenta se lee de un vistazo: sin aclarar lo que ya se entiende", () => {

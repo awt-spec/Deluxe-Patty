@@ -2,6 +2,7 @@ import { leerFranjaNueva } from "../agenda/leer-horario";
 import { conPunto, diaLargo, horaConArticulo } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal, minutosDe, minutosLocales } from "../agenda/tiempo";
 import { minutosEntre, zonaConocida } from "../agenda/zonas";
+import { enLista } from "../formato";
 import { DIAS_SEMANA, TURNOS, type Franja } from "./formularios";
 
 // Mi horario (/panel/agenda/horario y /bloquear): las horas de cada día en palabras, el tiempo apartado junto en pocos renglones y un
@@ -20,7 +21,6 @@ export const SEMANA = [1, 2, 3, 4, 5, 6, 0] as const;
 export const MAX_RATOS = 4;
 
 const deReloj = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-const enLista = (partes: string[]) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`);
 
 // --- Las horas en palabras ------------------------------------------------------------------------
 

@@ -123,6 +123,13 @@ describe("Armar y acomodar", () => {
     expect(armar(ramas, "Sofía", todas, new Set(["sabe"])).nodos.filter((n) => n.tipo === "hoja" && n.rama === "sabe")).toHaveLength(13);
   });
 
+  it("no dice «y 1 más»: enseña ese uno", () => {
+    const deCasas = (cuantas: number) => armar([{ ...ramas[0]!, hojas: hojas(cuantas) }], "Patty", todas, new Set()).nodos.filter((n) => n.tipo === "hoja");
+    expect(deCasas(6)).toHaveLength(6);
+    expect(deCasas(6).every((n) => n.href)).toBe(true);
+    expect(deCasas(7).at(-1)!.texto).toBe("y 2 más");
+  });
+
   it("ocultar una fuente la quita con sus elementos, y las demás se quedan donde estaban", () => {
     const antes = armar(ramas, "Patty", todas, new Set());
     acomodar(antes);
@@ -199,7 +206,7 @@ describe("Qué se ve al abrir", () => {
   });
 
   it("dos círculos nunca se tocan, aunque haya pocos elementos que los separen", () => {
-    const pocas = [seis[0]!, { ...seis[1]!, hojas: hojas(2) }, { ...seis[2]!, hojas: hojas(1) }, seis[3]!, seis[4]!];
+    const pocas = [seis[0]!, { ...seis[1]!, hojas: hojas(1) }, { ...seis[2]!, hojas: hojas(1) }, seis[4]!, seis[3]!];
     for (const [ancho, alto] of LIENZOS) {
       const circulos = en(pocas, ancho, alto).nodos.filter((n) => n.tipo !== "hoja");
       for (const a of circulos) for (const b of circulos) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(DIBUJO.rama * 2);

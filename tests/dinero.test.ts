@@ -150,6 +150,7 @@ describe("cierre: la comisión se escribe en % o en monto", () => {
     expect(leerComision("12,500", 300_000, "USD")).toMatchObject({ ok: false, motivo: expect.stringMatching(/12,5 o 12\.500/) });
     // $25 de comisión sobre $300.000 (0,01 %) es un porcentaje mal escrito.
     expect(leerComision("$25", 300_000, "USD")).toMatchObject({ ok: false, motivo: expect.stringMatching(/Entendí una comisión de \$25,00/) });
+    expect(leerComision("25", 1_250_000, "USD")).toMatchObject({ ok: false, motivo: expect.stringContaining("que es menos del 0,01\u00a0% del precio") });
   });
 
   it("la etiqueta dice que se acepta % o monto", () => {

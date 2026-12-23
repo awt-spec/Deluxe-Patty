@@ -95,7 +95,8 @@ function cifraDias(c: Casa, x: Hoy): CifraDeCasa {
 function cifraMetro({ porM2, precio, moneda }: Casa): CifraDeCasa {
   const etiqueta = porM2.base === "terreno" ? "Por m² de terreno" : "Precio por m²";
   if (porM2.valor === null) return { id: "metro", etiqueta, valor: "—", nota: porM2.nota, ancla: precio === null ? "datos-precio" : "datos-medidas" };
-  return { id: "metro", etiqueta, valor: montoPorMetro(porM2.valor, moneda), nota: porM2.nota, ...(porM2.comparacion?.raro ? { tono: "ambar" as const } : {}), ancla: "comparacion" };
+  // La tarjeta es angosta: la frase entera va en «Contra tus otras casas».
+  return { id: "metro", etiqueta, valor: montoPorMetro(porM2.valor, moneda), nota: porM2.nota.replace(/: revisa el precio o los metros$/, ": revísalo"), ...(porM2.comparacion?.raro ? { tono: "ambar" as const } : {}), ancla: "comparacion" };
 }
 
 function cifraInteresados(c: Casa): CifraDeCasa {

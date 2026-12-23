@@ -77,8 +77,15 @@ describe("las cifras de arriba", () => {
   });
 
   it("de una pausada no dice cuántos días lleva en venta", () => {
-    expect(cifras().dias!.etiqueta).toBe("Días en venta");
-    expect(cifras({ casas: [casa({ estado: "inactiva" })] }).dias!.etiqueta).toBe("Días en el panel");
+    expect(cifras().dias.etiqueta).toBe("Días en venta");
+    expect(cifras({ casas: [casa({ estado: "inactiva" })] }).dias.etiqueta).toBe("Días en el panel");
+  });
+
+  it("un metro demasiado distinto se marca, con una frase que cabe en la tarjeta", () => {
+    const otras = ["k2", "k3", "k4"].map((id) => casa({ id }));
+    const { metro } = cifras({ casas: [casa({ precio: 200_000 }), ...otras] });
+    expect(metro).toMatchObject({ tono: "ambar", ancla: "comparacion" });
+    expect(metro.nota).toBe("60 % abajo de tus otras 3 casas en venta en Escazú: revísalo");
   });
 
   it("sin precio, el metro lleva a escribirlo", () => {
@@ -102,9 +109,9 @@ describe("las cifras de arriba", () => {
     const vendida = casa({ estado: "vendida" });
     const c = cifrasDeLaCasa(una({ casas: [vendida], clientes: [cliente("a", { etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: 470_000, cierre_comision: 23_500, cierre_at: hace(5) })] }), HOY);
     expect(c.map((x) => x.id)).toEqual(["final", "comision", "dias", "visitas"]);
-    expect(limpio(c[0]!.nota)).toBe("6 % menos que el de lista");
+    expect(limpio(c[0].nota)).toBe("6 % menos que el de lista");
     // Los días que tardó dicen de cuándo a cuándo: no son los mismos que «en venta» si el anuncio es más nuevo que la casa.
-    expect(c[2]!.nota).toMatch(/^Del \d+ [a-z]{3}( \d{4})? al 18 dic$/);
+    expect(c[2].nota).toMatch(/^Del \d+ [a-z]{3}( \d{4})? al 18 dic$/);
     // Sin decir a quién: lo que se sabe, sin inventar un cierre.
     expect(cifrasDeLaCasa(una({ casas: [vendida] }), HOY).map((x) => x.id)).toEqual(["lista", "dias", "visitas", "interesados"]);
   });
@@ -218,7 +225,7 @@ describe("el orden de las fotos", () => {
     const [vuelta] = reponerVariante(con, "u1", v("b"), 1, 6);
     expect(vuelta).toMatchObject({ url: "u1", mejorada_url: "m1" });
     expect(vuelta!.variantes!.map((x) => x.url)).toEqual(["a", "b", "c"]);
-    expect(reponerVariante(con, "u1", v("b"), 0, 2)[0]!.variantes).toHaveLength(2);
-    expect(reponerVariante(con, "u1", v("a"), 0, 6)[0]!.variantes).toHaveLength(2);
+    expect(reponerVariante(con, "u1", v("b"), 0, 2)[0].variantes).toHaveLength(2);
+    expect(reponerVariante(con, "u1", v("a"), 0, 6)[0].variantes).toHaveLength(2);
   });
 });

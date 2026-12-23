@@ -742,6 +742,12 @@
     .u-enlace {
       min-height: 44px;
     }
+    /* Dentro de una frase se toca a 44 px sin abrir los renglones. */
+    :is(p, .u-nota-texto) > .u-enlace {
+      display: inline;
+      min-height: 0;
+      padding-block: 14px;
+    }
   }
 
   /* ---- Campos ---- */
@@ -1201,6 +1207,8 @@
     border-radius: 16px;
     background: var(--u-superficie);
     color: var(--u-tinta);
+    font-size: var(--u-letra);
+    line-height: 1.45;
     box-shadow: var(--u-sombra-alta);
     overflow: auto;
   }
