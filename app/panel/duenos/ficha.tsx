@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { fechaCortaEn } from "@/lib/formato";
 import { haceCuanto, MAX_NOTAS_DUENO, medidorConfianza, nombreEtapa } from "@/lib/panel/duenos";
+import { porDueno, validarDatosDueno, type DatosDueno } from "@/lib/panel/duenos-guardado";
 import { medidasDueno, porMetro, precioDueno, quePlegar, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
 import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { bien } from "@/lib/panel/resultado";
@@ -177,9 +178,9 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
   );
 }
 
-type DatosDueno = Record<"telefono" | "nombre" | "notas", string>;
-/** Lo escrito y sin guardar: cerrar la ficha no lo pierde. Solo en memoria, mientras no se recargue la página. */
-const SIN_GUARDAR = new Map<string, DatosDueno>();
+/** Lo escrito y sin guardar: cerrar la ficha o recargar la página no lo pierde. */
+const SIN_GUARDAR = porDueno("datos", validarDatosDueno);
+const distintos = (a: DatosDueno, b: DatosDueno) => (Object.keys(a) as (keyof DatosDueno)[]).some((campo) => a[campo].trim() !== b[campo].trim());
 
 /** Deshacer es guardar lo de antes: el aviso dice que volvió, no «Guardé…» otra vez. */
 async function devolverDatos(f: FormData) {
@@ -189,7 +190,10 @@ async function devolverDatos(f: FormData) {
 
 function SusDatos({ d }: { d: DuenoVista }) {
   const guardados: DatosDueno = { telefono: d.telefono ? telefonoBonito(d.telefono) : "", nombre: d.nombre ?? "", notas: d.notas ?? "" };
-  const [escritos, setEscritos] = useState(() => SIN_GUARDAR.get(d.id) ?? null);
+  const [escritos, setEscritos] = useState(() => {
+    const e = SIN_GUARDAR.leer(d.id);
+    return e && distintos(e, guardados) ? e : null;
+  });
   const [falta, setFalta] = useState(escritos !== null);
   // Al guardar o deshacer cambian los datos del dueño: desde ahí manda lo guardado.
   const version = JSON.stringify(guardados);
@@ -207,13 +211,12 @@ function SusDatos({ d }: { d: DuenoVista }) {
     const f = new FormData(form);
     const texto = (campo: keyof DatosDueno) => String(f.get(campo) ?? "");
     const ahora: DatosDueno = { telefono: texto("telefono"), nombre: texto("nombre"), notas: texto("notas") };
-    const cambio = (Object.keys(guardados) as (keyof DatosDueno)[]).some((campo) => ahora[campo].trim() !== guardados[campo].trim());
-    if (cambio) SIN_GUARDAR.set(d.id, ahora);
-    else SIN_GUARDAR.delete(d.id);
+    const cambio = distintos(ahora, guardados);
+    SIN_GUARDAR.guardar(d.id, cambio ? ahora : null);
     setFalta(cambio);
   };
   const alListo = () => {
-    SIN_GUARDAR.delete(d.id);
+    SIN_GUARDAR.guardar(d.id, null);
     setFalta(false);
   };
 

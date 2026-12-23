@@ -3,6 +3,7 @@
 // Sin React ni base: las piezas del panel solo dibujan las filas. Dólares y colones nunca se suman ni se restan entre
 // sí: una cifra en otra moneda no entra en la cuenta (se omite la fila), nunca se convierte.
 
+import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { comisionEstimada, monedaDe, montoExacto, type Moneda } from "./dinero";
 
 const SIMBOLO: Record<Moneda, string> = { USD: "$", CRC: "₡" };
@@ -167,12 +168,15 @@ export function datosDelNegocio(e: {
   oferta: { monto: number | null; moneda: string | null } | null;
   precioFinal: number;
   moneda: Moneda;
+  /** La del corredor: los días se cuentan en su calendario, como en la lista de Clientes y en Resultados. */
+  zona: string;
 }): DatoNegocio[] {
   const datos: DatoNegocio[] = [];
   const llego = e.llegoAt ? Date.parse(e.llegoAt) : NaN;
   const cerro = e.cierreAt ? Date.parse(e.cierreAt) : NaN;
   if (Number.isFinite(llego) && Number.isFinite(cerro)) {
-    const dias = Math.max(0, Math.round((cerro - llego) / 86_400_000));
+    const dia = (t: number) => fechaIso(fechaLocal(new Date(t), e.zona));
+    const dias = Math.max(0, diasEntreFechas(dia(llego), dia(cerro)));
     datos.push({ k: "Desde que llegó hasta cerrar", v: dias === 0 ? "el mismo día" : `${dias} ${dias === 1 ? "día" : "días"}` });
   }
   datos.push({ k: "Visitas hechas", v: String(Math.max(0, e.visitasHechas)) });

@@ -80,6 +80,30 @@ describe("sección Negocio de Patty", () => {
     expect(texto).not.toMatch(/Interesado|reservada|alquilada|hecha/);
   });
 
+  it("las ofertas: las rentas aparte, cada casa una vez y sin las casas que ya se vendieron; con centavos si los tiene", () => {
+    const ofrece = (oferta_monto: number, propiedad_interes_id: string | null, operacion?: "venta" | "alquiler") => ({
+      etapa: "negociando",
+      busca: operacion ? { operacion } : null,
+      propiedad_interes_id,
+      oferta_monto,
+      oferta_moneda: "USD",
+      cierre_at: null,
+      cierre_comision: null,
+      cierre_moneda: null,
+    });
+    const casas = [
+      { id: "escazu", estado: "activa", operacion: "venta" },
+      { id: "torre", estado: "activa", operacion: "alquiler" },
+      { id: "jaco", estado: "vendida", operacion: "venta" },
+    ];
+    const linea = (clientes: ReturnType<typeof ofrece>[]) => seccionNegocio(resumirNegocio(base({ clientes, casas }), AHORA, CR)).split("\n").find((l) => l.startsWith("- Ofertas"));
+    expect(linea([ofrece(348_750.5, "escazu"), ofrece(340_000, "escazu"), ofrece(2_500, "torre"), ofrece(255_000, "jaco")])).toBe(
+      "- Ofertas en negociación: 4, por $348.750,50 en ventas y $2.500 al mes en alquileres (cada casa una vez, sin las que ya se vendieron o se alquilaron).",
+    );
+    expect(linea([ofrece(2_500, null, "alquiler")])).toBe("- Ofertas en negociación: 1, por $2.500 al mes en alquileres.");
+    expect(linea([ofrece(255_000, "jaco")])).toBe("- Ofertas en negociación: 1, por casas que ya se vendieron o se alquilaron.");
+  });
+
   it("de una sola cosa habla en singular", () => {
     const una = seccionNegocio(resumirNegocio(base({ casas: ["activa", "reservada", "alquilada"].map((estado) => ({ estado })), visitasHechas: 1 }), AHORA, CR));
     expect(una).toContain("- Casas: 1 activa, 1 reservada, 1 alquilada.");

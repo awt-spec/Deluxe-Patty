@@ -278,7 +278,7 @@ function comoCerro(l: Leido, ahora: Date): Cierre | null {
       precio === null
         ? null
         : { filas: liquidacionCierre({ precioFinal: precio, moneda, comision, comisionPct: corredor.comision_pct ?? 5, operacion, lista: casa && { precio: casa.precio === null ? null : Number(casa.precio), moneda: casa.moneda } }).filas, moneda },
-    datos: precio === null ? [] : datosDelNegocio({ llegoAt: c.created_at, cierreAt: cerro, visitasHechas: c.visitasHechas, oferta: null, precioFinal: precio, moneda }).map((d) => ({ nombre: d.k, valor: d.v })),
+    datos: precio === null ? [] : datosDelNegocio({ llegoAt: c.created_at, cierreAt: cerro, visitasHechas: c.visitasHechas, oferta: null, precioFinal: precio, moneda, zona }).map((d) => ({ nombre: d.k, valor: d.v })),
     sigueEnOferta:
       casa && precio !== null && (casa.estado === "activa" || casa.estado === "reservada")
         ? { cliente: c.id, casa: casa.id, precio: String(precio), moneda, comision: comision === null ? "" : `${moneda === "USD" ? "$" : "₡"}${comision}`, casa_cerrada: "si" }

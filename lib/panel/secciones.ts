@@ -1,4 +1,4 @@
-import type { AvisoPanel } from "./atencion-reglas";
+import { cuantosSon, tareasDe, type AvisoPanel } from "./atencion-reglas";
 
 // A qué sección pertenece cada pantalla del panel y los números que lleva cada sección en el menú. Puro.
 
@@ -101,19 +101,20 @@ export function contadoresDe(avisos: AvisoPanel[]): Contadores {
   const de = (...tipos: AvisoPanel["tipo"][]) => avisos.filter((a) => tipos.includes(a.tipo));
   // Por cliente, no por respuesta: quien escribió dos veces cuenta una.
   const esperan = new Set(de("respuesta", "hablar", "sin_contestar").map((a) => a.href)).size;
-  const visitas = de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy").length;
-  const llamar = de("seguimiento").length;
-  const anuncios = de("anuncio").length;
-  const dudas = de("duda")[0]?.cuantos ?? 0;
-  const duenos = de("duenos")[0]?.cuantos ?? 0;
-  const porHacer = avisos.filter((a) => a.urgencia !== "pronto").length;
+  const visitas = de("visita_hoy", "visita_sin_confirmar").length;
+  // Los de «Para hoy» en Clientes: un recordatorio, una visita hoy o una que falta anotar.
+  const clientes = new Set(avisos.flatMap((a) => a.clientes ?? [])).size;
+  const anuncios = cuantosSon(de("anuncio"));
+  const dudas = cuantosSon(de("duda"));
+  const duenos = cuantosSon(de("duenos"));
+  const porHacer = cuantosSon(tareasDe(avisos).filter((a) => a.urgencia !== "pronto"));
   const r: Contadores = {};
   if (esperan) r.chats = { n: esperan, dice: cuantos(esperan, "cliente te espera", "clientes te esperan"), urgente: true };
   if (visitas) r.agenda = { n: visitas, dice: cuantos(visitas, "visita hoy", "visitas hoy") };
-  if (llamar) r.clientes = { n: llamar, dice: cuantos(llamar, "cliente por llamar", "clientes por llamar") };
-  if (anuncios) r.anuncios = { n: anuncios, dice: cuantos(anuncios, "anuncio por renovar", "anuncios por renovar") };
+  if (clientes) r.clientes = { n: clientes, dice: cuantos(clientes, "cliente para hoy", "clientes para hoy") };
+  if (anuncios) r.anuncios = { n: anuncios, dice: cuantos(anuncios, "anuncio por atender", "anuncios por atender") };
   if (dudas) r.cerebro = { n: dudas, dice: cuantos(dudas, "pregunta para ti", "preguntas para ti") };
   if (duenos) r.duenos = { n: duenos, dice: cuantos(duenos, "dueño sin escribirle", "dueños sin escribirles") };
-  if (porHacer) r.avisos = { n: porHacer, dice: cuantos(porHacer, "cosa por atender", "cosas por atender"), urgente: true };
+  if (porHacer) r.avisos = { n: porHacer, dice: cuantos(porHacer, "cosa por hacer hoy", "cosas por hacer hoy"), urgente: true };
   return r;
 }

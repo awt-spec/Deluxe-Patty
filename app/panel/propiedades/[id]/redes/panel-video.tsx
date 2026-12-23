@@ -62,7 +62,8 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
   const [tiempo, setTiempo] = useState(0);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [grabando, setGrabando] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** Qué no salió y de cuál botón: se dice junto a él, porque en el teléfono el comienzo de la columna queda fuera de la vista. */
+  const [error, setError] = useState<{ de: "video" | "musica" | "guion"; texto: string } | null>(null);
   const [pensando, setPensando] = useState(false);
   const [musica, setMusica] = useState<Musica | null>(() => musicaElegida(d.casa.id));
   const [leyendoMusica, setLeyendoMusica] = useState(false);
@@ -235,9 +236,9 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
         const conFotos = lista.map((u) => porUrl.get(u)).filter((o): o is OpcionFoto => !!o);
         const antes = actual.current;
         cambiarCon({ ...antes, escenas: aplicarGuion(antes.escenas, r.escenas, conFotos.map(comoFoto)) }, r.aviso ?? "Listo el guion: revisa el orden y los textos. Puedes cambiar lo que quieras.");
-      } else setError(r.motivo);
+      } else setError({ de: "guion", texto: r.motivo });
     } catch (e) {
-      setError(porQueNoSalio(e, "proponer el guion"));
+      setError({ de: "guion", texto: porQueNoSalio(e, "proponer el guion") });
     }
     setPensando(false);
   };
@@ -271,11 +272,11 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
   const elegirMusica = async (archivo: File | undefined) => {
     if (!archivo) return;
     setError(null);
-    if (archivo.size > MUSICA_MAX_MB * 1024 * 1024) return setError(`Esa canción pesa mucho (más de ${MUSICA_MAX_MB} MB). Prueba con otra.`);
+    if (archivo.size > MUSICA_MAX_MB * 1024 * 1024) return setError({ de: "musica", texto: `Esa canción pesa mucho (más de ${MUSICA_MAX_MB} MB). Prueba con otra.` });
     setLeyendoMusica(true);
     const duracion = await revisarMusica(archivo);
     setLeyendoMusica(false);
-    if (duracion === null) return setError("No se pudo leer esa canción. Prueba con un archivo MP3 o M4A.");
+    if (duracion === null) return setError({ de: "musica", texto: "No se pudo leer esa canción. Prueba con un archivo MP3 o M4A." });
     const elegida = { archivo, nombre: archivo.name, duracion };
     recordarMusica(d.casa.id, elegida);
     setMusica(elegida);
@@ -283,6 +284,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
   const quitarMusica = () => {
     recordarMusica(d.casa.id, null);
     setMusica(null);
+    setError(null);
   };
 
   const bajar = (url: string, nombre: string) => {
@@ -307,11 +309,18 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
       const que = e instanceof Error ? e.message : "";
-      if (que === "musica_invalida") setError("No se pudo leer la canción. Prueba con otro archivo MP3 o M4A, o quítala.");
-      else if (que !== "cancelado") setError("No se pudo grabar el video en este navegador. Prueba en Chrome o Safari actualizados.");
+      if (que === "musica_invalida") setError({ de: "video", texto: "No se pudo leer la canción. Prueba con otro archivo MP3 o M4A, o quítala." });
+      else if (que !== "cancelado") setError({ de: "video", texto: "No se pudo grabar el video en este navegador. Prueba en Chrome o Safari actualizados." });
     }
     setGrabando(null);
   };
+
+  const falla = (de: NonNullable<typeof error>["de"]) =>
+    error?.de === de && (
+      <Nota tono="rojo" Icono={IconoAlerta} rol="alert">
+        {error.texto}
+      </Nota>
+    );
 
   const alDia = hecho?.huella === huellaDe(estado, musica);
   const { ancho, alto } = FORMATOS_VIDEO[formato];
@@ -390,6 +399,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
                 <IconoDescargar tamano={18} />
                 {hecho && alDia ? "Grabarlo otra vez" : "Descargar video"}
               </button>
+              {falla("video")}
               {!hecho && soporte && (
                 <span className="u-campo-ayuda">
                   Sale en {soporte.extension.toUpperCase()} y tarda {segundos(total)}, lo que dura.
@@ -422,11 +432,6 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
       </section>
 
       <div className="u-columna">
-        {error && (
-          <Nota tono="rojo" Icono={IconoAlerta} rol="alert">
-            {error}
-          </Nota>
-        )}
         {reales.length < MIN_FOTOS_VIDEO && (
           <Nota Icono={IconoCamara}>
             Con {reales.length === 1 ? "una foto" : `${reales.length} fotos`} el video queda corto: con {MIN_FOTOS_VIDEO} o más se luce la casa. <Enlace href={`/panel/propiedades/${d.casa.id}#fotos`}>Subir más fotos</Enlace>
@@ -511,6 +516,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
                     ? `${musica.duracion < total ? "Se repite hasta el final" : "Se recorta al largo del video"}. Se mezcla aquí, no se sube a ningún lado. Usa música que tengas derecho a usar.`
                     : "Sin música sale en silencio: puedes ponerle después, en Instagram o TikTok."}
                 </span>
+                {falla("musica")}
               </div>
             </div>
           </div>
@@ -543,6 +549,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
             </span>
           }
         >
+          {falla("guion")}
           <Escenas
             escenas={escenas}
             datos={d.datosVideo}

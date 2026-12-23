@@ -648,6 +648,10 @@
     [data-atiende="anuncio"] .u-casas-oferta-aqui {
       display: block;
     }
+    /* «Escrito, sin publicar», entero. */
+    [data-atiende="anuncio"] .u-tabla-celda:nth-child(9) .u-casas-dos {
+      -webkit-line-clamp: 3;
+    }
   }
   @container casas (max-width: 679px) {
     [data-cuales="oferta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(8),

@@ -83,6 +83,15 @@ describe("la cartera de clientes", () => {
       { contacto_id: "c1", propiedad_id: "k1", inicio: hace(12), estado: "cancelada" },
     ];
     expect(uno({}, { visitas })).toMatchObject({ casa: { id: "k2" }, valor: { monto: 0 }, operacion: null, visitas: 2 });
+    // La cancelada y la que no hizo no son una casa que vio, aunque sean lo último que tuvo.
+    const luego = [
+      { contacto_id: "c1", propiedad_id: "k1", inicio: hace(-2), estado: "cancelada" },
+      { contacto_id: "c1", propiedad_id: "k1", inicio: hace(0.5), estado: "no_asistio" },
+    ];
+    expect(uno({}, { visitas: [...luego, ...visitas] }).casa?.id).toBe("k2");
+    expect(uno({}, { visitas: luego }).casa).toBeNull();
+    // La que va a ver sí cuenta.
+    expect(uno({}, { visitas: [{ contacto_id: "c1", propiedad_id: "k1", inicio: hace(-2), estado: "agendada" }, ...visitas] }).casa?.id).toBe("k1");
   });
 
   it("suma por etapa sin mezclar dólares con colones ni ventas con rentas de un mes", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { apoyoDeSigue } from "@/lib/crm/casa-ficha";
 import { ComoTeFue } from "../../agenda/como-te-fue";
 import { IconoCheck, IconoIdea, IconoReloj } from "../../iconos";
 import { BotonEnlace, CajaIcono } from "../../ui/piezas";
@@ -14,6 +15,7 @@ export function QueSigue() {
   const { f } = useFicha();
   const { sigue, casa } = f;
   if (f.cerrada && !sigue) return null;
+  const apoyo = apoyoDeSigue(casa);
   return (
     <section className="u-casa-sigue" data-urgente={sigue?.urgente ? "si" : undefined} aria-labelledby="que-sigue">
       <CajaIcono Icono={sigue?.urgente ? IconoReloj : sigue ? IconoIdea : IconoCheck} tono={sigue?.urgente ? "ambar" : "verde"} />
@@ -22,8 +24,7 @@ export function QueSigue() {
           Qué sigue
         </h2>
         <p className="u-casa-sigue-que">{sigue ? sigue.texto : "Nada pendiente con esta casa"}</p>
-        {/* Qué va primero lo dice el renglón de arriba: que el de cómo va no diga otra cosa. */}
-        {casa.comoVa && <p className="u-suave">{casa.comoVa.texto.replace(/: eso primero$/, "")}</p>}
+        {apoyo && <p className="u-suave">{apoyo}</p>}
       </div>
       {sigue?.accion && <Hacerlo sigue={{ ...sigue, accion: sigue.accion }} />}
     </section>

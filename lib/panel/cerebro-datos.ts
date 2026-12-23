@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Corredor } from "../datos/tipos";
+import { todas } from "../datos/todas";
 import { ErrorDatos } from "../monitoreo/errores";
 import { esDePrueba } from "../simulador/calificar";
 import type { MensajeSimulado } from "../simulador/estado";
@@ -31,9 +32,6 @@ import { datosPuesta } from "./puesta";
 // cerebro-cifras.ts y cerebro-saber.ts. Si algo no se puede leer se lanza: una pantalla en cero se leería como "no hizo nada".
 
 const DIA = 24 * 60 * 60_000;
-/** La base entrega hasta 1.000 filas por pedido. */
-const TANDA = 1000;
-const MAX_MENSAJES = 10_000;
 
 type Respuesta = { data: unknown; error: { code?: string; message: string } | null };
 
@@ -42,17 +40,6 @@ const uno = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ?
 function filas<T>(r: Respuesta, que: string): T[] {
   if (r.error) throw new ErrorDatos(`cerebro (${que})`, r.error.code, r.error.message);
   return (r.data ?? []) as T[];
-}
-
-/** Pide de mil en mil hasta que se acaben. */
-export async function porTandas<T>(pedir: (desde: number, hasta: number) => PromiseLike<Respuesta>, que: string, maximo = MAX_MENSAJES): Promise<T[]> {
-  const todas: T[] = [];
-  while (todas.length < maximo) {
-    const tanda = filas<T>(await pedir(todas.length, todas.length + TANDA - 1), que);
-    todas.push(...tanda);
-    if (tanda.length < TANDA) break;
-  }
-  return todas;
 }
 
 const LIGERO = "id, conversacion_id, created_at, direccion, autor, intencion, estado_borrador, estado_entrega";
@@ -74,9 +61,8 @@ const mensajes = (supabase: SupabaseClient, corredorId: string, columnas: string
     .lt("created_at", hasta.toISOString());
 
 const leerLigeros = (supabase: SupabaseClient, corredorId: string, desde: Date, hasta: Date) =>
-  porTandas<MensajeLeido>(
-    (a, b) => mensajes(supabase, corredorId, `${LIGERO}, conversaciones!inner(contactos!inner(es_corredor))`, desde, hasta).order("created_at").order("id").range(a, b),
-    "mensajes",
+  todas<MensajeLeido>("cerebro (mensajes)", (a, b) =>
+    mensajes(supabase, corredorId, `${LIGERO}, conversaciones!inner(contactos!inner(es_corredor))`, desde, hasta).order("created_at").order("id").range(a, b),
   );
 
 const CON_TEXTO = `${LIGERO}, tipo, contenido, conversaciones!inner(contactos!inner(nombre, telefono, es_corredor))`;
@@ -85,18 +71,16 @@ const conCliente = (lista: (Omit<MensajeConTexto, "cliente"> & ConChat)[]): Mens
 /** Las visitas que salieron de un chat: las que agenda el corredor a mano no son trabajo de la asistente. */
 async function leerCitas(supabase: SupabaseClient, corredorId: string, desde: Date): Promise<CitaDePatty[]> {
   type Fila = Omit<CitaDePatty, "cliente" | "casa"> & { contactos: PersonaChat | PersonaChat[] | null; propiedades: { titulo: string } | { titulo: string }[] | null };
-  const lista = await porTandas<Fila>(
-    (a, b) =>
-      supabase
-        .from("citas")
-        .select("id, created_at, inicio, estado, conversacion_id, contactos(nombre, telefono), propiedades(titulo)")
-        .eq("corredor_id", corredorId)
-        .not("conversacion_id", "is", null)
-        .gte("created_at", desde.toISOString())
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(a, b),
-    "visitas",
+  const lista = await todas<Fila>("cerebro (visitas)", (a, b) =>
+    supabase
+      .from("citas")
+      .select("id, created_at, inicio, estado, conversacion_id, contactos(nombre, telefono), propiedades(titulo)")
+      .eq("corredor_id", corredorId)
+      .not("conversacion_id", "is", null)
+      .gte("created_at", desde.toISOString())
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(a, b),
   );
   return lista.map(({ contactos, propiedades, ...c }) => ({ ...c, cliente: uno(contactos), casa: uno(propiedades)?.titulo ?? null }));
 }
@@ -108,9 +92,8 @@ type FilaCasa = CasaDelSaber & { tipo: string; estado: string; precio: number | 
 
 /** Todas las casas (una pregunta de zona puede ser de una pausada) y lo que les falta a las que están en oferta. */
 async function leerCasas(supabase: SupabaseClient, corredorId: string) {
-  const casas = await porTandas<FilaCasa>(
-    (a, b) => supabase.from("propiedades").select("id, codigo, titulo, zona, tipo, estado, precio, habitaciones, descripcion, fotos").eq("corredor_id", corredorId).order("created_at", { ascending: false }).order("id").range(a, b),
-    "casas",
+  const casas = await todas<FilaCasa>("cerebro (casas)", (a, b) =>
+    supabase.from("propiedades").select("id, codigo, titulo, zona, tipo, estado, precio, habitaciones, descripcion, fotos").eq("corredor_id", corredorId).order("created_at", { ascending: false }).order("id").range(a, b),
   );
   return { casas, huecos: huecosDeCasas(casas.map(({ fotos, ...c }) => ({ ...c, fotos: Array.isArray(fotos) ? fotos.length : 0, mejoradas: 0 }))) };
 }
@@ -154,7 +137,7 @@ export async function datosResumen(supabase: SupabaseClient, corredor: Corredor,
     leerLigeros(supabase, corredor.id, desde, rango.hasta),
     mensajes(supabase, corredor.id, CON_TEXTO, new Date(rango.desde.getTime() - DIA), rango.hasta).order("created_at", { ascending: false }).limit(PARA_LO_ULTIMO),
     leerCitas(supabase, corredor.id, rango.antes.desde),
-    supabase.from("conocimiento").select(COLUMNAS_SABER).eq("corredor_id", corredor.id).eq("estado", "pendiente").order("created_at", { ascending: false }).limit(TANDA),
+    supabase.from("conocimiento").select(COLUMNAS_SABER).eq("corredor_id", corredor.id).eq("estado", "pendiente").order("created_at", { ascending: false }).limit(1000),
     leerCasas(supabase, corredor.id),
     cuantas(contarDe(supabase, "conocimiento", corredor.id).eq("estado", "activo"), "lo que sabe"),
     datosPuesta(supabase, corredor),
@@ -192,9 +175,8 @@ export async function datosActividad(supabase: SupabaseClient, corredor: Corredo
   const zona = corredor.zona_horaria || "America/Costa_Rica";
   const rango = rangoCerebro(periodo, ahora, zona);
   const [leidos, citas] = await Promise.all([
-    porTandas<Omit<MensajeConTexto, "cliente"> & ConChat>(
-      (a, b) => mensajes(supabase, corredor.id, CON_TEXTO, new Date(rango.desde.getTime() - DIA), rango.hasta).order("created_at").order("id").range(a, b),
-      "lo que hizo",
+    todas<Omit<MensajeConTexto, "cliente"> & ConChat>("cerebro (lo que hizo)", (a, b) =>
+      mensajes(supabase, corredor.id, CON_TEXTO, new Date(rango.desde.getTime() - DIA), rango.hasta).order("created_at").order("id").range(a, b),
     ),
     leerCitas(supabase, corredor.id, rango.desde),
   ]);
@@ -218,9 +200,8 @@ export interface Franja {
 /** Enseñarle: lo que sabe, lo olvidado, las preguntas y lo que falta de las casas. */
 export async function datosSaber(supabase: SupabaseClient, corredorId: string) {
   const [guardado, { casas, huecos }, franjas, correcciones] = await Promise.all([
-    porTandas<Omit<FilaConocimiento, "cliente"> & ConChat>(
-      (a, b) => supabase.from("conocimiento").select(COLUMNAS_SABER).eq("corredor_id", corredorId).order("updated_at", { ascending: false }).order("id").range(a, b),
-      "lo que sabe",
+    todas<Omit<FilaConocimiento, "cliente"> & ConChat>("cerebro (lo que sabe)", (a, b) =>
+      supabase.from("conocimiento").select(COLUMNAS_SABER).eq("corredor_id", corredorId).order("updated_at", { ascending: false }).order("id").range(a, b),
     ),
     leerCasas(supabase, corredorId),
     supabase.from("horarios_visitas").select("dia_semana, hora_inicio, hora_fin").eq("corredor_id", corredorId).order("dia_semana").limit(100),
@@ -256,30 +237,22 @@ export interface CorreccionLeida {
   dePrueba: boolean;
 }
 
+const MAX_CORRECCIONES = 1000;
+
 /** Las correcciones, de la más nueva a la más vieja, con el chat de cada una. */
 export async function leerCorrecciones(supabase: SupabaseClient, corredorId: string): Promise<CorreccionLeida[]> {
   const [correcciones, corregidos] = await Promise.all([
-    porTandas<Omit<CorreccionLeida, "conversacionId" | "cliente" | "dePrueba"> & { mensaje_id: string }>(
-      (a, b) => supabase.from("correcciones").select("id, mensaje_id, original, corregido, created_at").eq("corredor_id", corredorId).order("created_at", { ascending: false }).order("id").range(a, b),
-      "correcciones",
-      TANDA,
-    ),
-    porTandas<{ id: string; conversacion_id: string } & ConChat>(
-      (a, b) =>
-        supabase
-          .from("mensajes")
-          .select("id, conversacion_id, conversaciones(contactos(nombre, telefono))")
-          .eq("corredor_id", corredorId)
-          .eq("estado_borrador", "corregido")
-          .order("created_at", { ascending: false })
-          .order("id")
-          .range(a, b),
-      "mensajes corregidos",
-      TANDA,
-    ),
+    supabase.from("correcciones").select("id, mensaje_id, original, corregido, created_at").eq("corredor_id", corredorId).order("created_at", { ascending: false }).limit(MAX_CORRECCIONES),
+    supabase
+      .from("mensajes")
+      .select("id, conversacion_id, conversaciones(contactos(nombre, telefono))")
+      .eq("corredor_id", corredorId)
+      .eq("estado_borrador", "corregido")
+      .order("created_at", { ascending: false })
+      .limit(MAX_CORRECCIONES),
   ]);
-  const chat = new Map(corregidos.map((m) => [m.id, m]));
-  return correcciones.map(({ mensaje_id, ...c }) => {
+  const chat = new Map(filas<{ id: string; conversacion_id: string } & ConChat>(corregidos, "mensajes corregidos").map((m) => [m.id, m]));
+  return filas<Omit<CorreccionLeida, "conversacionId" | "cliente" | "dePrueba"> & { mensaje_id: string }>(correcciones, "correcciones").map(({ mensaje_id, ...c }) => {
     const m = chat.get(mensaje_id);
     return { ...c, conversacionId: m?.conversacion_id ?? null, cliente: m ? personaDe(m.conversaciones) : null, dePrueba: !m && esDePrueba(mensaje_id) };
   });
@@ -309,17 +282,15 @@ export async function datosProbarla(supabase: SupabaseClient, corredorId: string
   type FilaChat = { id: string; ultimo_mensaje_cliente_at: string | null; contactos: (PersonaChat & { id: string }) | (PersonaChat & { id: string })[] | null };
   const [casas, chats, leidos, dudas] = await Promise.all([
     // Las mismas que se le dan al contestar: activas y reservadas.
-    porTandas<CasaDeProbar>(
-      (a, b) =>
-        supabase
-          .from("propiedades")
-          .select("id, codigo, titulo, zona, foto:fotos->0->>url")
-          .eq("corredor_id", corredorId)
-          .in("estado", ["activa", "reservada"])
-          .order("created_at", { ascending: false })
-          .order("id")
-          .range(a, b),
-      "casas",
+    todas<CasaDeProbar>("cerebro (casas para probar)", (a, b) =>
+      supabase
+        .from("propiedades")
+        .select("id, codigo, titulo, zona, foto:fotos->0->>url")
+        .eq("corredor_id", corredorId)
+        .in("estado", ["activa", "reservada"])
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(a, b),
     ),
     supabase
       .from("conversaciones")

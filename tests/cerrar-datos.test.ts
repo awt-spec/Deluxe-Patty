@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cierreActual, comisionEnElCampo, cuentaDelCierre, datosDelCierre, operacionDe, pistaDeOferta, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
+import { comisionLeida, conCifra, montoLeido } from "@/app/panel/clientes/cifra";
 import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "@/lib/crm/cartera";
+import type { Moneda } from "@/lib/crm/dinero";
+import { aFormulario, bien, mismosDatos } from "@/lib/panel/resultado";
 
 const AHORA = new Date("2026-12-23T18:00:00Z");
 const ZONA = "America/Costa_Rica";
@@ -193,4 +196,34 @@ it("la cuenta se lee de un vistazo: sin aclarar lo que ya se entiende", () => {
     ["IVA 13 % (estimado)", undefined],
     ["Total a facturar", undefined],
   ]);
+});
+
+describe("un monto como se dice", () => {
+  it.each<[string, Moneda, string, Moneda]>([
+    ["372 mil", "USD", "372000", "USD"],
+    ["1,2 millones", "USD", "1200000", "USD"],
+    ["₡95 millones", "USD", "95000000", "CRC"],
+    // Con dólares puestos en el campo se guardaba como $180.000.000.
+    ["₡180.000.000", "USD", "180.000.000", "CRC"],
+    ["372.000", "CRC", "372.000", "CRC"],
+    // ¿1,25 o 1.250? Va como está y lo pregunta el servidor.
+    ["1.250 millones", "CRC", "1.250 millones", "CRC"],
+    ["", "CRC", "", "CRC"],
+  ])("«%s» con %s", (escrito, moneda, monto, cual) => {
+    expect(montoLeido(escrito, moneda)).toEqual({ monto, moneda: cual });
+  });
+
+  it("de la comisión solo cambia la que dice miles o millones: en las demás, el símbolo dice si es un monto o un porcentaje", () => {
+    expect(["15 mil", "$15 mil", "1 millón"].map(comisionLeida)).toEqual(["15000", "15000", "1000000"]);
+    for (const igual of ["", "5", "4,5 %", "$50", "USD 15", "15.000", "un mes"]) expect(comisionLeida(igual)).toBe(igual);
+  });
+
+  it("al servidor llega la cifra y el formulario se queda con lo escrito: así reconoce el «Sí, guardarlo así»", async () => {
+    const escrito = { cliente: "laura", precio: "₡3 millones", moneda: "USD", comision: "15 mil", casa: "" };
+    const f = aFormulario(escrito);
+    const llegaron: Record<string, unknown>[] = [];
+    await conCifra(async (x) => (llegaron.push(Object.fromEntries(x)), bien()), "precio", "moneda")(f);
+    expect(llegaron).toEqual([{ ...escrito, precio: "3000000", moneda: "CRC", comision: "15000" }]);
+    expect(mismosDatos(f, aFormulario(escrito))).toBe(true);
+  });
 });

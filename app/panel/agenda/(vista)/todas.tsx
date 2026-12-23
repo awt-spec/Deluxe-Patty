@@ -100,7 +100,7 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
         )}
       </div>
       {/* Con pocas, en el teléfono sobra el buscador: la lista entera ya está a la vista. */}
-      <section className="u-tarjeta u-agenda-todas" data-pocas={suyas.length <= POCAS ? "si" : undefined} data-ninguna={suyas.length ? undefined : "si"} aria-label={VER.find((v) => v.id === ver)!.nombre}>
+      <section className="u-tarjeta u-agenda-todas" data-vienen={vienen ? "si" : undefined} data-pocas={suyas.length <= POCAS ? "si" : undefined} data-ninguna={suyas.length ? undefined : "si"} aria-label={VER.find((v) => v.id === ver)!.nombre}>
         <Tabla
           key={[ver, casa?.id, pedido.mes, pedido.todo].join()}
           etiqueta="Visitas"
@@ -137,14 +137,15 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
   );
 }
 
+/** Los anchos, y cuál se esconde con poco espacio, van en agenda.css, por su orden: si se cambia aquí, se cambia allá. */
 const columnas = (vienen: boolean): ColumnaTabla[] => [
-  { clave: "cuando", titulo: "Día y hora", orden: vienen ? "asc" : "desc", ancho: "13%" },
-  { clave: "cliente", titulo: "Cliente", orden: "asc", tel: "no", ancho: "16%" },
+  { clave: "cuando", titulo: "Día y hora", orden: vienen ? "asc" : "desc" },
+  { clave: "cliente", titulo: "Cliente", orden: "asc", tel: "no" },
   { clave: "casa", titulo: "Casa", orden: "asc", tel: "no" },
-  { clave: "zona", titulo: "Zona", orden: "asc", tel: "no", ancho: "11%" },
-  { clave: "estado", titulo: "Estado", orden: "asc", tel: "arriba", ancho: "138px" },
-  { clave: "salio", titulo: vienen ? "Qué falta" : "Cómo salió", tel: "todo", ancho: vienen ? "178px" : "22%" },
-  { clave: "mas", titulo: "Más", lado: "derecha", tel: "no", ancho: "64px" },
+  { clave: "zona", titulo: "Zona", orden: "asc", tel: "no" },
+  { clave: "estado", titulo: "Estado", orden: "asc", tel: "arriba" },
+  { clave: "salio", titulo: vienen ? "Qué falta" : "Cómo salió", tel: "todo" },
+  { clave: "mas", titulo: "Más", lado: "derecha", tel: "no" },
 ];
 
 function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corredor; ahora: Date; hoy: string; ver: Ver }): FilaTabla {
@@ -185,7 +186,10 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
           <EnlaceRapido href={`/panel/propiedades/${v.casa.id}`} className="u-agenda-fila-enlace">
             {v.casa.titulo}
           </EnlaceRapido>
-          <span className="u-fila-detalle">{v.casa.codigo}</span>
+          <span className="u-fila-detalle">
+            {v.casa.codigo}
+            {donde && <span className="u-agenda-zona-aqui"> · {donde}</span>}
+          </span>
         </span>
       ) : (
         <span className="u-suave">Sin casa todavía</span>

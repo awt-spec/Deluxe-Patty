@@ -1,0 +1,23 @@
+/* Las zonas elegidas en `CampoZonas`: se usan en la ficha del cliente y al agregar uno. */
+@layer legado, u-base, u-kit;
+
+.u-cliente-zona {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+  border-radius: 999px;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-cliente-zona:hover {
+  background: #d2eee3;
+}
+@media (max-width: 899px) {
+  .u-cliente-zona {
+    min-height: 44px;
+  }
+}

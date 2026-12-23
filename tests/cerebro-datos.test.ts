@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import type { Cerebro } from "@/lib/asistente/cerebro";
 import type { Corredor } from "@/lib/datos/tipos";
-import { comoSuena, cuentasCerebro, datosActividad, datosMapa, datosProbarla, datosResumen, datosSaber, leerCorrecciones, porTandas } from "@/lib/panel/cerebro-datos";
+import { todas } from "@/lib/datos/todas";
+import { comoSuena, cuentasCerebro, datosActividad, datosMapa, datosProbarla, datosResumen, datosSaber, leerCorrecciones } from "@/lib/panel/cerebro-datos";
 import { CORRECCIONES_EN_USO, MAX_AL_CONTESTAR } from "@/lib/panel/cerebro-saber";
 import { ESTADO_INICIAL, simularTurno } from "@/lib/simulador/simulador";
 import { baseFalsa } from "./base-falsa";
@@ -64,9 +65,9 @@ describe("Lo que lee el Cerebro", () => {
   });
 
   it("lee de mil en mil hasta que se acaban", async () => {
-    const todas = Array.from({ length: 2300 }, (_, i) => ({ i }));
-    const pedir = vi.fn(async (desde: number, hasta: number) => ({ data: todas.slice(desde, hasta + 1), error: null }));
-    expect(await porTandas(pedir, "prueba")).toHaveLength(2300);
+    const guardadas = Array.from({ length: 2300 }, (_, i) => ({ i }));
+    const pedir = vi.fn(async (desde: number, hasta: number) => ({ data: guardadas.slice(desde, hasta + 1), error: null }));
+    expect(await todas("prueba", pedir)).toEqual(guardadas);
     expect(pedir).toHaveBeenCalledTimes(3);
   });
 });

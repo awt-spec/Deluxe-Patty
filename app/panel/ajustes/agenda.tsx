@@ -2,7 +2,7 @@ import { diaLargo, duracionTexto } from "@/lib/agenda/formato";
 import { aUtc, fechaDeIso, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { horaEnQueLlega, horaPlanTexto } from "@/lib/panel/ajustes-reglas";
 import { hora } from "@/lib/panel/formato-panel";
-import { resumenHorario } from "../cerebro/resumen";
+import type { Franja } from "@/lib/panel/formularios";
 import { BotonEnlace, Columna, Dato, Datos, Nota, Tarjeta } from "../ui/piezas";
 import { fallo, type PropsSeccion } from "./datos";
 import { FormularioHoraPlan } from "./formularios";
@@ -21,7 +21,7 @@ export async function SeccionAgenda({ sesion: { supabase, corredor }, datos, aho
   const sinPlan = fallo("plan", corredor.id, planes.error);
   const sinHorario = fallo("horario", corredor.id, franjas.error);
   const plan = planes.data?.[0] as { fecha: string; contenido: string; enviado_at: string | null } | undefined;
-  const horario = horarioJunto(resumenHorario((franjas.data ?? []) as { dia_semana: number; hora_inicio: string; hora_fin: string }[]));
+  const horario = horarioJunto((franjas.data ?? []) as Franja[]);
   const delPlan = plan ? fechaDeIso(plan.fecha) : null;
   const esDeHoy = plan?.fecha === fechaIso(fechaLocal(ahora, zona));
   const horas = (n: number) => (n % 24 === 0 && n ? `${n / 24} ${n === 24 ? "día" : "días"}` : `${n} ${n === 1 ? "hora" : "horas"}`);

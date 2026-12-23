@@ -1,7 +1,7 @@
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { resumenBusca, telefonoBonito, type Busca, type Etapa } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
-import { planDeUnir, type ClienteParaUnir, type RenglonUnion } from "@/lib/crm/unir";
+import { planDeUnir, type CasasDeUnir, type ClienteParaUnir, type RenglonUnion } from "@/lib/crm/unir";
 
 // Lo que enseña la ventana de unir dos clientes (unir.tsx): con cuál, qué tiene cada uno y qué queda según cuál ficha se deje. Puro.
 
@@ -56,7 +56,7 @@ export function candidatosDe(
 const VA: Etapa[] = ["perdido", "nuevo", "interesado", "visita", "negociando", "cerrado"];
 
 /** Conviene dejar la que va más adelante y, si van igual, la que llegó primero. */
-export function parDe(a: ClienteParaUnir, b: ClienteParaUnir, e: { ahora: Date; zona: string }): ParUnir {
+export function parDe(a: ClienteParaUnir, b: ClienteParaUnir, e: { ahora: Date; zona: string; casas: CasasDeUnir }): ParUnir {
   const hoy = fechaIso(fechaLocal(e.ahora, e.zona));
   const mejor = VA.indexOf(b.etapa) - VA.indexOf(a.etapa) || Date.parse(a.created_at) - Date.parse(b.created_at);
   const [primera, segunda] = mejor > 0 ? [b, a] : [a, b];
@@ -69,7 +69,7 @@ export function parDe(a: ClienteParaUnir, b: ClienteParaUnir, e: { ahora: Date; 
     desde: `el ${nombreDelDia(fechaIso(fechaLocal(new Date(c.created_at), e.zona)), hoy)}`,
   });
   const queda = (x: ClienteParaUnir, y: ClienteParaUnir): ComoQueda => {
-    const plan = planDeUnir(x, y, { hoy, zona: e.zona });
+    const plan = planDeUnir(x, y, { hoy, zona: e.zona, casas: e.casas });
     // Lo que no tiene ninguno de los dos no dice nada.
     return plan.puede ? { puede: true, pregunta: plan.pregunta, renglones: plan.renglones.filter((r) => r.queda !== null || r.ojo) } : plan;
   };

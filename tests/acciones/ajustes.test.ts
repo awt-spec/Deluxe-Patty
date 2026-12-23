@@ -181,6 +181,13 @@ describe("contesta sola o espera el visto bueno", () => {
     expect(fila().respuesta_automatica).toBe(false);
   });
 
+  it("tocar la que ya estaba no guarda nada ni ofrece «Deshacer»", async () => {
+    expect(await cambiarSola(formulario({ sola: "no" }))).toEqual({ ok: true, aviso: "Patty espera tu visto bueno: cada respuesta te queda en Revisar." });
+    entrar({ respuesta_automatica: true });
+    expect(await cambiarSola(formulario({ sola: "si" }))).toEqual({ ok: true, aviso: "Patty ya contesta sola." });
+    expect(db.escrituras).toHaveLength(0);
+  });
+
   it("un pedido que no dice cuál no cambia nada (antes, un campo vacío la apagaba)", async () => {
     for (const sola of ["", "on", "true"]) expect((await cambiarSola(formulario({ sola }))).ok, sola).toBe(false);
     expect(db.escrituras).toHaveLength(0);

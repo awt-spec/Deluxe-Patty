@@ -142,7 +142,8 @@ function Visita({ v, parada, elegida, fecha, corredor, ahora }: { v: VisitaAgend
             {nombre}
           </EnlaceRapido>
           <span className="u-agenda-como-va u-solo-pc">
-            <ChipEtapa etapa={v.cliente.etapa} />
+            {/* «Visita» al lado de una visita no dice nada: solo sale si va en otra etapa. */}
+            {v.cliente.etapa !== "visita" && <ChipEtapa etapa={v.cliente.etapa} />}
             <ChipVisita v={v} ahora={ahora} />
           </span>
         </div>

@@ -5,7 +5,7 @@ import type { Etapa } from "@/lib/crm/perfil";
 import type { Resultado } from "@/lib/panel/resultado";
 import { Atendido } from "../../conversaciones/atendido";
 import { MandarCasa } from "../../conversaciones/mandar-casa";
-import { avisar } from "../../ui/aviso-flotante";
+import { avisarFalla } from "../../ui/aviso-flotante";
 import { Dialogo } from "../../ui/dialogo";
 import { Hoja } from "../../ui/hoja";
 import { useAccion } from "../../ui/usar-accion";
@@ -24,7 +24,8 @@ import { AnotarOferta, CorregirDatos, ElegirCasa } from "./ventanas";
 // Lo que se puede hacer con el cliente desde cualquier parte de su ficha: abrir una ventana, moverlo de etapa, una acción suelta o ir a
 // otra parte. Las ventanas se dibujan una sola vez, aquí.
 
-export type Ventana = "anotar" | "datos" | "cerrar" | "perder" | "unir" | "oferta" | "casa" | "comparar" | "atendido";
+/** "unir" deja elegir con cuál; "repetido" abre con el que se le parece. */
+export type Ventana = "anotar" | "datos" | "cerrar" | "perder" | "unir" | "repetido" | "oferta" | "casa" | "comparar" | "atendido";
 type Accion = (f: FormData) => Promise<Resultado>;
 
 interface FichaViva extends Omit<ReturnType<typeof usePestanas>, "irA"> {
@@ -104,8 +105,8 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
         // Con la sesión vencida el servidor manda a la entrada: eso llega bien, pero no es lo que se pidió.
         if (!r.ok || r.redirected) throw new Error(String(r.status));
         setEnvio({ datos: (await r.json()) as ParaMandar, casa, abierto: true });
-      } catch {
-        avisar({ texto: "No pude traer tus casas. Revisa tu conexión y vuelve a intentarlo.", tono: "mal" });
+      } catch (e) {
+        avisarFalla(e, "No pude traer tus casas. Revisa tu conexión y vuelve a intentarlo.");
       } finally {
         pidiendo.current = false;
         setMandando(null);
@@ -155,7 +156,7 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
         <ElegirCasa abierta={ventana === "casa"} alCerrar={cerrar} cliente={id} nombre={alias} />
         <CerrarVenta abierta={ventana === "cerrar"} alCerrar={cerrar} cliente={id} nombre={alias} despues={etapa === "cerrado" ? undefined : () => pasar("cerrado")} />
         <PerderCliente abierta={ventana === "perder"} alCerrar={cerrar} cliente={id} nombre={alias} perdido={f.perdida ? { motivo: f.perdida.motivo } : undefined} visitas={f.porCancelar} />
-        <UnirClientes abierta={ventana === "unir"} alCerrar={cerrar} cliente={id} nombre={alias} otro={f.repetido?.id} />
+        <UnirClientes abierta={ventana === "unir" || ventana === "repetido"} alCerrar={cerrar} cliente={id} nombre={alias} otro={ventana === "repetido" ? f.repetido?.id : undefined} />
         <CompararCasas abierta={ventana === "comparar"} alCerrar={cerrar} casas={f.comparables} />
         {f.chat && <Atendido abierto={ventana === "atendido"} alCerrar={cerrar} conversacion={f.chat} cliente={{ nombre: f.nombre, telefono: f.telefono }} asistente={f.asistente} sigue="patty" />}
         {envio && (

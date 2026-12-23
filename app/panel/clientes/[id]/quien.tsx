@@ -18,7 +18,7 @@ export function QuizasRepetido({ f }: { f: Pick<Ficha, "alias"> & { repetido: No
         Quizás {f.alias} está dos veces: hay otra ficha con {r.por === "correo" ? "el mismo correo" : "el mismo nombre"} y el número <span className="u-num">{r.telefono}</span>.
       </p>
       <div className="u-cliente-botones">
-        <button type="button" className="u-boton" data-tamano="chico" onClick={() => abrir("unir")}>
+        <button type="button" className="u-boton" data-tamano="chico" onClick={() => abrir("repetido")}>
           Unirlas
         </button>
         <Enlace href={`/panel/clientes/${r.id}`}>Ver la otra</Enlace>

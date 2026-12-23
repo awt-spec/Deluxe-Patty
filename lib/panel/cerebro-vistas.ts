@@ -1,4 +1,5 @@
 import { MINIMO_ENSENADO, listaPuesta, type Renglon } from "@/app/panel/cerebro/resumen";
+import { plural } from "../formato";
 import type { DatosPuesta } from "./puesta";
 
 // Las pantallas del Cerebro de IA, qué dirección lleva a cada una y lo que dice de un vistazo. Puro.
@@ -30,8 +31,6 @@ export const ANCLAS_DE_OTRA_PESTANA: Readonly<Record<string, string>> = {
   correcciones: "/panel/cerebro?ver=contesta#correcciones",
 };
 
-const cosas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
-
 export interface CuentasCerebro {
   sabe: number;
   preguntas: number;
@@ -40,8 +39,8 @@ export interface CuentasCerebro {
 /** Bajo el título: «Patty sabe 13 cosas · 5 preguntas para ti · espera tu visto bueno». */
 export const lineaCerebro = (asistente: string, c: CuentasCerebro, sola: boolean) =>
   [
-    c.sabe ? `${asistente} sabe ${cosas(c.sabe, "cosa", "cosas")}` : `${asistente} todavía no sabe nada tuyo`,
-    c.preguntas ? `${cosas(c.preguntas, "pregunta", "preguntas")} para ti` : "sin preguntas para ti",
+    c.sabe ? `${asistente} sabe ${plural(c.sabe, "cosa", "cosas")}` : `${asistente} todavía no sabe nada tuyo`,
+    c.preguntas ? `${plural(c.preguntas, "pregunta", "preguntas")} para ti` : "sin preguntas para ti",
     sola ? "contesta sola" : "espera tu visto bueno",
   ].join(" · ");
 
@@ -69,7 +68,7 @@ export function queTanCompleta(d: { puesta: DatosPuesta; sabe: number; casasConH
       clave: "ensenado",
       listo: false,
       titulo: "Lo que más preguntan",
-      detalle: d.sabe ? `Le enseñaste ${cosas(d.sabe, "cosa", "cosas")}. Con ${MINIMO_ENSENADO} contesta lo de siempre.` : "Todavía no le enseñaste nada: mascotas, formas de pago, zonas…",
+      detalle: d.sabe ? `Le enseñaste ${plural(d.sabe, "cosa", "cosas")}. Con ${MINIMO_ENSENADO} contesta lo de siempre.` : "Todavía no le enseñaste nada: mascotas, formas de pago, zonas…",
       href: "/panel/cerebro?ver=sabe#ensenar",
       accion: "Enseñarle",
     });

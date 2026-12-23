@@ -4,7 +4,7 @@ import { hace } from "../casas-base";
 import { AHORA, ANA, CASA, casasDePrueba, MARCO, type BaseCasas } from "./base-casas";
 import { ID, estado } from "./entorno";
 
-// Preparar el informe para el dueño y armar su PDF. Lo que llega del navegador es solo lo que ella eligió o escribió: las cifras se
+// Preparar el informe para el dueño, armar su PDF y el mensaje para su WhatsApp. Lo que llega del navegador es solo lo que ella eligió o escribió: las cifras se
 // vuelven a sacar de la base y el texto se vuelve a limpiar. No guarda ni manda nada.
 
 vi.mock("next/navigation", () => import("./mocks/navegacion"));
@@ -20,7 +20,7 @@ const dibujo = vi.hoisted(() => ({
 vi.mock("@/lib/fichas/informe-dueno", () => ({ pdfInforme: dibujo.pdf }));
 vi.mock("@/lib/redes/foto-imagen", () => ({ fotoParaDibujar: dibujo.foto, logoParaDibujar: async () => null }));
 
-const { prepararInforme, pdfDelInforme } = await import("@/app/panel/propiedades/informe-acciones");
+const { prepararInforme, pdfDelInforme, textoDelInforme } = await import("@/app/panel/propiedades/informe-acciones");
 
 const BUCKET = "https://base.ejemplo.test/storage/v1/object/public/fotos";
 const nota = (contacto_id: string, texto: string, tipo = "nota") => ({ id: `n-${contacto_id}-${texto.length}`, corredor_id: ID.deluxe, contacto_id, tipo, texto, created_at: hace(6) });
@@ -49,19 +49,18 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 const pdf = () => dibujo.pdf.mock.calls.at(-1)![0] as DatosPdfInforme;
+const QUITE = "Quité un nombre, un teléfono o una cifra que podía decir quién es un comprador.";
 const LISTO = { ok: true, datos: Buffer.from("%PDF-de-prueba").toString("base64"), nombre: "Cómo va Casa en Escazú.pdf" };
 
 describe("preparar el informe", () => {
-  it("trae lo que se puede contar, el texto para mandar y a quién", async () => {
+  it("trae lo que se puede contar y a quién", async () => {
     const r = await prepararInforme(CASA);
     if (!r.ok) throw new Error(r.error);
     expect(r.informe.periodo).toBe("Del 24 de noviembre al 23 de diciembre de 2026");
     expect(r.informe.cifras.find((c) => c.id === "visitas")).toMatchObject({ valor: "1" });
     expect(r.dueno).toEqual({ nombre: "Carlos Rojas", telefono: "+50688887777" });
-    expect(r.texto).toMatch(/^Hola, Carlos\. Le cuento cómo va \*Casa en Escazú\*\./);
-    // Habla de dinero: se lo enseña a ella con el motivo, y en el texto no va.
+    // Habla de dinero: se lo enseña a ella con el motivo.
     expect(r.informe.comentarios).toMatchObject([{ texto: "A quien la vio le encantó, dice que con cierta cifra se la deja", revisar: "Habla de dinero." }]);
-    expect(r.texto).not.toMatch(/encantó/);
     expect(JSON.stringify(r)).not.toMatch(/Marco|Ana|Luis|Sol[ií]s|Mora|470|450\.000|888800|tarde/);
   });
 
@@ -73,7 +72,8 @@ describe("preparar el informe", () => {
 
   it("de una casa sin dueño anotado no se inventa a quién", async () => {
     db.tablas.leads_duenos = [];
-    expect(await prepararInforme(CASA)).toMatchObject({ ok: true, dueno: null, texto: expect.stringMatching(/^Hola\. Le cuento/) });
+    expect(await prepararInforme(CASA)).toMatchObject({ ok: true, dueno: null });
+    expect(await textoDelInforme({ id: CASA, periodo: "30", ...NADA })).toMatchObject({ ok: true, texto: expect.stringMatching(/^Hola\. Le cuento/) });
   });
 
   it("si la base no contesta, lo dice", async () => {
@@ -88,7 +88,7 @@ describe("el PDF", () => {
   it("lleva lo que ella dejó, con las cifras de la base y sin compradores", async () => {
     const pedido = { id: CASA, periodo: "30", comentarios: ["A Ana Mora le gustó, ofrece $450.000", "Le gustó la cocina"], hecho: ["La mandamos a Marco"], sigue: ["Le propongo bajarla a $480.000"], comparacion: true, informe: { cifras: [{ id: "visitas", valor: "99" }] } };
     const r = await pdfDelInforme(pedido);
-    expect(r).toEqual({ ...LISTO, aviso: "Quité del PDF un nombre, un teléfono o una cifra que podía decir quién es un comprador." });
+    expect(r).toEqual({ ...LISTO, aviso: QUITE });
     expect(pdf().elegido).toEqual({ comentarios: ["A quien la vio le gustó, ofrece cierta cifra", "Le gustó la cocina"], hecho: ["La mandamos a quien la vio"], sigue: ["Le propongo bajarla a $480.000"], comparacion: true });
     expect(pdf().informe.cifras.find((c) => c.id === "visitas")).toMatchObject({ valor: "1" });
     expect(pdf()).toMatchObject({ corredor: estado.sesion!.corredor.nombre, dueno: "Carlos Rojas", fecha: "miércoles 23 de diciembre de 2026", foto: null });
@@ -121,13 +121,40 @@ describe("el PDF", () => {
   });
 });
 
+describe("el mensaje para su WhatsApp", () => {
+  it("dice lo que ella dejó, con las cifras de la base", async () => {
+    const r = await textoDelInforme({ id: CASA, periodo: "30", comentarios: ["Le gustó la cocina"], hecho: ["Le tomamos fotos nuevas"], sigue: ["Le propongo bajarla a $480.000"], comparacion: false });
+    if (!r.ok) throw new Error(r.error);
+    expect(r).not.toHaveProperty("aviso");
+    expect(r.texto).toMatch(/^Hola, Carlos\. Le cuento cómo va \*Casa en Escazú\*\./);
+    for (const parte of ["Del 24 de noviembre al 23 de diciembre de 2026", "• 1 visita hecha", "• Le gustó la cocina", "• Le tomamos fotos nuevas", "• Le propongo bajarla a $480.000"]) expect(r.texto, parte).toContain(parte);
+  });
+
+  it("sin nombres, teléfonos ni ofertas aunque ella los haya escrito, y se lo dice", async () => {
+    const r = await textoDelInforme({ id: CASA, periodo: "30", comentarios: ["A Ana Mora (8888-0011) le gustó, ofrece $450.000"], hecho: ["La mandamos a Marco"], sigue: [], comparacion: false });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.aviso).toBe(QUITE);
+    expect(r.texto).toMatch(/• A quien la vio .*le gustó, ofrece cierta cifra/);
+    expect(r.texto).not.toMatch(/Ana|Mora|Marco|8888|0011|450/);
+  });
+
+  it("si la base no contesta, lo dice sin contar por qué", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.falla["select propiedades"] = { code: "57014" };
+    expect(await textoDelInforme({ id: CASA, periodo: "30", ...NADA })).toEqual({ ok: false, error: "No pude armar el mensaje. Vuelve a intentarlo." });
+    expect(registro.mock.calls.flat().join(" ")).toMatch(/error_informe_dueno/);
+  });
+});
+
 it("con la casa de otro corredor, o algo que no es una casa, no hace nada", async () => {
   const antes = db.foto();
   for (const id of [ID.casaAjena, "", "no-es-un-id", MARCO, null as unknown as string]) {
     expect(await prepararInforme(id)).toEqual({ ok: false, error: "No encontré esa casa. Vuelve a Mis casas y ábrela otra vez." });
     expect(await pdfDelInforme({ id, periodo: "30", ...NADA })).toEqual({ ok: false, error: "No encontré esa casa. Vuelve a Mis casas y ábrela otra vez." });
+    expect(await textoDelInforme({ id, periodo: "30", ...NADA })).toEqual({ ok: false, error: "No encontré esa casa. Vuelve a Mis casas y ábrela otra vez." });
   }
   expect(await pdfDelInforme(null as never)).toMatchObject({ ok: false });
+  expect(await textoDelInforme(null as never)).toMatchObject({ ok: false });
   expect(dibujo.pdf).not.toHaveBeenCalled();
   expect(dibujo.foto).not.toHaveBeenCalled();
   expect(db.foto()).toBe(antes);

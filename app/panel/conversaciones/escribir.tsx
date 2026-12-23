@@ -13,7 +13,7 @@ import { BotonEnviar } from "../boton-enviar";
 import { IconoAgenda, IconoAgregar, IconoCamara, IconoCasa, IconoDocumento, IconoEnviar, IconoReloj } from "../iconos";
 import { useDudaLeida } from "../revisar/envio";
 import { Formulario } from "../ui/formulario";
-import { ContextoFormulario } from "../ui/formulario-contexto";
+import { ContextoFormulario, motivoDe } from "../ui/formulario-contexto";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { Nota } from "../ui/piezas";
 import { escribir } from "./acciones";
@@ -32,6 +32,13 @@ const AVISA_CON = 600;
 
 const conRaton = () => window.matchMedia("(pointer: fine)").matches;
 
+/** En la computadora se sigue escribiendo sin tocar nada. En el teléfono no: subiría el teclado. false si no lo puso. */
+export function cursorEnLaCaja(): boolean {
+  const caja = conRaton() ? document.getElementById(CAJA) : null;
+  caja?.focus({ preventScroll: true });
+  return caja !== null && document.activeElement === caja;
+}
+
 interface Props {
   chat: Chat;
   asistente: string;
@@ -40,8 +47,8 @@ interface Props {
   adjuntos: Adjuntos;
   /** Lo que va saliendo, para verlo ya en la conversación. */
   alProvisional: (m: MensajeChat) => void;
-  /** Apenas toca Mandar. */
-  alMandar: () => void;
+  /** Apenas toca Mandar. `dijoAlgo`: va con texto, no solo un archivo. */
+  alMandar: (dijoAlgo: boolean) => void;
   /** Le llegó: lo que estaba a medias sobra. */
   alListo: () => void;
   /** Tocó «Abrir WhatsApp». */
@@ -55,16 +62,15 @@ interface Props {
   alVoz: (activa: boolean) => void;
 }
 
-/** Por qué no salió. Apenas cambia lo escrito se quita: ya lo está corrigiendo. */
-function Falla({ id, texto }: { id: string; texto: string }) {
-  const { error } = use(ContextoFormulario);
-  const [fallo, setFallo] = useState({ error, texto });
-  if (fallo.error !== error) setFallo({ error, texto });
-  if (error?.campo !== "texto" || error.seguir || error.enlace || (fallo.error === error && fallo.texto !== texto)) return null;
+/** Por qué no salió. */
+function Falla({ id }: { id: string }) {
+  const motivo = motivoDe(use(ContextoFormulario), "texto");
   return (
-    <p className="u-campo-error" id={id} role="alert">
-      {error.texto}
-    </p>
+    motivo && (
+      <p className="u-campo-error" id={id} role="alert">
+        {motivo}
+      </p>
+    )
   );
 }
 
@@ -105,9 +111,9 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
       ponerTexto((escrito) => devolver(sale, escrito));
       return r;
     };
-    alMandar();
+    alMandar(sale.trim().length > 0);
     ponerTexto(() => "");
-    if (conRaton()) caja.current?.focus({ preventScroll: true });
+    cursorEnLaCaja();
     try {
       if (conArchivos) {
         const r = await adjuntos.mandar(sale);
@@ -162,7 +168,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
               title={larga}
               onClick={() => {
                 ponerTexto((escrito) => conLaRapida(escrito, larga));
-                if (conRaton()) caja.current?.focus();
+                cursorEnLaCaja();
               }}
             >
               {corta}
@@ -245,7 +251,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
           </span>
         )}
       </div>
-      <Falla id={`${CAJA}-falla`} texto={texto} />
+      <Falla id={`${CAJA}-falla`} />
       {ventana.abierta && !voz && (
         <p className="u-chat-escribir-pie" id={`${CAJA}-pie`}>
           <span className="u-chat-escribir-hasta">

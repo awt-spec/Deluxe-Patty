@@ -7,7 +7,7 @@ import { nombreParaSaludar } from "../crm/como-saludar";
 import { enLista, fechaCorta } from "../formato";
 import { MIN_FOTOS_BUENAS } from "../panel/herramientas-patty";
 import { cuantosEn, enTramo, nombreMes, type Tramo } from "../panel/periodos";
-import { limpiarComentario, sinNombres } from "./informe-comentarios";
+import { limpiarComentario, sinCompradores } from "./informe-comentarios";
 
 // Lo que se le puede contar al dueño de cómo va su casa: cifras, lo que dijeron quienes la vieron, lo que se hizo y lo que sigue.
 // Nunca quién es un comprador, cómo encontrarlo ni cuánto ofreció. Lo que el código no puede asegurar (una nota que habla de dinero,
@@ -253,8 +253,8 @@ export const elegidoDe = (i: InformeDueno): ElegidoInforme => ({
 const soloLetras = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 /**
- * Lo que llega del navegador para el PDF, otra vez sin compradores: pudo escribir un nombre al corregir. De los comentarios también se
- * van teléfonos y montos; en lo que ella le propone al dueño, el precio del que habla es el de la casa. `quite`: hubo algo que quitar.
+ * Lo que llega del navegador para el PDF o el mensaje, otra vez sin compradores: pudo escribir un nombre, un teléfono o una oferta al
+ * corregir. En lo que ella le propone al dueño, el precio de la casa sí se queda. `quite`: hubo algo que quitar.
  */
 export function revisarElegido(v: unknown, compradores: string[]): { elegido: ElegidoInforme; quite: boolean } {
   const e = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
@@ -270,7 +270,7 @@ export function revisarElegido(v: unknown, compradores: string[]): { elegido: El
         return limpio ? [recortar(limpio, letras)] : [];
       });
   const { comentarios, letras, lineas, letrasLinea } = TOPES_INFORME;
-  const suyo = (lista: unknown) => revisar(lista, lineas, letrasLinea, (t) => sinNombres(t, compradores));
+  const suyo = (lista: unknown) => revisar(lista, lineas, letrasLinea, (t) => sinCompradores(t, compradores));
   const elegido: ElegidoInforme = {
     comentarios: revisar(e.comentarios, comentarios, letras, (t) => limpiarComentario(t, { deQuien: null, otros: compradores }).texto),
     hecho: suyo(e.hecho),

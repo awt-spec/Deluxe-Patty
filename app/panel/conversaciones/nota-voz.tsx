@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { webmAOgg } from "@/lib/medios/ogg-opus";
+import { clasificarFalla } from "@/lib/panel/fallas";
 import { IconoCerrar, IconoEnviar, IconoMicrofono } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { enviarNotaDeVoz } from "./[id]/adjuntos-acciones";
@@ -111,6 +112,7 @@ export function NotaDeVoz({
     alFallar(null);
     setEstado({ paso: "mandando", nota });
     let motivo: string | null;
+    let vieja = false;
     try {
       const archivo = await paraWhatsApp(nota.audio);
       if (!archivo) motivo = "Este navegador graba en un formato que WhatsApp no acepta. Prueba con Chrome o Safari.";
@@ -127,12 +129,14 @@ export function NotaDeVoz({
     } catch (e) {
       // La sesión vencida sigue su camino.
       unstable_rethrow(e);
-      motivo = "No se pudo mandar. Revisa la conexión y vuelve a intentarlo.";
+      vieja = clasificarFalla(e) === "vieja";
+      motivo = vieja ? "El panel se actualizó: recarga la página y grábala otra vez." : "No se pudo mandar. Revisa la conexión y vuelve a intentarlo.";
     }
     if (motivo === null) return dejar();
     // Ya se fue a otro chat: la nota se perdió y tiene que saberlo.
-    if (!enPantalla.current) return avisar({ texto: `La nota de voz para ${persona} no salió. ${motivo}`, tono: "mal" });
-    alFallar(motivo);
+    if (!enPantalla.current) return avisar({ texto: `La nota de voz para ${persona} no salió. ${motivo}`, tono: "mal", recargar: vieja });
+    if (vieja) avisar({ texto: motivo, tono: "mal", recargar: true });
+    alFallar(vieja ? "Esta nota ya no se puede mandar. Óyela antes de recargar: no queda guardada." : motivo);
     setEstado({ paso: "lista", nota });
   }
 

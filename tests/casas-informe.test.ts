@@ -275,6 +275,14 @@ describe("nunca sale quién la vio, cómo encontrarlo ni cuánto ofreció", () =
     expect(revisarElegido({ comentarios: ["le gustó la cocina  "], hecho: [], sigue: [], comparacion: false }, nombres)).toEqual({ elegido: { comentarios: ["Le gustó la cocina"], hecho: [], sigue: [], comparacion: false }, quite: false });
   });
 
+  it("en lo que hicimos y lo que sigue tampoco: ni el teléfono ni cuánto ofrecieron", () => {
+    const editado = { comentarios: [], hecho: ["Llamé a Laura al 8888-0011 y ofreció $460.000", "Está en https://www.encuentra24.com/1"], sigue: ["Escribirle a robert@correo.com"], comparacion: false };
+    expect(revisarElegido(editado, compradoresDe(detalle(COMPLETA)))).toEqual({
+      elegido: { comentarios: [], hecho: ["Llamé a quien la vio y ofreció cierta cifra", "Está en https://www.encuentra24.com/1"], sigue: ["Escribirle"], comparacion: false },
+      quite: true,
+    });
+  });
+
   it("y lo que llega del navegador no puede ser un libro", () => {
     const { elegido } = revisarElegido({ comentarios: Array(40).fill("Le gustó"), hecho: Array(40).fill("x ".repeat(400)), sigue: [], comparacion: true }, []);
     expect(elegido.comentarios).toHaveLength(TOPES_INFORME.comentarios);

@@ -22,7 +22,7 @@ const NO_SON_NOMBRE = conjunto(
 );
 /** Nombres de pila de por acá, para notar el de alguien que no es cliente ("su hermana Karla"). */
 const DE_PILA = conjunto(
-  "adriana alberto alejandra alejandro alexander allan ana andrea andres antonio arturo beatriz carla carlos carolina catalina cecilia cesar cinthya claudia cristian cristina daniel daniela david diana diego edgar eduardo elena enrique erick erika esteban fabian fabiola federico felipe fernanda fernando francisco gabriel gabriela gerardo gilberto gloriana guillermo gustavo hazel hector henry hernan hugo ignacio irene isabel ivan jaime javier jennifer jessica joaquin jorge jose joshua juan juliana karen karina karla karol kattia kevin laura leonardo leticia lorena lucia luis manuel marcela marcelo marcos margarita maria mariana mario marta martin mauricio melissa michael michelle miguel monica natalia natalie nicolas olga oscar pablo pamela paola patricia patricio paula paulina pedro priscilla rafael ramon randall raquel rebeca ricardo robert roberto rodolfo rodrigo roger rolando ronald roxana ruben sandra santiago sara sebastian sergio shirley silvia sofia stephanie susana tatiana teresa valentina valeria vanessa veronica vicente victor viviana walter wendy william xinia yesenia yolanda",
+  "adriana alberto alejandra alejandro alexander allan ana andrea andres antonio arturo beatriz carla carlos carolina catalina cecilia cesar cinthya claudia cristian cristina daniel daniela david diana diego edgar eduardo elena enrique erick erika esteban fabian fabiola federico felipe fernanda fernando francisco gabriel gabriela gerardo gilberto gloriana guillermo gustavo hazel hector henry hernan hugo ignacio irene isabel ivan jaime javier jennifer jessica joaquin jorge jose joshua juan juliana karen karina karla karol kattia kevin laura leonardo leticia lorena lucia luis manuel marcela marcelo marcos margarita maria mariana mario marta martin mauricio melissa michael michelle miguel monica natalia natalie nicolas olga oscar pablo pamela paola patricia patricio paula paulina pedro priscilla rafael ramon randall raquel rebeca ricardo robert roberto rodolfo rodrigo roger rolando ronald roxana ruben sandra santiago sara sebastian sergio shirley silvia sofia stephanie susana tatiana teresa valentina valeria vanessa veronica vicente victor viviana walter wendy william xinia yesenia yolanda beto chepe dani gabi lucho lupe memo nacho nando paco pepe quique tavo tere",
 );
 /** Zonas que también son el nombre de alguien. Las demás, en el nombre de un cliente, dicen dónde busca. */
 const ZONA_Y_NOMBRE = conjunto("belen guadalupe concepcion heredia colon cartago rosario trinidad lourdes aurora");
@@ -44,9 +44,29 @@ const DINERO = new RegExp(
   ].join("|"),
   "giu",
 );
-const HABLA_DE_DINERO = /\d\s?%|\b(?:d[oó]lares|colones|millones|mil|ofert\w*|ofrec\w*)\b/iu;
-const CONTACTO = /https?:\/\/\S+|\bwww\.\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\+\d[\d\s().-]{6,}\d|\b[245678]\d{3}[\s-]?\d{4}\b|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/giu;
-const PERSONAL = /\b(?:bancos?|cr[eé]ditos?|pr[eé]stamos?|hipoteca\w*|deudas?|salarios?|sueldos?|divorci\w*|enferm\w*|embaraz\w*|c[aá]ncer|abogad\w*|demanda\w*)\b/iu;
+/** Con estas palabras un número solo también es plata: "su tope es 850", "llega hasta 390", "daría 1,2 como mucho". */
+const CIFRA_SUELTA = new RegExp(
+  String.raw`(\b(?:tope|presupuesto|ofrec\p{L}*|ofert\p{L}*|pag(?:a|ar[ií]a)n?|dar[ií]an?|llega(?:r[ií]a)?n?|subir[ií]an?)(?:\s+(?:es|son|de|hasta|por|a|como|m[aá]ximo|unos|solo|casi)){0,4}\s+)${MONTO}(?=\s*(?:$|[.,;:!?)]|(?:y|o|pero|como|m[aá]ximo|cash|de\s+contado|en\s+efectivo|nada\s+m[aá]s)(?!\p{L})))`,
+  "giu",
+);
+/** Un número grande o con decimales que no dice de qué es ("me dijo que 180"): los metros, los años y las fechas sí lo dicen. */
+const SIN_DECIR_DE_QUE = new RegExp(
+  String.raw`(?<![\d.,:/-]|\bruta )(?!(?:19|20)\d\d(?![\d.,]))(?:\d{3,}|\d+[.,]\d+)(?![\d%/-]|[.,:]\d|\s?(?:m2|m²|mts?|metros|varas|km|kil[oó]metros|minutos|horas|d[ií]as|a[nñ]os|personas|hect[aá]reas)(?!\p{L}))`,
+  "u",
+);
+const HABLA_DE_DINERO = /\d\s?%|\b(?:d[oó]lares|colones|millones|mil|ofert\w*|ofrec\w*|tope|presupuesto|pagar[ií]an?)(?!\p{L})/iu;
+const TELEFONO = String.raw`\+\d[\d\s().-]{6,}\d|(?<![\d.,])(?:\(?506\)?[\s-]?)?(?!\d{2,3}0{5})[245678]\d{3}[\s.-]?\d{2}[\s.-]?\d{2}(?![\d.,]?\d)|\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b`;
+const DATO_DE_CONTACTO = String.raw`https?:\/\/\S+|\b(?:www\.|wa\.me\/)\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<![\w.])@[\w.]{3,}|\b\d-\d{3,4}-\d{4,6}\b|${TELEFONO}`;
+/** Se va con lo que lo anuncia: "Llamé a Ana al 8888 7777" queda "Llamé a Ana", no "Llamé a Ana al". */
+const CONTACTO = new RegExp(
+  String.raw`(?:(?:(?:^|\s+)[yo])?(?:(?:^|\s+)(?:al?|en|por|del?|con)(?:\s+(?:el|la|su))?)?(?:(?:^|\s+)(?:n[uú]mero|tel(?:[eé]fono)?|cel(?:ular)?|whats?app|correo|c[eé]dula))?[:.]?(?:^|\s+))?(?:${DATO_DE_CONTACTO})`,
+  "giu",
+);
+/** El anuncio o el sitio, que a un dueño sí se le mandan. */
+const ENLACE_DE_LA_CASA = /(?:^|\s)(?:https?:\/\/|www\.)(?!\S*(?:wa\.me|whatsapp))/iu;
+/** Su plata, su trabajo, su familia, su salud o dónde vive. */
+const PERSONAL =
+  /\b(?:bancos?|cr[eé]ditos?|pr[eé]stamos?|hipoteca\w*|deudas?|endeudad\w*|moros[oa]s?|embarg\w*|quebrad[oa]s?|quiebra|plata|la\s+prima|ahorros?|salarios?|sueldos?|pensionad\w*|desemple\w*|despid\w*|sin\s+(?:trabajo|brete)|no\s+les?\s+alcanz\w*|(?:trabajan?|ganan?|viven?)\s+(?:en|con|para|por|bien|mal|poco|solo|sola)|desaloj\w*|echando|divorci\w*|se\s+(?:est[aá]n?\s+)?separ(?:[oó]|aron|ando)|viud[oa]s?|falleci\w*|enferm\w*|embaraz\w*|c[aá]ncer|abogad\w*|juicio|demanda\w*|c[eé]dula|pasaporte)(?!\p{L})/iu;
 /** "al señor", "de doña", "El Sr.": se va con el nombre, pero la preposición se queda. */
 const TRATO = /(^|[\s¿¡«"(])(?:(a|de)l\s+|(?:el|la)\s+)?(?:don|doña|señora?|señorita|sra?|srta|mrs?|ms|dra?|lic|licda|ing|arq)\.?\s+$/iu;
 const PARTICULA = /^(?:de|del|la|las|los)$/;
@@ -61,6 +81,13 @@ function palabrasDe(nombre: string | null): string[] {
     .map(plano)
     .filter((p) => !NO_SON_NOMBRE.has(p) && (!ZONAS_CORTAS.has(p) || ZONA_Y_NOMBRE.has(p)));
 }
+
+/** "Laurita", "Carlitos", "Juancito", "Dieguito", "Marquitos": los nombres de donde pueden venir. */
+function deQuienViene(diminutivo: string): string[] {
+  const raiz = /^([a-z]{2,}?)[cz]?it[oa]s?$/.exec(diminutivo)?.[1]?.replace(/gu$/, "g").replace(/qu$/, "c");
+  return raiz ? ["", "a", "o", "e", "ia", "os", "es"].map((fin) => raiz + fin).filter((n) => !TAMBIEN_PALABRAS.has(n)) : [];
+}
+const estaEn = (p: string, nombres: Set<string>) => nombres.has(p) || deQuienViene(p).some((n) => nombres.has(n));
 
 interface Palabra {
   texto: string;
@@ -98,7 +125,7 @@ function quitarNombres(texto: string, e: { deQuien: string | null; otros: string
   const suyas = new Set(palabrasDe(e.deQuien));
   const ajenas = new Set(e.otros.flatMap(palabrasDe));
   const palabras = leerPalabras(texto);
-  const esDeAlguien = (p: Palabra | undefined) => !!p && p.lugar !== "largo" && (suyas.has(p.plano) || ajenas.has(p.plano));
+  const esDeAlguien = (p: Palabra | undefined) => !!p && p.lugar !== "largo" && (estaEn(p.plano, suyas) || estaEn(p.plano, ajenas));
   const dudosas: string[] = [];
   let salida = "";
   let hasta = 0;
@@ -116,7 +143,7 @@ function quitarNombres(texto: string, e: { deQuien: string | null; otros: string
       dudosas.push(p.texto);
       continue;
     }
-    const quien = suyas.has(p.plano) || !e.deQuien ? "quien la vio" : "otra persona";
+    const quien = estaEn(p.plano, suyas) || !e.deQuien ? "quien la vio" : "otra persona";
     const antes = texto.slice(hasta, p.desde).replace(TRATO, (_, borde: string, preposicion?: string) => borde + (preposicion ? `${preposicion} ` : ""));
     const empieza = /(?:^|[.!?¿¡])\s*$/u.test(salida + antes);
     salida += antes + (empieza ? quien.charAt(0).toUpperCase() + quien.slice(1) : quien);
@@ -131,28 +158,39 @@ function parecenNombres(texto: string): string[] {
   const todoEnMayuscula = !/\p{Ll}/u.test(texto);
   return leerPalabras(texto)
     .filter((p) => !p.lugar && !CONOCIDAS.has(p.plano))
-    .filter((p) => DE_PILA.has(p.plano) || (p.mayuscula && !p.empieza && !todoEnMayuscula && /^\p{Lu}\p{Ll}{2,}/u.test(p.texto)))
+    .filter((p) => estaEn(p.plano, DE_PILA) || (p.mayuscula && !p.empieza && !todoEnMayuscula && /^\p{Lu}\p{Ll}{2,}/u.test(p.texto)))
     .map((p) => p.texto);
 }
 
+const sinMontos = (texto: string) => texto.replace(DINERO, "cierta cifra").replace(CIFRA_SUELTA, "$1cierta cifra");
+
 const ordenar = (texto: string) => {
-  const t = texto.replace(/\s+/g, " ").replace(/\s+([,.;:!?)])/g, "$1").trim();
+  // Lo que se quitó pudo dejar un paréntesis vacío o una coma suelta al principio.
+  const t = texto.replace(/\(\s*\)/g, "").replace(/\s+/g, " ").replace(/\s+([,.;:!?)])/g, "$1").replace(/^[\s,.;:)]+/, "").trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-/** Solo los nombres: para lo que ella misma le escribe al dueño, donde el precio del que habla es el de la casa. */
-export const sinNombres = (texto: string, nombres: string[]): string => ordenar(quitarNombres(texto, { deQuien: null, otros: nombres }).texto);
+/** Lo que ofreció alguien, y no el precio que ella le propone al dueño. */
+const ES_DE_UNA_OFERTA = /\b(?:ofreci(?:ó|o|eron)|ofrecen?|ofert(?:as?|ó|o|aron)|su\s+tope|pagar[ií]an?|dar[ií]an?)(?!\p{L})/iu;
+
+/** Lo que ella misma le escribe al dueño: sin nombres, sin cómo encontrarlos y sin cuánto ofrecieron. El precio de la casa se queda. */
+export function sinCompradores(texto: string, nombres: string[]): string {
+  const sinContacto = texto.replace(CONTACTO, (c) => (ENLACE_DE_LA_CASA.test(c) ? c : ""));
+  const frases = sinContacto.split(/(?<=[.!?])(?=\s+[\p{Lu}¿¡])/u).map((f) => (ES_DE_UNA_OFERTA.test(f) ? sinMontos(f) : f));
+  return ordenar(quitarNombres(frases.join(""), { deQuien: null, otros: nombres }).texto);
+}
 
 /** `deQuien`: quien vio la casa, si se sabe; `otros`: los demás clientes. Texto vacío si no queda nada que contar. */
 export function limpiarComentario(comentario: string, e: { deQuien: string | null; otros: string[] }): ComentarioLimpio {
   const sinContacto = comentario.replace(CONTACTO, "");
-  const sinDinero = sinContacto.replace(DINERO, "cierta cifra");
+  const sinDinero = sinMontos(sinContacto);
   const { texto, dudosas } = quitarNombres(sinDinero, e);
   const nombre = [...dudosas, ...parecenNombres(texto)][0];
+  const numero = SIN_DECIR_DE_QUE.exec(texto)?.[0];
   const razones = [
     nombre && `Dice «${nombre}»: si es el nombre de alguien, quítalo.`,
     sinContacto !== comentario && "Tenía datos de contacto: los quité.",
-    (sinDinero !== sinContacto || HABLA_DE_DINERO.test(texto)) && "Habla de dinero.",
+    sinDinero !== sinContacto || HABLA_DE_DINERO.test(texto) ? "Habla de dinero." : numero && `Dice «${numero}»: si es lo que puede pagar, quítalo.`,
     PERSONAL.test(texto) && "Habla de algo personal.",
   ].filter(Boolean);
   return { texto: ordenar(texto.replace(/[^\p{L}\p{N}]+$/u, (fin) => (/[.!?)»"]/.test(fin.trim()) ? fin : ""))), revisar: razones.length ? razones.join(" ") : null };

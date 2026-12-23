@@ -505,21 +505,6 @@ a.u-cliente-contacto-dato:hover {
   display: grid;
   gap: 8px;
 }
-.u-cliente-zona {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 10px 0 13px;
-  border-radius: 999px;
-  background: var(--u-verde-suave);
-  color: var(--u-verde-fuerte);
-  font-size: var(--u-letra-chica);
-  font-weight: 600;
-}
-.u-cliente-zona:hover {
-  background: #d2eee3;
-}
 
 /* ---- Notas, recordatorio y quién es ---- */
 .u-cliente-notas {
@@ -848,9 +833,6 @@ a.u-cliente-contacto-dato:hover {
 
   .u-cliente-dato-cabeza {
     min-height: 48px;
-  }
-  .u-cliente-zona {
-    min-height: 44px;
   }
   /* Se tocan sin apuntar: 44 px de alto, sin separar los renglones. */
   .u-cliente-casa-titulo,

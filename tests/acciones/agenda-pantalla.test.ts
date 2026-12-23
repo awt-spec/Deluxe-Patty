@@ -127,6 +127,15 @@ describe("Lo que dice cada día", () => {
     expect(await dibujar({ fecha: MANANA })).not.toContain("antes de salir");
   });
 
+  it("de cada cliente dice en qué va, salvo «Visita»: al lado de una visita no dice nada", async () => {
+    const enQueVa = async (etapa: string) => {
+      db.de("contactos", MARTA)!.etapa = etapa;
+      return /u-agenda-como-va u-solo-pc">(.*?)<\/div>/.exec(await dibujar({ fecha: MANANA }))![1]!.replace(/<[^>]*>/g, "|").replace(/\|+/g, "|");
+    };
+    expect(await enQueVa("negociando")).toBe("|Negociando|Por confirmar|");
+    expect(await enQueVa("visita")).toBe("|Por confirmar|");
+  });
+
   it("a qué hora se vuelve, sin partir la hora ni los minutos en dos renglones", async () => {
     const html = await dibujar({ fecha: MANANA });
     expect(html).toMatch(/Vuelves a [^<]*? cerca de las \d+:\d\d\u00a0p\.\u00a0m\. \(\d+\u00a0min\)/);

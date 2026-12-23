@@ -95,8 +95,9 @@ interface Aviso {
   avisado: boolean;
 }
 
-async function yaConfirmado(db: SupabaseClient, corredor: Corredor, conversacionId: string, inicio: Date): Promise<boolean> {
-  const { data } = await db
+/** null si no se pudo leer lo que ya se le escribió: sin saberlo, se le podría repetir. */
+async function yaConfirmado(db: SupabaseClient, corredor: Corredor, conversacionId: string, inicio: Date): Promise<boolean | null> {
+  const { data, error } = await db
     .from("mensajes")
     .select("contenido")
     .eq("corredor_id", corredor.id)
@@ -105,7 +106,7 @@ async function yaConfirmado(db: SupabaseClient, corredor: Corredor, conversacion
     .eq("autor", "corredor")
     .order("created_at", { ascending: false })
     .limit(30);
-  return yaSeLeConfirmo((data ?? []).map((m) => String(m.contenido)), inicio, corredor.zona_horaria);
+  return error ? null : yaSeLeConfirmo((data ?? []).map((m) => String(m.contenido)), inicio, corredor.zona_horaria);
 }
 
 async function avisar(deps: Dependencias, db: SupabaseClient, corredor: Corredor, contactoId: string, que: QueDecir, d: Pick<DatosMensaje, "inicio" | "antes" | "casa">): Promise<Aviso> {
@@ -118,11 +119,14 @@ async function avisar(deps: Dependencias, db: SupabaseClient, corredor: Corredor
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (error) return { texto: " No le pude avisar: no pude abrir su chat.", avisado: false };
+    const sinChat: Aviso = { texto: " No le pude avisar: no pude abrir su chat.", avisado: false };
+    if (error) return sinChat;
     if (!conv) return { texto: " No le avisé: no tiene chat de WhatsApp.", avisado: false };
     // Nunca dos veces el mismo «Le confirmo».
-    if ((que === "confirmar" || que === "agendar_confirmada") && (await yaConfirmado(db, corredor, conv.id as string, d.inicio))) {
-      return { texto: " Ya se lo habías confirmado.", avisado: true };
+    if (que === "confirmar" || que === "agendar_confirmada") {
+      const ya = await yaConfirmado(db, corredor, conv.id as string, d.inicio);
+      if (ya === null) return sinChat;
+      if (ya) return { texto: " Ya se lo habías confirmado.", avisado: true };
     }
     // Sin quitarle el chat a la asistente: si pregunta «¿Le queda bien?», ella atiende el «sí» y confirma la visita.
     const r = await escribirComoCorredor(deps, corredor, conv.id as string, mensajeVisita(que, { ...d, zona: corredor.zona_horaria, quien: corredor.nombre_contacto }), { tomarControl: false });
@@ -441,7 +445,7 @@ export async function corregirVisita(db: SupabaseClient, corredor: Corredor, cit
     if (!data?.length) return YA_CAMBIO;
   }
   // El renglón sale siempre, también si solo se cuenta cómo fue: dice de cuál visita es, por si después tuvo otra.
-  const que = mismo ? (estado === "cancelada" ? "se canceló (se contó por qué)" : "se contó cómo fue") : `${EN_QUE_QUEDO[estado]} (antes decía «${EN_QUE_QUEDO[cita.estado]}»)`;
+  const que = !mismo ? `${EN_QUE_QUEDO[estado]} (antes decía «${EN_QUE_QUEDO[cita.estado]}»)` : estado === "realizada" ? "se contó cómo fue" : `${EN_QUE_QUEDO[estado]} (se contó por qué)`;
   const { ids, movio } = await anotar(db, corredor, cita.contacto_id, cita.cliente?.ultima_actividad_at, [
     ["visita", corregida(cita, etiquetaHorario(new Date(cita.inicio), corredor.zona_horaria), que)],
     ...(comoFue ? ([["nota", notaComoFue(comoFue)]] as [TipoActividad, string][]) : []),

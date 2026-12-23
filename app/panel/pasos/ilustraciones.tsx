@@ -483,22 +483,39 @@ export function IlusNuevaPublicacion({ app, boton }: { app: string; boton: strin
   );
 }
 
-export function IlusPegarTexto({ musica }: { musica: boolean }) {
+/** Lo último antes de publicar: pegar el texto (o el sticker de Enlace en las historias), la música y lo que se toca (`toca`; null: la flecha). */
+export function IlusPublicar({ pega, musica, toca }: { pega: boolean; musica: boolean; toca: string | null }) {
+  const antes = pega ? "pegas el texto" : "agregas el sticker de Enlace";
   return (
-    <Lienzo titulo="Antes de publicar, pegas el texto en la descripción y, si quieres, agregas música.">
+    <Lienzo titulo={`Antes de publicar, ${antes}${musica ? " y, si quieres, le pones música" : ""}. Al final tocas ${toca ?? "la flecha de enviar"}.`}>
       <Telefono x={155} y={10}>
-        <rect x={172} y={44} width={60} height={80} rx={8} fill={VERDE_OSCURO} />
-        <path d="M194 72v22l18-11z" fill="#fff" />
-        <rect x={240} y={44} width={108} height={80} rx={8} fill="#fff" stroke={VERDE} strokeWidth={2} />
-        <Linea x={248} y={56} w={90} color="#9aa6b1" alto={7} />
-        <Linea x={248} y={70} w={80} color="#9aa6b1" alto={7} />
-        <Linea x={248} y={84} w={86} color="#9aa6b1" alto={7} />
-        <Linea x={248} y={98} w={60} color="#9aa6b1" alto={7} />
-        <rect x={260} y={128} width={58} height={24} rx={6} fill={TEXTO} />
-        <text x={289} y={144} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={700}>
-          Pegar
-        </text>
-        <Halo x={240} y={44} w={108} h={80} r={8} />
+        {pega ? (
+          <g>
+            <rect x={172} y={44} width={60} height={80} rx={8} fill={VERDE_OSCURO} />
+            <path d="M194 72v22l18-11z" fill="#fff" />
+            <rect x={240} y={44} width={108} height={80} rx={8} fill="#fff" stroke={VERDE} strokeWidth={2} />
+            <Linea x={248} y={56} w={90} color="#9aa6b1" alto={7} />
+            <Linea x={248} y={70} w={80} color="#9aa6b1" alto={7} />
+            <Linea x={248} y={84} w={86} color="#9aa6b1" alto={7} />
+            <Linea x={248} y={98} w={60} color="#9aa6b1" alto={7} />
+            <rect x={260} y={128} width={58} height={24} rx={6} fill={TEXTO} />
+            <text x={289} y={144} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={700}>
+              Pegar
+            </text>
+            <Halo x={240} y={44} w={108} h={80} r={8} />
+          </g>
+        ) : (
+          <g>
+            <rect x={172} y={44} width={176} height={118} rx={10} fill={VERDE_OSCURO} />
+            <path d="M250 62v26l22-13z" fill="#fff" />
+            <Halo x={214} y={112} w={92} h={30} r={8} />
+            <rect x={214} y={112} width={92} height={30} rx={8} fill="#fff" />
+            <path d="M232 131l-3 3a5 5 0 0 1-7-7l4-4a5 5 0 0 1 7 0M229 123l3-3a5 5 0 0 1 7 7l-4 4a5 5 0 0 1-7 0" stroke={VERDE_OSCURO} strokeWidth={2} fill="none" strokeLinecap="round" />
+            <text x={246} y={132} fontSize={13} fontWeight={700} fill={TEXTO}>
+              Enlace
+            </text>
+          </g>
+        )}
         {musica && (
           <g>
             <rect x={172} y={176} width={176} height={40} rx={10} fill="#fff" stroke={LINEA} strokeWidth={1.5} />
@@ -510,7 +527,15 @@ export function IlusPegarTexto({ musica }: { musica: boolean }) {
             </text>
           </g>
         )}
-        <Boton x={176} y={262} w={168} h={36} texto="Compartir" tam={14} />
+        {toca ? (
+          <Boton x={176} y={262} w={168} h={36} texto={toca} tam={14} />
+        ) : (
+          <g>
+            <rect x={172} y={264} width={128} height={34} rx={17} fill={GRIS} />
+            <circle cx={328} cy={281} r={19} fill={VERDE_OSCURO} />
+            <path d="M320 273l18 8-18 8 3-8z" fill="#fff" />
+          </g>
+        )}
       </Telefono>
     </Lienzo>
   );

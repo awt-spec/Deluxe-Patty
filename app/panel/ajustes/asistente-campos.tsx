@@ -5,6 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { enLista } from "@/lib/formato";
 import { EJEMPLOS_TONO, mismoTema, nombreDeTema, opcionesDeTemas, TONO_DE_SIEMPRE, TONO_VEREDICTO } from "@/lib/panel/ajustes-reglas";
 import type { Veredicto } from "@/lib/panel/puesta";
+import { LIMITES } from "@/lib/panel/texto-libre";
 import { CampoArea, CampoTexto, Casilla } from "../ui/campos";
 import { Formulario } from "../ui/formulario";
 import { ContextoFormulario } from "../ui/formulario-contexto";
@@ -143,7 +144,7 @@ export function FormularioTemas({ temas, asistente, lugar = "ajustes" }: Comun &
             agregar();
           }}
         >
-          <CampoTexto nombre="otro" etiqueta="Otro tema" marcador="Uso de suelo" />
+          <CampoTexto nombre="otro" etiqueta="Otro tema" marcador="Uso de suelo" maximo={LIMITES.regla} />
           <button type="button" className="u-boton" onClick={agregar}>
             Agregar
           </button>
@@ -183,7 +184,7 @@ export function InterruptorSola({
       className="u-ajustes-forma"
       etiqueta={`Si ${asistente} contesta sola`}
       confirmar={(f) => {
-        if (f.get("sola") !== "si") return null;
+        if (f.get("sola") !== "si" || activa) return null;
         // La ventana ya dice qué pasa sin temas: no se pregunta dos veces.
         if (!temas.length) f.set("seguro", "si");
         return {

@@ -179,6 +179,9 @@ export interface CambioCifra {
   contra?: string;
 }
 
+/** «₡190.000.000» no cabe en media pantalla al tamaño de siempre: se achica un poco para que no se parta en dos renglones. */
+const larga = (valor: string) => (valor.length > 12 ? "mucho" : valor.length > 10 ? "algo" : undefined);
+
 /** Una cifra del negocio: qué es, cuánto, cómo cambió y, si hay historia, su tendencia. */
 export function Cifra({
   etiqueta,
@@ -209,7 +212,7 @@ export function Cifra({
         {Icono && <Icono tamano={16} />}
         {etiqueta}
       </span>
-      <strong className="u-cifra-valor">{valor}</strong>
+      <strong className="u-cifra-valor">{typeof valor === "string" ? <span data-larga={larga(valor)}>{valor}</span> : valor}</strong>
       {tendencia && tendencia.length >= 3 && (
         <span className="u-cifra-mini">
           <Mini valores={tendencia} />

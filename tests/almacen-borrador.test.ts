@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { casaGuardada, leerAlmacen, turnosGuardados, turnoValido } from "@/lib/panel/almacen";
-import { campoGuardable, claveBorrador, mismosValores, paraGuardar, validarBorrador, validarTextoGuardado, VIDA_BORRADOR_MS } from "@/lib/panel/borrador";
+import { alLlegarLoGuardado, campoGuardable, claveBorrador, mismosValores, paraGuardar, validarBorrador, validarTextoGuardado, VIDA_BORRADOR_MS } from "@/lib/panel/borrador";
 
 function almacen(inicial: Record<string, string> = {}) {
   const datos = new Map(Object.entries(inicial));
@@ -122,6 +122,31 @@ describe("borradores de formularios", () => {
     expect(mismosValores({ a: [] }, {})).toBe(true);
     expect(mismosValores({ a: ["1"], b: ["x"] }, { a: ["1"] })).toBe(false);
   });
+
+  describe("lo que se cambia mientras se guarda no se pierde ni pasa por guardado", () => {
+    it("nada más se guardó: vale lo que enseñan los campos (sin el espacio del final)", () => {
+      const v = { tono: ["De usted. "] };
+      expect(alLlegarLoGuardado({ antes: v, vivo: v, mostrado: { tono: ["De usted."] } })).toEqual({ partida: { tono: ["De usted."] }, suyo: { tono: ["De usted."] } });
+    });
+    it("siguió escribiendo y el campo volvió a lo guardado: se repone lo suyo, por guardar", () => {
+      const r = alLlegarLoGuardado({ antes: { tono: ["Corto"] }, vivo: { tono: ["Corto y de usted"] }, mostrado: { tono: ["Corto"] } });
+      expect(r).toEqual({ partida: { tono: ["Corto"] }, suyo: { tono: ["Corto y de usted"] } });
+    });
+    it("quitó otro tema mientras guardaba y la casilla se quedó como la dejó: ese no se guardó", () => {
+      const r = alLlegarLoGuardado({
+        antes: { tema: ["comisiones", "quejas"], otro: [""] },
+        vivo: { tema: ["quejas"], otro: ["Masc"] },
+        mostrado: { tema: ["quejas"], otro: [""] },
+      });
+      expect(r.partida).toEqual({ tema: ["comisiones", "quejas"], otro: [""] });
+      expect(r.suyo).toEqual({ tema: ["quejas"], otro: ["Masc"] });
+    });
+    it("al deshacer, lo que estaba sin guardar en otro campo sigue sin guardar", () => {
+      const r = alLlegarLoGuardado({ antes: { zona: ["escazu", "santa-ana"], precio: ["250.000"] }, vivo: { zona: ["escazu", "santa-ana"], precio: ["300.000"] }, mostrado: { zona: ["escazu"], precio: ["300.000"] } });
+      expect(r.partida).toEqual({ zona: ["escazu"], precio: ["250.000"] });
+    });
+  });
+
   it("recorta valores enormes", () => {
     expect(paraGuardar({ tono: ["x".repeat(30_000)] }, ahora).v.tono[0]).toHaveLength(20_000);
   });

@@ -76,8 +76,28 @@ describe("Agenda: visitas y bloqueos propios", () => {
 });
 
 describe("Mis casas: solo las propias, y fotos solo en su carpeta", () => {
-  it("no da permisos de subida para una casa ajena", async () => {
-    await expect(casas.pedirSubidas(ID.casaAjena, ["a.jpg"])).rejects.toMatchObject({ url: expect.stringMatching(/No%20encontr/) });
+  /** La sesión no puede leer las casas la próxima vez. */
+  const sinLeerLaCasa = () => {
+    const { supabase } = estado.sesion!;
+    const { from } = supabase;
+    vi.spyOn(supabase, "from").mockImplementationOnce((tabla) => Object.assign(from(tabla), { maybeSingle: async () => ({ data: null, error: { code: "57014" } }) }));
+  };
+
+  it("no da permisos de subida para una casa ajena, que no existe o con una dirección cortada", async () => {
+    for (const id of [ID.casaAjena, "60000000-0000-4000-8000-000000000099", "60000000", ""]) expect(await casas.pedirSubidas(id, ["a.jpg"]), id).toEqual({ error: "No encontré esa casa." });
+  });
+
+  it("si la casa no se pudo leer no dice que no existe, y queda en el registro", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const noSeLeyo = { error: "No pude leer la casa. Vuelve a intentarlo." };
+    sinLeerLaCasa();
+    expect(await casas.pedirSubidas(ID.casa, ["a.jpg"])).toEqual(noSeLeyo);
+    sinLeerLaCasa();
+    expect(await casas.registrarFotos(ID.casa, [`${ID.deluxe}/${ID.casa}/originales/1700000000-abc123.jpg`])).toEqual(noSeLeyo);
+    expect(estado.admin.escrituras).toEqual([]);
+    expect(registro).toHaveBeenCalledTimes(2);
+    expect(registro).toHaveBeenCalledWith(expect.stringContaining("leer_casa_para_fotos"));
+    registro.mockRestore();
   });
 
   it("los permisos de subida van a la carpeta del corredor y la casa, y tienen límite", async () => {
@@ -114,8 +134,16 @@ describe("Mis casas: solo las propias, y fotos solo en su carpeta", () => {
 
   it("registrar fotos de una casa ajena no escribe", async () => {
     const caminos = [`${ID.otro}/${ID.casaAjena}/originales/1700000000-abc123.jpg`];
-    await expect(casas.registrarFotos(ID.casaAjena, caminos)).rejects.toMatchObject({ url: expect.stringMatching(/No%20encontr/) });
+    expect(await casas.registrarFotos(ID.casaAjena, caminos)).toEqual({ error: "No encontré esa casa." });
     expect(estado.admin.escrituras).toEqual([]);
+  });
+
+  it("si las fotos no se pudieron guardar lo dice y queda en el registro", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    estado.admin.errorEn.propiedades = { code: "57014" };
+    expect(await casas.registrarFotos(ID.casa, [`${ID.deluxe}/${ID.casa}/originales/1700000000-abc123.jpg`])).toEqual({ error: "No se pudieron guardar las fotos." });
+    expect(registro).toHaveBeenCalledWith(expect.stringContaining("guardar_fotos_nuevas"));
+    registro.mockRestore();
   });
 
   it("la cuenta de demostración no sube archivos", async () => {

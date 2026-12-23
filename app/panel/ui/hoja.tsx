@@ -4,10 +4,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { IconoCerrar } from "../iconos";
 import { LugarDelAviso } from "./aviso-flotante";
+import { useTocarElFondo } from "./tocar-fondo";
 
 /** Panel que entra por la derecha (en el teléfono, pantalla completa): avisos o un detalle sin perder la pantalla de atrás. */
 export function Hoja({ abierta, alCerrar, titulo, acciones, children }: { abierta: boolean; alCerrar: () => void; titulo: string; acciones?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const fondo = useTocarElFondo(ref, alCerrar);
   const ruta = usePathname();
   const rutaInicial = useRef(ruta);
 
@@ -35,10 +37,7 @@ export function Hoja({ abierta, alCerrar, titulo, acciones, children }: { abiert
       onClose={(e) => {
         if (e.target === ref.current) alCerrar();
       }}
-      onClick={(e) => {
-        // Tocar el fondo oscuro la cierra.
-        if (e.target === ref.current) alCerrar();
-      }}
+      {...fondo}
     >
       <div className="u-hoja-cabeza">
         <h2 className="u-hoja-titulo">{titulo}</h2>

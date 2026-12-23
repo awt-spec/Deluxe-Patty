@@ -182,15 +182,6 @@
 .u-casa-cifras {
   container-type: inline-size;
 }
-.u-casa-cifra {
-  white-space: nowrap;
-}
-.u-casa-cifra[data-largo="algo"] {
-  font-size: 0.84em;
-}
-.u-casa-cifra[data-largo="mucho"] {
-  font-size: 0.72em;
-}
 /* Con nombres larguísimos, la nota no estira la fila entera. */
 .u-casa-cifras .u-cifra-nota {
   display: -webkit-box;

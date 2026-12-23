@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limpiarComentario, sinNombres } from "../lib/fichas/informe-comentarios";
+import { limpiarComentario, sinCompradores } from "../lib/fichas/informe-comentarios";
 
 // Lo que dijo quien vio la casa se le puede contar al dueño; quién lo dijo, su teléfono y cuánto ofreció, no.
 
@@ -34,6 +34,13 @@ describe("los nombres", () => {
     expect(limpio("Belén quedó contenta", "Belén Solís")).toMatchObject({ texto: "Belén quedó contenta", revisar: expect.stringMatching(/Belén/) });
   });
 
+  it("en diminutivo sigue siendo ella, y «bonita» no es nadie", () => {
+    expect(limpio("Anita quedó encantada")).toEqual({ texto: "Quien la vio quedó encantada", revisar: null });
+    expect(limpio("Volvió con Dieguito").texto).toBe("Volvió con otra persona");
+    expect(limpio("Vino con Carlitos").revisar).toMatch(/«Carlitos»/);
+    for (const t of ["Le pareció bonita y chiquita", "Ahorita anda viendo otras", "Le encantó la salita"]) expect(limpio(t), t).toEqual({ texto: t, revisar: null });
+  });
+
   it("un apellido que también es una palabra solo se quita si va como nombre", () => {
     expect(limpio("Le gustó la luz natural y las paredes blancas", "Luz Paredes")).toMatchObject({ texto: "Le gustó la luz natural y las paredes blancas", revisar: expect.stringMatching(/«luz»/) });
     expect(limpio("Le contó a Luz Paredes que es chica", "Luz Paredes").texto).toBe("Le contó a quien la vio que es chica");
@@ -53,10 +60,11 @@ describe("los nombres", () => {
 describe("teléfonos, correos y plata", () => {
   it("los datos de contacto se van y se avisa", () => {
     expect(limpio("Llamarla al 8777-0001 o a ana.mora@correo.com, vuelve el lunes")).toEqual({
-      texto: "Llamarla al o a, vuelve el lunes",
+      texto: "Llamarla, vuelve el lunes",
       revisar: expect.stringMatching(/contacto/),
     });
     expect(limpio("Mandó https://maps.app/x y el +1 305 555 0199").texto).not.toMatch(/http|305/);
+    for (const t of ["8777 00 01", "87770001", "(506) 8777-0001", "50687770001", "wa.me/50687770001", "1-1234-0567", "@ana.mora"]) expect(limpio(`Escribirle: ${t}`), t).toMatchObject({ texto: expect.not.stringMatching(/\d|mora/), revisar: expect.stringMatching(/contacto/) });
   });
 
   it("cuánto ofreció no se cuenta", () => {
@@ -67,12 +75,42 @@ describe("teléfonos, correos y plata", () => {
     expect(limpio("Me dijo que cuatrocientos mil").revisar).toMatch(/dinero/);
   });
 
+  it("tampoco si lo anotó sin decir la moneda", () => {
+    for (const [antes, despues] of [
+      ["Su tope es 850", "Su tope es cierta cifra"],
+      ["Daría 1,2 como mucho", "Daría cierta cifra como mucho"],
+      ["Llega hasta 390", "Llega hasta cierta cifra"],
+      ["Le parece cara, pagaría 180", "Le parece cara, pagaría cierta cifra"],
+      ["Ofreció 45000000", "Ofreció cierta cifra"],
+    ]) {
+      expect(limpio(antes!), antes).toEqual({ texto: despues, revisar: expect.stringMatching(/dinero/) });
+    }
+    // Un número que no dice de qué es lo decide ella.
+    for (const t of ["Me dijo que 180", "Le parece que vale 380", "Anda en 400"]) expect(limpio(t).revisar, t).toMatch(/lo que puede pagar/);
+  });
+
   it("los metros, los años y las horas sí", () => {
-    for (const t of ["El lote de 1.200 m² le pareció chico", "Es de 2015 y se nota", "Vuelve a las 10:30", "Tiene 3 hijos y 2 carros", "Quiere 1500 metros de jardín"]) expect(limpio(t), t).toEqual({ texto: t, revisar: null });
+    for (const t of ["El lote de 1.200 m² le pareció chico", "Es de 2015 y se nota", "Vuelve a las 10:30", "Tiene 3 hijos y 2 carros", "Quiere 1500 metros de jardín", "El súper queda a 3 cuadras", "El bus llega a 2 cuadras", "La ruta 27 le queda cerca", "Vuelve el 27 de diciembre"]) expect(limpio(t), t).toEqual({ texto: t, revisar: null });
   });
 
   it("lo que es de su vida se lee antes de contarlo", () => {
-    for (const t of ["El banco todavía no le aprueba el crédito", "Se está divorciando", "Tiene un hijo enfermo"]) expect(limpio(t).revisar, t).toMatch(/personal/);
+    for (const t of [
+      "El banco todavía no le aprueba el crédito",
+      "Se está divorciando",
+      "Se separaron",
+      "Tiene un hijo enfermo",
+      "Está quebrado",
+      "No tiene plata",
+      "No le alcanza",
+      "No junta la prima",
+      "Lo despidieron",
+      "Está sin trabajo",
+      "Trabaja en el ICE y gana bien",
+      "La están echando de donde vive",
+      "Vive en Escazú, frente al parque",
+    ])
+      expect(limpio(t).revisar, t).toMatch(/personal/);
+    expect(limpio("Quiere la cocina separada de la sala")).toEqual({ texto: "Quiere la cocina separada de la sala", revisar: null });
   });
 });
 
@@ -81,7 +119,30 @@ it("deja la frase ordenada", () => {
   expect(limpio("8777-0001").texto).toBe("");
 });
 
-it("en lo que escribe ella solo se quitan los nombres: el precio del que habla es el de la casa", () => {
-  expect(sinNombres("Le propongo bajarla a $480.000 y volver a llamar a Ana Mora", ["Ana Mora"])).toBe("Le propongo bajarla a $480.000 y volver a llamar a quien la vio");
-  expect(sinNombres("Vienen 3 visitas: jueves 24 de diciembre, 10:00 a. m.", ["Ana Mora"])).toBe("Vienen 3 visitas: jueves 24 de diciembre, 10:00 a. m.");
+describe("lo que ella le escribe al dueño", () => {
+  const suyo = (texto: string) => sinCompradores(texto, ["Ana Mora"]);
+
+  it("sin nombres; el precio del que habla es el de la casa", () => {
+    expect(suyo("Le propongo bajarla a $480.000 y volver a llamar a Ana Mora")).toBe("Le propongo bajarla a $480.000 y volver a llamar a quien la vio");
+    for (const t of ["Vienen 3 visitas: jueves 24 de diciembre, 10:00 a. m.", "Bajar el precio a 65000000", "Se la ofrecimos en $480.000 a 3 personas", "Hay una oferta en conversación."]) expect(suyo(t), t).toBe(t);
+  });
+
+  it("sin cómo encontrar a un comprador; el enlace del anuncio sí se le manda", () => {
+    // Sin dejar la frase coja («Llamé a quien la vio al»).
+    expect(suyo("Llamé a Ana al 8888 7777")).toBe("Llamé a quien la vio");
+    expect(suyo("Llamé a Ana al 8888 7777 y le mandé las fotos")).toBe("Llamé a quien la vio y le mandé las fotos");
+    expect(suyo("Escribirle por WhatsApp 8888 7777 mañana")).toBe("Escribirle mañana");
+    expect(suyo("Volver a llamarla (8888 7777)")).toBe("Volver a llamarla");
+    expect(suyo("Teléfono 8888 7777, pidió otra visita")).toBe("Pidió otra visita");
+    expect(suyo("Mandar fotos a ana.mora@correo.com o a wa.me/50688887777 hoy")).toBe("Mandar fotos hoy");
+    expect(suyo("Escribirle a ana@correo.com o a wa.me/50688887777")).not.toMatch(/correo|\d/);
+    expect(suyo("Está en https://www.encuentra24.com/costa-rica-es/casa/25012345")).toBe("Está en https://www.encuentra24.com/costa-rica-es/casa/25012345");
+    expect(suyo("Le escribí en https://wa.me/50688887777")).toBe("Le escribí");
+  });
+
+  it("sin cuánto ofrecieron, aunque en otra frase hable del precio", () => {
+    expect(suyo("Llamé a Ana y ofreció $200.000")).toBe("Llamé a quien la vio y ofreció cierta cifra");
+    expect(suyo("Ofrecieron aprox. $430.000")).toBe("Ofrecieron aprox. cierta cifra");
+    expect(suyo("Le propongo bajarla a $480.000. La oferta más alta fue de $430.000")).toBe("Le propongo bajarla a $480.000. La oferta más alta fue de cierta cifra");
+  });
 });

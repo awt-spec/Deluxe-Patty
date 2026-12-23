@@ -12,6 +12,9 @@ import { Pedido } from "./pedido";
 import type { Candidato, ParUnir } from "./unir-datos";
 import "./ventanas.css";
 
+/** Cómo se dice que ninguno de los dos lo tiene. */
+const NO_HAY = (dato: string) => (dato === "Qué busca" ? "Nada" : ["Le interesa", "Oferta", "Venta", "Notas"].includes(dato) ? "Ninguna" : "Ninguno");
+
 /**
  * Unir dos fichas de la misma persona: se elige la otra (o ya viene elegida), se comparan, se ve qué queda de cada una y cuál se deja.
  * No se puede deshacer. Al unirlas abre la ficha que quedó.
@@ -103,7 +106,7 @@ function Comparar({ par, alCerrar }: { par: ParUnir; alCerrar: () => void }) {
               <div key={r.dato} className="u-cliente-queda-renglon">
                 <dt>{r.dato}</dt>
                 <dd>
-                  {r.queda === null ? "Ninguno" : <Correo correo={r.queda} />}
+                  {r.queda === null ? NO_HAY(r.dato) : <Correo correo={r.queda} />}
                   {r.ojo && <span className="u-cliente-queda-ojo">{r.ojo}</span>}
                 </dd>
               </div>

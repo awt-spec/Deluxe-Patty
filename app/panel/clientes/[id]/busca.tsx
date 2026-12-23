@@ -1,7 +1,8 @@
 "use client";
 
 import { useOptimistic, useRef } from "react";
-import { monedaDe, montoExacto } from "@/lib/crm/dinero";
+import { montoClaro } from "@/lib/crm/contable";
+import { monedaDe } from "@/lib/crm/dinero";
 import type { Busca } from "@/lib/crm/perfil";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoLapiz } from "../../iconos";
@@ -9,6 +10,7 @@ import { CampoDinero } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
 import { Tarjeta } from "../../ui/piezas";
 import { deshacerCambio, guardarBusca } from "../acciones";
+import { conCifra } from "../cifra";
 import type { Ficha } from "./armar";
 import { CampoZonas } from "./campo-zonas";
 import { enElCampo } from "./cerrar-datos";
@@ -16,6 +18,8 @@ import { useFicha } from "./contexto";
 import { buscaCuartos, TIPOS_CASA } from "./opciones";
 
 // Lo que busca, dato por dato. Lo que se elige de una lista corta se guarda al tocarlo; lo que se escribe, con su botón.
+
+const guardarEscrito = conCifra(guardarBusca, "presupuesto", "moneda");
 
 type Dato = "operacion" | "tipo" | "zonas" | "presupuesto" | "cuartos";
 const DATOS: { dato: Dato; nombre: string }[] = [
@@ -35,7 +39,7 @@ function enPalabras(dato: Dato, b: Busca): string | null {
     case "zonas":
       return b.zonas?.length ? b.zonas.join(", ") : null;
     case "presupuesto":
-      return b.presupuesto_max ? `${montoExacto(b.presupuesto_max, monedaDe(b.moneda))}${b.operacion === "alquiler" ? " al mes" : ""}` : null;
+      return b.presupuesto_max ? `${montoClaro(b.presupuesto_max, monedaDe(b.moneda))}${b.operacion === "alquiler" ? " al mes" : ""}` : null;
     case "cuartos":
       return b.habitaciones ? `${b.habitaciones} o más` : null;
   }
@@ -96,7 +100,7 @@ function Corregible({ dato, nombre, cliente, busca }: { dato: Dato; nombre: stri
 function Respuesta({ dato, cliente, busca: b, alListo }: { dato: Dato; cliente: string; busca: Busca; alListo?: () => void }) {
   if (dato === "zonas" || dato === "presupuesto")
     return (
-      <Formulario accion={guardarBusca} alDeshacer={deshacerCambio} alListo={alListo} className="u-cliente-respuesta">
+      <Formulario accion={guardarEscrito} alDeshacer={deshacerCambio} alListo={alListo} className="u-cliente-respuesta">
         <input type="hidden" name="cliente" value={cliente} />
         {dato === "zonas" ? (
           <CampoZonas key={b.zonas?.join()} valor={b.zonas ?? []} />

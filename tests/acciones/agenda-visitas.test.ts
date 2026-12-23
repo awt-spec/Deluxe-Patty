@@ -486,6 +486,12 @@ describe("F8: corregir un resultado equivocado", () => {
     expect(db.historia(MARTA)).toEqual(["Visita a Casa en Río Oro del viernes 13 de noviembre, 10:00 a. m., corregida: se contó cómo fue", "Cómo fue la visita: Quiere volver con el papá"]);
   });
 
+  it.each([["no_asistio", "no llegó"], ["cancelada", "se canceló"]])("contar por qué de una que quedó como «%s» lo dice en el renglón", async (estado, dice) => {
+    cerrada(estado);
+    expect(si(await corregir({ estado, como_fue: "Se le enfermó el hijo" })).aviso).toBe("Anotado en su Historia.");
+    expect(db.historia(MARTA)).toEqual([`Visita a Casa en Río Oro del viernes 13 de noviembre, 10:00 a. m., corregida: ${dice} (se contó por qué)`, "Cómo fue la visita: Se le enfermó el hijo"]);
+  });
+
   it("una que sigue en pie no tiene resultado que corregir; y una ajena no se toca", async () => {
     expect(no(await corregir({ estado: "realizada" })).error).toMatch(/todavía no tiene resultado/);
     expect(no(await agenda.corregirResultado(formulario({ id: ID.citaAjena, estado: "realizada" }))).error).toBe("No encontré la visita.");
@@ -615,6 +621,11 @@ describe("Lo de alrededor falla", () => {
     const r = si(await confirmar());
     expect(r.aviso).toBe("Visita confirmada. No le pude avisar: no pude abrir su chat.");
     si(await deshacer(r));
+    // Sin poder leer lo que ya se le escribió no se arriesga a repetirle el «Le confirmo».
+    db.falla["select mensajes"] = { code: "57014" };
+    const sinLeer = si(await confirmar());
+    expect(sinLeer.aviso).toBe("Visita confirmada. No le pude avisar: no pude abrir su chat.");
+    si(await deshacer(sinLeer));
     db.antes["select mensajes"] = () => (db.falla["select conversaciones"] = { code: "57014" });
     expect(await confirmar()).toEqual({ ok: true, aviso: "Visita confirmada. No sé si le llegó el aviso: míralo en su chat." });
     expect(alCliente()).toEqual([]);

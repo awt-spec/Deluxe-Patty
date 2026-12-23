@@ -92,6 +92,9 @@ export function revisarTextoIA(
   return { ok: true, texto: texto.slice(0, MAX_TEXTO_REDES + 400), repuesto, corregido: conFicha.corregidas.map(fraseDiferencia) };
 }
 
+/** Si el texto cambió de verdad: no todo pedido lo cambia («cuéntame un chiste»), y si quedó igual no se dice que cambió ni hay qué deshacer. */
+export const cambioElTexto = (antes: string, despues: string): boolean => antes.trim() !== despues.trim();
+
 /** Avisos de demostración que versiones anteriores anteponían al texto: se quitan para que nunca se apilen. */
 const AVISO_DEMO = /^\s*\((?:Demostraci[oó]n|Demo)\b[^)]*\)\s*/i;
 

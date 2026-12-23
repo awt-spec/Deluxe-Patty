@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cifrasInventadas, cifrasPermitidas, traeCifra } from "../lib/redes/cifras";
 import { mejoresReales, opcionesDeFoto } from "../lib/redes/fotos";
-import { MOTIVO_CIFRAS, revisarTextoIA, textoDemo } from "../lib/redes/texto-ia";
+import { MOTIVO_CIFRAS, cambioElTexto, revisarTextoIA, textoDemo } from "../lib/redes/texto-ia";
 import { textoPublicacion } from "../lib/redes/texto";
 import {
   DURACION_MAX,
@@ -89,6 +89,13 @@ describe("texto para redes con IA", () => {
     for (const t of [uno, dos, viejo]) expect(t).not.toMatch(/\(Demo/i);
     expect(dos).toBe(uno);
     expect(viejo).toBe(original.trim());
+  });
+
+  it("si el texto quedó igual no se dice que cambió («cuéntame un chiste»)", () => {
+    const largo = `${original}\nPatio techado.\nCuarto de servicio.\nBodega.`;
+    expect(cambioElTexto(largo, textoDemo("mejorar", largo))).toBe(false);
+    expect(cambioElTexto(`${largo}\n  `, largo)).toBe(false);
+    expect(cambioElTexto(largo, textoDemo("corto", largo))).toBe(true);
   });
 });
 

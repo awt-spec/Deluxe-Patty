@@ -4,7 +4,7 @@ import type { AccionPendiente, Foto } from "@/lib/datos/tipos";
 import type { Resultado } from "@/lib/panel/resultado";
 import { MOTIVO_FOTOS_DEL_SITIO } from "@/lib/sitio/casa-del-sitio";
 import { baseFalsa } from "../base-falsa";
-import { AHORA, MIO, OTRO, casa, conChat, corredor, hace, id, msj, propuesta, tablas, type Tablas } from "../filas-chat";
+import { AHORA, MIO, OTRO, casa, conChat, corredor, hace, id, msj, propuesta, renglon, tablas, type Tablas } from "../filas-chat";
 import { estado, formulario } from "./entorno";
 
 // Lo que se hace desde la ficha de la casa: el orden de las fotos, quitarlas y reponerlas, y mandarle a un cliente la ficha o el enlace.
@@ -260,6 +260,18 @@ describe("a quién mandársela", () => {
     const r = await paraMandar.GET(pedir(), de(casaId));
     expect(r.status).toBe(404);
     expect(await r.text()).not.toMatch(/Laura|Ajeno/);
+  });
+
+  it("a quien ya ofreció por ella no le dice que acaba de entrar, aunque hoy mire otra", async () => {
+    t.actividades.push(
+      renglon(1, { contacto_id: LAURA, tipo: "oferta", texto: "Oferta de $280.000,00 por Casa 1" }),
+      renglon(2, { contacto_id: id(2, 2), tipo: "nota", texto: "Le hablé de una oferta por Casa 1" }),
+    );
+    const { clientes } = await (await paraMandar.GET(pedir(), de(CASA))).json();
+    expect(clientes.map((c: { id: string; ya: string | null }) => [c.id, c.ya])).toEqual([
+      [LAURA, "interes"],
+      [id(2, 2), null],
+    ]);
   });
 });
 

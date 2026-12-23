@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { alCambiarRespuesta, conEscrito, conLaRapida, devolver, ENVIANDO, globoProvisional, RAPIDAS, sinEscritos, sinLoObvio, type Escritos } from "@/app/panel/conversaciones/caja-reglas";
+import {
+  alCambiarRespuesta,
+  conEscrito,
+  conLaRapida,
+  devolver,
+  ENVIANDO,
+  globoProvisional,
+  pasarALaSuya,
+  RAPIDAS,
+  siguioEnLaSuya,
+  sinEscritos,
+  sinLoObvio,
+  yaSeReenvio,
+  type Escritos,
+} from "@/app/panel/conversaciones/caja-reglas";
+import type { MensajeChat } from "@/lib/panel/chat";
 import { bien, mal } from "@/lib/panel/resultado";
 
 describe("la caja de escribir", () => {
@@ -51,6 +66,66 @@ describe("la respuesta que llega con el chat abierto", () => {
 
   it("cuando se resuelve, la próxima empieza de cero", () => {
     expect(alCambiarRespuesta({ cual: "r1", elegida: "otra" }, null, true)).toEqual(sola);
+  });
+});
+
+describe("al volver con algo suyo a medias", () => {
+  const llega = { cual: "r1", elegida: null };
+
+  it("sale su caja, no la respuesta propuesta: lo que escribió no se ha perdido", () => {
+    expect(siguioEnLaSuya(llega, "Le confirmo mañana", false)).toBe(true);
+    expect(siguioEnLaSuya(llega, "  ", false)).toBe(false);
+    expect(siguioEnLaSuya(llega, undefined, false)).toBe(false);
+  });
+
+  it("si le puso mano a la propuesta, o ya eligió qué ver, se queda ahí", () => {
+    expect(siguioEnLaSuya(llega, "Le confirmo mañana", true)).toBe(false);
+    expect(siguioEnLaSuya({ cual: "r1", elegida: "patty" }, "Le confirmo mañana", false)).toBe(false);
+    expect(siguioEnLaSuya({ cual: null, elegida: null }, "Le confirmo mañana", false)).toBe(false);
+  });
+});
+
+describe("la respuesta que corregía se quitó", () => {
+  const retirada = [{ id: "r1", descartado: true }];
+
+  it("lo que llevaba escrito pasa a su caja, delante de lo que ya hubiera", () => {
+    expect(pasarALaSuya({ r1: "Le confirmo el sábado" }, "laura", "r1", retirada)).toEqual({ laura: "Le confirmo el sábado" });
+    expect(pasarALaSuya({ r1: "Le confirmo el sábado", laura: "¿A las 10?" }, "laura", "r1", retirada)).toEqual({ laura: "Le confirmo el sábado\n¿A las 10?" });
+  });
+
+  it("si esa respuesta sí salió, o no había corregido nada, todo queda igual", () => {
+    const e: Escritos = { r1: "Le confirmo el sábado" };
+    expect(pasarALaSuya(e, "laura", "r1", [{ id: "r1", descartado: false }])).toBe(e);
+    expect(pasarALaSuya(e, "laura", "r1", [])).toBe(e);
+    expect(pasarALaSuya({ r1: " " }, "laura", "r1", retirada)).toEqual({ r1: " " });
+    expect(pasarALaSuya({}, "laura", "r1", retirada)).toEqual({});
+  });
+});
+
+describe("volver a mandar uno que no le llegó", () => {
+  const de = (id: string, cambios: Partial<MensajeChat> = {}): MensajeChat => ({ ...globoProvisional("Hola, Laura", id, "2026-12-23T19:00:00.000Z"), id, entrega: "enviado", ...cambios });
+  const fallido = de("m1", { entrega: "fallido" });
+
+  it("se deja de ofrecer cuando el mismo texto ya salió después", () => {
+    expect(yaSeReenvio(fallido, [fallido])).toBe(false);
+    expect(yaSeReenvio(fallido, [de("m0"), fallido])).toBe(false);
+    expect(yaSeReenvio(fallido, [fallido, de("m2")])).toBe(true);
+    expect(yaSeReenvio(fallido, [fallido, de("m2", { cuerpo: { tipo: "texto", texto: " Hola, Laura " } })])).toBe(true);
+  });
+
+  it("si el segundo tampoco salió, lo dijo el cliente o es otra cosa, se sigue ofreciendo", () => {
+    for (const otro of [
+      de("m2", { entrega: "fallido" }),
+      de("m2", { autor: "cliente", entrega: null }),
+      de("m2", { descartado: true }),
+      de("m2", { cuerpo: { tipo: "texto", texto: "Otra cosa" } }),
+    ])
+      expect(yaSeReenvio(fallido, [fallido, otro])).toBe(false);
+  });
+
+  it("de una foto o una nota de voz no se sabe si es la misma", () => {
+    const voz = de("m1", { entrega: "fallido", cuerpo: { tipo: "voz", texto: null, duracion: "0:12" } });
+    expect(yaSeReenvio(voz, [voz, de("m2", { cuerpo: voz.cuerpo })])).toBe(false);
   });
 });
 

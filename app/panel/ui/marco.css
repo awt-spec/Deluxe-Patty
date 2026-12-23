@@ -212,7 +212,8 @@
   .marco.tema .lateral {
     --m-fila: 40px;
   }
-  .marco.tema .lateral .lat-titulo {
+  /* Recogido, el nombre de cada grupo es una rayita (globals.css). */
+  .marco.tema .lateral:not(.plegado) .lat-titulo {
     margin-top: 14px;
   }
   .marco.tema .lateral .lat-enlace {
@@ -230,12 +231,12 @@
       min-height: 40px;
       margin-bottom: 2px;
     }
-    .marco.tema .lateral .lat-titulo {
+    .marco.tema .lateral:not(.plegado) .lat-titulo {
       height: 18px;
       margin: 9px 0 1px;
       line-height: 18px;
     }
-    .marco.tema .lateral .lat-grupo:first-child .lat-titulo {
+    .marco.tema .lateral:not(.plegado) .lat-grupo:first-child .lat-titulo {
       margin-top: 5px;
     }
     .marco.tema .lateral .lat-medio {
@@ -408,18 +409,36 @@
     align-items: flex-start;
     border-top: 0;
   }
-  /* A la derecha de la fila, lo que se hace sin abrirla: llamar, "Ya lo hice", dejarlo para otro día. */
-  .u-aviso-item > :not(.u-aviso-fila, dialog) {
+  /* Un recordatorio se resuelve sin abrirlo: a la izquierda se llama; a la derecha, "Ya lo hice" o dejarlo para otro día. */
+  .u-aviso-llamar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    width: 44px;
+    height: 44px;
+    /* El dibujo queda en línea con los de las otras filas. */
+    margin-inline: calc(var(--u-tarjeta-relleno) - 5px) 7px;
+    border-radius: 50%;
+  }
+  .u-aviso-llamar > .u-icono-caja {
+    border-radius: 50%;
+    transition: background-color 0.14s, color 0.14s;
+  }
+  .u-aviso-llamar:hover > .u-icono-caja {
+    background: var(--u-verde-fuerte);
+    color: #fff;
+  }
+  .u-aviso-llamar + .u-aviso-fila {
+    padding-left: 0;
+  }
+  .u-aviso-item > :is(.u-aviso-hecho, .u-menu) {
     flex: none;
     align-self: center;
     margin-right: 6px;
   }
-  .u-aviso-item > :not(.u-aviso-fila, dialog):last-child {
-    margin-right: 12px;
-  }
-  .u-aviso-llamar {
-    border: 1px solid var(--u-borde);
-    color: var(--u-verde-fuerte);
+  .u-aviso-item > .u-menu {
+    margin-right: calc(var(--u-tarjeta-relleno) - 8px);
   }
   .u-aviso-titulo {
     font-weight: 600;
@@ -447,42 +466,84 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  /* En un recordatorio solo se dice si va atrasado. */
+  .u-aviso-con-botones .u-aviso-cuando {
+    color: var(--u-ambar-tinta);
+  }
   .u-aviso-accion {
     font-weight: 600;
     color: var(--u-verde-fuerte);
   }
-  /* En el teléfono toda la fila se toca: la palabra de la acción sobra y el texto gana espacio. */
+  /* En el teléfono toda la fila se toca: la palabra de la acción sobra, y el detalle usa todo el ancho debajo del título. */
   @media (max-width: 899px) {
     .u-aviso-accion {
       display: none;
     }
+    .u-aviso-fila {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 1px 12px;
+      align-content: center;
+    }
+    .u-aviso-fila > .u-fila-texto {
+      display: contents;
+    }
+    .u-aviso-fila > .u-icono-caja {
+      grid-area: 1 / 1 / span 2;
+      align-self: center;
+    }
+    .u-aviso-titulo {
+      grid-area: 1 / 2;
+    }
+    .u-aviso-derecha {
+      grid-area: 1 / 3;
+    }
     .u-aviso-detalle {
+      grid-area: 2 / 2 / auto / -1;
       -webkit-line-clamp: 1;
     }
-    /* Con botones al lado, "atrasado 4 días" baja a su renglón: si no, el nombre se parte en pedazos. */
+    /* "atrasado 4 días · lo que hay que decirle", en un renglón. */
     .u-aviso-con-botones > .u-aviso-fila {
-      display: grid;
       grid-template-columns: auto minmax(0, 1fr);
-      row-gap: 2px;
+      column-gap: 5px;
       padding-right: 6px;
     }
+    .u-aviso-con-botones .u-aviso-titulo {
+      grid-area: 1 / 1 / auto / -1;
+    }
     .u-aviso-con-botones .u-aviso-derecha {
-      grid-column: 2;
-      justify-items: start;
+      grid-area: 2 / 1;
+    }
+    .u-aviso-con-botones .u-aviso-fila:has(.u-aviso-detalle) > .u-aviso-derecha > .u-aviso-cuando::after {
+      content: " ·";
+    }
+    .u-aviso-item > .u-aviso-hecho {
+      width: 44px;
+      margin-right: 0;
+      padding: 0;
+      border-radius: 50%;
+      color: var(--u-verde-fuerte);
+    }
+    .u-aviso-item > .u-menu {
+      margin-right: 6px;
     }
   }
   /* En la campana de la computadora no cabe todo en un renglón: los botones van debajo del texto. */
   @media (min-width: 900px) {
     .u-hoja .u-aviso-con-botones {
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
       padding-bottom: 12px;
     }
     .u-hoja .u-aviso-con-botones > .u-aviso-fila {
-      flex: 1 0 100%;
-      padding-bottom: 8px;
+      grid-column: 2 / -1;
+      padding-bottom: 6px;
     }
-    .u-hoja .u-aviso-con-botones > .u-aviso-fila + * {
-      margin-left: 66px;
+    .u-hoja .u-aviso-con-botones > .u-aviso-hecho {
+      grid-column: 2;
+    }
+    .u-hoja .u-aviso-con-botones > .u-menu {
+      justify-self: start;
     }
     .u-hoja .u-aviso-con-botones .u-aviso-accion {
       display: none;

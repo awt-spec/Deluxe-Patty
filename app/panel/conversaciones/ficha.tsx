@@ -16,7 +16,7 @@ import { textoPaso } from "@/lib/panel/paso";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { ComoTeFue } from "../agenda/como-te-fue";
-import { IconoAgenda, IconoAlerta, IconoCasa } from "../iconos";
+import { IconoAgenda, IconoAlerta, IconoCasa, IconoFlecha, IconoPersonas } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { BotonEnlace, Dato, Datos, Enlace, Nota } from "../ui/piezas";
@@ -69,6 +69,25 @@ function LoQueBusca({ busca }: { busca: Busca }) {
   );
 }
 
+/** «Otro cliente también la quiere»: lo que hacen, dicho de uno y de varios. */
+const otrosTambien = (n: number, uno: string, varios: string) => (n === 1 ? `Otro cliente también ${uno}` : `Otros ${n} clientes también ${varios}`);
+
+/** Detrás de la misma casa hay más gente. Se dice arriba del chat donde el resumen no está a la vista (chat.tsx). */
+export async function OtrosLaQuieren({ id }: { id: string }) {
+  const [chat, cartera] = await Promise.all([leerChat(id), leerCartera()]);
+  const cliente = cartera?.clientes.find((c) => c.id === chat?.cliente.id);
+  if (!chat?.casa || !cliente?.activo || cliente.compiten.length === 0) return null;
+  return (
+    <EnlaceRapido href={`/panel/propiedades/${chat.casa.id}`} className="u-chat-otros">
+      <IconoPersonas tamano={17} />
+      <span className="u-chat-otros-texto">
+        {otrosTambien(cliente.compiten.length, "quiere", "quieren")} {chat.casa.titulo}
+      </span>
+      <IconoFlecha tamano={16} />
+    </EnlaceRapido>
+  );
+}
+
 const ESTADO_CASA: Record<string, string> = { reservada: "Reservada", vendida: "Vendida", alquilada: "Alquilada", inactiva: "Pausada" };
 
 function CasaYDinero({ chat, cliente }: { chat: Chat; cliente: Cliente | null }) {
@@ -85,7 +104,7 @@ function CasaYDinero({ chat, cliente }: { chat: Chat; cliente: Cliente | null })
           href={`/panel/propiedades/${casa.id}`}
           detalle={[casa.precio !== null && precio(casa.precio, casa.moneda), casa.zona, ESTADO_CASA[casa.estado]].filter(Boolean).join(" · ")}
         >
-          {otros > 0 && cliente?.activo && <p className="u-chat-casa-aviso">{otros === 1 ? "Otro cliente también la quiere" : `Otros ${otros} clientes también la quieren`}</p>}
+          {otros > 0 && cliente?.activo && <p className="u-chat-casa-aviso">{otrosTambien(otros, "la quiere", "la quieren")}</p>}
         </Casa>
       ) : (
         <p className="u-chat-parte-nada">No tiene una casa anotada.</p>

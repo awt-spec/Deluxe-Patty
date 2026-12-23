@@ -1,4 +1,4 @@
-import type { AvisoPanel } from "./atencion-reglas";
+import { cuantosSon, type AvisoPanel } from "./atencion-reglas";
 import { CHATS_QUE_ESPERAN } from "./revisar-reglas";
 import { contadoresDe } from "./secciones";
 
@@ -37,15 +37,17 @@ export function lineaDeHoy(avisos: AvisoPanel[]): ParteDeHoy[] {
     return total ? [{ texto, href: total === 1 && hrefs.length === 1 ? hrefs[0]! : lugar, ...(urgente ? { urgente } : {}) }] : [];
   };
   const noLlego = de("no_llego");
+  // Una fila puede juntar varias (las de hace más de una semana).
   const porAnotar = de("visita_sin_resultado");
-  const llamadas = n.clientes?.n ?? 0;
+  const anotar = cuantosSon(porAnotar);
+  const llamadas = cuantosSon(de("seguimiento"));
   const dudas = de("duda")[0];
   const duenos = de("duenos")[0];
   return [
     ...parte(queEsperan(avisos), n.chats?.n ?? 0, n.chats?.dice ?? "", CHATS_QUE_ESPERAN, true),
     ...parte(noLlego, noLlego.length, cuantos(noLlego.length, "mensaje no llegó", "mensajes no llegaron"), "/panel/conversaciones", true),
-    ...parte(de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy"), n.agenda?.n ?? 0, n.agenda?.dice ?? "", "/panel/agenda?vista=dia"),
-    ...parte(porAnotar, porAnotar.length, cuantos(porAnotar.length, "visita por anotar", "visitas por anotar"), "/panel/agenda?vista=lista&ver=sin_anotar"),
+    ...parte(de("visita_hoy", "visita_sin_confirmar"), n.agenda?.n ?? 0, n.agenda?.dice ?? "", "/panel/agenda?vista=dia"),
+    ...parte(porAnotar, anotar, cuantos(anotar, "visita por anotar", "visitas por anotar"), porAnotar.find((a) => a.cuantos)?.href ?? "/panel/agenda?vista=lista&ver=sin_anotar"),
     ...parte(de("seguimiento"), llamadas, cuantos(llamadas, "llamada", "llamadas"), "/panel/clientes?ver=atencion"),
     ...parte(de("anuncio"), n.anuncios?.n ?? 0, n.anuncios?.dice ?? "", "/panel/anuncios"),
     ...(dudas && n.cerebro ? [{ texto: n.cerebro.dice, href: dudas.href }] : []),

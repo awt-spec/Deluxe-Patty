@@ -1,5 +1,5 @@
-import { porcentaje } from "@/lib/crm/contable";
-import { hayMonto, montoExacto } from "@/lib/crm/dinero";
+import { montoClaro, porcentaje } from "@/lib/crm/contable";
+import { hayMonto } from "@/lib/crm/dinero";
 import type { Resultados } from "@/lib/crm/resultados";
 import { cambioDeCierres, cambiosDeGanado, cuandoAntes, cuantos, dineroEnFrase, enlaceLista, lineasDeDinero, monedasCon, seCompara, sePerdieron, siCierran, type Base } from "@/lib/panel/resultados-reglas";
 import { IconoAlerta, IconoCheck, IconoPersonas, IconoReloj, IconoResumen } from "../iconos";
@@ -67,7 +67,7 @@ export function CifrasResultados({ base }: { base: Base }) {
             <span className="u-resultados-notas">
               {monedasCon(cierres.vendido).map((k, i) => (
                 <span key={k}>
-                  {i === 0 ? "Vendiste" : "y"} {montoExacto(cierres.vendido[k], k)}
+                  {i === 0 ? "Vendiste" : "y"} {montoClaro(cierres.vendido[k], k)}
                 </span>
               ))}
               {cierres.alquileres > 0 && <span>{cuantos(cierres.alquileres, "alquiler", "alquileres")}</span>}

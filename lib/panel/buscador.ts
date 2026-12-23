@@ -53,28 +53,34 @@ export const ACCIONES: Entrada[] = [
   entrada("accion", "Apartar tiempo", "/panel/agenda/bloquear", "Para que no te agenden visitas encima", "bloquear vacaciones compromiso no puedo libre"),
 ];
 
-/** Las pantallas, con las otras palabras con que la gente las busca. */
+/**
+ * Las pantallas, con el nombre que llevan al abrirlas y las otras palabras con que la gente las busca (también cómo se llamaban antes).
+ * Primero las del menú y después las que viven dentro de otra: así salen al abrir el buscador, antes de escribir.
+ */
 export function pantallas(asistente: string): Entrada[] {
   return [
     entrada("pantalla", "Inicio", "/panel", "Cómo va tu día", "resumen hoy tablero principal"),
     entrada("pantalla", "Chats", "/panel/conversaciones", "Tus conversaciones de WhatsApp", "mensajes conversaciones whatsapp escribir"),
-    entrada("pantalla", "Lo que te espera", "/panel/revisar", "Respuestas por aprobar y clientes que quieren hablar contigo", "revisar pendientes borradores aprobar"),
+    entrada("pantalla", "Revisar", "/panel/revisar", "Respuestas por aprobar y clientes que quieren hablar contigo", "lo que te espera pendientes borradores aprobar"),
     entrada("pantalla", "Agenda", "/panel/agenda", "Tus visitas por día, semana o mes", "calendario citas"),
-    entrada("pantalla", "Horario de visitas", "/panel/agenda/horario", "Qué días y horas recibes visitas", "disponibilidad horas manana tarde"),
-    entrada("pantalla", "Ver la agenda en tu teléfono", "/panel/agenda/calendario", "Conectarla con el calendario del teléfono", "ics iphone android google calendar"),
     entrada("pantalla", "Clientes", "/panel/clientes", "Todos tus clientes y en qué van", "contactos crm embudo compradores"),
     entrada("pantalla", "Mis casas", "/panel/propiedades", "Tus propiedades", "inventario propiedades apartamentos lotes"),
     entrada("pantalla", "Dueños directos", "/panel/duenos", "Casas que venden sus dueños", "captacion captar encuentra24 leads"),
-    entrada("pantalla", "Corredores conocidos", "/panel/duenos/corredores", "Los que no son dueños", "bloqueados colegas"),
-    entrada("pantalla", "Extensión de Chrome", "/panel/duenos/extension", "Instalarla o actualizarla", "buscador navegador instalar"),
     entrada("pantalla", "Anuncios", "/panel/anuncios", "Tus anuncios de Encuentra24", "publicar publicacion vencimiento renovar"),
     entrada("pantalla", "Redes sociales", "/panel/redes", "Posts, pautas y estrategia", "instagram facebook post reel pauta publicidad marketing"),
     entrada("pantalla", "Resultados", "/panel/negocio", "Lo ganado, de dónde vienen y por qué se pierden", "como va el negocio reportes comisiones ventas cifras estadisticas trimestre"),
     entrada("pantalla", `Chat con ${asistente}`, "/panel/patty", "Pregúntale lo que sea", "asistente ia ayuda patty"),
     entrada("pantalla", "Cerebro de IA", "/panel/cerebro", `Lo que sabe ${asistente}: enséñale y contesta sus preguntas`, "conocimiento dudas ensenar aprender"),
-    entrada("pantalla", "Probar la asistente", "/panel/probar", "Escríbele como si fueras un cliente", "prueba simulador ensayo"),
-    entrada("pantalla", "Puesta en marcha", "/panel/empezar", "Lo que falta para dejarla lista", "configurar empezar pasos"),
+    entrada("pantalla", "Probarla", "/panel/probar", `Escríbele a ${asistente} como si fueras un cliente`, "probar la asistente prueba simulador ensayo"),
     entrada("pantalla", "Ajustes", "/panel/ajustes", "Cómo contesta, tu plan del día y Google", "configuracion tono gmail correo cuenta comision"),
+    entrada("pantalla", "Llamar uno por uno", "/panel/clientes/llamadas", "Tus llamadas de hoy, una tras otra", "llamadas telefono recordatorios pendientes"),
+    entrada("pantalla", "Casas para tus clientes", "/panel/revisar?ver=casas", "Casas nuevas que le sirven a alguien", "proponer propuestas match sugerencias"),
+    entrada("pantalla", "Mi horario", "/panel/agenda/horario", "Qué días y a qué horas recibes visitas", "horario de visitas disponibilidad manana tarde"),
+    entrada("pantalla", "Mi calendario", "/panel/agenda/calendario", "Tus visitas en el calendario de tu teléfono", "en mi calendario ver la agenda en tu telefono ics iphone android google calendar conectar"),
+    entrada("pantalla", "Corredores conocidos", "/panel/duenos/corredores", "Los que no son dueños", "bloqueados colegas"),
+    entrada("pantalla", "La extensión de Chrome", "/panel/duenos/extension", "Instalarla o actualizarla", "buscador navegador instalar"),
+    entrada("pantalla", "Contestar sola", "/panel/empezar/sola", `Si ${asistente} contesta sin que tú apruebes`, "automatica automatico respuestas piloto aprobar"),
+    entrada("pantalla", "Puesta en marcha", "/panel/empezar", "Lo que falta para dejarla lista", "configurar empezar pasos"),
   ];
 }
 

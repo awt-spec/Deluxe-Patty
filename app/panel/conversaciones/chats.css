@@ -730,6 +730,42 @@
   }
 }
 
+/* Otros quieren la misma casa: un renglón, donde el resumen no está al lado. */
+.u-chat-otros {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+  color: var(--u-ambar-tinta);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-chat-otros:hover {
+  background: var(--u-pasar);
+}
+.u-chat-otros:focus-visible {
+  outline-offset: -3px;
+}
+.u-chat-otros-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .u-chat-otros {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  html[data-teclado="abierto"] .u-chat-otros {
+    display: none;
+  }
+}
+
 /* ================================ Lo dicho (chat.tsx, rollo.ts) ================================ */
 
 .u-chat-medio {
@@ -930,6 +966,11 @@
   color: var(--u-rojo-tinta);
   font-size: var(--u-letra-chica);
   font-weight: 600;
+}
+
+.u-chat-fallo-dice {
+  color: var(--u-tinta-2);
+  font-weight: 400;
 }
 
 /* Notas de voz, fotos y documentos. */

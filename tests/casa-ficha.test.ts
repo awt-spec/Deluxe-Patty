@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
+import { accionDeSigue, apoyoDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
 import type { Casa } from "@/lib/crm/casas";
 import type { Foto } from "@/lib/datos/tipos";
 import { ordenarFotos } from "@/lib/panel/formularios";
@@ -136,6 +136,41 @@ describe("qué abre el botón de «Qué sigue»", () => {
     expect(["Sin fotos", "Fotos sin mejorar con IA"].map(donde)).toEqual(["fotos", "fotos"]);
     expect(["Sin precio", "Sin zona", "Descripción muy corta", "Faltan los cuartos"].map(donde)).toEqual(["precio", "precio", "descripcion", "medidas"]);
     expect(donde("No está en el sitio web")).toBeNull();
+  });
+});
+
+describe("el renglón de apoyo de «Qué sigue»", () => {
+  const apoyo = (e: Entrada = {}) => apoyoDeSigue(una(e));
+  const conOferta = (x = {}) => cliente("a", { etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 440_000, ultima_actividad_at: hace(6), ...x });
+
+  it("de una oferta dice cuánto menos es, sin volver a decir el monto", () => {
+    expect(una({ clientes: [conOferta()] }).sigue!.texto).toMatch(/\$440\.000/);
+    expect(apoyo({ clientes: [conOferta()] })).toBe("Es 12 % menos que el precio");
+    expect(apoyo({ clientes: [conOferta({ oferta_monto: 500_000 })] })).toBe("Es lo que pide");
+    // En otra moneda no se compara, y el monto ya está arriba.
+    expect(apoyo({ clientes: [conOferta({ oferta_moneda: "CRC", oferta_monto: 230_000_000 })] })).toBeNull();
+  });
+  it("con varias ofertas sí dice cuántas son y la mejor", () => {
+    expect(apoyo({ clientes: [conOferta(), cliente("b", { etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 400_000 })] })).toBe("Ya tiene 2 ofertas; la mejor, $440.000, 12 % menos que el precio");
+  });
+  it("si falta anotar la venta dice para qué sirve, no lo mismo dos veces", () => {
+    const vendida = una({ casas: [casa({ estado: "vendida" })] });
+    expect(vendida.sigue!.texto).toBe(vendida.comoVa!.texto);
+    expect(apoyoDeSigue(vendida)).toBe("Hasta entonces no cuenta en tus resultados");
+  });
+  it("una reservada sin decir por quién, o que ya venció, no lo repite", () => {
+    expect(apoyo({ casas: [casa({ estado: "reservada" })] })).toBeNull();
+  });
+  it("lo que sí agrega se queda: por qué importan las fotos o por qué está pausada", () => {
+    expect(apoyo({ casas: [casa({ fotos: 0 })] })).toBe("Sin fotos casi nadie pregunta");
+    expect(apoyo({ casas: [casa({ estado: "inactiva" })] })).toBe("Pausada: no se le ofrece a nadie");
+  });
+  it("si las dos frases terminan en el mismo consejo, se da una vez", () => {
+    const visitas = Array.from({ length: 6 }, (_, i) => visita(`v${i}`, "z", 40 + i, "realizada"));
+    const c = una({ casas: [casa({ created_at: hace(90) })], clientes: [cliente("z", { etapa: "perdido", motivo_perdida: "Precio" })], visitas, anuncios: [anuncio({ publicado_en: dia(80) })] });
+    expect(c.sigue!.texto).toBe("80 días publicada y ninguna oferta: vale la pena revisar el precio con el dueño");
+    expect(c.comoVa!.texto).toBe("6 visitas y ninguna oferta: vale la pena revisar el precio con el dueño");
+    expect(apoyoDeSigue(c)).toBe("6 visitas y ninguna oferta");
   });
 });
 

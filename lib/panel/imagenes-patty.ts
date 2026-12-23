@@ -59,7 +59,7 @@ export async function imagenParaPatty(
       ok: true,
       texto:
         "Para una casa tuya, lo mejor es la imagen para redes: usa tus fotos reales, el precio y los datos de la ficha, " +
-        "con tu marca, en cuadrado y en historia, y te deja el texto listo. Ábrela desde la casa en [Mis casas](/panel/propiedades) → «Imagen para redes». " +
+        "con tu marca, en cuadrado y en historia, y te deja el texto listo. Está en la ficha de la casa, en [Mis casas](/panel/propiedades) → «Promoción». " +
         "Si quieres una imagen inventada (por ejemplo, una idea de decoración), pídemela sin nombrar la casa.",
     };
   }

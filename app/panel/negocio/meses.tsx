@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { montoExacto, type Moneda, type Montos } from "@/lib/crm/dinero";
+import { montoClaro } from "@/lib/crm/contable";
+import type { Moneda, Montos } from "@/lib/crm/dinero";
 import { cuantos, enlaceLista, mayuscula, montoCorto, NOMBRE_MONEDA } from "@/lib/panel/resultados-reglas";
 
 export interface MesDibujado {
@@ -74,7 +75,7 @@ function UnMes({ m, moneda, alto }: { m: MesDibujado; moneda: Moneda; alto: CSSP
         {monto > 0 ? (
           <>
             <span className="u-resultados-mes-monto">
-              <span className="u-resultados-mes-exacto">{montoExacto(monto, moneda)}</span>
+              <span className="u-resultados-mes-exacto">{montoClaro(monto, moneda)}</span>
               <span className="u-resultados-mes-corto">
                 <span className="u-resultados-mes-signo">{SIGNO[moneda]}</span>
                 {montoCorto(monto, moneda).slice(1)}
@@ -92,12 +93,12 @@ function UnMes({ m, moneda, alto }: { m: MesDibujado; moneda: Moneda; alto: CSSP
         {(m.enCurso || m.anio) && <small className="u-resultados-mes-nota">{m.enCurso ? "en curso" : m.anio}</small>}
       </span>
       <span className="u-oculto">
-        {m.nombre}: {montoExacto(monto, moneda)}. {cuantosCierres(m.cierres)}.
+        {m.nombre}: {montoClaro(monto, moneda)}. {cuantosCierres(m.cierres)}.
       </span>
       <span className="u-globo u-resultados-globo" aria-hidden>
         <span className="u-globo-titulo">{m.nombre}</span>
-        {monto > 0 && <span className="u-globo-linea">{montoExacto(monto, moneda)}</span>}
-        {enOtra > 0 && <span className="u-globo-linea">{montoExacto(enOtra, otra)}</span>}
+        {monto > 0 && <span className="u-globo-linea">{montoClaro(monto, moneda)}</span>}
+        {enOtra > 0 && <span className="u-globo-linea">{montoClaro(enOtra, otra)}</span>}
         <span className="u-globo-detalle">{cuantosCierres(m.cierres)}</span>
       </span>
     </>

@@ -42,15 +42,32 @@ export function validarBorrador(valor: unknown, ahora = Date.now()): Borrador | 
   return { t: valor.t, v };
 }
 
-/** ¿Son los mismos valores? (si lo guardado es igual a lo que ya muestra la página, no hay nada que reponer). */
-export function mismosValores(a: Valores, b: Valores): boolean {
-  const claves = new Set([...Object.keys(a), ...Object.keys(b)]);
-  for (const k of claves) {
+/** Los campos que no traen lo mismo en uno y en otro. */
+const losDistintos = (a: Valores, b: Valores): string[] =>
+  [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => {
     const x = a[k] ?? [];
     const y = b[k] ?? [];
-    if (x.length !== y.length || x.some((valor, i) => valor !== y[i])) return false;
+    return x.length !== y.length || x.some((valor, i) => valor !== y[i]);
+  });
+
+/** ¿Son los mismos valores? (si lo guardado es igual a lo que ya muestra la página, no hay nada que reponer). */
+export const mismosValores = (a: Valores, b: Valores): boolean => losDistintos(a, b).length === 0;
+
+/**
+ * Llegó lo guardado y puede que mientras tanto se siguiera escribiendo. `antes`: lo que se mandó (o lo que estaba guardado, si se
+ * deshizo); `vivo`: lo último que la persona dejó puesto; `mostrado`: lo que enseñan los campos, ya con lo del servidor.
+ * `partida` es lo que quedó guardado, contra lo que se compara; `suyo`, lo que hay que dejar puesto para no perder lo que cambió.
+ */
+export function alLlegarLoGuardado({ antes, vivo, mostrado }: { antes: Valores; vivo: Valores; mostrado: Valores }): { partida: Valores; suyo: Valores } {
+  const partida = { ...mostrado };
+  const suyo = { ...mostrado };
+  const sinTocar = losDistintos(mostrado, vivo);
+  for (const k of losDistintos(antes, vivo)) {
+    // El campo sigue con lo suyo: eso no se guardó.
+    if (!sinTocar.includes(k)) partida[k] = antes[k] ?? [];
+    suyo[k] = vivo[k] ?? [];
   }
-  return true;
+  return { partida, suyo };
 }
 
 /** Recorta lo que no cabe (valores muy largos) antes de guardar. */

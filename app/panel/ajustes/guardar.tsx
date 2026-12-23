@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { almacenSesion, leerAlmacen } from "@/lib/panel/almacen";
-import { campoGuardable, claveBorrador, mismosValores, paraGuardar, validarBorrador, type Valores } from "@/lib/panel/borrador";
+import { alLlegarLoGuardado, campoGuardable, claveBorrador, mismosValores, paraGuardar, validarBorrador, type Valores } from "@/lib/panel/borrador";
 import { ContextoFormulario } from "../ui/formulario-contexto";
 import "./ajustes.css";
 
@@ -38,7 +38,7 @@ export function escribirEnCampo(c: Control, valor: string) {
   c.dispatchEvent(new Event(c instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
 }
 
-const avisarCambio = (form: HTMLFormElement) => form.dispatchEvent(new Event("change", { bubbles: true }));
+const avisarCambio = (form: HTMLFormElement) => void form.dispatchEvent(new Event("change", { bubbles: true }));
 
 function poner(form: HTMLFormElement, v: Valores) {
   const vistos: Record<string, number> = {};
@@ -85,6 +85,9 @@ export function PieGuardar({
   const { pendiente, error } = use(ContextoFormulario);
   const [cambiado, setCambiado] = useState(false);
   const partida = useRef<{ de: string; valores: Valores } | null>(null);
+  /** Lo último que la persona dejó puesto y, mientras se guarda, lo que se mandó. */
+  const vivo = useRef<Valores>({});
+  const enviado = useRef<Valores | null>(null);
   const antesDePoner = useRef(alPoner);
   useEffect(() => {
     antesDePoner.current = alPoner;
@@ -95,6 +98,7 @@ export function PieGuardar({
     if (!form) return;
     const revisar = () => {
       const v = leer(form);
+      vivo.current = v;
       const distinto = !mismosValores(v, partida.current?.valores ?? v);
       setCambiado(distinto);
       recordar(clave, distinto ? v : null);
@@ -102,16 +106,20 @@ export function PieGuardar({
     form.addEventListener("input", revisar);
     form.addEventListener("change", revisar);
     if (!partida.current) {
-      partida.current = { de, valores: leer(form) };
+      vivo.current = leer(form);
+      partida.current = { de, valores: vivo.current };
       const pendientes = leerAlmacen(almacenSesion(), clave, (x) => validarBorrador(x));
       if (pendientes) {
         antesDePoner.current?.(pendientes.v);
         poner(form, pendientes.v);
       }
     } else if (partida.current.de !== de) {
-      // Se guardó o se deshizo: los campos ya muestran lo nuevo.
-      partida.current = { de, valores: leer(form) };
-      avisarCambio(form);
+      partida.current.de = de;
+      // Se deshizo: los campos ya muestran lo de antes. Si es que se terminó de guardar, sigue abajo.
+      if (!enviado.current) {
+        partida.current.valores = alLlegarLoGuardado({ antes: partida.current.valores, vivo: vivo.current, mostrado: leer(form) }).partida;
+        avisarCambio(form);
+      }
     }
     return () => {
       form.removeEventListener("input", revisar);
@@ -119,15 +127,24 @@ export function PieGuardar({
     };
   }, [clave, de]);
 
-  // Salió bien aunque el valor quede igual (solo se quitaron espacios): lo que se ve ya es lo guardado.
-  const trabajaba = useRef(false);
+  // Salió bien: lo guardado es el nuevo punto de partida, aunque el valor quede igual (solo se quitaron espacios). Lo que se cambió
+  // mientras se guardaba se queda puesto, por guardar.
   useEffect(() => {
     const form = pie.current?.closest("form");
-    if (form && partida.current && trabajaba.current && !pendiente && !error) {
-      partida.current.valores = leer(form);
-      avisarCambio(form);
+    if (!form || !partida.current) return;
+    if (pendiente) {
+      vivo.current = enviado.current = leer(form);
+      return;
     }
-    trabajaba.current = pendiente;
+    const antes = enviado.current;
+    enviado.current = null;
+    if (!antes || error) return;
+    const mostrado = leer(form);
+    const { partida: valores, suyo } = alLlegarLoGuardado({ antes, vivo: vivo.current, mostrado });
+    partida.current.valores = valores;
+    if (mismosValores(suyo, mostrado)) return avisarCambio(form);
+    antesDePoner.current?.(suyo);
+    poner(form, suyo);
   }, [pendiente, error]);
 
   const apagado = !cambiado || pendiente;

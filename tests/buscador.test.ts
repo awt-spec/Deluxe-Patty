@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACCIONES, buscarEnPanel, pantallas, type Entrada } from "../lib/panel/buscador";
 import { coincide, comparar, compacto, marcasDelEje, miles, paraBuscar } from "../lib/panel/formato-panel";
+import { pantallaDe } from "../lib/panel/patty-pantalla";
 
 const cliente = (id: string, titulo: string, extra = ""): Entrada => ({
   tipo: "cliente",
@@ -40,6 +41,23 @@ describe("buscarEnPanel", () => {
     expect(primera("cerebro")).toBe("/panel/cerebro");
     expect(primera("instagram")).toBe("/panel/redes");
     expect(primera("nuevo cliente")).toBe("/panel/clientes/nuevo");
+  });
+  it("cada pantalla se llama igual que al abrirla", () => {
+    // Las pestañas de una pantalla y el chat con la asistente llevan su propio nombre.
+    const conNombre = pantallas("Patty").filter((e) => !e.href.includes("?") && e.href !== "/panel/patty");
+    for (const e of conNombre) expect(e.titulo, e.href).toBe(pantallaDe(e.href).nombre);
+  });
+  it("y también se encuentra por el nombre que tenía antes", () => {
+    const primera = (q: string) => buscarEnPanel(entradas, q)[0]?.entradas[0]?.href;
+    expect(primera("horario")).toBe("/panel/agenda/horario");
+    expect(primera("horario de visitas")).toBe("/panel/agenda/horario");
+    expect(primera("probar la asistente")).toBe("/panel/probar");
+    expect(primera("probar")).toBe("/panel/probar");
+    expect(primera("lo que te espera")).toBe("/panel/revisar");
+    expect(primera("agenda en tu telefono")).toBe("/panel/agenda/calendario");
+    expect(primera("extension")).toBe("/panel/duenos/extension");
+    expect(primera("como va el negocio")).toBe("/panel/negocio");
+    expect(primera("contestar sola")).toBe("/panel/empezar/sola");
   });
   it("una zona trae primero a los clientes y las casas propias, no a los dueños que la llevan en el título", () => {
     const e = (tipo: Entrada["tipo"], id: string, titulo: string, texto: string): Entrada => ({ tipo, id, titulo, href: `/panel/${id}`, texto: paraBuscar(`${titulo} ${texto}`) });

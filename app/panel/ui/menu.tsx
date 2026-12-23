@@ -110,7 +110,12 @@ export function Menu({
           className="u-menu-caja"
           data-lado={lado}
           onClick={(e) => {
-            if ((e.target as HTMLElement).closest(".u-menu-opcion")) setAbierto(false);
+            if (!(e.target as HTMLElement).closest(".u-menu-opcion")) return;
+            // La opción desaparece: el foco vuelve al botón, y ahí lo devuelve la ventana que se haya abierto. Si la opción ya lo llevó a
+            // otro lado, no se le quita.
+            const foco = document.activeElement;
+            if (!foco || foco === document.body || caja.current?.contains(foco)) disparador.current?.focus();
+            setAbierto(false);
           }}
         >
           {children}

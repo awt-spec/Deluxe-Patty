@@ -8,7 +8,7 @@ import { listaExcel, type CeldaExcel } from "../panel/lista-excel";
 import { textoPaso, type TextoPaso } from "../panel/paso";
 import { casaYaCerrada, enJuego, estaSinPaso, fechaCierre, ganado, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Paso, type Valores } from "./cartera";
 import { montoClaro } from "./contable";
-import { monedaDe, montoExacto, sumar, type Moneda, type Montos } from "./dinero";
+import { monedaDe, sumar, type Moneda, type Montos } from "./dinero";
 import { mesLocal } from "./ganado";
 import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "./perfil";
 
@@ -206,7 +206,6 @@ const YA_NO_ESTA: Record<string, string> = { vendida: "Ya se vendió", alquilada
 /** Lo que se anota de hablar o verse con él. Cambiarlo de etapa o escribir una nota no es contacto. */
 const CONTACTO: Record<string, string> = { llamada: "Llamaste", mensaje: "Le escribiste", visita: "Se vieron", correo: "Correo" };
 
-const dinero = (n: number, moneda: Moneda) => montoExacto(n, moneda);
 /** Cada moneda en su renglón: nunca se suman ni se juntan. */
 export const porMoneda = (m: Montos): string[] => (["USD", "CRC"] as const).filter((moneda) => m[moneda] > 0).map((moneda) => montoClaro(m[moneda], moneda));
 /** Las ventas antes que las rentas y los dólares antes que los colones: una moneda nunca queda en medio de la otra. */
@@ -217,7 +216,7 @@ function valorDe(c: Cliente): ValorFila | null {
   if (c.valor.monto > 0) {
     const { monto, moneda } = c.valor;
     return {
-      texto: dinero(monto, moneda),
+      texto: montoClaro(monto, moneda),
       de: Number(c.oferta_monto ?? 0) > 0 ? "oferta" : "casa",
       alMes,
       comision: c.comision.monto > 0 && !casaYaCerrada(c) ? montoClaro(c.comision.monto, c.comision.moneda) : null,
@@ -227,7 +226,7 @@ function valorDe(c: Cliente): ValorFila | null {
   const tope = Number(c.busca.presupuesto_max ?? 0);
   if (!(tope > 0)) return null;
   const moneda = monedaDe(c.busca.moneda);
-  return { texto: dinero(tope, moneda), de: "presupuesto", alMes, comision: null, orden: ordenDinero(tope, moneda, alMes) };
+  return { texto: montoClaro(tope, moneda), de: "presupuesto", alMes, comision: null, orden: ordenDinero(tope, moneda, alMes) };
 }
 
 /** Casi todos compran: solo se dice si alquila, o si es lo único que se sabe. */

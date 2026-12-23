@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Fragment } from "react";
+import { cache, Fragment } from "react";
 import { comoSeCerro } from "@/lib/anuncios/casa-cerrada";
 import { anunciosDe, textoDeAnuncio, type TextoDeAnuncio } from "@/lib/anuncios/datos";
 import { llegadasPorEnlace } from "@/lib/anuncios/llegadas";
@@ -47,7 +47,19 @@ import "../anuncios.css";
 
 // Un anuncio: cómo está y qué pide, los clientes que trajo, su texto para copiar y el orden de las fotos.
 
-export const metadata: Metadata = { title: "Anuncio" };
+/** Una sola lectura para el nombre de la pestaña y la página. null si no es de este corredor. */
+const leer = cache(async (id: string) => {
+  const { supabase, corredor } = await sesionConCorredor();
+  const ahora = new Date();
+  const [datos, texto] = await Promise.all([anunciosDe(supabase, corredor, ahora), textoDeAnuncio(supabase, corredor, id)]);
+  const a = [...datos.anuncios, ...datos.quitados].find((x) => x.id === id);
+  return a && texto ? { supabase, corredor, ahora, datos, texto, a } : null;
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const leido = await leer((await params).id);
+  return { title: leido ? `${leido.a.nombre} · Anuncio` : "Anuncio" };
+}
 
 const CLIENTES_A_LA_VISTA = 8;
 const NOTA = { verde: "verde", ambar: "ambar", rojo: "rojo", gris: undefined } as const;
@@ -105,13 +117,11 @@ function LaCasa({ casa }: { casa: CasaDeAnuncio }) {
 
 export default async function PaginaAnuncio({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id }, p] = await Promise.all([params, searchParams]);
-  const { supabase, corredor } = await sesionConCorredor();
-  const ahora = new Date();
+  const leido = await leer(id);
+  if (!leido) notFound();
+  const { supabase, corredor, ahora, texto, a } = leido;
+  const { anuncios, casas, hoy } = leido.datos;
   const zona = corredor.zona_horaria || "America/Costa_Rica";
-  const [datos, texto] = await Promise.all([anunciosDe(supabase, corredor, ahora), textoDeAnuncio(supabase, corredor, id)]);
-  const { anuncios, quitados, casas, hoy } = datos;
-  const a = [...anuncios, ...quitados].find((x) => x.id === id);
-  if (!a || !texto) notFound();
 
   const ruta = `/panel/anuncios/${a.id}`;
   const asistente = corredor.nombre_asistente?.trim() || "Patty";

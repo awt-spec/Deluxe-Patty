@@ -7,7 +7,7 @@ import type { Bloque } from "../propiedades/datos-casa";
 import { montoPorMetro, type Casa } from "./casas";
 import { alCerrar, quienes } from "./casas-ciclo";
 import type { ClienteDeCasa, Movimiento, VisitaDeCasa } from "./casas-detalle";
-import { cuandoEs, diasDesde } from "./casas-reglas";
+import { contraElPrecio, cuandoEs, diasDesde } from "./casas-reglas";
 import { nombreParaSaludar } from "./como-saludar";
 import { montoClaro, porcentaje } from "./contable";
 import type { Moneda } from "./dinero";
@@ -221,6 +221,31 @@ export function accionDeSigue(c: Pick<Casa, "id" | "sigue" | "falta">): AccionDe
     }
     default:
       return { que: "ventana", ventana: s.hacer };
+  }
+}
+
+/**
+ * El renglón de apoyo de «Qué sigue»: solo lo que agrega a la frase de arriba. El monto, el nombre o el consejo que ya dijo ella no se
+ * repiten. null si no queda nada que agregar.
+ */
+export function apoyoDeSigue(c: Pick<Casa, "sigue" | "comoVa" | "ofertas" | "precio" | "moneda">): string | null {
+  // Qué va primero lo dice la frase de arriba.
+  const texto = c.comoVa?.texto.replace(/: eso primero$/, "") ?? null;
+  switch (c.sigue?.tipo) {
+    case "oferta": {
+      const [o, ...mas] = c.ofertas;
+      if (!o || mas.length) return texto;
+      const contra = o.moneda === c.moneda ? contraElPrecio(o.monto, c.precio) : null;
+      return contra && `Es ${contra}`;
+    }
+    case "cierre":
+      return "Hasta entonces no cuenta en tus resultados";
+    case "reserva":
+      return null;
+    default: {
+      const consejo = c.sigue?.texto.match(/: .+$/)?.[0];
+      return consejo && texto?.endsWith(consejo) ? texto.slice(0, -consejo.length) : texto;
+    }
   }
 }
 

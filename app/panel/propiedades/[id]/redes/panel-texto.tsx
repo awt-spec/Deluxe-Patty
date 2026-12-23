@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IconoAlerta, IconoCamara, IconoInfo } from "@/app/panel/iconos";
 import { BotonCompartir, BotonCopiar, usePuedeCompartir } from "@/app/panel/redes/copiar-compartir";
 import { porQueNoSalio } from "@/app/panel/redes/pedido";
@@ -12,7 +12,7 @@ import { sugerenciasDe, type TurnoChat } from "@/lib/redes/chat";
 import { corregirConFicha, fraseDiferencia } from "@/lib/redes/comparar-ficha";
 import { nombreDeArchivo } from "@/lib/redes/compartir";
 import { LETRAS_A_LA_VISTA, inicioDelTexto } from "@/lib/redes/texto";
-import { MAX_TEXTO_REDES, MODOS_TEXTO, type ModoTexto } from "@/lib/redes/texto-ia";
+import { MAX_TEXTO_REDES, MODOS_TEXTO, cambioElTexto, type ModoTexto } from "@/lib/redes/texto-ia";
 import { mejorarTextoRedes, pedirTextoRedes } from "./acciones";
 import { useDeshacer } from "./deshacer";
 import { useImagen, type Imagenes } from "./imagenes";
@@ -58,10 +58,15 @@ export function PanelTexto({
   const distinto = [...conFicha.corregidas, ...conFicha.quedan];
   const fichaCambio = texto !== d.texto && !!base && base !== d.texto;
   const { inicio, hayMas } = inicioDelTexto(texto);
+  /** El de ahora: mientras se espera la respuesta del chat se puede seguir escribiendo, y «Deshacer» vuelve a eso. */
+  const vivo = useRef(texto);
+  useEffect(() => {
+    vivo.current = texto;
+  }, [texto]);
 
   /** Un cambio que no se escribió a mano: queda con «Deshacer». */
   const cambiarCon = (nuevo: string, aviso: string, nuevaBase?: string) => {
-    const deshacer = recordar(texto);
+    const deshacer = recordar(vivo.current);
     cambiar(nuevo, nuevaBase);
     setError(null);
     avisar({ texto: aviso, deshacer: async () => deshacer() });
@@ -72,8 +77,9 @@ export function PanelTexto({
     setError(null);
     try {
       const r = await mejorarTextoRedes(d.casa.id, texto, modo);
-      if (r.ok) cambiarCon(r.texto, r.aviso ?? "Listo. Léelo antes de publicarlo; puedes cambiar lo que quieras.");
-      else setError(r.motivo);
+      if (!r.ok) setError(r.motivo);
+      else if (cambioElTexto(vivo.current, r.texto)) cambiarCon(r.texto, r.aviso ?? "Listo. Léelo antes de publicarlo; puedes cambiar lo que quieras.");
+      else avisar({ texto: r.aviso ?? "Quedó igual: no le encontré qué cambiar." });
     } catch (e) {
       setError(porQueNoSalio(e, "cambiar el texto"));
     }
@@ -81,11 +87,12 @@ export function PanelTexto({
   };
 
   const alChat = async (pedido: string, historial: TurnoChat[]): Promise<RespuestaChat> => {
-    const r = await pedirTextoRedes(d.casa.id, texto, pedido, historial);
+    const r = await pedirTextoRedes(d.casa.id, vivo.current, pedido, historial);
     if (!r.ok) return { texto: r.motivo, error: true };
-    const deshacer = recordar(texto);
-    cambiar(r.texto);
     setError(null);
+    if (!cambioElTexto(vivo.current, r.texto)) return { texto: r.respuesta };
+    const deshacer = recordar(vivo.current);
+    cambiar(r.texto);
     return { texto: `${r.respuesta} Léelo antes de publicarlo.`, cambios: ["Cambié el texto"], deshacer };
   };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { enLista } from "@/lib/formato";
 import type { ideasConEstado } from "@/lib/panel/cerebro-saber";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { escribirEnCampo } from "../ajustes/guardar";
@@ -69,7 +70,7 @@ export function EnsenarleAlgo({ ideas, asistente, lugar }: { ideas: Idea[]; asis
         />
         <BotonEnviar texto="Enseñárselo" pendiente="Guardando…" tipo="primario" ancho="todo" />
       </FormularioConBorrador>
-      {sabidas.length > 0 && <p className="u-suave u-chico">Ya sabe de {sabidas.length > 1 ? `${sabidas.slice(0, -1).join(", ")} y ${sabidas.at(-1)}` : sabidas[0]}.</p>}
+      {sabidas.length > 0 && <p className="u-suave u-chico">Ya sabe de {enLista(sabidas)}.</p>}
     </div>
   );
 }

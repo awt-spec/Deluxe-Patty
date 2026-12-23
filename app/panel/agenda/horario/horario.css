@@ -1,6 +1,6 @@
 @layer legado, u-base, u-kit;
 
-/* Mi horario: Días y horas, Apartar tiempo (con bloquear/apartar.css) y En mi calendario. */
+/* Mi horario: Días y horas, Apartar tiempo (con bloquear/apartar.css) y Mi calendario. */
 
 /* --- Qué días enseñas casas: una línea por día --- */
 .u-horario-vacio {
@@ -215,7 +215,8 @@
 }
 .u-horario-proximo-dia {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  /* A las horas les quedan siempre dos por renglón. */
+  grid-template-columns: minmax(120px, 200px) minmax(170px, 1fr);
   gap: 2px 14px;
   padding: 10px 0;
   border-top: 1px solid var(--u-borde);
@@ -234,7 +235,7 @@
   margin: 0;
 }
 
-/* --- En mi calendario: el dibujo va al lado de los pasos solo si a los dos les queda lugar --- */
+/* --- Mi calendario: el dibujo va al lado de los pasos solo si a los dos les queda lugar --- */
 .u-horario-guia {
   container: guia / inline-size;
 }

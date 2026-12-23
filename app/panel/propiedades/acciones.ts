@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { RechazoModelo } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
 import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
 import type { FichaParcial, Foto } from "@/lib/datos/tipos";
-import { errorSeguro } from "@/lib/monitoreo/errores";
+import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
+import { esCodigo } from "@/lib/panel/chat";
 import { MAX_FOTOS_PROPIEDAD, agregarFotos, rutaDePropiedad, rutaFotoOriginal, siguienteCodigo } from "@/lib/panel/formularios";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import {
@@ -26,12 +26,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Lo demás: agregar y cambiar datos en nueva/acciones.ts, vender o pausar en ciclo-acciones.ts, el orden de las fotos en [id]/acciones.ts.
 
 const EN_LA_DEMO = "En la demo no se suben fotos.";
+const NO_ESTA = "No encontré esa casa.";
 
+/** Lo que falló queda en el registro (la operación y el código, nunca el mensaje) y a ella se le dice qué no se pudo. */
+function noSePudo(operacion: string, corredorId: string, codigo: string | undefined, motivo: string) {
+  console.error(JSON.stringify({ evento: `error_${operacion}`, corredorId, error: errorSeguro(new ErrorDatos(operacion, codigo, "")) }));
+  return { error: motivo };
+}
+
+/** La casa y sus fotos, si es suya; si no, por qué: que no esté no es lo mismo que no haberla podido leer. */
 async function propiedadPropia(id: string) {
   const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase.from("propiedades").select("fotos").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-  if (!data) redirect(`/panel/propiedades?aviso=${encodeURIComponent("No encontré esa casa.")}`);
-  return { corredor, fotos: (data.fotos ?? []) as Foto[] };
+  if (!esCodigo(id)) return { error: NO_ESTA };
+  const { data, error } = await supabase.from("propiedades").select("fotos").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
+  if (error) return noSePudo("leer_casa_para_fotos", corredor.id, error.code, "No pude leer la casa. Vuelve a intentarlo.");
+  return data ? { corredor, fotos: (data.fotos ?? []) as Foto[] } : { error: NO_ESTA };
 }
 
 // --- Subir fotos -----------------------------------------------------------------------------------
@@ -44,7 +53,9 @@ export type Subida = { camino: string; token: string };
  * del corredor y la propiedad.
  */
 export async function pedirSubidas(propiedadId: string, nombres: string[]): Promise<Subida[] | { error: string }> {
-  const { corredor, fotos } = await propiedadPropia(propiedadId);
+  const propia = await propiedadPropia(propiedadId);
+  if ("error" in propia) return propia;
+  const { corredor, fotos } = propia;
   // En la demo cualquiera puede entrar: no se suben archivos al bucket público.
   if (corredor.activo === false) return { error: EN_LA_DEMO };
   if (nombres.length === 0 || nombres.length > 12 || fotos.length + nombres.length > MAX_FOTOS_PROPIEDAD) {
@@ -55,7 +66,7 @@ export async function pedirSubidas(propiedadId: string, nombres: string[]): Prom
   for (const nombre of nombres) {
     const camino = `${corredor.id}/${rutaFotoOriginal(propiedadId, nombre)}`;
     const { data, error } = await almacen.createSignedUploadUrl(camino);
-    if (error || !data) return { error: "No se pudo preparar la subida. Inténtalo de nuevo." };
+    if (error || !data) return noSePudo("permiso_de_subida", corredor.id, error?.name, "No se pudo preparar la subida. Inténtalo de nuevo.");
     subidas.push({ camino, token: data.token });
   }
   return subidas;
@@ -63,7 +74,9 @@ export async function pedirSubidas(propiedadId: string, nombres: string[]): Prom
 
 /** Después de subirlas, las fotos se agregan a la propiedad en su orden. */
 export async function registrarFotos(propiedadId: string, caminos: string[]): Promise<{ error?: string; guardadas?: number; descartadas?: number }> {
-  const { corredor, fotos } = await propiedadPropia(propiedadId);
+  const propia = await propiedadPropia(propiedadId);
+  if ("error" in propia) return propia;
+  const { corredor, fotos } = propia;
   const prefijo = `${corredor.id}/`;
   const validos = caminos.filter((c) => c.startsWith(prefijo) && rutaDePropiedad(c.slice(prefijo.length), propiedadId));
   if (validos.length !== caminos.length) return { error: "Alguna foto no se reconoció." };
@@ -82,8 +95,9 @@ export async function registrarFotos(propiedadId: string, caminos: string[]): Pr
     .update({ fotos: agregarFotos(fotos, urls) })
     .eq("corredor_id", corredor.id)
     .eq("id", propiedadId);
+  if (error) return noSePudo("guardar_fotos_nuevas", corredor.id, error.code, "No se pudieron guardar las fotos.");
   revalidatePath(`/panel/propiedades/${propiedadId}`);
-  return error ? { error: "No se pudieron guardar las fotos." } : { guardadas: urls.length, descartadas };
+  return { guardadas: urls.length, descartadas };
 }
 
 // --- Agregar casa conversando ----------------------------------------------------------------------
@@ -140,8 +154,10 @@ export async function guardarCasaConversada(fichaNavegador: unknown): Promise<{ 
   const ficha = fichaLimpia(fichaNavegador);
   // Lo esencial que la conversación exige antes de mostrar "Sí, guardarla" se vuelve a comprobar aquí.
   if (faltantes(ficha).length > 0) return { error: "Todavía falta saber si es venta o alquiler, qué es, la zona o el precio." };
-  for (let intento = 0; intento < 3; intento++) {
-    const { data: codigos } = await supabase.from("propiedades").select("codigo").eq("corredor_id", corredor.id);
+  const noSeGuardo = (error: { code?: string } | null) => noSePudo("guardar_casa_conversada", corredor.id, error?.code, "No se pudo guardar. Inténtalo de nuevo.");
+  for (let intento = 1; ; intento++) {
+    const { data: codigos, error: alLeer } = await supabase.from("propiedades").select("codigo").eq("corredor_id", corredor.id);
+    if (alLeer) return noSeGuardo(alLeer);
     const r = datosParaGuardar(ficha, siguienteCodigo((codigos ?? []).map((c) => c.codigo as string)));
     if (!r.ok) return { error: r.motivo };
     const { data, error } = await supabase
@@ -154,7 +170,6 @@ export async function guardarCasaConversada(fichaNavegador: unknown): Promise<{ 
       return { id: data.id as string, codigo: r.valor.codigo, titulo: r.valor.titulo };
     }
     // Otro guardado tomó el mismo código al mismo tiempo: se reintenta con el siguiente.
-    if (error?.code !== "23505") break;
+    if (error?.code !== "23505" || intento === 3) return noSeGuardo(error);
   }
-  return { error: "No se pudo guardar. Inténtalo de nuevo." };
 }

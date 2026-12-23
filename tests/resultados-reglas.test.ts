@@ -248,6 +248,8 @@ describe("dinero", () => {
     expect(lineasDeDinero({ USD: 34_400, CRC: 4_800_000 })).toEqual(["$34.400", "₡4.800.000"]);
     expect(lineasDeDinero({ USD: 0, CRC: 4_800_000 })).toEqual(["₡4.800.000"]);
     expect(dineroEnFrase({ USD: 0, CRC: 0 })).toBe("$0");
+    // Al centavo, como en la ficha del cliente: el 5 % de $348.750.
+    expect(dineroEnFrase({ USD: 17_437.5, CRC: 4_800_000 })).toBe("$17.437,50 y ₡4.800.000");
   });
   it("encima de una barra angosta, exacto mientras cabe", () => {
     expect([montoCorto(18_600, "USD"), montoCorto(125_000, "USD"), montoCorto(4_800_000, "CRC"), montoCorto(850_000, "CRC")]).toEqual(["$18.600", "$125 mil", "₡4,8 M", "₡850 mil"]);

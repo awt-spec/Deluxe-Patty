@@ -2,6 +2,8 @@
 // mostrar qué se va a guardar, y la acción del servidor, que decide qué escribe. Todo lo que llega del
 // navegador es dato del corredor: se recorta y nunca se trata como instrucciones.
 
+import { enLista, plural } from "../formato";
+
 export const MAX_TEXTO_CALIFICACION = 1000;
 /** Igual que el tema de `conocimiento` (check de la tabla) y que registrarDuda. */
 export const MAX_TEMA = 300;
@@ -105,8 +107,7 @@ export function fraseGuardado(plan: PlanGuardado, nombre = "la asistente"): stri
   if (plan.conocimiento) partes.push("ya sabe ese dato");
   if (plan.duda) partes.push("quedó la pregunta en su cerebro para que la contestes");
   if (!partes.length) return "Anotado en esta prueba. Si escribes cómo lo dirías tú, aprende de eso.";
-  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0];
-  return `Listo: ${lista}.`;
+  return `Listo: ${enLista(partes)}.`;
 }
 
 // Resumen de la prueba (solo en el navegador).
@@ -136,8 +137,6 @@ export function resumenPrueba(calificaciones: Record<string, CalificacionRespues
     ensenadas: lista.reduce((s, c) => s + Math.max(0, Math.floor(c.ensenadas ?? 0)), 0),
   };
 }
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** «2 bien, 1 por mejorar». */
 export const fraseResumen = (r: ResumenPrueba): string => (r.total ? `${r.bien} bien, ${r.mal} por mejorar` : "Toca el pulgar bajo cada respuesta para calificarla.");

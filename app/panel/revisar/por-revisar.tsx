@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
@@ -8,7 +8,7 @@ import { abrirEnFila, conEscrito, cuantoBaja, listaDeCodigos, textosPorChat, typ
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { sinEscritos } from "../conversaciones/caja-reglas";
 import { IconoDesplegar, IconoFlecha } from "../iconos";
-import { avisar } from "../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../ui/aviso-flotante";
 import { Hoja } from "../ui/hoja";
 import { Enlace, Nota } from "../ui/piezas";
 import { Atender, type AccionesChat } from "./atender";
@@ -146,9 +146,8 @@ export function PorRevisar({
   const accionesDe = ({ id, tipo, cliente, propuesta }: Espera): AccionesChat => {
     const cajas = [id, propuesta?.mensaje ?? null, corregidas[id] ?? null];
     /** Si ya pasó a otra persona, el motivo no tiene dónde salir: va en el aviso de abajo, con su nombre. */
-    const falla = (motivo: string) => {
-      if (!document.getElementById(`atender-${id}`)) avisar({ texto: `${mayuscula(aQuien(cliente))}: ${motivo}`, tono: "mal" });
-    };
+    const yaPaso = () => !document.getElementById(`atender-${id}`);
+    const conNombre = (motivo: string) => `${mayuscula(aQuien(cliente))}: ${motivo}`;
     const suya =
       (accion: Accion, olvida = true): Accion =>
       async (f) => {
@@ -157,7 +156,7 @@ export function PorRevisar({
         try {
           const r = await accion(f);
           if (!r.ok) {
-            falla(r.error);
+            if (yaPaso()) avisar({ texto: conNombre(r.error), tono: "mal" });
             return r;
           }
           // La respuesta que venga después ya será para otra cosa.
@@ -169,7 +168,9 @@ export function PorRevisar({
           }
           return r;
         } catch (e) {
-          falla("no se pudo guardar. Vuelve a intentarlo.");
+          // Una redirección o la sesión vencida siguen su camino.
+          unstable_rethrow(e);
+          if (yaPaso()) avisarFalla(e, conNombre("no se pudo guardar. Vuelve a intentarlo."));
           throw e;
         }
       };

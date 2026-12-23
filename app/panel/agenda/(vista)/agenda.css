@@ -395,7 +395,8 @@
 .u-agenda-lados .u-tarjeta-cabeza .u-enlace {
   white-space: nowrap;
 }
-.u-agenda-libres .u-fila-detalle {
+/* La hora en que termina, o la zona, es lo que se busca: baja de renglón en vez de cortarse. */
+.u-agenda-lados :is(.u-fila-titulo, .u-fila-detalle) {
   white-space: normal;
 }
 .u-agenda-anotar {
@@ -985,6 +986,27 @@
   padding: 10px 14px;
   border-top: 1px solid var(--u-borde);
 }
+/* Con casillas angostas el nombre salía cortado a dos letras: queda la hora entera, y quién es se lee en la lista de al lado. */
+.u-agenda-calendario {
+  container: agenda-mes / inline-size;
+}
+@container agenda-mes (max-width: 759px) {
+  .u-agenda-mes-dia {
+    padding-inline: 3px;
+  }
+  .u-agenda-mes-visita {
+    gap: 4px;
+  }
+}
+@container agenda-mes (max-width: 619px) {
+  .u-agenda-mes-de {
+    display: none;
+  }
+}
+/* En la columna de al lado, el estado y la zona bajan de renglón en vez de cortarse. */
+.u-agenda-mes-lista .u-fila-detalle {
+  white-space: normal;
+}
 .u-agenda-mes-lista .u-tarjeta-cabeza .u-enlace {
   white-space: nowrap;
 }
@@ -995,22 +1017,24 @@
 }
 
 /* ---- Todas ---- */
+/* El menú de las casas se angosta, y si ni así cabe baja de renglón: tapaba las últimas pestañas. */
 .u-agenda-pestanas {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
-  justify-content: space-between;
   gap: 10px 20px;
-  border-bottom: 1px solid var(--u-borde);
 }
 .u-agenda-pestanas > div {
+  flex: 1 1 auto;
   min-width: 0;
 }
-.u-agenda-pestanas .u-pestanas {
-  border-bottom: 0;
+.u-agenda-pestanas > span {
+  flex: 1 1 190px;
+  max-width: 280px;
 }
 .u-agenda-pestanas .u-agenda-casas {
-  max-width: 280px;
-  margin-bottom: 6px;
+  width: 100%;
+  max-width: none;
 }
 /* Los menús de las filas salen de la tabla: con su propia barra de lado quedaban cortados. */
 /* Sin ninguna, no hay qué buscar. */
@@ -1022,6 +1046,65 @@
 }
 .u-agenda-todas .u-tabla {
   table-layout: fixed;
+}
+.u-agenda-zona-aqui {
+  display: none;
+}
+@media (min-width: 900px) {
+  .u-agenda-todas {
+    container: agenda-todas / inline-size;
+  }
+  /* En orden: día y hora, cliente, casa (lo que sobre), zona, estado, qué falta o cómo salió, y los tres puntos. */
+  .u-agenda-todas .u-tabla-titulo:nth-child(1) {
+    width: 13%;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(2) {
+    width: 16%;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(4) {
+    width: 11%;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(5) {
+    width: 138px;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(6) {
+    width: 22%;
+  }
+  .u-agenda-todas[data-vienen] .u-tabla-titulo:nth-child(6) {
+    width: 178px;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(7) {
+    width: 64px;
+  }
+  /* Con menos espacio la zona va debajo de la casa: en su columna, «Guachipelín» se partía en dos. */
+  @container agenda-todas (max-width: 1079px) {
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    .u-agenda-zona-aqui {
+      display: inline;
+    }
+  }
+  @container agenda-todas (max-width: 859px) {
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):not(:first-child) {
+      padding-left: 8px;
+    }
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):not(:last-child) {
+      padding-right: 8px;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(1) {
+      width: 106px;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(2) {
+      width: 17%;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(5) {
+      width: 130px;
+    }
+    .u-agenda-todas[data-vienen] .u-tabla-titulo:nth-child(6) {
+      width: 168px;
+    }
+  }
 }
 .u-agenda-fila {
   display: grid;

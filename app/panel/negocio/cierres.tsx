@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
-import { montoContable, porcentaje } from "@/lib/crm/contable";
-import { montoExacto, type Moneda } from "@/lib/crm/dinero";
+import { montoClaro, montoContable, porcentaje } from "@/lib/crm/contable";
+import type { Moneda } from "@/lib/crm/dinero";
 import type { FilaCierre, Resultados } from "@/lib/crm/resultados";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { contraLoQuePide, cuantos, detalleDelTotal, diaCorto, enlaceLista, fraseCierres, fraseMeses, mayuscula, monedasCon, nombreDe, NOMBRE_MONEDA, nombreOrigen, periodoConCierres, totalesDeCierres, type Base } from "@/lib/panel/resultados-reglas";
@@ -150,7 +150,7 @@ function fila(f: FilaCierre, ahora: Date, zona: string): FilaTabla {
   const nombre = nombreDe(c);
   const origen = nombreOrigen(c);
   const alMes = operacion === "alquiler" ? " al mes" : "";
-  const monto = (n: number | null, falta: string) => (n === null ? <span className="u-suave">{falta}</span> : <span className="u-num">{montoExacto(n, moneda) + alMes}</span>);
+  const monto = (n: number | null, falta: string) => (n === null ? <span className="u-suave">{falta}</span> : <span className="u-num">{montoClaro(n, moneda) + alMes}</span>);
   // Directo a donde se corrige el cierre.
   const href = `/panel/clientes/${c.id}#cierre`;
   return {
@@ -167,7 +167,7 @@ function fila(f: FilaCierre, ahora: Date, zona: string): FilaTabla {
           </Doble>
         ) : (
           <Doble abajo={f.comisionPct !== null && (operacion === "alquiler" ? `${porcentaje(f.comisionPct)} de un mes` : `${porcentaje(f.comisionPct)} del precio`)}>
-            <strong className="u-num">{montoExacto(f.comision, moneda)}</strong>
+            <strong className="u-num">{montoClaro(f.comision, moneda)}</strong>
           </Doble>
         ),
       fecha: <Doble abajo={operacion === "venta" ? "Venta" : "Alquiler"}>{diaCorto(f.fecha, ahora, zona)}</Doble>,
@@ -247,7 +247,7 @@ function PieCierres({ r }: { r: Resultados }) {
               <td className="u-resultados-totales-dato">
                 {t.comision > 0 ? (
                   <>
-                    <strong>{montoExacto(t.comision, t.moneda)}</strong> en comisiones
+                    <strong>{montoClaro(t.comision, t.moneda)}</strong> en comisiones
                   </>
                 ) : (
                   "Falta la comisión"

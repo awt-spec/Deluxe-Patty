@@ -94,7 +94,7 @@ const PANTALLAS: Fila[] = [
   { ruta: /^\/panel\/agenda\/horario/, nombre: "Mi horario", pedir: ["¿Qué horas libres me quedan esta semana?", "¿Cambiar mi horario mueve las visitas?", "¿Cómo dejo libre solo un día?"] },
   {
     ruta: /^\/panel\/agenda\/calendario/,
-    nombre: "En mi calendario",
+    nombre: "Mi calendario",
     donde: "la guía del calendario",
     pedir: ["¿Cada cuánto se actualiza?", "¿Sirve en iPhone y en Android?", "¿Es lo mismo que conectar Google?"],
   },

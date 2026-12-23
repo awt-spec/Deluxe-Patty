@@ -4,7 +4,7 @@
 
 import type { Intencion } from "../datos/tipos";
 import { ESTADO_INICIAL, MAX_MENSAJES_SIMULACION, type EstadoSimulacion, type TurnoSimulado } from "./estado";
-import { MOTIVOS, NADA, fraseResumen, resumenPrueba, type CalificacionRespuesta, type PlanGuardado } from "./calificar";
+import { MOTIVOS, NADA, fraseResumen, notaValida, resumenPrueba, type CalificacionRespuesta, type PlanGuardado } from "./calificar";
 import type { Uso } from "./uso";
 
 export const MAX_LINEAS_GUARDADAS = 60;
@@ -230,8 +230,8 @@ function leerGuardada(x: unknown, ahora: number): PruebaAnterior | null {
     if (!v) return null;
     calificaciones[id] = v;
   }
-  const nota = x.nota === null ? null : Number.isInteger(x.nota) && (x.nota as number) >= 1 && (x.nota as number) <= 5 ? (x.nota as number) : undefined;
-  if (nota === undefined) return null;
+  const nota = notaValida(x.nota);
+  if (nota === null && x.nota !== null) return null;
   const id = (v: unknown) => (esTexto(v) ? v : null);
   return { ...recortarPrueba({ quien: id(x.quien), casa: id(x.casa), estado, lineas, calificaciones, nota }), en: x.en };
 }

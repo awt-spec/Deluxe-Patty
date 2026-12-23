@@ -185,6 +185,8 @@ describe("lo que dice cada fila", () => {
     expect(presupuesto.valor).toMatchObject({ texto: "$300.000", de: "presupuesto", comision: null });
     expect(totalesActivos([presupuesto])).toEqual({ ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 }, comision: { USD: 0, CRC: 0 } });
     expect(una({}).valor).toBeNull();
+    // Con centavos, igual que en su ficha.
+    expect(una({ propiedad_interes_id: "k1", oferta_monto: "348750.50", oferta_moneda: "USD" }).valor).toMatchObject({ texto: "$348.750,50", comision: "$17.437,53" });
   });
 
   it("el último contacto es un mensaje o algo que se anotó de hablar con él, lo más nuevo", () => {

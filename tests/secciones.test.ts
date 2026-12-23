@@ -64,29 +64,31 @@ describe("volver a donde se estaba", () => {
 });
 
 describe("los números del menú", () => {
-  const a = (tipo: TipoAviso, href: string, urgencia: Urgencia = "hoy", cuantos?: number): AvisoPanel => ({ clave: `${tipo}-${href}`, tipo, urgencia, titulo: "", href, accion: "", cuantos });
-  it("cuenta clientes, no respuestas; y en la campana, lo de ahora y lo de hoy", () => {
+  const a = (tipo: TipoAviso, href: string, urgencia: Urgencia = "hoy", cuantos?: number, clientes?: string[]): AvisoPanel => ({ clave: `${tipo}-${href}`, tipo, urgencia, titulo: "", href, accion: "", cuantos, clientes });
+  it("cuenta clientes, no respuestas; y en la campana, lo que hay que hacer hoy", () => {
     const c = contadoresDe([
       a("respuesta", "/panel/conversaciones/1", "ya"),
       a("respuesta", "/panel/conversaciones/1", "ya"),
       a("hablar", "/panel/conversaciones/2", "ya"),
       a("sin_contestar", "/panel/conversaciones/4", "ya"),
-      a("no_llego", "/panel/conversaciones/3", "ya"),
-      a("visita_hoy", "/panel/agenda/visita/1"),
-      a("visita_sin_confirmar", "/panel/agenda/visita/2"),
-      a("visita_sin_confirmar", "/panel/agenda/visita/3", "pronto"),
-      a("seguimiento", "/panel/clientes/1"),
+      a("no_llego", "/panel/conversaciones/3"),
+      a("visita_hoy", "/panel/agenda/visita/1", "hoy", undefined, ["c1"]),
+      a("visita_sin_confirmar", "/panel/agenda/visita/2", "hoy", undefined, ["c2"]),
+      a("visita_manana", "/panel/agenda/visita/3"),
+      a("seguimiento", "/panel/clientes/1", "hoy", undefined, ["c1"]),
       a("duda", "/panel/cerebro", "pronto", 4),
       a("duenos", "/panel/duenos", "pronto", 1),
       a("anuncio", "/panel/anuncios/1", "pronto"),
+      a("anuncio", "/panel/anuncios", "hoy", 3),
     ]);
     expect(c.chats).toEqual({ n: 3, dice: "3 clientes te esperan", urgente: true });
     expect(c.agenda).toEqual({ n: 2, dice: "2 visitas hoy" });
-    expect(c.clientes?.dice).toBe("1 cliente por llamar");
+    expect(c.clientes?.dice).toBe("2 clientes para hoy");
     expect(c.cerebro).toEqual({ n: 4, dice: "4 preguntas para ti" });
     expect(c.duenos?.dice).toBe("1 dueño sin escribirle");
-    expect(c.anuncios?.n).toBe(1);
-    expect(c.avisos?.n).toBe(8);
+    expect(c.anuncios?.n).toBe(4);
+    // La visita confirmada está en la agenda: no es algo por hacer.
+    expect(c.avisos).toEqual({ n: 11, dice: "11 cosas por hacer hoy", urgente: true });
   });
   it("sin nada pendiente no hay números", () => {
     expect(contadoresDe([])).toEqual({});

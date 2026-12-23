@@ -93,7 +93,6 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
   if (!guardadas || !resumen) {
     return (
       <Tarjeta titulo="Sus fotos">
-        {avisos}
         <ul className="u-redes-tira" aria-label="Fotos que se analizan">
           {casa.fotos.map((f) => (
             <li key={f.id} className="u-redes-tira-foto">
@@ -102,6 +101,7 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
           ))}
         </ul>
         <p className="u-suave u-redes-ancho">Califico la luz, el encuadre, el orden y la nitidez de cada una, y te digo con cuál abrir, cuáles mejorar, qué espacios faltan y en qué orden ponerlas.{cuales}</p>
+        {avisos}
         <div className="u-campos-pie">{boton}</div>
       </Tarjeta>
     );

@@ -54,11 +54,14 @@ const orillaDerecha = (l: Limites) => l.maxX + TAM_MASCOTA + MARGEN_MASCOTA;
 type Caja = { x: number; y: number; ancho: number; alto: number };
 const UTIL = "a, button, input, select, textarea, label, summary, [role=button], [role=tab], img, video, canvas, svg";
 
+/** Dónde se mira: cada 9 px y también en la orilla del final, que puede pisar un botón por unos pocos. */
+const puntos = (desde: number, largo: number) => [...Array.from({ length: Math.ceil(largo / 9) }, (_, i) => desde + 1 + i * 9).filter((p) => p < desde + largo - 1), desde + largo - 1];
+
 /** ¿Hay debajo un botón, un enlace, una foto o un renglón de texto? El fondo de una tarjeta no cuenta. */
 function tapaAlgo(c: Caja, propio: Element | null): boolean {
   const vistos = new Set<Element>();
-  for (let x = c.x + 1; x < c.x + c.ancho; x += 9) {
-    for (let y = c.y + 1; y < c.y + c.alto; y += 9) {
+  for (const x of puntos(c.x, c.ancho)) {
+    for (const y of puntos(c.y, c.alto)) {
       const debajo = document.elementsFromPoint(x, y).find((e) => !propio?.contains(e));
       if (!debajo || vistos.has(debajo)) continue;
       vistos.add(debajo);

@@ -11,11 +11,14 @@ import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { cerrarVenta, deshacerCambio } from "../acciones";
+import { comisionLeida, conCifra, montoLeido } from "../cifra";
 import { cierreActual, comisionEnElCampo, cuentaDelCierre, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
 import { Cuenta } from "./cuenta";
 import { Pedido } from "./pedido";
 import { sinPuntoSuelto } from "./reglas/palabras";
 import "./cerrar.css";
+
+const guardarCierre = conCifra(cerrarVenta, "precio", "moneda");
 
 /**
  * Cerrar la venta (o el alquiler) de un cliente, o corregirla: la misma ventana en su ficha, en la lista y en el tablero. Guarda con
@@ -97,8 +100,10 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
   const quieren = d.quieren[casa] ?? [];
   // Un cliente tiene un solo recordatorio: pedirle un recomendado reemplaza al que había.
   const pideRecomendado = !(corrige && d.recordatorio);
-  const cuenta = cuentaDelCierre(d, { casa: casa || null, ...escrito });
-  const previa = previaComision({ ...escrito, comisionPct: d.comisionPct, operacion, actual: cierreActual(d) });
+  const { monto: precio, moneda } = montoLeido(escrito.precio, escrito.moneda);
+  const leido = { precio, moneda, comision: comisionLeida(escrito.comision) };
+  const cuenta = cuentaDelCierre(d, { casa: casa || null, ...leido });
+  const previa = previaComision({ ...leido, comisionPct: d.comisionPct, operacion, actual: cierreActual(d) });
 
   const elegirCasa = (id: string) => {
     setCasa(id);
@@ -109,7 +114,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
   };
 
   return (
-    <Formulario accion={cerrarVenta} alDeshacer={deshacerCambio} alListo={alListo} className="u-cliente-cerrar">
+    <Formulario accion={guardarCierre} alDeshacer={deshacerCambio} alListo={alListo} className="u-cliente-cerrar">
       <input type="hidden" name="cliente" value={d.cliente} />
       <CampoElegir
         nombre="casa"
@@ -142,7 +147,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
           <CampoTexto nombre="fecha" etiqueta="¿Qué día cerró?" tipo="date" valor={d.cierre?.dia ?? d.hoy} tope={d.hoy} />
         </div>
         {cuenta ? (
-          <Cuenta filas={cuenta} moneda={escrito.moneda} />
+          <Cuenta filas={cuenta} moneda={moneda} />
         ) : (
           <p className="u-cliente-cuenta u-cliente-cerrar-falta">
             {previa?.error ? "Corrige la comisión" : `Escribe ${alquiler ? "la renta" : "el precio"} ${escrito.precio.trim() ? (alquiler ? "completa" : "completo") : alquiler ? "de cada mes" : "final"}`} y aquí ves cuánto ganas.

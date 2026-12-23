@@ -63,7 +63,7 @@ describe("avisos del panel", () => {
     const r = await avisosDelPanel();
     if (!r.ok) throw new Error("no cargó");
     expect(r.avisos.length).toBeGreaterThan(2);
-    expect(r.avisos.map((a) => a.tipo)).toEqual(expect.arrayContaining(["visita_sin_confirmar", "seguimiento", "duda", "duenos"]));
+    expect(r.avisos.map((a) => a.tipo)).toEqual(expect.arrayContaining(["visita_manana", "seguimiento", "duda", "duenos"]));
     expect(JSON.stringify(r)).not.toMatch(/Ajen/);
     expect(estado.sesion!.supabase.escrituras).toEqual([]);
   });

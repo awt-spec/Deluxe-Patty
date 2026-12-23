@@ -9,10 +9,13 @@ import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { deshacerCambio, guardarContacto, guardarOportunidad, marcarInteres } from "../acciones";
+import { conCifra, montoLeido } from "../cifra";
 import type { Ficha } from "./armar";
 import { enElCampo, opcionDe, operacionDe, pistaDeOferta, type DatosCierre } from "./cerrar-datos";
 import { Pedido } from "./pedido";
 import "./ventanas.css";
+
+const guardarOferta = conCifra(guardarOportunidad, "oferta", "oferta_moneda");
 
 // Las ventanas chicas de la ficha: corregir sus datos, anotar cuánto ofreció y elegir la casa que le interesa.
 
@@ -51,12 +54,19 @@ function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
   const [casa, setCasa] = useState(d.casa ?? "");
   const [escrito, setEscrito] = useState<{ monto?: string; moneda?: string }>(d.oferta ? { monto: enElCampo(d.oferta.monto) } : {});
   const elegida = d.casas.find((c) => c.id === casa) ?? null;
-  const deAntes = d.oferta && casa === (d.casa ?? "") ? d.oferta : null;
-  const moneda = deAntes?.moneda ?? elegida?.moneda ?? d.oferta?.moneda ?? "USD";
+  /** Con la que abre el campo: la de lo que ya ofreció por esa casa o la de la casa. */
+  const monedaPara = (id: string) => (id === (d.casa ?? "") ? d.oferta?.moneda : undefined) ?? d.casas.find((c) => c.id === id)?.moneda ?? d.oferta?.moneda ?? "USD";
+  const moneda = monedaPara(casa);
+  const elegirCasa = (id: string) => {
+    // Con otra moneda el campo se dibuja de nuevo: la que se había tocado ya no es la que se ve.
+    if (monedaPara(id) !== moneda) setEscrito(({ monto }) => ({ monto }));
+    setCasa(id);
+  };
+  const leido = montoLeido(escrito.monto ?? "", monedaDe(escrito.moneda ?? moneda));
   return (
-    <Formulario accion={guardarOportunidad} alDeshacer={deshacerCambio} alListo={alCerrar} className="u-cliente-ventana">
+    <Formulario accion={guardarOferta} alDeshacer={deshacerCambio} alListo={alCerrar} className="u-cliente-ventana">
       <input type="hidden" name="cliente" value={d.cliente} />
-      <CampoElegir nombre="casa" etiqueta="¿Por cuál casa?" opciones={d.casas.map(opcionDe)} valor={d.casa ?? ""} marcador="Busca por nombre, zona o código" sinResultados="No tienes una casa con ese nombre." alCambiar={setCasa} />
+      <CampoElegir nombre="casa" etiqueta="¿Por cuál casa?" opciones={d.casas.map(opcionDe)} valor={d.casa ?? ""} marcador="Busca por nombre, zona o código" sinResultados="No tienes una casa con ese nombre." alCambiar={elegirCasa} />
       <div
         onChange={(e) => {
           const campo = e.target;
@@ -71,7 +81,7 @@ function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
           valor={d.oferta ? enElCampo(d.oferta.monto) : ""}
           moneda={moneda}
           marcador={elegida?.precio ? enElCampo(elegida.precio) : undefined}
-          ayuda={pistaDeOferta(d, casa, escrito.monto ?? "", monedaDe(escrito.moneda ?? moneda))}
+          ayuda={pistaDeOferta(d, casa, leido.monto, leido.moneda)}
         />
       </div>
       <Botones alCerrar={alCerrar} texto={d.oferta ? "Guardar la oferta" : "Anotar la oferta"} pendiente="Guardando…" />

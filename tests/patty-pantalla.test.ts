@@ -80,7 +80,7 @@ describe("lo de hoy en una línea", () => {
     aviso({ tipo: "hablar", href: "/panel/conversaciones/2" }),
     aviso({ tipo: "sin_contestar", href: "/panel/conversaciones/3" }),
     aviso({ tipo: "visita_hoy", urgencia: "hoy", href: "/panel/agenda/visita/9" }),
-    aviso({ tipo: "visita_sin_confirmar", urgencia: "pronto", href: "/panel/agenda/visita/10" }),
+    aviso({ tipo: "visita_manana", urgencia: "hoy", href: "/panel/agenda/visita/10" }),
     aviso({ tipo: "seguimiento", urgencia: "hoy", href: "/panel/clientes/1" }),
     aviso({ tipo: "seguimiento", urgencia: "hoy", href: "/panel/clientes/2" }),
     aviso({ tipo: "duda", urgencia: "pronto", href: "/panel/cerebro?ver=necesita", cuantos: 4 }),
@@ -106,6 +106,9 @@ describe("lo de hoy en una línea", () => {
     const href = lineaDeHoy(anotar)[0]!.href;
     // Con solo `?vista=lista` la Agenda abre en Próximas, y las que faltan por anotar ya pasaron.
     expect(leerPedido(Object.fromEntries(new URL(href, "https://x.test").searchParams), "2026-12-23")).toMatchObject({ vista: "lista", ver: "sin_anotar" });
+    // Las de hace más de una semana van en una fila: cuentan todas y se abre donde también están esas.
+    const viejas = [...anotar, aviso({ tipo: "visita_sin_resultado", urgencia: "pronto", href: `${href}&todo=si`, cuantos: 3 })];
+    expect(lineaDeHoy(viejas)).toEqual([{ texto: "5 visitas por anotar", href: `${href}&todo=si` }]);
     const llamadas = lineaDeHoy(avisos).at(-2)!.href;
     expect(leerDireccion(new URL(llamadas, "https://x.test").searchParams).ver).toBe("atencion");
   });

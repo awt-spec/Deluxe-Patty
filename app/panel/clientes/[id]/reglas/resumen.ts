@@ -1,7 +1,7 @@
 import type { Cliente } from "@/lib/crm/cartera";
 import { NIVEL_INTERES } from "@/lib/crm/lista-clientes";
 import { montoClaro } from "@/lib/crm/contable";
-import { monedaDe, montoExacto } from "@/lib/crm/dinero";
+import { monedaDe } from "@/lib/crm/dinero";
 import type { Busca } from "@/lib/crm/perfil";
 import { encaja } from "@/lib/crm/perfil";
 import { contraLista } from "@/lib/panel/inicio-reglas";
@@ -39,7 +39,7 @@ const listaO = (partes: string[]) => (partes.length > 1 ? `${partes.slice(0, -1)
 export function queQuiere(b: Busca): string | null {
   const accion = b.operacion === "venta" ? "Comprar" : b.operacion === "alquiler" ? "Alquilar" : null;
   const que = [accion, b.tipo?.toLowerCase(), b.zonas?.length ? `en ${listaO(b.zonas)}` : null].filter(Boolean).join(" ");
-  const tope = b.presupuesto_max ? `hasta ${montoExacto(b.presupuesto_max, monedaDe(b.moneda))}${b.operacion === "alquiler" ? " al mes" : ""}` : null;
+  const tope = b.presupuesto_max ? `hasta ${montoClaro(b.presupuesto_max, monedaDe(b.moneda))}${b.operacion === "alquiler" ? " al mes" : ""}` : null;
   const todo = [que, b.habitaciones ? cuartos(b.habitaciones) : null, tope].filter(Boolean).join(", ");
   return todo ? todo.charAt(0).toUpperCase() + todo.slice(1) : null;
 }

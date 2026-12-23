@@ -2,8 +2,8 @@ import "server-only";
 import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps, type TextProps } from "@react-pdf/renderer";
 import type { PropsWithChildren, ReactElement, ReactNode } from "react";
 import { diaLargo } from "../agenda/formato";
-import { porcentaje } from "../crm/contable";
-import { montoExacto, type Moneda, type Montos } from "../crm/dinero";
+import { montoClaro, porcentaje } from "../crm/contable";
+import type { Moneda, Montos } from "../crm/dinero";
 import type { FilaCierre } from "../crm/resultados";
 import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
@@ -223,7 +223,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
   const conMonto = monedasCon(r.meses.reduce<Montos>((s, m) => ({ USD: s.USD + m.ganado.USD, CRC: s.CRC + m.ganado.CRC }), { USD: 0, CRC: 0 }));
   const dia = (iso: string) => diaCorto(iso, ahora, zona);
   const dinero = (m: Montos) => (monedasCon(m).length ? lineasDeDinero(m).join("\n") : SIN);
-  const parte = (m: Montos) => delTrimestre.map((k) => (m[k] > 0 ? montoExacto(m[k], k) : SIN));
+  const parte = (m: Montos) => delTrimestre.map((k) => (m[k] > 0 ? montoClaro(m[k], k) : SIN));
   const anchoMoneda = 60 / Math.max(1, delTrimestre.length);
   const tardo = [
     { que: "Días hasta cerrar una venta", dias: diasHastaCerrar(esfuerzo.dias.ventas) },
@@ -311,7 +311,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
                   { dato: nombreDe(t.cliente), abajo: t.reservada ? "Casi seguro" : "En negociación" },
                   { dato: t.casa?.titulo ?? "Falta anotarla", abajo: avisoDeCasa(t) ?? t.casa?.zona },
                   partesDeOferta(t),
-                  t.cliente.comision.monto > 0 ? montoExacto(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
+                  t.cliente.comision.monto > 0 ? montoClaro(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
                 ])}
               />
             )}
@@ -333,7 +333,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
           {totalesDeCierres(cierres.filas).map((t) => (
             <Texto key={t.moneda} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
               <Texto style={{ fontWeight: 600 }}>En {NOMBRE_MONEDA[t.moneda]}: </Texto>
-              {[t.comision > 0 ? `${montoExacto(t.comision, t.moneda)} en comisiones` : "Falta la comisión", ...detalleDelTotal(t)].join(" · ")}
+              {[t.comision > 0 ? `${montoClaro(t.comision, t.moneda)} en comisiones` : "Falta la comisión", ...detalleDelTotal(t)].join(" · ")}
             </Texto>
           ))}
           <Frase tema={tema}>{fraseCierres(cierres.filas)}</Frase>
@@ -401,7 +401,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
 const comparado = (x: { texto: string; contra?: string } | null) => x && [x.texto, x.contra].filter(Boolean).join(" ");
 
 function Cierres({ tema, filas, dia }: { tema: Tema; filas: FilaCierre[]; dia: (iso: string) => string }) {
-  const monto = (n: number | null, f: FilaCierre) => (n === null ? SIN : montoExacto(n, f.moneda));
+  const monto = (n: number | null, f: FilaCierre) => (n === null ? SIN : montoClaro(n, f.moneda));
   return (
     <Tabla
       tema={tema}
@@ -418,7 +418,7 @@ function Cierres({ tema, filas, dia }: { tema: Tema; filas: FilaCierre[]; dia: (
         { dato: nombreDe(f.cliente), abajo: f.casa?.titulo ?? "Sin casa anotada" },
         monto(f.lista, f),
         { dato: monto(f.precio, f), abajo: contraLoQuePide(f.diferencia) },
-        f.comision === null ? "Falta" : { dato: montoExacto(f.comision, f.moneda), abajo: f.comisionPct === null ? null : f.operacion === "alquiler" ? `${porcentaje(f.comisionPct)} de un mes` : porcentaje(f.comisionPct) },
+        f.comision === null ? "Falta" : { dato: montoClaro(f.comision, f.moneda), abajo: f.comisionPct === null ? null : f.operacion === "alquiler" ? `${porcentaje(f.comisionPct)} de un mes` : porcentaje(f.comisionPct) },
         { dato: nombreOrigen(f.cliente), abajo: f.dias === null ? null : `Tardó ${cuantos(f.dias, "día", "días")}` },
       ])}
     />

@@ -1,3 +1,4 @@
+import { plural } from "@/lib/formato";
 import type { datosSaber } from "@/lib/panel/cerebro-datos";
 import { CORRECCIONES_EN_USO, MAX_AL_CONTESTAR, conZonaPorConfirmar, ideasConEstado, type CosaSabida } from "@/lib/panel/cerebro-saber";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
@@ -12,7 +13,6 @@ import { Olvidadas, TablaSaber } from "./tabla-saber";
 type Datos = Awaited<ReturnType<typeof datosSaber>>;
 const CASAS_A_LA_VISTA = 5;
 const POCAS = 5;
-const cosas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 
 export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; asistente: string; zona: string; ahora: Date }) {
   const dia = (iso: string) => cuandoCorto(iso, ahora, zona, () => "Hoy");
@@ -20,9 +20,9 @@ export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; 
   const ideas = ideasConEstado(d.sabe.map((s) => s.tema));
   const porCompletar = conZonaPorConfirmar(d.huecos, d.preguntas);
   const fuentes = [
-    { Icono: IconoCasa, titulo: "Tus casas", detalle: d.casas.length ? `${cosas(d.casas.length, "casa", "casas")} en oferta` : "Todavía no hay ninguna en oferta", href: "/panel/propiedades" },
+    { Icono: IconoCasa, titulo: "Tus casas", detalle: d.casas.length ? `${plural(d.casas.length, "casa", "casas")} en oferta` : "Todavía no hay ninguna en oferta", href: "/panel/propiedades" },
     { Icono: IconoAgenda, titulo: "Tu horario de visitas", detalle: diasDelHorario(resumenHorario(d.franjas)), href: "/panel/agenda/horario" },
-    { Icono: IconoLapiz, titulo: "Tus correcciones", detalle: d.correcciones ? `${cosas(d.correcciones, "corrección", "correcciones")}; usa ${d.correcciones <= CORRECCIONES_EN_USO ? "todas" : `las ${CORRECCIONES_EN_USO} más nuevas`}` : "Cuando cambias una respuesta, aprende de ti", href: "/panel/cerebro?ver=contesta#correcciones" },
+    { Icono: IconoLapiz, titulo: "Tus correcciones", detalle: d.correcciones ? `${plural(d.correcciones, "corrección", "correcciones")}; usa ${d.correcciones <= CORRECCIONES_EN_USO ? "todas" : `las ${CORRECCIONES_EN_USO} más nuevas`}` : "Cuando cambias una respuesta, aprende de ti", href: "/panel/cerebro?ver=contesta#correcciones" },
     { Icono: IconoChats, titulo: "Tu tono y los temas que te pasa", detalle: "Cómo escribe y qué no contesta", href: "/panel/cerebro?ver=contesta" },
   ];
   // Con pocas cosas la tabla es corta: lo que falta de las casas va debajo de ella, y no todo en la columna angosta.

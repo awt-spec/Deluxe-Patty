@@ -3,10 +3,12 @@
 import { useEffect, useRef } from "react";
 import { IconoCerrar } from "../iconos";
 import { LugarDelAviso } from "./aviso-flotante";
+import { useTocarElFondo } from "./tocar-fondo";
 
 /** Ventana chica al centro (en el teléfono, sube desde abajo): confirmar algo o un formulario corto. Se cierra con Escape. */
 export function Dialogo({ abierto, alCerrar, titulo, children, ancho }: { abierto: boolean; alCerrar: () => void; titulo: string; children: React.ReactNode; ancho?: "grande" }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const fondo = useTocarElFondo(ref, alCerrar);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -23,9 +25,7 @@ export function Dialogo({ abierto, alCerrar, titulo, children, ancho }: { abiert
       onClose={(e) => {
         if (e.target === ref.current) alCerrar();
       }}
-      onClick={(e) => {
-        if (e.target === ref.current) alCerrar();
-      }}
+      {...fondo}
     >
       {abierto && (
         <div className="u-dialogo-caja">

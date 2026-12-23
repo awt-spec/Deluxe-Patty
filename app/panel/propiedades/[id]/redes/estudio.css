@@ -77,9 +77,11 @@
 .u-estudio-pieza-cargando {
   position: absolute;
   top: 50%;
-  left: 50%;
-  max-width: calc(100% - 16px);
-  transform: translate(-50%, -50%);
+  /* De lado a lado y no desde el medio: ahí solo le tocaba la mitad del ancho, y en la imagen chica salía letra por letra. */
+  inset-inline: 8px;
+  width: fit-content;
+  margin-inline: auto;
+  transform: translateY(-50%);
   padding: 6px 13px;
   border-radius: 999px;
   background: var(--u-superficie);
@@ -684,6 +686,16 @@
   }
   .u-estudio-post-quien {
     grid-column: 1 / -1;
+  }
+  .u-estudio-post .u-estudio-pieza-cargando {
+    padding: 4px 8px;
+    border-radius: 10px;
+    font-size: var(--u-letra-mini);
+    line-height: 1.3;
+  }
+  /* Si la imagen no salió, el motivo y su botón no caben en la chica. */
+  .u-estudio-post:has(.u-estudio-pieza-aviso) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .u-estudio-escribir {

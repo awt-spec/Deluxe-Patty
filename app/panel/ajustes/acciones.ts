@@ -105,9 +105,11 @@ export async function cambiarSola(f: FormData): Promise<Resultado> {
       enlace: { href: "/panel/ajustes?ver=asistente#reglas", texto: "Elegir mis temas" },
     });
   }
-  if (!(await guardar(s, { respuesta_automatica: sola }))) return mal(NO_SE_GUARDO);
   const listo = sola ? `${asistente} ya contesta sola.` : `${asistente} espera tu visto bueno: cada respuesta te queda en Revisar.`;
-  return esVuelta(f) ? bien(listo) : bien(listo, { deshacer: { sola: s.corredor.respuesta_automatica ? "si" : "no", vuelta: "si" } });
+  // Tocó la que ya estaba: no hay nada que guardar ni que deshacer.
+  if (!esVuelta(f) && sola === s.corredor.respuesta_automatica) return bien(listo);
+  if (!(await guardar(s, { respuesta_automatica: sola }))) return mal(NO_SE_GUARDO);
+  return esVuelta(f) ? bien(listo) : bien(listo, { deshacer: { sola: sola ? "no" : "si", vuelta: "si" } });
 }
 
 export async function guardarNombre(f: FormData): Promise<Resultado> {

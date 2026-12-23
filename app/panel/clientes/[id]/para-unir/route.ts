@@ -34,5 +34,10 @@ export async function GET(peticion: Request, { params }: { params: Promise<{ id:
   const dos = (data ?? []) as unknown as ClienteParaUnir[];
   const a = dos.find((c) => c.id === id);
   const b = dos.find((c) => c.id === otro);
-  return a && b ? NextResponse.json(parDe(a, b, { ahora: new Date(), zona: corredor.zona_horaria }), SIN_GUARDAR) : noExiste();
+  if (!a || !b) return noExiste();
+  const interesan = [a, b].flatMap((c) => c.propiedad_interes_id ?? []);
+  const casas = interesan.length ? await supabase.from("propiedades").select("id, titulo, operacion").eq("corredor_id", corredor.id).in("id", interesan) : { data: [], error: null };
+  if (casas.error) throw new ErrorDatos("leer_casas_para_unir", casas.error.code, casas.error.message);
+  const porId = new Map((casas.data ?? []).map((c) => [c.id as string, { titulo: c.titulo as string, operacion: c.operacion as string }]));
+  return NextResponse.json(parDe(a, b, { ahora: new Date(), zona: corredor.zona_horaria, casas: porId }), SIN_GUARDAR);
 }

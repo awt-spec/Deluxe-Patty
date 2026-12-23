@@ -32,7 +32,6 @@ import {
 } from "@/lib/crm/lista-casas";
 import { porMoneda } from "@/lib/crm/lista-clientes";
 import { coincide } from "@/lib/panel/formato-panel";
-import { Aviso } from "../../aviso";
 import { IconoAgregar, IconoAjustes, IconoBuscar, IconoCasa, IconoCerrar, IconoCheck, IconoDesplegar, IconoDocumento, IconoTablero } from "../../iconos";
 import { Vacio } from "../../ui/piezas";
 import { Preguntar } from "../../ui/preguntar";
@@ -119,7 +118,7 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
   };
   const porPreguntar = e.atender === "ubicacion" && porUbicar.length > 0 ? porUbicar[e.u % porUbicar.length]! : null;
 
-  if (casas.length === 0) return <SinCasas params={params} />;
+  if (casas.length === 0) return <SinCasas />;
 
   /** Elegir qué atender quita lo demás: así se ven justo las que dice el número. Tocarlo otra vez lo suelta. */
   const atender = (id: Atender) => enlace(e.atender === id ? SIN_FILTROS : { ...SIN_FILTROS, atender: id }, () => escribir(""));
@@ -176,7 +175,6 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
           </div>
         </div>
       </header>
-      <Llegada enDireccion={params.get("aviso")} />
 
       {pendientes.length > 0 && (
         <nav className="u-casas-atender u-solo-pc" aria-label="Por atender">
@@ -303,13 +301,6 @@ function opcionesDeFiltro(casas: Casa[], aqui: Casa[], e: ElegidoCasas): Opcione
 
 /** Una oferta es una buena noticia; un anuncio vencido, algo que ya se pasó. Lo demás espera sin gritar. */
 const tonoDe = (p: Pendiente, casas: Casa[]) => (p.id === "oferta" ? "verde" : p.id === "anuncio" && casas.some((c) => c.estado === "activa" && c.anuncio.situacion === "vencido") ? "rojo" : undefined);
-
-/** Lo que contó otra pantalla al volver aquí («Listo, quedó pausada»). La dirección lo suelta apenas se muestra; aquí se queda a la vista. */
-function Llegada({ enDireccion }: { enDireccion: string | null }) {
-  const [aviso, setAviso] = useState(enDireccion);
-  if (enDireccion && enDireccion !== aviso) setAviso(enDireccion);
-  return <Aviso key={aviso} texto={aviso ?? undefined} />;
-}
 
 /** En el teléfono, las pestañas y lo que pide atención van en una sola tira que se desliza. */
 function Tira({
@@ -460,13 +451,12 @@ function Ninguna({ busca, atendiendo, pestana, filtrada, alQuitar, enlace }: { b
   );
 }
 
-function SinCasas({ params }: { params: { get(clave: string): string | null } }) {
+function SinCasas() {
   return (
     <>
       <header className="u-cabecera">
         <h1 className="u-cabecera-titulo">Mis casas</h1>
       </header>
-      <Llegada enDireccion={params.get("aviso")} />
       <section className="u-tarjeta">
         <Vacio
           Icono={IconoCasa}

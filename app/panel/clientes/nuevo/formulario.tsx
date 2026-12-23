@@ -14,10 +14,13 @@ import { Formulario } from "../../ui/formulario";
 import { Plegable, Vacio } from "../../ui/piezas";
 import { CampoZonas } from "../[id]/campo-zonas";
 import { agregarCliente } from "../acciones";
+import { conCifra } from "../cifra";
 import "./nuevo.css";
 
 // Agregar a mano a alguien que no llegó por WhatsApp. El mismo formulario en la hoja de la lista y en su propia pantalla. Con el
 // teléfono basta; lo demás se puede llenar después en su ficha.
+
+const agregar = conCifra(agregarCliente, "presupuesto", "moneda");
 
 /** Lo que ya se sabe de él: lo que se buscó y no estaba. */
 export interface Escrito {
@@ -46,7 +49,7 @@ function Campos({ clientes, escrito, alListo, alCerrar }: { clientes: { id: stri
   const [cuando, setCuando] = useState("1");
   const ya = conEseTelefono(clientes, telefono);
   const guardar = async (f: FormData): Promise<Resultado> => {
-    const r = await agregarCliente(f);
+    const r = await agregar(f);
     if (!r.ok || !r.ir) return r;
     // Aquí se elige a dónde seguir: su ficha o agregar otro.
     alListo({ aviso: r.aviso ?? "Listo, quedó en tu lista.", ir: r.ir });

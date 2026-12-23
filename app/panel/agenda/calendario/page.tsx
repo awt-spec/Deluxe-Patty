@@ -14,7 +14,7 @@ import { GuiaCalendario, type Aparato } from "./guia";
 
 // Mi horario, tercera parte: ver las visitas en el calendario del teléfono, con el enlace de siempre (ICS) o con Google.
 
-export const metadata: Metadata = { title: "En mi calendario" };
+export const metadata: Metadata = { title: "Mi calendario" };
 
 /** Solo para abrir en el suyo: se puede elegir otro. */
 const aparatoDe = (navegador: string): Aparato => (/iPhone|iPad|iPod/.test(navegador) ? "iphone" : /Android/.test(navegador) ? "android" : "computadora");

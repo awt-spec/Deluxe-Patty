@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { IconoAlerta } from "@/app/panel/iconos";
 import { AsistentePasos, FINAL, usePasos, type PasoGuia } from "@/app/panel/pasos/asistente-pasos";
-import { IlusGaleria, IlusNuevaPublicacion, IlusPegarTexto } from "@/app/panel/pasos/ilustraciones";
+import { IlusGaleria, IlusNuevaPublicacion, IlusPublicar } from "@/app/panel/pasos/ilustraciones";
 import { BotonCompartir, BotonCopiar, usePuedeCompartir } from "@/app/panel/redes/copiar-compartir";
 import { IconoDescargar, IconoVideo } from "@/app/panel/redes/iconos";
 import { useEnNavegador } from "@/app/panel/redes/navegador";
@@ -44,8 +44,8 @@ interface DatosDestino {
   /** Dónde se pega el texto; null si no lleva. */
   donde: string | null;
   musica: boolean;
-  /** Lo último que se toca. */
-  publicar: React.ReactNode;
+  /** Lo último que se toca; null: la flecha de enviar. */
+  toca: string | null;
 }
 
 const DESTINOS: Record<Destino, DatosDestino> = {
@@ -57,11 +57,7 @@ const DESTINOS: Record<Destino, DatosDestino> = {
     abrir: "Toca el +, elige Reel y toca tu video: es el más reciente.",
     donde: "la descripción",
     musica: true,
-    publicar: (
-      <>
-        Toca <strong>Compartir</strong>.
-      </>
-    ),
+    toca: "Compartir",
   },
   historias: {
     nombre: "Instagram Historias",
@@ -71,11 +67,7 @@ const DESTINOS: Record<Destino, DatosDestino> = {
     abrir: "Toca el +, elige Historia y toca tu video: es el más reciente.",
     donde: null,
     musica: true,
-    publicar: (
-      <>
-        Toca <strong>Tu historia</strong>.
-      </>
-    ),
+    toca: "Tu historia",
   },
   estado: {
     nombre: "Estado de WhatsApp",
@@ -85,11 +77,7 @@ const DESTINOS: Record<Destino, DatosDestino> = {
     abrir: "Entra a Novedades, toca la cámara o el lápiz de Mi estado y elige tu video.",
     donde: "Añade un comentario",
     musica: false,
-    publicar: (
-      <>
-        Toca la <strong>flecha</strong> de enviar.
-      </>
-    ),
+    toca: null,
   },
   tiktok: {
     nombre: "TikTok",
@@ -99,11 +87,7 @@ const DESTINOS: Record<Destino, DatosDestino> = {
     abrir: "Toca el + del centro, luego la galería y elige tu video.",
     donde: "la descripción",
     musica: true,
-    publicar: (
-      <>
-        Toca <strong>Publicar</strong>.
-      </>
-    ),
+    toca: "Publicar",
   },
 };
 
@@ -345,7 +329,7 @@ function Guia({ d, texto }: { d: DatosSubir; texto: string }) {
       id: "texto",
       nombre: "Texto",
       titulo: a.donde ? "Pega el texto y publica" : "Agrega lo que quieras y publica",
-      ilustracion: <IlusPegarTexto musica={a.musica} />,
+      ilustracion: <IlusPublicar pega={!!a.donde} musica={a.musica} toca={a.toca} />,
       siguiente: "Ya lo publiqué",
       contenido: (
         <>
@@ -379,7 +363,15 @@ function Guia({ d, texto }: { d: DatosSubir; texto: string }) {
               ¿Quedó sin música? Antes de publicar, toca <strong>música</strong> en {a.app} y elige una canción.
             </p>
           )}
-          <p>{a.publicar}</p>
+          {a.toca ? (
+            <p>
+              Toca <strong>{a.toca}</strong>.
+            </p>
+          ) : (
+            <p>
+              Toca la <strong>flecha</strong> de enviar.
+            </p>
+          )}
         </>
       ),
     },

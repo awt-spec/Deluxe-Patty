@@ -1,7 +1,7 @@
 "use client";
 
 import { cumplirSeguimiento, deshacerCambio, posponerSeguimiento } from "../clientes/acciones";
-import { IconoCheck, IconoMas, IconoReloj } from "../iconos";
+import { IconoCheck, IconoReloj } from "../iconos";
 import { Menu, OpcionMenu } from "./menu";
 import { useAccion } from "./usar-accion";
 
@@ -18,15 +18,11 @@ export function AccionesRecordatorio({ cliente, nombre }: { cliente: string; nom
   const cumplir = () => hacer(cumplirSeguimiento, { cliente }, { alDeshacer: deshacerCambio });
   return (
     <>
-      <button type="button" className="u-boton u-aviso-hecho u-solo-pc" data-tamano="chico" disabled={ocupado} onClick={cumplir} aria-label={`Ya lo hice: ${nombre}`}>
-        Ya lo hice
+      <button type="button" className="u-boton u-aviso-hecho" data-tamano="chico" disabled={ocupado} onClick={cumplir} title="Ya lo hice" aria-label={`Ya lo hice: ${nombre}`}>
+        <IconoCheck tamano={16} />
+        <span className="u-solo-pc">Ya lo hice</span>
       </button>
-      <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más para ${nombre}`} className="u-boton-icono u-aviso-boton">
-        <span className="u-solo-tel">
-          <OpcionMenu Icono={IconoCheck} alTocar={cumplir}>
-            Ya lo hice
-          </OpcionMenu>
-        </span>
+      <Menu boton={<IconoReloj tamano={19} />} etiqueta={`Dejar para otro día: ${nombre}`} className="u-boton-icono u-aviso-despues">
         <p className="u-menu-titulo">Dejarlo para</p>
         {DEJAR.map((d) => (
           <OpcionMenu key={d.dias} Icono={IconoReloj} alTocar={() => hacer(posponerSeguimiento, { cliente, dias: d.dias }, { alDeshacer: deshacerCambio })}>

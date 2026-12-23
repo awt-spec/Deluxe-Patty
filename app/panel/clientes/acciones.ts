@@ -372,7 +372,9 @@ export async function unirCliente(f: FormData): Promise<Resultado> {
     const otro = await leerCliente(c.supabase, c.corredor.id, texto(f, "otro"));
     if (!otro.ok) return mal("No encontré al otro cliente. Elígelo otra vez.", "otro");
     if (otro.cliente.id === c.cliente.id) return mal("Ese es el mismo cliente. Elige el otro.", "otro");
-    const plan = planDeUnir(c.cliente, otro.cliente, { hoy: c.hoy, zona: c.corredor.zona_horaria });
+    const interesan = await Promise.all([c.cliente, otro.cliente].map((x) => casaPropia(c, x.propiedad_interes_id)));
+    const casas = new Map(interesan.flatMap((x) => (x ? [[x.id, x] as const] : [])));
+    const plan = planDeUnir(c.cliente, otro.cliente, { hoy: c.hoy, zona: c.corredor.zona_horaria, casas });
     if (!plan.puede) return mal(plan.motivo);
     if (!esSeguro(f)) return mal(plan.pregunta, undefined, { seguir: "Sí, unirlos" });
     const falla = await unir(c, { ...c, cliente: otro.cliente }, plan);

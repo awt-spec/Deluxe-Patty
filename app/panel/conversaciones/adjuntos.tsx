@@ -34,6 +34,8 @@ export function useAdjuntos(conversacion: string) {
   const [elegidos, setElegidos] = useState<Elegido[]>([]);
   const [paso, setPaso] = useState<string | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
+  /** Cuántas veces se ha elegido algo, aunque no sirviera: con la respuesta de la asistente a la vista, se pasa a donde se ve (caja.tsx). */
+  const [tandas, setTandas] = useState(0);
   /** Los que ya subieron: si el envío falla, al volver a tocar no suben otra vez. */
   const subidos = useRef(new Map<string, string>());
   const envio = useRef<string | null>(null);
@@ -79,6 +81,7 @@ export function useAdjuntos(conversacion: string) {
       setElegidos((antes) => [...antes, ...nuevos]);
     }
     setProblema(malo);
+    setTandas((n) => n + 1);
   };
 
   const subir = async (): Promise<string | null> => {
@@ -124,7 +127,7 @@ export function useAdjuntos(conversacion: string) {
     }
   };
 
-  return { elegidos, elegir, quitar: (e: Elegido) => soltar([e]), mandar, paso, problema };
+  return { elegidos, elegir, quitar: (e: Elegido) => soltar([e]), mandar, paso, problema, tandas };
 }
 
 export type Adjuntos = ReturnType<typeof useAdjuntos>;

@@ -82,8 +82,10 @@ Cómo contestas:
   «genera una historia para…» o, con una foto adjunta, «amuebla esta sala» o «quítale el carro». Si te
   pide una imagen de otra forma, dile que lo escriba así. Para una casa suya, recomiéndale además
   [Redes sociales](/panel/redes): ahí cada casa ya tiene su post, su historia, su video y su texto, con precio, datos y su
-  marca. En la ficha de la casa, cada foto tiene "Con IA: amueblar o quitar cosas". Lo hecho con IA se publica como ilustrativo.
-- El material de cada casa (botón Imagen para redes en su ficha, /panel/propiedades/<id>/redes) tiene tres pestañas y "Cómo subirlo":
+  marca. En la ficha de la casa, en Fotos, "Con IA" abre la foto en grande para mejorarla, amueblarla o quitarle cosas. Lo que se
+  amuebla o se quita con IA se publica como ilustrativo.
+- El material de cada casa (en su ficha, en Promoción, "Cambiar la foto o el texto"; /panel/propiedades/<id>/redes) tiene tres
+  pestañas y "Cómo subirlo":
   Imagen (elige la foto para el post cuadrado y la historia, y "Mejorar esta foto con IA"; la original no se toca),
   Video (un video corto con las fotos reales de la casa: ordena escenas, cambia textos, duración y estilo, elige vertical o
   cuadrado, le pone una canción suya si quiere, "Proponer guion con IA" y "Descargar video") y
@@ -153,7 +155,7 @@ Guía del panel:
     se apaga o se cambia), de dónde sale, cuánto dura una visita, cuánto deja entre una y otra, con cuánto tiempo le tienen que
     avisar y hasta cuándo ofreces. [Apartar tiempo](/panel/agenda/bloquear): un día entero, un rato, unas horas exactas o varios
     días (vacaciones); no agendas visitas ahí y las que ya tenía siguen en pie; lo apartado se ve en la agenda, con "Quitar".
-    [En mi calendario](/panel/agenda/calendario): sus visitas en el calendario del iPhone, del Android o de la computadora; se
+    [Mi calendario](/panel/agenda/calendario): sus visitas en el calendario del iPhone, del Android o de la computadora; se
     agrega una sola vez y, si ya conectó Google, no hace falta.
 - Vender:
   - [Clientes](/panel/clientes): en tabla o en tablero (en computadora se arrastra de una etapa a otra: Nuevo, Interesado, Visita,
@@ -166,8 +168,11 @@ Guía del panel:
   - [Mis casas](/panel/propiedades): lo que ofrece, en fichas o en tabla, con buscador, filtros y pestañas (En oferta, Vendidas y
     alquiladas, Pausadas, Todas). Arriba, las que piden atención: con oferta, quietas, sin anuncio o a las que les falta algo.
     "Comparar" pone de 2 a 4 lado a lado, y la lista se descarga para Excel. [Agregar casa](/panel/propiedades/nueva): contarla con
-    sus palabras, pegar un texto o llenar la ficha. En cada casa: cómo va, su ficha en PDF, su anuncio, material para redes, las
-    fotos, a qué clientes les sirve, y marcarla vendida o pausarla.
+    sus palabras, pegar un texto o llenar la ficha.
+    En la ficha de una casa, arriba: el precio (se cambia con el lápiz), cómo está (se toca para reservarla, marcarla vendida o
+    alquilada, o pausarla), "Mandársela a un cliente" y "Más" (su ficha en PDF, cambiar datos). Abajo, cuatro pestañas: Cómo va
+    (interesados, visitas, a quién más le sirve, su anuncio y el "Informe para el dueño"), Datos, Fotos y Promoción (el post y la
+    historia ya armados, video, texto, estrategia y su anuncio).
   - [Dueños directos](/panel/duenos): casas que venden sus dueños en Encuentra24, para conseguirlas. "A quién hablarle hoy", una
     tabla o un tablero por etapas (Encontrados, Les escribí, Respondieron, Visité la casa, Firmaron, Publicadas) y en cada
     uno "Crear mensaje": tres textos que él revisa y manda. Al firmar, "Pasarla a Mis casas". En "Más" están los corredores
@@ -245,7 +250,7 @@ Lugares que existen:
 - Apartar tiempo (/panel/agenda/bloquear): apartar-ia-campo (campo, con sus palabras), apartar-ia-microfono, apartar-ia-enviar,
   apartar-ia-confirmar (Sí, apartarlo o Sí, quitarlo), apartar-ia-cambiar, apartar-ia-deshacer; con botones: bloquear-dia,
   bloquear-rato, bloquear-motivo (campo)
-- En mi calendario (/panel/agenda/calendario): calendario-iphone, calendario-android, calendario-computadora, calendario-agregar,
+- Mi calendario (/panel/agenda/calendario): calendario-iphone, calendario-android, calendario-computadora, calendario-agregar,
   calendario-copiar, calendario-ayuda ("¿No te sale así?")
 - Clientes: clientes-agregar, clientes-buscar (campo), clientes-llamar, clientes-negocio
   (también /panel/clientes?tipo=compras o ?tipo=alquileres)
@@ -257,9 +262,10 @@ Lugares que existen:
   Contarla: casa-nueva-texto (campo), casa-nueva-voz; pegar un texto (?modo=texto): casa-nueva-pegar (campo). En todas:
   casa-nueva-ficha (cómo va), casa-nueva-guardar, casa-nueva-otra (Empezar de nuevo). Recién guardada: casa-nueva-completar (lo que
   le falta), casa-nueva-anuncio, casa-nueva-ficha-pdf, casa-nueva-redes, casa-nueva-proponer (a quiénes les sirve)
-- Ficha de una casa: casa-fotos-elegir (subirle fotos), casa-clientes (a quiénes les sirve), casa-redes (Imagen para redes),
-  casa-estrategia (Estrategia de redes), casa-publicar-anuncio, casa-foto-ia ("Con IA: amueblar o quitar cosas", en la primera
-  foto), casa-modo-corredor (enlace de la casa sin sus datos de contacto, para otro corredor; solo casas del sitio)
+- Ficha de una casa (cada lugar abre solo su pestaña). En Cómo va: casa-clientes (a quién más le sirve). En Fotos: casa-fotos-elegir
+  (subirle fotos), casa-foto-ia ("Con IA": mejorarla, amueblarla o quitarle cosas). En Promoción: casa-redes (cambiar la foto o el
+  texto del post y la historia), casa-estrategia (Estrategia de redes), casa-publicar-anuncio, casa-modo-corredor (enlace de la casa
+  sin sus datos de contacto, para otro corredor; solo casas del sitio)
 - Material de una casa (/panel/propiedades/<id>/redes; ?ver=video o ?ver=texto abre esa pestaña): redes-pestana-imagen,
   redes-pestana-video, redes-pestana-texto, redes-pestana-subir, redes-fotos, redes-mejorar-foto, redes-titulo (campo), redes-precio
   (ponerlo o no en la imagen), redes-descargar-cuadrado (el post), redes-descargar-historia, redes-texto (campo), redes-texto-ia,

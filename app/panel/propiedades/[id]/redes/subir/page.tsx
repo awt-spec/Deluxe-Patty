@@ -8,7 +8,9 @@ import { casaParaRedes } from "../leer-casa";
 import { SubirVideo } from "./guia";
 import "../estudio.css";
 
-export const metadata: Metadata = { title: "Cómo subirlo" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return { title: `${(await casaParaRedes((await params).id)).casa.titulo} · Cómo subirlo` };
+}
 
 // Con el video hecho: mandarlo directo a Instagram, WhatsApp o TikTok con «Compartir» del teléfono, y si no, paso a paso. El texto
 // es el mismo de la pestaña Texto.

@@ -37,9 +37,12 @@ interface FilaCliente {
   propiedad_interes_id: string | null;
   citas: { propiedad_id: string | null }[];
   anuncios_e24: { propiedad_id: string } | { propiedad_id: string }[] | null;
+  /** Solo las ofertas de su Historia: quien ya ofreció por esta casa la conoce aunque hoy mire otra. */
+  actividades: { texto: string }[];
   conversaciones: { estado: string; ultimo_mensaje_cliente_at: string | null }[];
 }
-const CLIENTE = "id, nombre, telefono, etapa, busca, propiedad_interes_id, citas(propiedad_id), anuncios_e24(propiedad_id), conversaciones(estado, ultimo_mensaje_cliente_at)";
+const CLIENTE =
+  "id, nombre, telefono, etapa, busca, propiedad_interes_id, citas(propiedad_id), anuncios_e24(propiedad_id), actividades(texto), conversaciones(estado, ultimo_mensaje_cliente_at)";
 
 const noExiste = () => NextResponse.json({ error: "no_existe" }, { status: 404 });
 
@@ -57,7 +60,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       .eq("corredor_id", corredor.id)
       .eq("id", id)
       .maybeSingle(),
-    todas<FilaCliente>("leer_clientes_para_mandar", (de, a) => supabase.from("contactos").select(CLIENTE).eq("corredor_id", corredor.id).eq("es_corredor", false).order("id").range(de, a)),
+    todas<FilaCliente>("leer_clientes_para_mandar", (de, a) =>
+      supabase.from("contactos").select(CLIENTE).eq("corredor_id", corredor.id).eq("es_corredor", false).eq("actividades.tipo", "oferta").order("id").range(de, a),
+    ),
     leerMarcasDeCasas(createAdminClient(), corredor.id),
   ]);
   if (casa.error) throw new ErrorDatos("leer_casa_para_mandar", casa.error.code, "");
@@ -65,12 +70,12 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const originales = fotosOriginalesEnOrden(casa.data.fotos);
   const suya = { ...(casa.data as unknown as CasaPropuesta), foto: originales[0] ?? null, fotos: originales.length };
 
-  const clientes = filas.map(({ propiedad_interes_id, citas, anuncios_e24, conversaciones, ...c }): ClienteParaMandar => {
+  const clientes = filas.map(({ propiedad_interes_id, citas, anuncios_e24, actividades, conversaciones, ...c }): ClienteParaMandar => {
     const ultimo = chatParaEscribir(conversaciones)?.ultimo_mensaje_cliente_at ?? null;
     const [x] = casasParaCliente({
       casas: [suya],
       cliente: { ...c, ultimo_mensaje_cliente_at: ultimo },
-      conoce: casasQueConoce({ propiedad_interes_id, citas, anuncio: uno(anuncios_e24) }),
+      conoce: casasQueConoce({ propiedad_interes_id, citas, anuncio: uno(anuncios_e24), ofertas: actividades.map((a) => a.texto) }, [suya]),
       ...propuestas,
       corredor,
       ahora,

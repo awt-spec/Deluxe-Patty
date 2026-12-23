@@ -10,7 +10,9 @@ import { Estudio } from "./estudio";
 import { casaParaRedes } from "./leer-casa";
 import "./estudio.css";
 
-export const metadata: Metadata = { title: "Para redes" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return { title: `${(await casaParaRedes((await params).id)).casa.titulo} · Para redes` };
+}
 
 // Estudio de una casa para redes: Imagen (el post y la historia con la foto elegida), Video (con las fotos reales, armado en el
 // teléfono) y Texto (para cambiarlo a mano o con IA). El precio y los datos salen siempre de la ficha.

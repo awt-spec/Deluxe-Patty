@@ -74,7 +74,8 @@ export async function VistaMes({ supabase, corredor, pedido, ahora, hoy }: Props
                       {suyas.slice(0, aLaVista).map((v) => (
                         <span key={v.id} className="u-agenda-mes-visita" data-tono={estadoDeVisita(v, ahora).tono} data-cancelada={v.estado === "cancelada" ? "si" : undefined}>
                           <span className="u-corto">
-                            {sinMitad(hora(v.inicio, zona))} {mayuscula(primerNombre(v.cliente))}
+                            {sinMitad(hora(v.inicio, zona))}
+                            <span className="u-agenda-mes-de"> {mayuscula(primerNombre(v.cliente))}</span>
                           </span>
                         </span>
                       ))}

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Cliente } from "@/lib/crm/cartera";
-import { hayMonto, montoExacto, type Moneda } from "@/lib/crm/dinero";
+import { montoClaro } from "@/lib/crm/contable";
+import { hayMonto, type Moneda } from "@/lib/crm/dinero";
 import type { Resultados, Trato } from "@/lib/crm/resultados";
 import {
   avisoDeCasa,
@@ -112,7 +113,7 @@ function UnTrato({ t }: { t: Trato }) {
         <span className="u-suave">{textoOferta(t)}</span>
       </div>
       <div className="u-resultados-trato-comision">
-        {c.comision.monto > 0 ? <strong className="u-num">{montoExacto(c.comision.monto, c.comision.moneda)}</strong> : <span className="u-suave">Falta el precio</span>}
+        {c.comision.monto > 0 ? <strong className="u-num">{montoClaro(c.comision.monto, c.comision.moneda)}</strong> : <span className="u-suave">Falta el precio</span>}
       </div>
       <div className="u-resultados-trato-pie">
         {reservada && <Chip tono="verde">Casi seguro</Chip>}
@@ -180,7 +181,7 @@ export function Trimestre({ trimestre: t, meses }: { trimestre: Resultados["trim
                   </th>
                   {monedas.map((k) => (
                     <td key={k} className="u-resultados-cuenta-monto">
-                      {t[p.clave][k] > 0 ? montoExacto(t[p.clave][k], k) : <span className="u-suave">—</span>}
+                      {t[p.clave][k] > 0 ? montoClaro(t[p.clave][k], k) : <span className="u-suave">—</span>}
                     </td>
                   ))}
                 </tr>
@@ -193,7 +194,7 @@ export function Trimestre({ trimestre: t, meses }: { trimestre: Resultados["trim
                 </th>
                 {monedas.map((k) => (
                   <td key={k} className="u-resultados-cuenta-monto" data-total="si">
-                    {montoExacto(t.total[k], k)}
+                    {montoClaro(t.total[k], k)}
                   </td>
                 ))}
               </tr>

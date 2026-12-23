@@ -1,3 +1,4 @@
+import { enLista } from "../formato";
 import { paraBuscar } from "../panel/formato-panel";
 
 // En qué se basó una respuesta de prueba. El modelo no lo dice, así que lo compara el código: qué casas nombra, qué dato enseñado
@@ -91,5 +92,5 @@ export function fraseUso(u: Uso): string {
     u.teLoPaso ? "los temas que te pasa" : "",
   ].filter(Boolean);
   if (!partes.length) return "No usó nada tuyo";
-  return `Se basó en ${partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0]}`;
+  return `Se basó en ${enLista(partes)}`;
 }

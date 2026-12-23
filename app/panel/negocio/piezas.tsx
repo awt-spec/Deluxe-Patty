@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { montoExacto, type Montos } from "@/lib/crm/dinero";
+import { montoClaro } from "@/lib/crm/contable";
+import type { Montos } from "@/lib/crm/dinero";
 import { monedasCon } from "@/lib/panel/resultados-reglas";
 
 // Lo que se repite en los bloques de Resultados.
@@ -12,7 +13,7 @@ export function Dinero({ de, vacio = "—" }: { de: Montos; vacio?: string }) {
     <span className="u-resultados-dinero">
       {monedas.map((k) => (
         <span key={k} className="u-num">
-          {montoExacto(de[k], k)}
+          {montoClaro(de[k], k)}
         </span>
       ))}
     </span>

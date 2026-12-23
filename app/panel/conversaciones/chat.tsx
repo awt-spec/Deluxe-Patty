@@ -19,10 +19,12 @@ import { Atendido } from "./atendido";
 import { conDuda } from "./boton-accion";
 import { Cabecera } from "./cabecera";
 import { Abajo } from "./caja";
+import { sinEscritos, yaSeReenvio } from "./caja-reglas";
 import { ContextoChat } from "./contexto";
 import { EnlaceWhatsApp } from "./enlace-whatsapp";
+import { cursorEnLaCaja } from "./escribir";
 import { FichaEnPdf } from "./ficha-pdf";
-import { useSalieron } from "./guardados";
+import { useCorregidas, useSalieron } from "./guardados";
 import { marcasDe, sumarAnteriores, unirHilo, type Cargado } from "./hilo";
 import { useChatsAlDia } from "./huella-lista";
 import { MandarCasa } from "./mandar-casa";
@@ -73,7 +75,21 @@ function ponerResumen(abierto: boolean) {
 type Ventana = { que: "casa"; casa: string | null } | { que: "ficha" } | { que: "atendido"; sigue: "patty" | "yo" } | null;
 
 /** Las casas llegan después que el chat, que no las espera para abrirse. */
-function VentanasDeCasas({ chat, casas: promesa, ventana, alCerrar, alTener }: { chat: Chat; casas: Promise<CasaParaMandar[] | null>; ventana: Ventana; alCerrar: () => void; alTener: (ficha: File) => void }) {
+function VentanasDeCasas({
+  chat,
+  casas: promesa,
+  ventana,
+  alCerrar,
+  alMandar,
+  alTener,
+}: {
+  chat: Chat;
+  casas: Promise<CasaParaMandar[] | null>;
+  ventana: Ventana;
+  alCerrar: () => void;
+  alMandar: () => void;
+  alTener: (ficha: File) => void;
+}) {
   const casas = use(promesa);
   return (
     <>
@@ -85,6 +101,7 @@ function VentanasDeCasas({ chat, casas: promesa, ventana, alCerrar, alTener }: {
         ventana={chat.ventana}
         casa={ventana?.que === "casa" ? ventana.casa : null}
         conversacion={chat.id}
+        alMandar={alMandar}
       />
       <FichaEnPdf abierto={ventana?.que === "ficha"} alCerrar={alCerrar} casas={casas} casa={chat.casa?.id} alTener={alTener} />
     </>
@@ -98,14 +115,20 @@ type Duda = { texto: string; seguir: string; alSeguir: () => void } | null;
 function OtraVez({ m, chat, alDudar, alPoner }: { m: MensajeChat; chat: Chat; alDudar: (d: Duda) => void; /** Un archivo vuelve a la bandeja. */ alPoner: (archivo: File) => void }) {
   const [trayendo, setTrayendo] = useState(false);
   const { ocupado: mandando, hacer } = useAccion();
+  /** Siempre el mismo: si no se supo si salió y se vuelve a tocar, no le llega dos veces. */
+  const envio = useRef<string | null>(null);
   const c = m.cuerpo;
   const texto = c.tipo === "texto" ? c.texto : c.tipo === "foto" || c.tipo === "pdf" ? (c.pie ?? "") : "";
   const archivo = (c.tipo === "foto" || c.tipo === "pdf") && c.url ? { url: c.url, nombre: (c.tipo === "pdf" && c.nombre) || (c.tipo === "pdf" ? "documento.pdf" : "foto.jpg") } : null;
-  const mandar = (extra = {}) =>
+  const mandar = (extra = {}) => {
+    envio.current ??= crypto.randomUUID();
     hacer(
       conDuda(escribir, (d) => alDudar({ ...d, alSeguir: () => mandar({ seguro: "si" }) })),
-      { conversacion: chat.id, texto, envio: crypto.randomUUID(), ...extra },
+      { conversacion: chat.id, texto, envio: envio.current, ...extra },
     );
+  };
+  // De una nota de voz no queda copia.
+  if (c.tipo === "voz") return <span className="u-chat-fallo-dice">{chat.ventana.abierta ? "Grábala otra vez con el micrófono." : "Mándasela desde tu WhatsApp."}</span>;
   if (!archivo && c.tipo !== "texto") return null;
   if (!chat.ventana.abierta)
     return archivo ? null : (
@@ -142,6 +165,7 @@ export function ChatAbierto({
   zona,
   asistente,
   casas,
+  otros,
   ficha,
 }: {
   chat: Chat;
@@ -151,6 +175,8 @@ export function ChatAbierto({
   zona: string;
   asistente: string;
   casas: Promise<CasaParaMandar[] | null>;
+  /** Que otros clientes quieren la misma casa. Con el resumen al lado sobra: ya lo dice. */
+  otros: ReactNode;
   /** El resumen del cliente, ya dibujado. */
   ficha: ReactNode;
 }) {
@@ -199,9 +225,17 @@ export function ChatAbierto({
 
   const adjuntos = useAdjuntos(id);
   const [, setSalieron] = useSalieron();
+  const [, setCorregidas] = useCorregidas();
   const [ventana, setVentana] = useState<Ventana>(null);
   const [duda, setDuda] = useState<Duda>(null);
   const cerrar = useCallback(() => setVentana(null), []);
+  /** Salió la casa o quedó puesta la ficha: al cerrarse esa ventana se sigue escribiendo. (Antes no se puede: tapa la caja.) */
+  const aLaCaja = useRef(false);
+  useEffect(() => {
+    if (ventana || !aLaCaja.current) return;
+    aLaCaja.current = false;
+    cursorEnLaCaja();
+  }, [ventana]);
   const contexto = useMemo(() => ({ mandarCasa: (casa: string | null) => setVentana({ que: "casa", casa }) }), []);
 
   // El resumen: una columna donde cabe; donde no, una hoja.
@@ -215,9 +249,11 @@ export function ChatAbierto({
   const atender = (sigue: "patty" | "yo") => setVentana({ que: "atendido", sigue });
 
   const soltar = (e: DragEvent) => {
-    if (!chat.ventana.abierta || e.dataTransfer.files.length === 0) return;
+    if (e.dataTransfer.files.length === 0) return;
+    // Aunque no se le pueda mandar: si no, el navegador abre el archivo y se sale del panel.
     e.preventDefault();
-    adjuntos.elegir(e.dataTransfer.files);
+    if (chat.ventana.abierta) adjuntos.elegir(e.dataTransfer.files);
+    else avisar({ texto: chat.ventana.dice, tono: "mal" });
   };
 
   return (
@@ -231,6 +267,7 @@ export function ChatAbierto({
           atender={() => atender("patty")}
           alDudar={(d) => setDuda({ ...d, alSeguir: () => archivarlo.hacer(archivar, { conversacion: id, seguro: "si" }, { alDeshacer: deshacerChat }) })}
         />
+        {!(columna && ancha) && otros}
         <div className="u-chat-medio">
           <div ref={caja} className="u-chat-rollo" role="region" aria-label={`Lo dicho con ${persona}`} tabIndex={0} onScroll={alMover}>
             <div className="u-chat-rollo-dentro">
@@ -252,9 +289,13 @@ export function ChatAbierto({
                   marcas={marcas}
                   resaltado={buscado}
                   enSilencio={trayendo === "si"}
-                  siFalla={(m) => (
-                    <OtraVez m={m} chat={chat} alDudar={setDuda} alPoner={(archivo) => adjuntos.elegir([archivo])} />
-                  )}
+                  siFalla={(m) =>
+                    yaSeReenvio(m, mensajes) ? (
+                      <span className="u-chat-fallo-dice">Ya se lo volviste a mandar.</span>
+                    ) : (
+                      <OtraVez m={m} chat={chat} alDudar={setDuda} alPoner={(archivo) => adjuntos.elegir([archivo])} />
+                    )
+                  }
                 />
               ) : (
                 <Vacio Icono={IconoChats} titulo="Todavía no hay mensajes">
@@ -299,12 +340,28 @@ export function ChatAbierto({
       </Hoja>
 
       <Suspense fallback={null}>
-        <VentanasDeCasas chat={chat} casas={casas} ventana={ventana} alCerrar={cerrar} alTener={(archivo) => adjuntos.elegir([archivo])} />
+        <VentanasDeCasas
+          chat={chat}
+          casas={casas}
+          ventana={ventana}
+          alCerrar={cerrar}
+          alMandar={() => {
+            aLaCaja.current = true;
+          }}
+          alTener={(archivo) => {
+            aLaCaja.current = true;
+            adjuntos.elegir([archivo]);
+          }}
+        />
       </Suspense>
       <Atendido
         abierto={ventana?.que === "atendido"}
         alCerrar={cerrar}
-        alListo={() => setSalieron((s) => s.filter((x) => x !== id))}
+        alListo={() => {
+          setSalieron((s) => s.filter((x) => x !== id));
+          // Ya le contestó por otro lado: lo que le había cambiado a la respuesta no pasa a la caja (caja.tsx).
+          setCorregidas((c) => sinEscritos(c, [id]));
+        }}
         conversacion={id}
         cliente={cliente}
         asistente={asistente}

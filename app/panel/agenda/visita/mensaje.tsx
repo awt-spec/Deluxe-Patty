@@ -1,3 +1,4 @@
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { ComoAvisar } from "@/lib/panel/visita-reglas";
 import { EnlaceWhatsApp } from "../../conversaciones/enlace-whatsapp";
 import { IconoChats } from "../../iconos";
@@ -10,7 +11,7 @@ export function MensajeAlCliente({ texto, titulo }: { texto: string; titulo: str
   return (
     <figure className="u-visita-mensaje">
       <figcaption className="u-visita-mensaje-titulo">{titulo}</figcaption>
-      <blockquote className="u-visita-mensaje-texto">{texto}</blockquote>
+      <blockquote className="u-visita-mensaje-texto">{sinPartirHora(texto)}</blockquote>
     </figure>
   );
 }

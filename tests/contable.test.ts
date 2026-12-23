@@ -117,7 +117,7 @@ describe("liquidacionCierre", () => {
 });
 
 describe("datosDelNegocio", () => {
-  const base = { llegoAt: "2026-09-01T15:00:00Z", cierreAt: "2026-10-13T15:00:00Z", visitasHechas: 3, precioFinal: 450_000, moneda: "USD" as const };
+  const base = { llegoAt: "2026-09-01T15:00:00Z", cierreAt: "2026-10-13T15:00:00Z", visitasHechas: 3, precioFinal: 450_000, moneda: "USD" as const, zona: "America/Costa_Rica" };
 
   it("días hasta cerrar, visitas y la diferencia con su oferta en la misma moneda", () => {
     const d = datosDelNegocio({ ...base, oferta: { monto: 430_000, moneda: "USD" } });
@@ -126,6 +126,15 @@ describe("datosDelNegocio", () => {
     expect(d[1].v).toBe("3");
     expect(s(d[3].v)).toBe("+ $20.000,00 (4,65 %)");
     expect(d[3].tono).toBe("suma");
+  });
+
+  it("los días son los del calendario del corredor, como en la lista y en Resultados: de la noche de un día a la mañana del otro va un día", () => {
+    // Llegó el 1 de setiembre a las 9 p. m. en Costa Rica (el 2 en UTC).
+    const llegoAt = "2026-09-02T03:00:00Z";
+    const dias = (cierreAt: string) => datosDelNegocio({ ...base, llegoAt, cierreAt, oferta: null })[0].v;
+    expect(dias("2026-09-02T14:00:00Z")).toBe("1 día");
+    expect(dias("2026-09-04T23:00:00Z")).toBe("3 días");
+    expect(dias("2026-09-02T05:30:00Z")).toBe("el mismo día");
   });
 
   it("la oferta en otra moneda no se compara; sin fecha de cierre no hay días", () => {

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { normalizarZona, ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
 import { MAXIMO_ZONAS } from "@/lib/crm/busca";
 import { IconoCerrar } from "../../iconos";
+import "./campo-zonas.css";
 
 /** Varias zonas: cada una queda como una ficha que se quita. Lo que se deje escrito sin elegir también se manda. */
 export function CampoZonas({ valor }: { valor: string[] }) {

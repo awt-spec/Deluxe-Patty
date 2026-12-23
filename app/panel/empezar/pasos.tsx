@@ -3,7 +3,6 @@ import type { PasoPuesta, PuestaLeida, RenglonPuesta } from "@/lib/panel/puesta"
 import type { sesionConCorredor } from "@/lib/panel/sesion";
 import { FormularioTemas, FormularioTono } from "../ajustes/asistente-campos";
 import { horarioJunto } from "../ajustes/horario";
-import { resumenHorario } from "../cerebro/resumen";
 import { IconoFlecha } from "../iconos";
 import { IlusCasas, IlusGoogle, IlusHorario, IlusPrecioFotos } from "../pasos/ilustraciones";
 import { BotonEnlace, Enlace, Fila, Lista, Nota } from "../ui/piezas";
@@ -100,7 +99,7 @@ export const PASOS: Record<PasoPuesta, ContenidoPaso> = {
     titulo: "Cuándo recibes visitas",
     Dibujo: IlusHorario,
     Cuerpo: ({ datos: { horario }, asistente }) => {
-      const dias = horarioJunto(resumenHorario(horario));
+      const dias = horarioJunto(horario);
       return (
         <>
           <p>{asistente} solo ofrece visitas en estas horas y nunca encima de otra.</p>

@@ -1,4 +1,5 @@
 import { sinTildes } from "@/lib/agenda/zonas";
+import { enLista, plural } from "@/lib/formato";
 
 // Reglas puras del Cerebro de la asistente: de qué trata cada cosa que sabe, qué cambió en una corrección, la lista de
 // "Qué tan lista está" y el horario en una línea por día. Todo lo arma el código con lo que la página ya leyó.
@@ -118,8 +119,6 @@ export function diferenciaPalabras(antes: string, despues: string): { antes: Par
 
 // --- Qué tan lista está -------------------------------------------------------------------------------
 
-const cosas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
-
 export type Renglon = { clave: string; listo: boolean; titulo: string; detalle: string; href: string; accion: string };
 
 export type DatosLista = {
@@ -142,7 +141,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "casas",
       listo: d.casas.length > 0,
       titulo: "Casas en oferta",
-      detalle: d.casas.length ? `${cosas(d.casas.length, "casa", "casas")} para ofrecer` : "Todavía no tiene casas para ofrecer",
+      detalle: d.casas.length ? `${plural(d.casas.length, "casa", "casas")} para ofrecer` : "Todavía no tiene casas para ofrecer",
       href: "/panel/propiedades",
       accion: d.casas.length ? "Ver mis casas" : "Agregar una casa",
     },
@@ -153,7 +152,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       detalle: !d.casas.length
         ? "Cuando agregues casas, ponles precio y fotos"
         : incompletas
-          ? `${cosas(incompletas, "casa no tiene", "casas no tienen")} precio o fotos`
+          ? `${plural(incompletas, "casa no tiene", "casas no tienen")} precio o fotos`
           : "Todas tienen precio y fotos",
       href: "/panel/propiedades",
       accion: "Completar",
@@ -162,7 +161,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "horario",
       listo: d.franjas > 0,
       titulo: "Horario de visitas",
-      detalle: d.franjas ? `${cosas(d.franjas, "horario", "horarios")} para ofrecer citas` : "Sin horario no puede ofrecer citas",
+      detalle: d.franjas ? `${plural(d.franjas, "horario", "horarios")} para ofrecer citas` : "Sin horario no puede ofrecer citas",
       href: "/panel/agenda/horario",
       accion: d.franjas ? "Ver horario" : "Poner horario",
     },
@@ -178,7 +177,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "temas",
       listo: d.temasCorredor > 0,
       titulo: "Temas que van a ti",
-      detalle: d.temasCorredor ? `${cosas(d.temasCorredor, "tema", "temas")} que no contesta y te pasa` : "No sabe qué temas pasarte a ti",
+      detalle: d.temasCorredor ? `${plural(d.temasCorredor, "tema", "temas")} que no contesta y te pasa` : "No sabe qué temas pasarte a ti",
       href: "/panel/cerebro?ver=contesta#reglas",
       accion: "Elegirlos",
     },
@@ -186,7 +185,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "ensenado",
       listo: d.sabe >= MINIMO_ENSENADO,
       titulo: `Al menos ${MINIMO_ENSENADO} cosas enseñadas`,
-      detalle: d.sabe ? `Lleva ${cosas(d.sabe, "cosa", "cosas")}` : "Todavía no le enseñaste nada",
+      detalle: d.sabe ? `Lleva ${plural(d.sabe, "cosa", "cosas")}` : "Todavía no le enseñaste nada",
       href: "/panel/cerebro?ver=sabe#ensenar",
       accion: "Enseñarle",
     },
@@ -194,7 +193,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "preguntas",
       listo: d.preguntas === 0,
       titulo: "Preguntas contestadas",
-      detalle: d.preguntas ? `${cosas(d.preguntas, "pregunta espera", "preguntas esperan")} tu respuesta` : "No te debe ninguna",
+      detalle: d.preguntas ? `${plural(d.preguntas, "pregunta espera", "preguntas esperan")} tu respuesta` : "No te debe ninguna",
       href: "/panel/cerebro?ver=necesita",
       accion: "Contestar",
     },
@@ -243,11 +242,7 @@ export function resumenHorario(franjas: { dia_semana: number; hora_inicio: strin
       .filter((f) => f.dia_semana === d)
       .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
       .map((f) => `${hora(f.hora_inicio)}–${hora(f.hora_fin)}`);
-    if (del.length)
-      salida.push({
-        dia: NOMBRES_DIA[d],
-        texto: del.length > 1 ? `${del.slice(0, -1).join(", ")} y ${del.at(-1)}` : del[0],
-      });
+    if (del.length) salida.push({ dia: NOMBRES_DIA[d], texto: enLista(del) });
   }
   return salida;
 }
@@ -260,5 +255,5 @@ export function diasDelHorario(dias: DiaHorario[]): string {
   const nombres = dias.map((d, i) => (i === 0 ? d.dia : d.dia.toLowerCase()));
   if (dias.length === 1) return nombres[0];
   if (seguidos && dias.length > 2) return `${nombres[0]} a ${nombres.at(-1)}`;
-  return `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
+  return enLista(nombres);
 }

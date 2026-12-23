@@ -1,6 +1,7 @@
 import type { Franja } from "@/lib/agenda/disponibilidad";
 import { etiquetaCorta, rangoBloqueo } from "@/lib/agenda/formato";
 import { zonaDeCasa } from "@/lib/agenda/ruta";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { Corredor } from "@/lib/datos/tipos";
 import type { Apartado, MiDia } from "@/lib/panel/agenda-datos";
 import { cuantoLibre, enlaceAgenda, mayuscula, nombreDe, ratosLibres, sinRatosLibres } from "@/lib/panel/agenda-vista";
@@ -39,7 +40,7 @@ export function PorAnotar({ visitas, zona }: { visitas: MiDia["porAnotar"]; zona
                 <span className="u-fila-texto">
                   <span className="u-fila-titulo">{nombre}</span>
                   <span className="u-fila-detalle">
-                    {etiquetaCorta(new Date(v.inicio), zona)}
+                    {sinPartirHora(etiquetaCorta(new Date(v.inicio), zona))}
                     {v.casa && ` · ${zonaDeCasa(v.casa) ?? v.casa.titulo}`}
                   </span>
                 </span>
@@ -65,7 +66,7 @@ export function RatosLibres({ corredor, ruta, horarios, hoy, conGoogle }: { corr
             <li key={r.href} className="u-lista-item">
               <EnlaceRapido href={r.href} className="u-fila">
                 <span className="u-fila-texto">
-                  <span className="u-fila-titulo">{r.texto}</span>
+                  <span className="u-fila-titulo">{sinPartirHora(r.texto)}</span>
                   <span className="u-fila-detalle">{[r.dura, r.ojo].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className="u-fila-derecha u-agenda-anotar">

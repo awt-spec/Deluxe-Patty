@@ -1,4 +1,5 @@
 import { ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
+import { enLista } from "@/lib/formato";
 import { cuantoCambioLaEspera, duracion, PERIODOS_CEREBRO, sinCambios, type CuentaPatty, type PeriodoCerebro } from "@/lib/panel/cerebro-cifras";
 import type { datosResumen } from "@/lib/panel/cerebro-datos";
 import type { PreguntaParaTi } from "@/lib/panel/cerebro-saber";
@@ -223,7 +224,7 @@ function Completitud({ c, asistente, sabe }: { c: Completa; asistente: string; s
         </Lista>
       )}
       <p className="u-cerebro-ya-tiene">
-        {c.hechos.length > 0 ? `Ya tiene: ${c.hechos.map((h) => h.charAt(0).toLowerCase() + h.slice(1)).join(", ")}${sabe ? ` y ${sabe === 1 ? "1 cosa que sabe" : `${miles(sabe)} cosas que sabe`}` : ""}.` : "Todavía no tiene nada tuyo."}
+        {c.hechos.length > 0 ? `Ya tiene: ${enLista([...c.hechos.map((h) => h.charAt(0).toLowerCase() + h.slice(1)), ...(sabe ? [sabe === 1 ? "1 cosa que sabe" : `${miles(sabe)} cosas que sabe`] : [])])}.` : "Todavía no tiene nada tuyo."}
       </p>
     </Tarjeta>
   );

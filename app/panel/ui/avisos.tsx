@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { AvisoPanel, TipoAviso, Urgencia } from "@/lib/panel/atencion-reglas";
+import { telefonoBonito } from "@/lib/crm/perfil";
+import { cuantosDelGrupo, GRUPOS_AVISOS, type AvisoPanel, type TipoAviso } from "@/lib/panel/atencion-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
 import { ComoTeFue } from "../agenda/como-te-fue";
 import { avisosDelPanel } from "../avisos-acciones";
@@ -31,6 +32,7 @@ export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono }> = {
   no_llego: { Icono: IconoAlerta, tono: "rojo" },
   visita_hoy: { Icono: IconoAgenda, tono: "morado" },
   visita_sin_confirmar: { Icono: IconoAgenda, tono: "ambar" },
+  visita_manana: { Icono: IconoAgenda, tono: "ambar" },
   visita_sin_resultado: { Icono: IconoAgenda, tono: "morado" },
   seguimiento: { Icono: IconoTelefono, tono: "ambar" },
   oferta_quieta: { Icono: IconoReloj, tono: "ambar" },
@@ -41,18 +43,13 @@ export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono }> = {
   duenos: { Icono: IconoLlave, tono: "gris" },
 };
 
-const GRUPOS: { urgencia: Urgencia; nombre: string; tono: Tono }[] = [
-  { urgencia: "ya", nombre: "Ahora", tono: "rojo" },
-  { urgencia: "hoy", nombre: "Hoy", tono: "ambar" },
-  { urgencia: "pronto", nombre: "Esta semana", tono: "gris" },
-];
-
-/** Un aviso como fila (en la campana y en Inicio). Lo que se puede, se resuelve ahí mismo sin abrir otra pantalla. */
+/** Un aviso como fila (en la campana y en Inicio). Lo que se puede, se resuelve ahí mismo sin abrir otra pantalla: a quien hay que
+    llamar, el teléfono de la izquierda lo llama. */
 export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void }) {
   const { Icono, tono } = ICONO_AVISO[a.tipo];
   const dentro = (
     <>
-      <CajaIcono Icono={Icono} tono={tono} />
+      {!a.telefono && <CajaIcono Icono={Icono} tono={tono} />}
       <span className="u-fila-texto">
         <span className="u-aviso-titulo">{a.titulo}</span>
         {a.detalle && <span className="u-aviso-detalle">{a.detalle}</span>}
@@ -65,6 +62,11 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
   );
   return (
     <li className={`u-lista-item u-aviso-item${a.recordatorioDe ? " u-aviso-con-botones" : ""}`}>
+      {a.telefono && (
+        <a href={`tel:${telefonoE164(a.telefono)}`} className="u-aviso-llamar" title={telefonoBonito(a.telefono)} aria-label={`${a.titulo} por teléfono`}>
+          <CajaIcono Icono={IconoTelefono} tono="verde" />
+        </a>
+      )}
       {a.visitaDe ? (
         <ComoTeFue visita={a.visitaDe} className="u-fila u-aviso-fila" etiqueta={[a.titulo, a.detalle, a.cuando].filter(Boolean).join(". ")}>
           {dentro}
@@ -77,11 +79,6 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
         <EnlaceRapido href={a.href} className="u-fila u-aviso-fila" onClick={alTocar}>
           {dentro}
         </EnlaceRapido>
-      )}
-      {a.telefono && (
-        <a href={`tel:${telefonoE164(a.telefono)}`} className="u-boton-icono u-aviso-boton u-aviso-llamar" aria-label={`${a.titulo} por teléfono`}>
-          <IconoTelefono tamano={18} />
-        </a>
       )}
       {a.recordatorioDe && <AccionesRecordatorio cliente={a.recordatorioDe.id} nombre={a.recordatorioDe.nombre} />}
     </li>
@@ -152,12 +149,12 @@ export function Avisos({ asistente }: { asistente: string }) {
       )}
       {!falla &&
         avisos &&
-        GRUPOS.map((g) => {
+        GRUPOS_AVISOS.map((g) => {
           const suyos = avisos.filter((a) => a.urgencia === g.urgencia);
           return suyos.length ? (
             <section key={g.urgencia} className="u-avisos-grupo" aria-label={g.nombre}>
               <h3 className="u-avisos-titulo">
-                {g.nombre} <Numero tono={g.tono}>{suyos.length}</Numero>
+                {g.nombre} <Numero tono={g.tono}>{cuantosDelGrupo(suyos)}</Numero>
               </h3>
               <ul className="u-lista">
                 {suyos.map((a) => (

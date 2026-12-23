@@ -178,10 +178,11 @@ export function armarCartera(d: {
   const casaVista = new Map<string, string>();
   const deCliente = new Map<string, { total: number; hechas: number; proxima: FilaVisita | null; sinResultado: FilaVisita | null; ultima: string | null }>();
   for (const v of d.visitas) {
-    if (v.propiedad_id && !casaVista.has(v.contacto_id)) casaVista.set(v.contacto_id, v.propiedad_id);
     const suyas = deCliente.get(v.contacto_id) ?? { total: 0, hechas: 0, proxima: null, sinResultado: null, ultima: null };
     deCliente.set(v.contacto_id, suyas);
     if (v.estado === "cancelada") continue;
+    // Si no llegó, tampoco la vio.
+    if (v.propiedad_id && v.estado !== "no_asistio" && !casaVista.has(v.contacto_id)) casaVista.set(v.contacto_id, v.propiedad_id);
     suyas.total++;
     if (v.estado === "realizada") suyas.hechas++;
     const viva = v.estado === "agendada" || v.estado === "confirmada";

@@ -5,7 +5,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { ChatAbierto } from "../chat";
 import { leerCasas, leerChat, leerHuella } from "../datos";
-import { Ficha, FichaCargando } from "../ficha";
+import { Ficha, FichaCargando, OtrosLaQuieren } from "../ficha";
 import { nombreChico } from "../lista-reglas";
 
 type Props = { params: Promise<{ id: string }> };
@@ -36,6 +36,11 @@ export default async function PaginaChat({ params }: Props) {
       asistente={asistente}
       // No se esperan: el chat abre ya y ellas llegan después.
       casas={leerCasas(chat.cliente.id)}
+      otros={
+        <Suspense fallback={null}>
+          <OtrosLaQuieren id={chat.id} />
+        </Suspense>
+      }
       ficha={
         <Suspense fallback={<FichaCargando />}>
           <Ficha id={chat.id} />

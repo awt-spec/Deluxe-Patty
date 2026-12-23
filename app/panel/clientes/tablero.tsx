@@ -30,7 +30,8 @@ export function Tablero({ filas, cerrados, perdidos, enlace }: { /** Los que se 
     setEncima(null);
     setLleva(null);
     const f = filas.find((x) => x.c.id === ev.dataTransfer.getData("text/plain"));
-    if (f) mover(f, etapa);
+    // Soltarlo donde estaba es arrepentirse: en Cerró abría la ventana de la venta.
+    if (f && f.c.etapa !== etapa) mover(f, etapa);
   };
 
   return (

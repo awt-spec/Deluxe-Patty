@@ -508,6 +508,12 @@
     letter-spacing: 0;
     color: var(--u-tinta-3);
   }
+  .u-cifra-valor > [data-larga="algo"] {
+    font-size: 0.84em;
+  }
+  .u-cifra-valor > [data-larga="mucho"] {
+    font-size: 0.72em;
+  }
   /* La tendencia va abajo a la derecha, al lado de la comparación: arriba le quitaba sitio a la cifra. */
   .u-cifra-mini {
     grid-area: 3 / 2;
@@ -755,6 +761,17 @@
     display: grid;
     gap: 5px;
     min-width: 0;
+  }
+  /* Al volver a un campo con un error la pantalla solo se mueve si hace falta: que no quede detrás de las barras ni, en el teléfono, del
+     teclado. */
+  .u-campo :is(input, select, textarea, button),
+  [data-error-general] {
+    scroll-margin-block: calc(var(--u-barra-alto) + 130px) 130px;
+  }
+  @media (max-width: 899px) {
+    .u-campo :is(input, select, textarea) {
+      scroll-margin-bottom: 45dvh;
+    }
   }
   .u-campo-nombre {
     font-size: var(--u-letra-chica);
@@ -1043,16 +1060,15 @@
   button.u-escoger-boton:hover {
     color: var(--u-tinta);
   }
+  /* Por encima de todo y pegada a su campo: el lugar y el tamaño los pone elegir.tsx. */
   .u-escoger-lista {
-    position: absolute;
+    position: fixed;
     z-index: 45;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
+    inset: auto;
     display: flex;
     flex-direction: column;
-    min-width: 240px;
-    max-height: 316px;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
     border: 1px solid var(--u-borde);
     border-radius: 10px;
@@ -2397,6 +2413,8 @@
     font-weight: 700;
   }
   .u-hoja-cuerpo {
+    /* Lo de `.u-oculto` se recorta aquí: sin esto estiraba la hoja y su cabecera se iba al bajar. */
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;

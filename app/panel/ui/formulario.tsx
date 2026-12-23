@@ -171,7 +171,7 @@ export function Formulario({
     if (repetido && ref.current) reponer(ref.current, repetido);
   }, [repetido]);
 
-  // El error se ve: se abre lo plegado, se enfoca el campo y queda a media pantalla.
+  // El error se ve: se abre lo plegado y se enfoca el campo. La pantalla solo se mueve si no estaba a la vista (el margen, en ui.css).
   useEffect(() => {
     if (!error) return;
     const form = ref.current;
@@ -182,7 +182,7 @@ export function Formulario({
     const donde = control instanceof HTMLElement ? control : form?.querySelector<HTMLElement>("[data-error-general]");
     for (let d = donde?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
     if (control instanceof HTMLElement) control.focus({ preventScroll: true });
-    donde?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    donde?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [error]);
 
   const estado = useMemo(

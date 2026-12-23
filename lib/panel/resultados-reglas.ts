@@ -1,7 +1,7 @@
 import { fechaIso, fechaLocal, minutosLocales } from "../agenda/tiempo";
 import { fechaCierre, ganado, type Cliente, type FilaCasa, type FilaVisita } from "../crm/cartera";
 import type { Casa } from "../crm/casas";
-import { porcentaje } from "../crm/contable";
+import { montoClaro, porcentaje } from "../crm/contable";
 import { hayMonto, montoExacto, type Moneda, type Montos } from "../crm/dinero";
 import { telefonoBonito, type Etapa } from "../crm/perfil";
 import { filasDeCierre, NOMBRE_ORIGEN, type FilaCierre, type Resultados, type Tipo, type Trato } from "../crm/resultados";
@@ -29,8 +29,8 @@ export const monedasCon = (m: Montos): Moneda[] => MONEDAS.filter((k) => m[k] > 
 
 /** Un renglón por moneda, sin las que están en cero. Sin nada, "$0". */
 export function lineasDeDinero(m: Montos): string[] {
-  const lineas = monedasCon(m).map((k) => montoExacto(m[k], k));
-  return lineas.length ? lineas : [montoExacto(0, "USD")];
+  const lineas = monedasCon(m).map((k) => montoClaro(m[k], k));
+  return lineas.length ? lineas : [montoClaro(0, "USD")];
 }
 /** "$34.400 y ₡4.800.000". */
 export const dineroEnFrase = (m: Montos) => lineasDeDinero(m).join(" y ");
@@ -172,7 +172,7 @@ const HASTA: Record<"llego" | "vio" | "negocio", { quedaron: string; lejos: stri
   negocio: { quedaron: "Negociaron y no han cerrado", lejos: "negociando" },
 };
 
-const textoComision = (f: FilaCierre) => (f.comision === null ? "Falta la comisión" : montoExacto(f.comision, f.moneda));
+const textoComision = (f: FilaCierre) => (f.comision === null ? "Falta la comisión" : montoClaro(f.comision, f.moneda));
 /** Abre la ficha en el cierre, que es lo que se corrige desde estas listas. */
 const deCierre = (f: FilaCierre, ahora: Date, zona: string): Renglon => ({
   ...quien(f.cliente),
@@ -184,9 +184,9 @@ const deCierre = (f: FilaCierre, ahora: Date, zona: string): Renglon => ({
 /** Lo que ofrece y cuánto menos es, por separado; sin oferta, lo que pide la casa. "al mes": es una renta. */
 export function partesDeOferta(t: Trato): { dato: string; abajo: string | null } {
   const alMes = t.cliente.operacion === "alquiler" ? " al mes" : "";
-  const pide = t.lista ? `pide ${montoExacto(t.lista, t.moneda)}${alMes}` : null;
+  const pide = t.lista ? `pide ${montoClaro(t.lista, t.moneda)}${alMes}` : null;
   if (t.oferta === null) return { dato: "Sin oferta todavía", abajo: pide };
-  return { dato: `Ofrece ${montoExacto(t.oferta, t.moneda)}${alMes}`, abajo: t.diferencia === null ? pide : contraLista(t.diferencia / 100) };
+  return { dato: `Ofrece ${montoClaro(t.oferta, t.moneda)}${alMes}`, abajo: t.diferencia === null ? pide : contraLista(t.diferencia / 100) };
 }
 
 /** "Ofrece $1.100.000 · 12 % menos" */
@@ -267,7 +267,7 @@ export function listasDeResultados(b: Base): ListaDe[] {
     lista(
       "vendido",
       "En cuánto cerraron",
-      r.cierres.filas.map((f) => ({ ...cierre(f), derecha: f.precio === null ? "Falta el precio" : `${montoExacto(f.precio, f.moneda)}${f.operacion === "alquiler" ? " al mes" : ""}` })),
+      r.cierres.filas.map((f) => ({ ...cierre(f), derecha: f.precio === null ? "Falta el precio" : `${montoClaro(f.precio, f.moneda)}${f.operacion === "alquiler" ? " al mes" : ""}` })),
       hayMonto(r.cierres.vendido) ? `Vendiste ${dineroEnFrase(r.cierres.vendido)}${r.cierres.alquileres ? ", sin contar los alquileres" : ""}.` : undefined,
     ),
     lista(
@@ -276,7 +276,7 @@ export function listasDeResultados(b: Base): ListaDe[] {
       r.puedeEntrar.tratos.map((t) => ({
         ...quien(t.cliente),
         detalle: [t.casa?.titulo ?? "Falta anotar por cuál casa", avisoDeCasa(t) ?? (t.reservada ? "Casi seguro: la casa ya está reservada" : textoOferta(t))].join(" · "),
-        derecha: t.cliente.comision.monto > 0 ? montoExacto(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
+        derecha: t.cliente.comision.monto > 0 ? montoClaro(t.cliente.comision.monto, t.cliente.comision.moneda) : "Falta el precio",
       })),
       hayMonto(r.puedeEntrar.todo) ? `Tu comisión si cierran todos: ${dineroEnFrase(r.puedeEntrar.todo)}. Es de hoy y cuenta uno por casa.` : undefined,
     ),
@@ -296,7 +296,7 @@ export function listasDeResultados(b: Base): ListaDe[] {
     ...pasos,
     ...r.origenes.map((o) => lista(`origen-${o.origen}`, o.nombre, contados.filter(({ c }) => (c.origen ?? "otro") === o.origen).map((x) => x.renglon), "Los que llegaron, vieron una casa o cerraron en este periodo.")),
     ...r.perdidos.motivos.map((m, i) => lista(m.motivo ? `motivo-${i}` : "sin-motivo", m.motivo ?? "Perdidos sin motivo anotado", m.clientes.map((c) => ({ ...sePerdio(c), detalle: `Se perdió el ${dia(c.etapa_at)}` })), m.motivo ? undefined : "Ábrelos y anota por qué: así sabes qué mejorar.")),
-    lista("sin-comision", "Cierres sin tu comisión anotada", r.sinComision.map((f) => ({ ...cierre(f), derecha: f.precio === null ? "Falta el precio" : montoExacto(f.precio, f.moneda) })), "Ábrelos, toca «Cambiar el cierre» y anótala: mientras tanto cuentan como cero."),
+    lista("sin-comision", "Cierres sin tu comisión anotada", r.sinComision.map((f) => ({ ...cierre(f), derecha: f.precio === null ? "Falta el precio" : montoClaro(f.precio, f.moneda) })), "Ábrelos, toca «Cambiar el cierre» y anótala: mientras tanto cuentan como cero."),
     lista("no-llegaron", "No llegaron a la visita", noLlegaron.flatMap(deVisita)),
     lista("sin-anotar", "Visitas sin anotar", sinAnotar.flatMap(deVisita), "Ya pasaron y no dicen si el cliente llegó. Ábrelas, anótalo y estas cuentas salen completas."),
     ...cierresPorMes(suyos, casas, r.meses, zona).map((m) => lista(`mes-${m.clave}`, `Cierres de ${m.nombre} de ${m.clave.slice(0, 4)}`, m.filas.map(cierre))),
@@ -431,7 +431,7 @@ export function fraseMeses(meses: Resultados["meses"]): string | null {
     const con = meses.filter((m) => m.ganado[k] > 0);
     if (con.length < MINIMO_MESES) return [];
     const mejor = con.reduce((a, b) => (b.ganado[k] > a.ganado[k] ? b : a));
-    return [`en ${NOMBRE_MONEDA[k]} fue ${mejor.nombre}: ${montoExacto(mejor.ganado[k], k)}`];
+    return [`en ${NOMBRE_MONEDA[k]} fue ${mejor.nombre}: ${montoClaro(mejor.ganado[k], k)}`];
   });
   return frases.length ? `Tu mejor mes ${enLista(frases)}.` : null;
 }
@@ -720,8 +720,8 @@ export function totalesDeCierres(filas: FilaCierre[]): TotalDeCierres[] {
 export const detalleDelTotal = (t: TotalDeCierres): string[] =>
   [
     cuantos(t.cierres, "cierre", "cierres"),
-    t.vendido > 0 && `${montoExacto(t.vendido, t.moneda)} vendidos`,
-    t.rentas > 0 && `${montoExacto(t.rentas, t.moneda)} al mes en alquileres`,
+    t.vendido > 0 && `${montoClaro(t.vendido, t.moneda)} vendidos`,
+    t.rentas > 0 && `${montoClaro(t.rentas, t.moneda)} al mes en alquileres`,
     t.comision > 0 && t.sinComision > 0 && `${t.sinComision} sin comisión anotada`,
   ].filter((x): x is string => !!x);
 
