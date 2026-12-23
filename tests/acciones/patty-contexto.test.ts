@@ -5,8 +5,10 @@ import { ID, estado, supabaseFalso } from "./entorno";
 // Lo que la asistente sabe de la pantalla en que está la persona (contextoPantalla) y lo que aparta en la agenda con sus palabras.
 
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
+const atencionDe = vi.fn();
+vi.mock("@/lib/panel/atencion", () => ({ atencionDe }));
 
-const { contextoPantalla, hablarConPatty } = await import("@/lib/panel/patty");
+const { contextoPantalla, contextoPatty, hablarConPatty } = await import("@/lib/panel/patty");
 const { armarLista, paraLlamar } = await import("@/lib/crm/lista-clientes");
 const { datosDeLaLista } = await import("@/app/panel/clientes/(lista)/datos");
 
@@ -255,6 +257,27 @@ describe("lo que se está viendo", () => {
     const caida = { from: () => { throw new Error("base caída +50688880001"); } };
     expect(await contextoPantalla(caida as never, corredor, "/panel/duenos", AHORA)).toBe("Pantalla: Dueños directos (/panel/duenos).");
     expect(JSON.stringify(registro.mock.calls)).toContain("error_patty_pantalla");
+    expect(JSON.stringify(registro.mock.calls)).not.toContain("50688880001");
+    registro.mockRestore();
+  });
+});
+
+describe("quién espera respuesta", () => {
+  const deps = { repo: { datosPlan: async () => ({ citasHoy: [], citasManana: 0, borradoresPendientes: 0, conversacionesEscaladas: [] }), propiedadesActivas: async () => [] } } as never;
+
+  it("sale de los avisos del menú y la campana, también desde la extensión", async () => {
+    atencionDe.mockResolvedValue([{ clave: "a", tipo: "sin_contestar", urgencia: "ya", titulo: "Laura Ficticia escribió y nadie le ha contestado", cuando: "hace 2 h", href: `/panel/conversaciones/${ID.conversacion}`, accion: "Contestar" }]);
+    expect(await contextoPatty(deps, db as never, corredor, AHORA)).toContain("- Laura Ficticia escribió y nadie le ha contestado (hace 2 h)");
+    expect(atencionDe).toHaveBeenCalledWith(db, corredor, AHORA);
+  });
+
+  it("si no se pudo leer no dice «ninguno», contesta con lo demás y no deja datos en el registro", async () => {
+    atencionDe.mockRejectedValue(new Error("base caída +50688880001"));
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const t = await contextoPatty(deps, db as never, corredor, AHORA);
+    expect(t).not.toContain("esperan respuesta ahora");
+    expect(t).toContain("Laura Ficticia");
+    expect(JSON.stringify(registro.mock.calls)).toContain("error_patty_esperan");
     expect(JSON.stringify(registro.mock.calls)).not.toContain("50688880001");
     registro.mockRestore();
   });

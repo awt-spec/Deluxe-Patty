@@ -482,32 +482,41 @@
     padding-right: 16px;
   }
 
+  /* Lo que sobre es para la casa. */
   [data-cuales="cerrados"] .u-tabla-titulo:nth-child(1) {
-    width: 26%;
+    width: 25%;
   }
-  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(3),
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(3) {
+    width: 134px;
+  }
   [data-cuales="cerrados"] .u-tabla-titulo:nth-child(4) {
-    width: 142px;
+    width: 126px;
   }
-  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(5),
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(5) {
+    width: 110px;
+  }
   [data-cuales="cerrados"] .u-tabla-titulo:nth-child(6) {
-    width: 112px;
+    width: 104px;
   }
   [data-cuales="cerrados"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
     padding-left: 26px;
   }
 
+  /* Lo que sobre es para lo que buscaba: con eso se decide si vale la pena volver a llamarlo. */
   [data-cuales="perdidos"] .u-tabla-titulo:nth-child(1) {
     width: 24%;
   }
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(2) {
+    width: 15%;
+  }
   [data-cuales="perdidos"] .u-tabla-titulo:nth-child(3) {
-    width: 158px;
+    width: 154px;
   }
   [data-cuales="perdidos"] .u-tabla-titulo:nth-child(5) {
-    width: 124px;
+    width: 116px;
   }
   [data-cuales="perdidos"] .u-tabla-titulo:nth-child(6) {
-    width: 98px;
+    width: 90px;
   }
 
   /* «8800 0026 · Búsqueda de due…» o «Patty le escribió hace 5…» no dicen nada: que bajen de renglón. */
@@ -758,6 +767,11 @@
 }
 .u-clientes-tarjeta[data-lleva="si"] {
   opacity: 0.45;
+}
+/* El aviso y la asistente flotan sobre el tablero: mientras se lleva una tarjeta no la atajan, y cae en la columna que tapan. */
+body:has(.u-clientes-tarjeta[data-lleva="si"]) :is(.u-flotante-aviso, .u-mascota) {
+  opacity: 0.5;
+  pointer-events: none;
 }
 .u-clientes-tarjeta-nombre {
   max-width: 100%;

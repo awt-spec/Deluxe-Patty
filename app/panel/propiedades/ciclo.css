@@ -224,6 +224,15 @@
   border-top: 1px solid var(--u-borde);
   background: var(--u-superficie);
 }
+.u-ciclo-sale {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 599px) {
   .u-ciclo-hoja {
     padding-inline: 16px;
@@ -232,8 +241,12 @@
     padding-inline: 16px;
   }
   .u-ciclo-botones {
+    flex-wrap: wrap;
     margin-inline: -16px;
     padding-inline: 16px;
+  }
+  .u-ciclo-sale {
+    flex: 1 0 100%;
   }
   .u-ciclo-botones > .u-boton {
     flex: 1;

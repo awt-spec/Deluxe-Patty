@@ -136,17 +136,19 @@ describe("la nota de voz", () => {
     expect(m.pasarATexto).toHaveBeenCalledOnce();
   });
 
-  it("si el navegador no puede grabar, no deja el micrófono abierto y lo dice", async () => {
+  it.each([
+    ["no sabe grabar", (m: ReturnType<typeof montar>) => m.grabar.mockImplementationOnce(() => { throw new Error("NotSupportedError"); })],
+    ["falla al arrancar", (m: ReturnType<typeof montar>) => m.grabar.mockImplementationOnce(() => Object.assign(new GrabadoraFalsa(), { start: () => { throw new Error("InvalidStateError"); } }) as unknown as MediaRecorder)],
+  ])("si el navegador %s, no deja el micrófono abierto y lo dice", async (_, romper) => {
     const m = montar();
     const micro = flujoFalso();
-    m.grabar.mockImplementationOnce(() => {
-      throw new Error("NotSupportedError");
-    });
+    romper(m);
     void m.voz.empezar();
     m.pedidos[0]!.aceptar(micro.flujo);
     await asentar();
     expect(micro.abierto()).toBe(false);
     expect(m.alFallar).toHaveBeenCalledWith(expect.stringContaining("micrófono"));
+    await vi.advanceTimersByTimeAsync(3000);
     expect(m.ahora()).toEqual({ estado: "quieta", segundos: 0 });
   });
 

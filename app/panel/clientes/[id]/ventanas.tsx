@@ -51,7 +51,7 @@ export function AnotarOferta({ abierta, alCerrar, cliente, nombre }: Ventana & {
 
 function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
   const [casa, setCasa] = useState(d.casa ?? "");
-  const [escrito, setEscrito] = useState<{ monto?: string; moneda?: string }>({});
+  const [escrito, setEscrito] = useState<{ monto?: string; moneda?: string }>(d.oferta ? { monto: enElCampo(d.oferta.monto) } : {});
   const elegida = d.casas.find((c) => c.id === casa) ?? null;
   const deAntes = d.oferta && casa === (d.casa ?? "") ? d.oferta : null;
   const moneda = deAntes?.moneda ?? elegida?.moneda ?? d.oferta?.moneda ?? "USD";

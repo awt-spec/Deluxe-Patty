@@ -15,4 +15,4 @@ export function listaDe(ruta: string): Destino {
 }
 
 /** "Volver a Clientes", "Volver a la casa", "Volver al chat". */
-export const volverA = (nombre: string) => `Volver ${nombre.startsWith("El ") ? "al" : "a"} ${nombre.replace(/^El /, "").replace(/^La /, "la ")}`;
+export const volverA = (nombre: string) => `Volver ${nombre.startsWith("El ") ? "al" : "a"} ${nombre.replace(/^El /, "").replace(/^La(s?) /, "la$1 ")}`;

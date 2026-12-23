@@ -18,6 +18,17 @@ export const conLaRapida = (escrito: string, rapida: string) => (escrito.trim() 
 /** Lo que no salió vuelve a la caja, delante de lo que ella alcanzó a escribir mientras tanto. */
 export const devolver = (noSalio: string, escrito: string) => (escrito.trim() ? `${noSalio.trimEnd()}\n${escrito}` : noSalio);
 
+/** Lo de abajo del chat: `cual` es la respuesta por aprobar, y `elegida` lo que ella tocó, mientras siga habiendo una. */
+export interface Vista {
+  cual: string | null;
+  elegida: "patty" | "otra" | null;
+}
+/** Si la respuesta llega mientras ella escribe, graba o elige fotos (`ocupada`), se queda su caja y la propuesta se le ofrece arriba. */
+export const alCambiarRespuesta = (antes: Vista, cual: string | null, ocupada: boolean): Vista => ({
+  cual,
+  elegida: cual === null ? null : (antes.elegida ?? (antes.cual === null && ocupada ? "otra" : null)),
+});
+
 /** Más que estos no se guardan: se olvidan los que llevan más tiempo sin tocarse. */
 const MAX_ESCRITOS = 100;
 

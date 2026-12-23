@@ -1,6 +1,7 @@
 import type { FilaBloqueo } from "./guardar-bloqueos";
 import { conPunto, diaConAnio, diaLargo, etiquetaCorta, horaCorta, rangoBloqueo } from "./formato";
 import { aUtc, diasEntreFechas, esHora, fechaDeIso, fechaIso, fechaLocal, minutosDe, sumarDias } from "./tiempo";
+import { enLista } from "../formato";
 import { LIMITES, textoLibre } from "../panel/texto-libre";
 
 // "Apartar tiempo" con botones: lo que se eligió → los ratos que se guardan, y cómo se le cuenta. Nunca supone un día ni un rato:
@@ -61,7 +62,6 @@ export function leerApartado(f: { get(nombre: string): unknown }, zona: string, 
   return { ok: true, filas, duda };
 }
 
-const enLista = (partes: string[]) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`);
 const EN_EL_AVISO = 3;
 
 /** "Tiempo apartado: …" con lo que quedó guardado y, si ahí ya tiene visitas, cuántas y cuándo (nadie las cancela). */

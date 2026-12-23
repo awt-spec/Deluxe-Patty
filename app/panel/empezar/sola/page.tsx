@@ -60,7 +60,7 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
               {!barras && <Nota tono="ambar">No se pudo leer cómo le ha ido. Vuelve a abrir esta pantalla en un momento.</Nota>}
               {barras && respuestas > 0 && (
                 <div data-patty="sola-cifras">
-                  <Barras etiqueta="Respuestas de los últimos 30 días" filas={barras.map((b) => ({ ...b, detalle: `${Math.round((b.valor / respuestas) * 100)} %` }))} />
+                  <Barras etiqueta="Respuestas de los últimos 30 días" filas={barras} />
                 </div>
               )}
               {/* Con la respuesta automática casi no hay respuestas revisadas: el veredicto diría «son pocas» sin serlo. */}

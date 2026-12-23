@@ -6,7 +6,7 @@ import { fechaIso, fechaLocal } from "../agenda/tiempo";
 import { sinPartirHora } from "../crm/lista-clientes";
 import type { Corredor } from "../datos/tipos";
 import type { Agenda } from "./agenda-datos";
-import { comoSeLlama } from "./visita-reglas";
+import { comoSeLlama, sinPartir } from "./visita-reglas";
 
 // Cómo queda el día con la visita que se está por agendar o mover ya puesta: la misma ruta de la agenda (lib/agenda/ruta.ts) y las
 // mismas dudas que se van a preguntar al guardar (lib/agenda/revisar-hora.ts). Puro; se pide con `comoQuedaElDia`.
@@ -87,7 +87,7 @@ export function diaPrevisto({
         hasta: reloj(p.visita.fin),
         quien: p.visita.quien,
         donde: p.zona,
-        salida: salida && sinPartirHora(salida),
+        salida: salida && sinPartir(salida),
         tarde: llegaTarde && salida !== null,
       };
     }),
@@ -95,7 +95,7 @@ export function diaPrevisto({
     problema: yaPaso(inicio, ahora) ? "Esa hora ya pasó. Elige una más tarde." : encima ? conPunto(`A esa hora ya tienes la visita de ${encima.quien}, ${deHasta(encima)}`) : null,
     dudas: encima
       ? []
-      : dudasDeVisita({ inicio, fin, ahora, zona, franjas: agenda.horarios, bloqueos: agenda.apartado, zonaCasa: zonaDeCasa(casa), otras: enPie.map((v) => ({ inicio: v.inicio, fin: v.fin, zona: zonaDeCasa(v.casa) })) }).map(sinPartirHora),
+      : dudasDeVisita({ inicio, fin, ahora, zona, franjas: agenda.horarios, bloqueos: agenda.apartado, zonaCasa: zonaDeCasa(casa), otras: enPie.map((v) => ({ inicio: v.inicio, fin: v.fin, zona: zonaDeCasa(v.casa) })) }).map(sinPartir),
     vuelta: vuelta ? conPunto(sinPartirHora(`Vuelves a ${vuelta.a} cerca de ${horaConArticulo(vuelta.hora, zona)}`)) : null,
   };
 }

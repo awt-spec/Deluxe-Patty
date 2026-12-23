@@ -216,7 +216,7 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
 
   it("reabrir y volver a cerrar es una venta nueva, con la fecha de hoy", async () => {
     const m = montar(CERRO);
-    await hacer(acciones.moverEtapa(ID.cliente, "negociando", true));
+    await hacer(acciones.cambiarEtapa(formulario({ cliente: ID.cliente, etapa: "negociando", seguro: "si" })));
     expect(await cerrar({ precio: "380000", moneda: "USD" })).toMatchObject({ ok: true, aviso: expect.stringMatching(/^Felicidades/) });
     expect(m.cliente()).toMatchObject({ cierre_precio: 380_000, cierre_at: AHORA });
     expect(m.historia().at(-1)).not.toMatch(/corregido/);

@@ -132,12 +132,6 @@ export function quitarNota(notas: string | null, linea: string): string | null {
   return lineas.join("\n") || null;
 }
 
-/** La etapa que se abre: la pedida o, si no, la primera con dueños (lo que más pide atención). */
-export function etapaElegida(pedida: string | undefined, embudo: PasoEmbudo[]): EtapaDueno {
-  if (esEtapaDueno(pedida)) return pedida;
-  return embudo.find((p) => p.ahora > 0)?.clave ?? "nuevo";
-}
-
 /** "Casi seguro que es el dueño" según el puntaje de la revisión (0–100). */
 export function confianzaDueno(puntaje: number | null): { texto: string; tono: "verde" | "azul" | "gris" } {
   if (puntaje === null || !Number.isFinite(puntaje)) return { texto: "Sin revisar", tono: "gris" };
@@ -271,19 +265,4 @@ export function accionesDueno(
   if (etapa === "captado") return { principal: { tipo: "mis_casas", texto: "Pasarla a Mis casas" }, segunda: null };
   if (etapa === "publicada") return { principal: d.propiedadId ? { tipo: "ver_casa", texto: "Ver en Mis casas", propiedadId: d.propiedadId } : null, segunda: null };
   return { principal: avanzar, segunda: null };
-}
-
-// --- Corredores conocidos -------------------------------------------------------------------------------------
-
-const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-/** Busca por nombre, empresa o teléfono (sin tildes ni mayúsculas; en el teléfono solo cuentan los dígitos). */
-export function filtrarConocidos<T extends { nombre: string | null; telefono: string | null; empresa: string | null }>(lista: T[], consulta: string): T[] {
-  const q = sinTildes(consulta.trim()).slice(0, 80);
-  if (!q) return lista;
-  const digitos = q.replace(/\D/g, "");
-  return lista.filter((c) => {
-    if (sinTildes(`${c.nombre ?? ""} ${c.empresa ?? ""}`).includes(q)) return true;
-    return digitos.length >= 3 && (c.telefono ?? "").replace(/\D/g, "").includes(digitos);
-  });
 }

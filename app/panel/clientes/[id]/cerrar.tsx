@@ -13,6 +13,7 @@ import { cerrarVenta, deshacerCambio } from "../acciones";
 import { cierreActual, cuentaDelCierre, enLista, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
 import { Cuenta } from "./cuenta";
 import { Pedido } from "./pedido";
+import { sinPuntoSuelto } from "./reglas/palabras";
 import "./cerrar.css";
 
 /**
@@ -160,7 +161,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
               alCambiar={(visitas) => marcar({ visitas })}
               etiqueta={visitas.length === 1 ? "Cancelar la visita que tenía" : `Cancelar las ${visitas.length} visitas que tenía`}
             >
-              {conPunto(`Es ${enLista(visitas.map((v) => `el ${v.cuando}`))}`.replace(/^Es (?=.* y el )/, "Son "))} No se le escribe.
+              {sinPuntoSuelto(conPunto(`${visitas.length === 1 ? "Es" : "Son"} ${enLista(visitas.map((v) => `el ${v.cuando}`))}`))} No se le escribe.
             </Marca>
           )}
           {!corrige && d.recordatorio && (

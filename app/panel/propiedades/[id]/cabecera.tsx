@@ -62,11 +62,8 @@ export function Encabezado() {
             ))}
           </p>
           <p className="u-casa-linea u-solo-tel">
-            {[f.linea, f.que, casa.codigo].filter(Boolean).map((d) => (
-              <span key={d} className="u-casa-linea-dato">
-                {d}
-              </span>
-            ))}
+            <span className="u-casa-linea-todo">{f.linea}</span>
+            <span className="u-casa-linea-todo">{[f.que, casa.codigo].filter(Boolean).join(" · ")}</span>
           </p>
         </div>
         <div className="u-casa-acciones u-solo-pc">
@@ -145,7 +142,7 @@ function MenuEstado() {
   );
 }
 
-/** Lo que más conviene según cómo está la casa. En una cerrada con todo anotado, nada. */
+/** Lo que más conviene según cómo está la casa. En una cerrada con todo anotado, contarle al dueño cómo le fue. */
 function Principal({ corto = false }: { corto?: boolean }) {
   const { f, abrir, mandar, mandando, tocarEstado, ocupado } = useFicha();
   const { casa } = f;
@@ -154,7 +151,13 @@ function Principal({ corto = false }: { corto?: boolean }) {
     return (
       <button type="button" className="u-boton" data-tipo="primario" disabled={mandando !== null} onClick={() => mandar()}>
         <IconoPersonas tamano={18} />
-        {mandando ? "Abriendo…" : corto ? "Mandársela" : "Mandársela a un cliente"}
+        {mandando ? (
+          "Abriendo…"
+        ) : (
+          <span>
+            Mandársela{!corto && <span className="u-casa-largo"> a un cliente</span>}
+          </span>
+        )}
       </button>
     );
   if (casa.estado === "inactiva")
@@ -163,7 +166,13 @@ function Principal({ corto = false }: { corto?: boolean }) {
         Volver a ofrecerla
       </button>
     );
-  if (casa.estado !== "reservada" && (casa.cierre || casa.cerroOtro)) return null;
+  if (casa.estado !== "reservada" && (casa.cierre || casa.cerroOtro))
+    return (
+      <button type="button" className="u-boton" onClick={() => abrir("informe")}>
+        <IconoDocumento tamano={18} />
+        Informe para el dueño
+      </button>
+    );
   return (
     <button type="button" className="u-boton" data-tipo="primario" onClick={() => abrir("vender")}>
       {casa.estado === "reservada" ? (alquiler ? "Ya se alquiló" : "Ya se vendió") : alquiler ? "Anotar el alquiler" : "Anotar la venta"}

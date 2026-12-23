@@ -279,7 +279,7 @@ export function hechosDelDia(ruta: RutaAgenda, ahora: Date, zona: string): strin
   } else {
     // La hora es la de la frase de Inicio y del plan de la mañana (`salida`): aquí solo se escribe más corta.
     const salir = ruta.siguiente?.salida ? ruta.siguiente.traslado?.salir : null;
-    if (salir) hechos.push(`sal a ${horaConArticulo(salir, zona)}`);
+    if (salir) hechos.push(`${salir > ahora ? "sal" : "la salida era"} a ${horaConArticulo(salir, zona)}`);
     const sinConfirmar = ruta.sinConfirmar.filter(deEseDia).length;
     if (sinConfirmar) hechos.push(`${sinConfirmar} sin confirmar`);
   }
@@ -304,7 +304,8 @@ export function camino(p: ParadaAgenda, base: string | null, ahora: Date): FilaD
   if (!t) return sinTraslado && activa(p.visita.estado) && ms(p.visita.inicio) > ahora.getTime() ? { texto: sinTraslado, mal: false, arreglo: arreglo(p, base) } : null;
   // `salida` solo viene en las que faltan: las demás dicen cuánto fue.
   if (!p.salida) return { texto: `${t.minutos} min desde ${t.desde}`, mal: false, arreglo: null };
-  return { texto: p.salida, mal: t.tarde > 0, arreglo: null };
+  // Si esa hora ya pasó, lo dice: "La salida era a las 3:35 p. m. (25 min desde la anterior)".
+  return { texto: t.salir > ahora ? p.salida : p.salida.replace(/^Sal /, "La salida era "), mal: t.tarde > 0, arreglo: null };
 }
 
 function arreglo({ visita, zona }: ParadaAgenda, base: string | null): FilaDeCamino["arreglo"] {
@@ -372,7 +373,6 @@ export function cuantoLibre(huecos: Hueco[]): string | null {
 
 /** Por qué ese día (hoy o uno que viene) no tiene ratos libres, para no dejar el lugar en blanco. */
 export function sinRatosLibres({ fecha, hoy, horarios, asistente }: { fecha: string; hoy: string; horarios: Franja[]; asistente: string }): string {
-  if (!horarios.length) return `No tienes días marcados: ${asistente} no ofrece visitas.`;
   if (!horarios.some((h) => h.dia_semana === f(fecha).diaSemana)) return `Ese día no recibes visitas: ${asistente} no las ofrece.`;
   return fecha === hoy ? "Hoy ya no queda tiempo para otra visita." : "Ese día ya está lleno.";
 }

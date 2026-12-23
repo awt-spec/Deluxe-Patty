@@ -1,4 +1,3 @@
-import { aUtc, minutosDe, type FechaLocal } from "../agenda/tiempo";
 import { precioIncreible } from "../crm/cierre";
 import { NO_ENTENDI_MONTO, centavos, cifraAmbigua, leerCifra } from "../crm/dinero";
 import { LIMITES, limpiarTexto, textoLibre } from "./texto-libre";
@@ -227,7 +226,7 @@ export function rutaDePropiedad(ruta: string, propiedadId: string): boolean {
   return new RegExp(`^${propiedadId}/originales/[0-9]+-[a-z0-9]+\\.(jpg|png|webp|heic)$`).test(ruta);
 }
 
-// --- Horario y bloqueos ----------------------------------------------------------------------------
+// --- Horario ----------------------------------------------------------------------------
 
 export const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -235,56 +234,6 @@ export interface Franja {
   dia_semana: number;
   hora_inicio: string;
   hora_fin: string;
-}
-
-const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-export function leerFranja(f: Campos, existentes: Franja[]): Validado<Franja> {
-  const dia = Number(texto(f, "dia"));
-  const inicio = texto(f, "desde");
-  const fin = texto(f, "hasta");
-  if (!Number.isInteger(dia) || dia < 0 || dia > 6) return { ok: false, motivo: "Elige el día." };
-  if (!HORA.test(inicio) || !HORA.test(fin)) return { ok: false, motivo: "Revisa las horas." };
-  if (minutosDe(fin) <= minutosDe(inicio)) return { ok: false, motivo: "La hora de fin tiene que ser después del inicio." };
-  const choca = existentes.some(
-    (e) => e.dia_semana === dia && minutosDe(inicio) < minutosDe(e.hora_fin) && minutosDe(e.hora_inicio) < minutosDe(fin),
-  );
-  if (choca) return { ok: false, motivo: `Esa franja se encima con otra del ${DIAS_SEMANA[dia].toLowerCase()}.` };
-  return { ok: true, valor: { dia_semana: dia, hora_inicio: inicio, hora_fin: fin } };
-}
-
-function fechaDe(valor: string): FechaLocal | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
-  if (!m) return null;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  if (d.getUTCMonth() + 1 !== Number(m[2])) return null;
-  return { anio: Number(m[1]), mes: Number(m[2]), dia: Number(m[3]), diaSemana: d.getUTCDay() };
-}
-
-/**
- * Un bloqueo de la agenda en hora local del corredor. Sin horas, bloquea los días completos
- * (del inicio del primer día al final del último).
- */
-export function leerBloqueo(
-  f: Campos,
-  zona: string,
-  ahora: Date,
-): Validado<{ inicio: Date; fin: Date; motivo: string | null }> {
-  const desde = fechaDe(texto(f, "fecha_desde"));
-  const hasta = fechaDe(texto(f, "fecha_hasta") || texto(f, "fecha_desde"));
-  if (!desde || !hasta) return { ok: false, motivo: "Revisa las fechas." };
-  const horaDesde = texto(f, "hora_desde");
-  const horaHasta = texto(f, "hora_hasta");
-  if ((horaDesde && !HORA.test(horaDesde)) || (horaHasta && !HORA.test(horaHasta))) {
-    return { ok: false, motivo: "Revisa las horas." };
-  }
-  const inicio = aUtc(desde, horaDesde ? minutosDe(horaDesde) : 0, zona);
-  const fin = aUtc(hasta, horaHasta ? minutosDe(horaHasta) : 24 * 60, zona);
-  if (fin <= inicio) return { ok: false, motivo: "El final tiene que ser después del inicio." };
-  if (fin <= ahora) return { ok: false, motivo: "Ese bloqueo ya pasó." };
-  const motivo = textoLibre(texto(f, "motivo"), LIMITES.motivo, "El motivo");
-  if (!motivo.ok) return motivo;
-  return { ok: true, valor: { inicio, fin, motivo: motivo.valor } };
 }
 
 // --- Corredores conocidos ----------------------------------------------------------------------------
@@ -337,36 +286,9 @@ export function leerCorredoresConocidos(texto: string): { corredores: CorredorCo
   return { corredores, ignoradas };
 }
 
-// --- Horario sencillo: mañana y tarde por día ---------------------------------------------------
+// --- El horario de siempre: mañana y tarde ---------------------------------------------------
 
 export const TURNOS = {
-  manana: { hora_inicio: "08:00", hora_fin: "12:00", nombre: "Mañana" },
-  tarde: { hora_inicio: "13:00", hora_fin: "17:00", nombre: "Tarde" },
+  manana: { hora_inicio: "08:00", hora_fin: "12:00" },
+  tarde: { hora_inicio: "13:00", hora_fin: "17:00" },
 } as const;
-
-/** Qué turnos tiene un día según sus franjas: mañana si atiende antes de las 12, tarde si después de la 1. */
-export function turnosDelDia(franjas: Franja[], dia: number): { manana: boolean; tarde: boolean } {
-  const delDia = franjas.filter((f) => f.dia_semana === dia);
-  return {
-    manana: delDia.some((f) => minutosDe(f.hora_inicio) < 12 * 60),
-    tarde: delDia.some((f) => minutosDe(f.hora_fin) > 13 * 60),
-  };
-}
-
-/** Franjas exactas de lo que se marcó (casillas m<día> y t<día>). */
-export function franjasDeTurnos(f: Campos): Franja[] {
-  const franjas: Franja[] = [];
-  for (let d = 0; d < 7; d++) {
-    if (f.get(`m${d}`) === "on") franjas.push({ dia_semana: d, hora_inicio: TURNOS.manana.hora_inicio, hora_fin: TURNOS.manana.hora_fin });
-    if (f.get(`t${d}`) === "on") franjas.push({ dia_semana: d, hora_inicio: TURNOS.tarde.hora_inicio, hora_fin: TURNOS.tarde.hora_fin });
-  }
-  return franjas;
-}
-
-/** Si las franjas de un día son exactamente los turnos de siempre (para no pisar horas especiales sin avisar). */
-export function esHorarioSencillo(franjas: Franja[]): boolean {
-  const corta = (h: string) => h.slice(0, 5);
-  return franjas.every((f) =>
-    Object.values(TURNOS).some((t) => corta(f.hora_inicio) === t.hora_inicio && corta(f.hora_fin) === t.hora_fin),
-  );
-}

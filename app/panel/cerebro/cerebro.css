@@ -1,6 +1,10 @@
 /* Cerebro de IA: lo que no es pieza común. */
 @layer legado, u-base, u-kit;
 
+/* Un ancla queda debajo de la barra de arriba, no tapada por ella. */
+.u-cerebro [id] {
+  scroll-margin-top: calc(var(--u-barra-alto) + 16px);
+}
 .u-cerebro-resumen {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -494,6 +498,7 @@
   background: var(--u-superficie);
 }
 .u-cerebro-mapa-zoom {
+  position: relative;
   z-index: 1;
   display: flex;
   place-self: start end;
@@ -752,7 +757,8 @@
   .u-cerebro-mapa {
     grid-template: auto auto auto / minmax(0, 1fr) auto;
     align-items: center;
-    margin-bottom: 14px;
+    /* El círculo de la asistente sobresale de la barra de abajo: los botones quedan por encima de él. */
+    margin-bottom: calc(var(--nav-saliente) + 10px);
     border-inline: 0;
     border-radius: 0;
   }
@@ -785,7 +791,7 @@
     padding: 0 14px;
   }
   .u-cerebro-mapa-lienzo {
-    height: max(330px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 260px));
+    height: max(330px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 270px));
     border-bottom: 1px solid var(--u-borde);
   }
   .u-cerebro-mapa-zoom > .u-boton {

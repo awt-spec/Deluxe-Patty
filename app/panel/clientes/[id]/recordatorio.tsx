@@ -8,7 +8,7 @@ import { CampoTexto } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
 import { Menu, OpcionMenu } from "../../ui/menu";
 import { Tarjeta } from "../../ui/piezas";
-import { deshacerCambio, guardarSeguimiento, posponerSeguimiento } from "../acciones";
+import { deshacerCambio, guardarSeguimiento } from "../acciones";
 import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
 import { DIAS } from "./opciones";
@@ -65,13 +65,13 @@ export function PonerRecordatorio({
   );
 }
 
-/** Dejarlo para otro día sin abrir nada más. */
+/** Dejarlo para otro día sin abrir nada más. Los días se cuentan desde hoy, como en la tarjeta: «Mañana» es mañana. */
 export function DejarloPara({ alias }: { alias: string }) {
   const { hacer, irA } = useFicha();
   return (
     <Menu boton="Dejarlo para…" etiqueta={`Dejarlo para otro día: lo de ${alias}`} chico lado="izquierda">
       {DIAS.map((d) => (
-        <OpcionMenu key={d.valor} Icono={IconoReloj} alTocar={() => hacer(posponerSeguimiento, { dias: d.valor })}>
+        <OpcionMenu key={d.valor} Icono={IconoReloj} alTocar={() => hacer(guardarSeguimiento, { dias: d.valor })}>
           {d.nombre}
         </OpcionMenu>
       ))}

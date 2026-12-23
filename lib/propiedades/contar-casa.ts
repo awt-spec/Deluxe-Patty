@@ -639,6 +639,16 @@ function comodidadesEn(plano: string, casa: CasaEditable): string[] {
 /** «Es preciosa» contesta otra cosa, no dónde queda. */
 const NO_ES_LUGAR = /^(?:es|son|muy|tiene|hay|no|si|con|una?|ya|lo|te|me|se|cerca)\b/;
 
+/** «Finca en Turrialba», «casa de playa en La Fortuna»: el lugar que nombra al decir qué es, con mayúscula para no tomar «en excelente estado». */
+const DICE_DONDE =
+  /(?<!\p{L})(?:[Cc]as(?:a|ita)|[Aa]p(?:artament|t)o|[Pp]enthouse|[Tt]ownhouse|[Rr]esidencia|[Ll]ote|[Tt]erreno|[Ff]inca|[Qq]uinta|[Ll]ocal|[Oo]ficina|[Bb]odega|[Pp]ropiedad|[Vv]enta|[Aa]lquiler|[Uu]bicad[ao]|[Qq]ueda|[Ee]st[áa])(?: (?!con )\p{Ll}+){0,2} en (?=(\p{Lu}\p{Ll}+(?: (?:(?:de|del|la|las|los|el) )*\p{Lu}\p{Ll}+){0,3})(?![\p{L}\d]))/gu;
+const NO_ES_ZONA = /^(?:condominio|residencial|urbanizacion|complejo|torres?|edificio|calle|avenida|ruta|zona|costa rica|guanacaste|venta|alquiler|renta|preventa|dolares|colones|excelentes?|perfect[oa]s?|buen(?:as)?|muy|optim[oa]s?|primer|segund[oa]|tercer|plantas?|piso|esquina|obra)\b/;
+/** Un lugar que no está en la lista: se confirma, en vez de volver a preguntar dónde queda. */
+function lugarDicho(texto: string): string | null {
+  for (const linea of texto.split("\n")) for (const [, lugar] of linea.matchAll(DICE_DONDE)) if (!NO_ES_ZONA.test(sinTildes(lugar!))) return lugar!;
+  return null;
+}
+
 /** Un mensaje largo con lo que no cabe en los otros campos queda como descripción, con sus palabras. */
 const LARGO_DE_DESCRIPCION = 160;
 /** Las palabras con que se da un dato: si no queda ninguna otra, el mensaje no describe nada. */
@@ -676,6 +686,7 @@ export function entenderCasa(texto: string, casa: CasaEditable, pregunta: Pregun
   const zona = zonaNombrada(crudo);
   if (zona) nueva.zona = zona.ambigua ? zona.texto.replace(/(?:^| )[a-z]/g, (l) => l.toUpperCase()) : zona.zona.nombre;
   else if (pregunta === "zona" && !/\d/.test(plano) && plano.split(" ").length <= 5 && !NO_ES_LUGAR.test(plano)) nueva.zona = crudo.replace(/^(?:está |queda )?en /i, "").replace(/[.]+$/, "");
+  else if (!casa.zona && !casa.canton) nueva.zona = lugarDicho(limpiarTexto(texto));
   if (nueva.zona !== casa.zona) Object.assign(nueva, { canton: null, distrito: null, provincia: null });
   Object.assign(nueva, metrosEn(plano, nueva.tipo), precioEn(plano, crudo, nueva, pregunta === "precio"));
   const cuartos = new RegExp(`\\b${CANTIDAD} (?:cuartos?|habitacion(?:es)?|dormitorios?|recamaras?|hab)\\b(?! de (?:servicio|pilas|tele|juegos|lavado|estudio))`).exec(plano);

@@ -381,6 +381,10 @@ a.u-resultados-mes-zona:hover {
   .u-resultados-origenes {
     margin-top: 10px;
   }
+  .u-resultados-cierres .u-tabla-celda:not(:first-child),
+  .u-resultados .u-tarjeta-cabeza .u-enlace {
+    white-space: nowrap;
+  }
 }
 .u-resultados-doble {
   display: grid;
@@ -418,10 +422,17 @@ a.u-resultados-mes-zona:hover {
   color: var(--u-tinta);
 }
 
+/* Son nombres nuestros, no los escribe nadie: bajan de línea entre palabras, nunca por la mitad de una. */
+.u-resultados-cuenta-que,
+.u-resultados-paso,
+.u-resultados-origen-nombre {
+  overflow-wrap: normal;
+}
+
 /* ---- Hasta dónde llegan ---- */
 .u-resultados-pasos {
   display: grid;
-  grid-template-columns: max-content minmax(60px, 1fr) max-content max-content;
+  grid-template-columns: max-content minmax(60px, 1fr) max-content minmax(min-content, max-content);
   gap: 2px 14px;
 }
 .u-resultados-paso {
@@ -444,7 +455,6 @@ a.u-resultados-mes-zona:hover {
 }
 .u-resultados-paso-quedaron {
   font-size: var(--u-letra-chica);
-  white-space: nowrap;
 }
 
 .u-resultados-pendiente {
@@ -474,6 +484,13 @@ a.u-resultados-mes-zona:hover {
 .u-resultados-origen-nombre > .u-enlace + .u-enlace {
   font-size: var(--u-letra-mini);
   font-weight: 500;
+}
+/* Uno sobre otro, cada uno con alto propio para no tocar el de al lado (en el teléfono ya miden 44 px). */
+@media (min-width: 900px) {
+  .u-resultados-origen-nombre > .u-enlace:not(:only-child) {
+    align-items: center;
+    min-height: 24px;
+  }
 }
 .u-resultados-origen-n,
 .u-resultados-origen-comision {
@@ -554,6 +571,63 @@ a.u-resultados-mes-zona:hover {
 @media (min-width: 900px) {
   .u-resultados-hoy > .u-resultados-trimestre {
     align-self: start;
+  }
+
+  /* ---- Según el ancho que quede: una computadora chica, la letra agrandada, el menú abierto o recogido ---- */
+  .u-resultados {
+    container: resultados / inline-size;
+  }
+  @container resultados (max-width: 1039px) {
+    .u-resultados-origenes .u-resultados-tabla-titulo,
+    .u-resultados-origen-n,
+    .u-resultados-origen-comision {
+      padding-inline: 8px;
+    }
+    .u-resultados-origenes .u-resultados-tabla-titulo:first-child {
+      padding-left: var(--u-tarjeta-relleno);
+    }
+    .u-resultados-origenes .u-resultados-tabla-titulo:last-child,
+    .u-resultados-origen-comision {
+      padding-right: var(--u-tarjeta-relleno);
+    }
+  }
+  /* Lo que lleva montos o una tabla deja de caber al lado de otro. */
+  @container resultados (max-width: 939px) {
+    .u-resultados-hoy,
+    .u-resultados-anchos {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .u-resultados-porque[data-columnas="3"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .u-resultados-porque[data-columnas="3"] > :last-child {
+      grid-column: 1 / -1;
+    }
+    .u-resultados-porque[data-columnas="3"] > :last-child .u-datos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Se esconde, en este orden, lo que también está en la ficha: lo que pedían (queda cuánto menos fue), los días y de dónde vino. */
+  @container resultados (max-width: 859px) {
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    /* Dos y dos: con cuatro no caben los montos y con tres queda una sola abajo. */
+    .u-resultados-arriba > .u-cifras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container resultados (max-width: 699px) {
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(6),
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(7) {
+      display: none;
+    }
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      padding-right: var(--u-tarjeta-relleno);
+    }
+    .u-resultados-porque:not([data-columnas="3"]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 

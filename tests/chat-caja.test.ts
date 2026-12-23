@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conEscrito, conLaRapida, devolver, ENVIANDO, globoProvisional, RAPIDAS, sinEscritos, sinLoObvio, type Escritos } from "@/app/panel/conversaciones/caja-reglas";
+import { alCambiarRespuesta, conEscrito, conLaRapida, devolver, ENVIANDO, globoProvisional, RAPIDAS, sinEscritos, sinLoObvio, type Escritos } from "@/app/panel/conversaciones/caja-reglas";
 import { bien, mal } from "@/lib/panel/resultado";
 
 describe("la caja de escribir", () => {
@@ -28,6 +28,29 @@ describe("la caja de escribir", () => {
     const m = globoProvisional("Hola", "abc", "2026-12-23T19:00:00.000Z");
     expect(m.id).toBe(`${ENVIANDO}abc`);
     expect(m).toMatchObject({ autor: "corredor", entrega: null, cuerpo: { tipo: "texto", texto: "Hola" } });
+  });
+});
+
+describe("la respuesta que llega con el chat abierto", () => {
+  const sola = { cual: null, elegida: null };
+
+  it("sale en su lugar si ella no está en nada", () => {
+    expect(alCambiarRespuesta(sola, "r1", false)).toEqual({ cual: "r1", elegida: null });
+  });
+
+  it("si ella está escribiendo, grabando o eligiendo fotos, no le quita la caja", () => {
+    expect(alCambiarRespuesta(sola, "r1", true)).toEqual({ cual: "r1", elegida: "otra" });
+  });
+
+  it("si cambia por otra, se queda en lo que ella tocó", () => {
+    expect(alCambiarRespuesta({ cual: "r1", elegida: "otra" }, "r2", false).elegida).toBe("otra");
+    expect(alCambiarRespuesta({ cual: "r1", elegida: "patty" }, "r2", true).elegida).toBe("patty");
+    // Viendo la de antes, la nueva sale en su lugar aunque haya algo escrito en la otra caja.
+    expect(alCambiarRespuesta({ cual: "r1", elegida: null }, "r2", true).elegida).toBeNull();
+  });
+
+  it("cuando se resuelve, la próxima empieza de cero", () => {
+    expect(alCambiarRespuesta({ cual: "r1", elegida: "otra" }, null, true)).toEqual(sola);
   });
 });
 

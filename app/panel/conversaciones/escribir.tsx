@@ -11,6 +11,7 @@ import { bien, mal, type Resultado } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAgenda, IconoAgregar, IconoCamara, IconoCasa, IconoDocumento, IconoEnviar, IconoReloj } from "../iconos";
+import { useDudaLeida } from "../revisar/envio";
 import { Formulario } from "../ui/formulario";
 import { ContextoFormulario } from "../ui/formulario-contexto";
 import { Menu, OpcionMenu } from "../ui/menu";
@@ -49,6 +50,9 @@ interface Props {
   abrirFicha: () => void;
   /** Acaba de pedir la caja («Escribir otra»): el cursor va en ella. */
   enfocar: boolean;
+  /** Está grabando o con una nota de voz lista: la caja se esconde mientras tanto. */
+  voz: boolean;
+  alVoz: (activa: boolean) => void;
 }
 
 /** Por qué no salió. Apenas cambia lo escrito se quita: ya lo está corrigiendo. */
@@ -64,14 +68,14 @@ function Falla({ id, texto }: { id: string; texto: string }) {
   );
 }
 
-export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvisional, alMandar, alListo, alAbrirWhatsApp, abrirCasa, abrirFicha, enfocar }: Props) {
+export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvisional, alMandar, alListo, alAbrirWhatsApp, abrirCasa, abrirFicha, enfocar, voz, alVoz }: Props) {
   const { cliente, ventana, quien } = chat;
   const persona = aQuien(cliente);
   const caja = useRef<HTMLTextAreaElement>(null);
   const archivos = useRef<HTMLInputElement>(null);
   /** Uno por mensaje: si no se sabe si salió y se vuelve a tocar, no le llega dos veces. */
   const envio = useRef<string | null>(null);
-  const [voz, setVoz] = useState(false);
+  const porTexto = useDudaLeida(escribir);
   const [fallaVoz, setFallaVoz] = useState<string | null>(null);
 
   const conArchivos = adjuntos.elegidos.length > 0;
@@ -115,7 +119,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
       f.set("texto", sale);
       f.set("envio", envio.current);
       alProvisional(globoProvisional(sale.trim(), envio.current, new Date().toISOString()));
-      const r = await escribir(f);
+      const r = await porTexto(f);
       if (!r.ok) return noSalio(r);
       envio.current = null;
       return sinLoObvio(r, enviadoA(cliente));
@@ -233,7 +237,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
             Abrir WhatsApp
           </EnlaceWhatsApp>
         ) : voz || !hay ? (
-          <NotaDeVoz conversacion={chat.id} persona={persona} alFallar={setFallaVoz} alCambiar={setVoz} />
+          <NotaDeVoz conversacion={chat.id} persona={persona} alFallar={setFallaVoz} alCambiar={alVoz} />
         ) : (
           // Al tocarlo, el cursor no sale de la caja: en el teléfono el teclado se queda abierto.
           <span className="u-chat-mandar-lugar" onMouseDown={(e) => e.preventDefault()}>

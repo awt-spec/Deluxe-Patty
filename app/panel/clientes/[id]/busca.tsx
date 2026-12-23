@@ -14,6 +14,7 @@ import { CampoZonas } from "./campo-zonas";
 import { enElCampo } from "./cerrar-datos";
 import { useFicha } from "./contexto";
 import { TIPOS_CASA } from "./opciones";
+import { buscaCuartos } from "./reglas/resumen";
 
 // Lo que busca, dato por dato. Lo que se elige de una lista corta se guarda al tocarlo; lo que se escribe, con su botón.
 
@@ -44,7 +45,7 @@ function enPalabras(dato: Dato, b: Busca): string | null {
 export function LoQueBusca({ f }: { f: Pick<Ficha, "id" | "busca"> }) {
   return (
     <Tarjeta id="busca" titulo="Lo que busca" sinRelleno dataPatty="cliente-busca">
-      {DATOS.map(({ dato, nombre }) => (
+      {DATOS.filter(({ dato }) => dato !== "cuartos" || buscaCuartos(f.busca) || f.busca.habitaciones).map(({ dato, nombre }) => (
         <Corregible key={dato} dato={dato} nombre={nombre} cliente={f.id} busca={f.busca} />
       ))}
     </Tarjeta>

@@ -27,6 +27,10 @@
   outline-offset: 2px;
 }
 .u-cliente-comparar-tabla {
+  --dato: 112px;
+  --columna: 155px;
+  width: calc(var(--dato) + var(--u-casas) * var(--columna));
+  min-width: 100%;
   table-layout: fixed;
   border-collapse: separate;
   font-variant-numeric: tabular-nums;
@@ -35,7 +39,7 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  width: 112px;
+  width: var(--dato);
   padding: 10px 12px;
   background: var(--u-pasar);
   color: var(--u-tinta-2);
@@ -44,24 +48,35 @@
   vertical-align: top;
 }
 .u-cliente-comparar-casa {
-  width: 168px;
+  width: var(--columna);
   padding: 12px;
   font-weight: 400;
   vertical-align: top;
 }
 .u-cliente-comparar-foto {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 2;
   margin-bottom: 8px;
+  overflow: hidden;
+  color: var(--u-gris);
+}
+/* Suelta de la caja: si no, una foto parada la estira. */
+.u-cliente-comparar-foto > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .u-cliente-comparar-titulo {
   display: block;
   font-weight: 650;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .u-cliente-comparar-titulo:hover {
   text-decoration: underline;
@@ -70,6 +85,14 @@
   padding: 10px 12px;
   vertical-align: top;
   overflow-wrap: break-word;
+}
+.u-cliente-comparar-renglon {
+  display: block;
+  font-size: var(--u-letra-chica);
+  line-height: 1.35;
+}
+.u-cliente-comparar-renglon + .u-cliente-comparar-renglon {
+  margin-top: 5px;
 }
 .u-cliente-comparar-fila > * {
   border-top: 1px solid var(--u-borde);
@@ -83,15 +106,20 @@
   vertical-align: -2px;
 }
 @media (max-width: 899px) {
+  .u-cliente-comparar-tabla {
+    --dato: 104px;
+    --columna: 122px;
+  }
   .u-cliente-comparar-dato {
-    width: 98px;
-    padding-inline: 10px;
+    padding-inline: 8px 4px;
   }
   .u-cliente-comparar-casa {
-    width: 134px;
-    padding: 10px;
+    padding: 10px 6px;
+  }
+  .u-cliente-comparar-titulo {
+    font-size: 14px;
   }
   .u-cliente-comparar-valor {
-    padding-inline: 10px;
+    padding-inline: 6px;
   }
 }

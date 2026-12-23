@@ -62,7 +62,7 @@ export async function imagenRedes(opciones: {
     (
       <div style={{ width: ancho, height: alto, display: "flex", flexDirection: "column", background: c.base, fontFamily: LETRA }}>
         <div style={{ position: "relative", width: ancho, height: altoFoto, display: "flex" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- esto lo dibuja next/og, no el navegador */}
           <img src={foto.src} width={ancho} height={altoFoto} style={{ width: ancho, height: altoFoto, objectFit: "cover" }} alt="" />
           <div
             style={{
@@ -108,7 +108,7 @@ export async function imagenRedes(opciones: {
           {logo ? (
             // El logo se encaja en su caja sin deformarse, sea cuadrado o alargado. next/og arma la imagen con
             // <img> (next/image no existe ahí).
-            // eslint-disable-next-line @next/next/no-img-element
+            // eslint-disable-next-line @next/next/no-img-element -- esto lo dibuja next/og, no el navegador
             <img
               src={logo}
               width={vertical ? 420 : 300}

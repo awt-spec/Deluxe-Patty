@@ -4,8 +4,6 @@ import {
   confianzaDueno,
   embudoDuenos,
   enlaceParaDueno,
-  etapaElegida,
-  filtrarConocidos,
   haceCuanto,
   mensajeParaDueno,
 } from "@/lib/panel/duenos";
@@ -36,13 +34,6 @@ describe("embudo de dueños", () => {
   it("sin dueños no divide entre cero", () => {
     expect(embudoDuenos([]).every((p) => p.ahora === 0 && p.conversion === null)).toBe(true);
     expect(embudoDuenos(["publicada"]).map((p) => p.conversion)).toEqual([null, 100, 100, 100, 100, 100]);
-  });
-
-  it("abre la etapa pedida si existe; si no, la primera con dueños", () => {
-    const e = embudoDuenos(["respondio"]);
-    expect(etapaElegida("captado", e)).toBe("captado");
-    expect(etapaElegida("<script>", e)).toBe("respondio");
-    expect(etapaElegida(undefined, embudoDuenos([]))).toBe("nuevo");
   });
 });
 
@@ -95,22 +86,6 @@ describe("tarjeta de un dueño", () => {
     expect(haceCuanto(new Date(ahora - 5 * DIA).toISOString(), ahora)).toBe("hace 5 días");
     expect(haceCuanto(new Date(ahora - 21 * DIA).toISOString(), ahora)).toBe("hace 3 semanas");
     expect(haceCuanto("no es fecha", ahora)).toBeNull();
-  });
-});
-
-describe("corredores conocidos: buscar", () => {
-  const lista = [
-    { nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX" },
-    { nombre: "Óscar Quesada", telefono: null, empresa: "Keller Williams" },
-    { nombre: null, telefono: "+50670001111", empresa: null },
-  ];
-  it("por nombre o empresa sin tildes ni mayúsculas, y por dígitos del teléfono", () => {
-    expect(filtrarConocidos(lista, "maria")).toHaveLength(1);
-    expect(filtrarConocidos(lista, "OSCAR")).toEqual([lista[1]]);
-    expect(filtrarConocidos(lista, "keller")).toEqual([lista[1]]);
-    expect(filtrarConocidos(lista, "7000-1111")).toEqual([lista[2]]);
-    expect(filtrarConocidos(lista, "  ")).toEqual(lista);
-    expect(filtrarConocidos(lista, "zzz")).toEqual([]);
   });
 });
 

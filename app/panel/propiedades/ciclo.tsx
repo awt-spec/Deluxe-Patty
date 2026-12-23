@@ -4,7 +4,7 @@ import { use, useEffect, useId, useRef, useState } from "react";
 import type { Casa } from "@/lib/crm/casas";
 import { quedaAbierto, quienes, type PreviaDeVender } from "@/lib/crm/casas-ciclo";
 import { MOTIVOS_PAUSA } from "@/lib/crm/casas-marcas";
-import { cambioDePrecio, comoCifra, cuentaDeVender, deQuien, lasVisitas, precioPropuesto, type PrecioEnElCampo } from "@/lib/crm/casas-ventanas";
+import { cambioDePrecio, comoCifra, cuentaDeVender, deQuien, lasVisitas, personasDe, precioPropuesto, type PrecioEnElCampo } from "@/lib/crm/casas-ventanas";
 import { etiquetaComision, previaComision } from "@/lib/crm/cierre";
 import { montoClaro } from "@/lib/crm/contable";
 import { monedaDe } from "@/lib/crm/dinero";
@@ -131,7 +131,7 @@ const A_LA_VISTA = 4;
 function ElegirPersona({ pregunta, gente, corredor, valor, alCambiar }: { pregunta: string; gente: Persona[]; /** «La vendió otro corredor»; sin él no se ofrece. */ corredor?: string; valor: AQuien; alCambiar: (v: AQuien) => void }) {
   const grupo = useId();
   const { error } = use(ContextoFormulario);
-  const malo = error?.campo === "quien" && !error.seguir ? error.texto : null;
+  const malo = error?.campo === "quien" && !error.seguir && !valor ? error.texto : null;
   const [todos, setTodos] = useState(false);
   const sobran = todos ? 0 : gente.length - A_LA_VISTA;
   // Uno solo escondido ocupa lo mismo que el botón que lo enseña.
@@ -250,13 +250,18 @@ function Marca({ nombre, marcada, alCambiar, etiqueta, children }: { nombre: str
   );
 }
 
-function Botones({ alCerrar, texto, tipo = "primario" }: { alCerrar: () => void; texto: string; tipo?: "primario" | "normal" }) {
+function Botones({ alCerrar, texto, sale }: { alCerrar: () => void; texto: string; /** Lo que le va a llegar a alguien al tocar el botón: se ve aunque no se haya bajado hasta la casilla. */ sale?: string }) {
   return (
     <div className="u-ciclo-botones">
+      {sale && (
+        <p className="u-ciclo-sale" role="status">
+          {sale}
+        </p>
+      )}
       <button type="button" className="u-boton" onClick={alCerrar}>
         Cancelar
       </button>
-      <BotonEnviar tipo={tipo} texto={texto} pendiente="Guardando…" />
+      <BotonEnviar tipo="primario" texto={texto} pendiente="Guardando…" />
     </div>
   );
 }
@@ -351,7 +356,7 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
   const cuenta = deOtro ? null : cuentaDeVender(previa, escrito);
   const comision = previaComision({ ...comoCifra(escrito), comision: escrito.comision, comisionPct: previa.comisionPct, operacion: previa.casa.operacion });
   const [avisables, sinChat] = [visitas.filter((v) => !v.noSeLeEscribe), visitas.filter((v) => v.noSeLeEscribe)];
-  const porGoogle = visitas.filter((v) => v.porGoogle).map((v) => v.cliente);
+  const [aEllos, sinEllos, porGoogle] = [avisables, sinChat, visitas.filter((v) => v.porGoogle)].map(personasDe) as [string[], string[], string[]];
   const sinRecordatorio = otros.filter((o) => !o.conRecordatorio);
   const { anuncio } = previa;
 
@@ -361,7 +366,7 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
       <LaCasa casa={casa} />
       <ElegirPersona
         pregunta={alquiler ? "¿A quién se la alquilaste?" : "¿A quién se la vendiste?"}
-        gente={previa.candidatos.map((c) => ({ id: c.id, nombre: c.nombre, detalle: deQuien(c) }))}
+        gente={previa.candidatos.map((c) => ({ id: c.id, nombre: c.nombre, detalle: deQuien({ ...c, viene: previa.visitas.find((v) => v.clienteId === c.id)?.cuando }) }))}
         corredor={alquiler ? "La alquiló otro corredor" : "La vendió otro corredor"}
         valor={quien}
         alCambiar={(v) => {
@@ -421,17 +426,17 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
           {marcas.visitas && visitas.length > 0 && (
             <div className="u-ciclo-avisar">
               {avisables.length > 0 && (
-                <Marca nombre="avisar" marcada={marcas.avisar} alCambiar={(v) => marcar({ avisar: v })} etiqueta={avisables.length === 1 ? `Avisarle a ${avisables[0]!.cliente} por WhatsApp` : `Avisarles a ${quienes(avisables.map((v) => v.cliente))} por WhatsApp`} />
+                <Marca nombre="avisar" marcada={marcas.avisar} alCambiar={(v) => marcar({ avisar: v })} etiqueta={`${aEllos.length === 1 ? "Avisarle" : "Avisarles"} a ${quienes(aEllos)} por WhatsApp`} />
               )}
               {avisables.length > 0 && marcas.avisar && (
                 <figure className="u-ciclo-mensaje">
-                  <figcaption className="u-ciclo-mensaje-que">{avisables.length === 1 ? "Le va a llegar esto" : "A cada quien, con el día de su visita"}</figcaption>
+                  <figcaption className="u-ciclo-mensaje-que">{avisables.length === 1 ? "Le va a llegar esto" : aEllos.length === 1 ? "Le va a llegar uno por cada visita" : "A cada quien, con el día de su visita"}</figcaption>
                   <blockquote className="u-ciclo-mensaje-texto">{avisables[0]!.mensaje}</blockquote>
                 </figure>
               )}
               {sinChat.length > 0 && (
                 <p className="u-suave">
-                  A {quienes(sinChat.map((v) => v.cliente))} no {sinChat.length === 1 ? "le" : "les"} puedo escribir desde aquí: {sinChat.length === 1 ? "avísale" : "avísales"} desde tu WhatsApp.
+                  A {quienes(sinEllos)} no {sinEllos.length === 1 ? "le" : "les"} puedo escribir desde aquí: {sinEllos.length === 1 ? "avísale" : "avísales"} desde tu WhatsApp.
                 </p>
               )}
               {porGoogle.length > 0 && (
@@ -474,7 +479,11 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
           {previa.enElSitio && <p>{previa.enElSitio}</p>}
         </Nota>
       )}
-      <Botones alCerrar={alCerrar} texto={cerrada ? (alquiler ? "Anotar el alquiler" : "Anotar la venta") : `Marcarla ${previa.quedaComo}`} />
+      <Botones
+        alCerrar={alCerrar}
+        texto={cerrada ? (alquiler ? "Anotar el alquiler" : "Anotar la venta") : `Marcarla ${previa.quedaComo}`}
+        sale={marcas.visitas && marcas.avisar && aEllos.length > 0 ? `${aEllos.length === 1 ? "Le" : "Les"} va a llegar un WhatsApp a ${quienes(aEllos)}.` : undefined}
+      />
     </Formulario>
   );
 }
@@ -610,10 +619,16 @@ function OtroPrecio({ casa, alCerrar, alListo }: Omit<VentanaDelCiclo, "abierta"
   const [cambio, setCambio] = useState<string | null>(null);
   const oferta = casa.mejoresOfertas[0];
   const { comparacion } = casa.porM2;
-  // Vino a escribir una cifra: en la computadora ya está lista para teclear encima.
+  // Vino a escribir una cifra: en la computadora ya está lista para teclear encima. Un momento después de dibujarse, porque la hoja se
+  // abre luego que lo de adentro y al abrirse se lleva el foco a la «×».
   useEffect(() => {
     if (!window.matchMedia("(min-width: 900px)").matches) return;
-    caja.current?.querySelector<HTMLInputElement>('input[name="precio"]')?.select();
+    const cuadro = requestAnimationFrame(() => {
+      const campo = caja.current?.querySelector<HTMLInputElement>('input[name="precio"]');
+      campo?.focus();
+      campo?.select();
+    });
+    return () => cancelAnimationFrame(cuadro);
   }, []);
   const leer = () => {
     const precio = caja.current?.querySelector<HTMLInputElement>('input[name="precio"]')?.value ?? "";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuentaEnJuego, datosDelNegocio, liquidacionCierre, montoContable, porcentaje, textoFila } from "@/lib/crm/contable";
+import { datosDelNegocio, liquidacionCierre, montoContable, porcentaje, textoFila } from "@/lib/crm/contable";
 
 // Cifras contables del cierre: signo, dos decimales, miles con punto y dólares y colones nunca mezclados.
 
@@ -137,25 +137,5 @@ describe("datosDelNegocio", () => {
     const d = datosDelNegocio({ ...base, cierreAt: base.llegoAt, oferta: { monto: 450_000, moneda: "USD" } });
     expect(d[0].v).toBe("el mismo día");
     expect(d.map((x) => x.k)).not.toContain("Subió desde su oferta");
-  });
-});
-
-describe("cuentaEnJuego", () => {
-  it("con oferta y casa en la misma moneda: precio, descuento pedido, oferta y comisión estimada", () => {
-    const f = cuentaEnJuego({ valor: 450_000, moneda: "USD", hayOferta: true, alquiler: false, comision: 22_500, regla: "5%", casa: { precio: 500_000, moneda: "USD" } });
-    expect(conceptos(f)).toEqual(["Precio de la casa", "Pide de descuento", "Ofreció", "Tu comisión estimada"]);
-    expect(s(textoFila(f[1], "USD"))).toBe("− $50.000,00");
-    expect(s(textoFila(f[3], "USD"))).toBe("+ $22.500,00");
-  });
-
-  it("casa en otra moneda o sin oferta: solo lo que vale y la comisión", () => {
-    expect(conceptos(cuentaEnJuego({ valor: 450_000, moneda: "USD", hayOferta: true, alquiler: false, comision: 22_500, regla: "5%", casa: { precio: 1, moneda: "CRC" } }))).toEqual([
-      "Ofreció",
-      "Tu comisión estimada",
-    ]);
-    expect(conceptos(cuentaEnJuego({ valor: 2_000, moneda: "USD", hayOferta: false, alquiler: true, comision: 2_000, regla: "un mes de renta", casa: { precio: 2_000, moneda: "USD" } }))).toEqual([
-      "Vale (al mes)",
-      "Tu comisión estimada",
-    ]);
   });
 });

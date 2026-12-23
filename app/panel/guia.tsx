@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { accionAsistente } from "@/lib/panel/barra";
-import { resumenParaGlobo, type Paso } from "@/lib/panel/guia-pasos";
+import { enTodo, hayQueIr, quienLoAbre, resumenParaGlobo, type Paso } from "@/lib/panel/guia-pasos";
+import { SECCIONES } from "./ui/secciones";
 import "./guia.css";
 
 export { resumenParaGlobo, separarPasos, type Paso } from "@/lib/panel/guia-pasos";
@@ -16,9 +17,6 @@ const seVe = (e: HTMLElement) => e.getClientRects().length > 0;
 const sinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const deLugar = (lugar: string) => [...document.querySelectorAll<HTMLElement>(`[data-patty="${lugar}"]`)];
 
-/** Lo que solo existe con un menú abierto: el lugar de quien lo abre. */
-const DENTRO_DE: [RegExp, string][] = [[/^nuevo-/, "nav-nuevo"]];
-
 /** El elemento a la vista con ese lugar (en el teléfono la barra de abajo y en computadora el menú de la izquierda). */
 function buscar(lugar: string): HTMLElement | null {
   const todos = deLugar(lugar);
@@ -29,21 +27,25 @@ function buscar(lugar: string): HTMLElement | null {
   return todos.find(seVe) ?? null;
 }
 
+/** Espera a que salga ese lugar. Si está dentro de algo cerrado y no se puede ver sin abrirlo, da el botón que lo abre. */
 async function esperarElemento(lugar: string, seguir: () => boolean, ms = 6000): Promise<HTMLElement | null> {
-  const fin = Date.now() + ms;
-  let abierto = false;
+  let fin = Date.now() + ms;
+  const quien = quienLoAbre(lugar);
+  let puerta: HTMLElement | null = null;
   while (Date.now() < fin && seguir()) {
     const e = buscar(lugar);
     if (e) return e;
-    const quien = DENTRO_DE.find(([es]) => es.test(lugar))?.[1];
-    const menu = quien && !abierto ? buscar(quien) : null;
-    if (menu && sePuedeTocar(menu)) {
-      abierto = true;
-      menu.click();
+    if (quien && !puerta) {
+      puerta = buscar(quien);
+      if (puerta) {
+        // Un menú se abre en la misma pantalla. Una hoja taparía el cursor: se señala su botón y la abre la persona.
+        if (puerta.tagName === "BUTTON" && puerta.getAttribute("aria-expanded") === "false") puerta.click();
+        fin = Math.min(fin, Date.now() + 1000);
+      }
     }
     await esperar(150);
   }
-  return null;
+  return puerta;
 }
 
 /** Enlaces, pestañas, secciones plegables y botones que solo abren algo: nunca los que guardan, envían o borran. */
@@ -195,23 +197,25 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
 
       /** En el teléfono no todo el menú está a la vista: se dice dónde está, o se va directo. */
       const sinLugar = async (p: Exclude<Paso, { tipo: "ir" }>) => {
-        if (!p.lugar.startsWith("nav-")) return;
         const escondido = deLugar(p.lugar)[0];
+        const donde = enTodo(p.lugar, SECCIONES);
+        if (!escondido || !donde) return;
         if (p.tipo === "tocar") {
           if (escondido instanceof HTMLAnchorElement) router.push(escondido.pathname + escondido.search);
           return void (await esperar(700));
         }
         const todo = buscar("nav-mas");
-        const como = escondido?.textContent?.replace(/\d+/g, "").trim();
-        if (todo) await apuntar(todo, como ? `Toca aquí y elige «${como}»` : "Está aquí adentro");
+        if (todo) await apuntar(todo, donde);
       };
 
       await esperar(200);
-      for (const p of pasos) {
+      for (const [i, p] of pasos.entries()) {
         if (!sigue()) return;
         if (p.tipo === "ir") {
+          const despues = pasos[i + 1];
+          const { pathname, search } = window.location;
+          if (!hayQueIr(p.ruta, pathname + search, !!despues && despues.tipo !== "ir" && !!buscar(despues.lugar))) continue;
           const destino = p.ruta.split("?")[0];
-          if (window.location.pathname === destino && !p.ruta.includes("?")) continue;
           router.push(p.ruta);
           const fin = Date.now() + 8000;
           while (sigue() && window.location.pathname !== destino && Date.now() < fin) await esperar(150);
@@ -224,8 +228,11 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
           await sinLugar(p);
           continue;
         }
-        if (p.tipo === "señalar") {
-          await apuntar(e, p.texto || null);
+        const dice = p.tipo === "tocar" ? "" : p.tipo === "escribir" ? `Aquí va: ${p.texto}` : p.texto;
+        // El botón que trae ese lugar adentro solo se señala: si ya abrió su menú, tocarlo otra vez lo cerraría.
+        const adentro = e.dataset.patty !== p.lugar;
+        if (p.tipo === "señalar" || adentro) {
+          await apuntar(e, dice || (adentro ? "Está aquí adentro" : null));
           await esperar(1200);
         } else if (p.tipo === "tocar") {
           await apuntar(e, null);
@@ -238,7 +245,7 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
           await esperar(900);
         } else {
           const campo = campoDe(e);
-          await apuntar(campo ?? e, campo ? "Lo dejé escrito: revísalo" : `Aquí va: ${p.texto}`);
+          await apuntar(campo ?? e, campo ? "Lo dejé escrito: revísalo" : dice);
           if (!sigue()) return;
           if (campo) escribirEn(campo, p.texto);
           await esperar(1000);

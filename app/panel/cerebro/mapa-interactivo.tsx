@@ -336,7 +336,8 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
         </svg>
       </div>
       <p className="u-cerebro-mapa-pie">
-        <span className="u-solo-pc">Arrastra para mover y acerca con la rueda. </span>Toca una fuente para abrirla y un tema para ir a él.
+        <span className="u-solo-pc">Arrastra para mover y acerca con la rueda. Toca una fuente para abrirla y un tema para ir a él.</span>
+        <span className="u-solo-tel">Toca una fuente o un tema para abrirlo.</span>
       </p>
     </div>
   );

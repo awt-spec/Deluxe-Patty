@@ -45,13 +45,23 @@ const paraElChat = (texto: string) =>
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/gm, "$1**$2**")
     .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/gm, "$1$2");
 
-/** Los párrafos del plan de hoy, sin el saludo ni la pregunta del final (son para WhatsApp). */
+/** Los párrafos del plan de hoy, sin el saludo ni la pregunta del final (son para WhatsApp). Los que esperan van uno por uno. */
 function planDeHoy(contexto: string): string[] {
   const plan = seccion(contexto, /^Plan de hoy:\n/m)?.replace(/^\*Buenos días[^\n]*\n*/, "");
-  return (plan ?? "")
+  const partes = (plan ?? "")
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter((p) => p && !p.startsWith("¿Tienes algún compromiso"));
+  const esperan = /^Clientes que esperan respuesta ahora \((\d+)[^\n]*:\n((?:- [^\n]+\n?)+)/m.exec(contexto);
+  if (!esperan) return partes;
+  const [, cuantos, lista] = esperan;
+  const enElPlan = partes.find((p) => p.startsWith("*Te esperan*"));
+  const dudas = enElPlan?.split("\n").filter((l) => l.includes("no supe contestar")) ?? [];
+  const nuevo = [`*Te esperan (${cuantos})*`, ...lista!.trim().split("\n").map((l) => l.replace(/^- /, "• ")), ...dudas].join("\n");
+  const otras = partes.filter((p) => p !== enElPlan);
+  const negocio = otras.findIndex((p) => p.startsWith("*Tu negocio*"));
+  const lugar = negocio < 0 ? otras.length : negocio;
+  return [...otras.slice(0, lugar), nuevo, ...otras.slice(lugar)];
 }
 
 /** «Hola», «¿por dónde empiezo?», «¿qué tengo mañana?»: para eso basta el plan de hoy. */

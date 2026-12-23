@@ -11,6 +11,7 @@ import { textoPaso } from "@/lib/panel/paso";
 import { precioEnTexto, precioPorMetro } from "@/lib/propiedades/datos-casa";
 import type { CasaParaComparar } from "./comparar";
 import type { CasaCompleta, FilaActividad, VisitaSuya } from "./filas";
+import { haceTiempo } from "./palabras";
 import { repartirVisitas } from "./visitas";
 
 // Las casas de un cliente en una sola lista: cada una una vez, con lo más avanzado que pasó entre los dos. Puro.
@@ -188,13 +189,13 @@ export function paraComparar(c: CasaCompleta, busca: Busca, ahora: Date, zona: s
     codigo: c.codigo,
     foto: c.foto,
     precio: precioDeCasa(c),
-    metro: precioPorMetro({ ...c, precio: precio || null, moneda: monedaDe(c.moneda) }),
+    metro: precioPorMetro({ ...c, precio: precio || null, moneda: monedaDe(c.moneda) })?.replace(" por m²", "") ?? null,
     cuartos: c.habitaciones,
     banos: c.banos === null ? null : String(c.banos).replace(".", ","),
     construccion: metros(c.m2_construccion),
     terreno: metros(c.m2_terreno),
     zona: c.zona ?? c.canton,
-    entro: haceDias(diasEntreFechas(dia(new Date(c.created_at)), dia(ahora))),
+    entro: haceTiempo(diasEntreFechas(dia(new Date(c.created_at)), dia(ahora))),
     cumple: porQueEncaja(busca, casaParaReglas(c)),
     aviso: COMO_ESTA[c.estado] ?? null,
     activa: c.estado === "activa",

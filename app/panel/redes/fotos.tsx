@@ -165,8 +165,10 @@ function Portadas({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }
       <div className="u-redes-portadas" data-patty="estratega-fotos-portadas">
         {portadas.map((p) => (
           <figure key={p.pieza} className="u-redes-portada">
-            <figcaption className="u-redes-subtitulo">
-              {p.nombre} <span className="u-suave u-chico">{p.medida}</span>
+            <figcaption className="u-redes-portada-nombre">
+              <span className="u-redes-subtitulo">
+                {p.nombre} <span className="u-suave u-chico">{p.medida}</span>
+              </span>
             </figcaption>
             {p.foto ? (
               <>

@@ -16,6 +16,7 @@ import {
   porMoneda,
   porQueLlamar,
   posiblesRepetidos,
+  porPartes,
   sinPartirHora,
   totalesActivos,
   totalesCerrados,
@@ -219,6 +220,7 @@ describe("lo que dice cada fila", () => {
   it("la hora no se parte en dos renglones", () => {
     expect(sinPartirHora("Visita mañana, 9:00 a. m.")).toBe("Visita mañana, 9:00\u00a0a.\u00a0m.");
     expect(sinPartirHora("Llamar a. m. o en la tarde")).toBe("Llamar a. m. o en la tarde");
+    expect(porPartes("hasta $520.000 · 3 cuartos")).toBe("hasta\u00a0$520.000 · 3\u00a0cuartos");
   });
 
   it("la visita que ya pasó se anota ahí mismo, con «¿Cómo te fue?»", () => {

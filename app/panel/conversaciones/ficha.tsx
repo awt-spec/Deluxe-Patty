@@ -14,6 +14,7 @@ import { aQuien } from "@/lib/panel/chat-reglas";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { textoPaso } from "@/lib/panel/paso";
 import { sesionConCorredor } from "@/lib/panel/sesion";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { ComoTeFue } from "../agenda/como-te-fue";
 import { IconoAgenda, IconoAlerta, IconoCasa } from "../iconos";
 import { Miniatura } from "../miniatura";
@@ -154,7 +155,7 @@ export async function Ficha({ id }: { id: string }) {
           <p className="u-chat-sigue" data-tono={sigue.tono}>
             <span className="u-chat-sigue-texto">{sigue.texto}</span>
             {/* Desde cuándo espera ya lo dice la lista, contado desde lo primero que quedó sin contestar. */}
-            {sigue.detalle && paso?.tipo !== "contestar" && <span className="u-chat-sigue-detalle">{sigue.detalle}</span>}
+            {sigue.detalle && paso?.tipo !== "contestar" && <span className="u-chat-sigue-detalle">{mayuscula(sigue.detalle)}</span>}
           </p>
           {/* Contestarle se hace abajo, en la conversación. */}
           {paso?.tipo !== "contestar" && (
@@ -185,7 +186,7 @@ export async function Ficha({ id }: { id: string }) {
         {visita && deVisita ? (
           <p className="u-chat-sigue" data-tono={deVisita.tono}>
             <span className="u-chat-sigue-texto">{deVisita.texto.replace(/^Visita (.)/, (_, letra: string) => letra.toUpperCase())}</span>
-            <span className="u-chat-sigue-detalle">{[deVisita.detalle, visita.casa, visita.zona].filter(Boolean).join(" · ")}</span>
+            <span className="u-chat-sigue-detalle">{mayuscula([deVisita.detalle, visita.casa, visita.zona].filter(Boolean).join(" · "))}</span>
           </p>
         ) : (
           <BotonEnlace href={agendar} chico Icono={IconoAgenda}>

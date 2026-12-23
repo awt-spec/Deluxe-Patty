@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../boton-enviar";
@@ -31,10 +31,33 @@ export interface CosaVista {
 
 const ORIGEN: Record<CosaVista["origen"], string> = { tu: "Se lo enseñaste", cliente: "Lo preguntó un cliente", casa: "Zona de una casa" };
 
+/** El renglón de al lado del que se toca: si ese se quita de la lista, el foco pasa ahí sin mover la pantalla. */
+function useVecino(ids: string[], quieto: boolean) {
+  const tocado = useRef<{ id: string; vecino: HTMLElement | null } | null>(null);
+  useEffect(() => {
+    const t = tocado.current;
+    if (!t || !quieto || ids.includes(t.id)) return;
+    tocado.current = null;
+    if (document.activeElement === document.body && t.vecino?.isConnected) t.vecino.focus({ preventScroll: true });
+  }, [ids, quieto]);
+  return (id: string, desde: Element | null) => {
+    const renglon = desde?.closest("tr, li");
+    tocado.current = { id, vecino: (renglon?.nextElementSibling ?? renglon?.previousElementSibling)?.querySelector<HTMLElement>("button, a") ?? null };
+  };
+}
+
 export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   const cerrar = useCallback(() => setAbierta(null), []);
   const cosa = cosas.find((c) => c.id === abierta) ?? null;
+  const ids = useMemo(() => cosas.map((c) => c.id), [cosas]);
+  const tocar = useVecino(ids, abierta === null);
+  const abrir = (id: string) => (e: React.MouseEvent<HTMLElement>) => {
+    tocar(id, e.currentTarget);
+    setAbierta(id);
+  };
+  // Cambiar algo no lo sube a la primera fila mientras se está en la pantalla: se queda donde se tocó.
+  const [alAbrir] = useState(() => new Map(cosas.map((c) => [c.id, c.cambiado])));
   const grupos = [...new Set(cosas.map((c) => c.grupo))].sort();
   const origenes = (Object.keys(ORIGEN) as CosaVista["origen"][]).filter((o) => cosas.some((c) => c.origen === o));
   const sobran = cosas.some((c) => !c.enUso);
@@ -69,7 +92,7 @@ export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
                 ) : c.origen === "casa" ? (
                   <strong>{c.tema}</strong>
                 ) : (
-                  <button type="button" className="u-cerebro-cosa-tema" onClick={() => setAbierta(c.id)}>
+                  <button type="button" className="u-cerebro-cosa-tema" onClick={abrir(c.id)}>
                     {c.tema}
                   </button>
                 )}
@@ -85,12 +108,12 @@ export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
             cambiado: c.dia,
             abrir:
               c.origen === "casa" ? null : (
-                <button type="button" className="u-boton-icono" aria-label={`Cambiar «${c.tema}»`} title="Cambiar u olvidar" onClick={() => setAbierta(c.id)}>
+                <button type="button" className="u-boton-icono" aria-label={`Cambiar «${c.tema}»`} title="Cambiar u olvidar" onClick={abrir(c.id)}>
                   <IconoLapiz tamano={17} />
                 </button>
               ),
           },
-          orden: { tema: c.tema, grupo: c.grupo, cambiado: c.cambiado },
+          orden: { tema: c.tema, grupo: c.grupo, cambiado: alAbrir.get(c.id) ?? c.cambiado },
           texto: paraBuscar(`${c.tema} ${c.respuesta}`),
           filtros: { grupo: c.grupo, origen: c.origen, uso: c.enUso ? "si" : "no" },
         }))}
@@ -119,12 +142,14 @@ const DE_ENTRADA = 10;
 /** Lo que se le pidió olvidar, por si hay que volver a usarlo. */
 export function Olvidadas({ cosas }: { cosas: { id: string; tema: string; respuesta: string; dia: string }[] }) {
   const [todas, setTodas] = useState(false);
+  const ids = useMemo(() => cosas.map((c) => c.id), [cosas]);
+  const tocar = useVecino(ids, true);
   const visibles = todas ? cosas : cosas.slice(0, DE_ENTRADA);
   return (
     <>
       <ul className="u-cerebro-olvidadas">
         {visibles.map((c) => (
-          <li key={c.id}>
+          <li key={c.id} onSubmitCapture={(e) => tocar(c.id, e.currentTarget)}>
             <span className="u-cerebro-cosa">
               <strong>{c.tema}</strong>
               <span className="u-cerebro-dos">{c.respuesta || "Una pregunta que quitaste sin contestar"}</span>

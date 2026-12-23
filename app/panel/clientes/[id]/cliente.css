@@ -337,6 +337,9 @@ a.u-cliente-contacto-dato:hover {
   text-underline-offset: 3px;
 }
 /* Del precio que piden a lo que gana ella. */
+.u-cliente-ida-marco {
+  container: ida / inline-size;
+}
 .u-cliente-ida {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -354,7 +357,7 @@ a.u-cliente-contacto-dato:hover {
   border-left: 1px solid var(--u-borde);
 }
 .u-cliente-punto-monto {
-  font-size: 16px;
+  font-size: clamp(15px, 3.4cqi, 17px);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -371,6 +374,31 @@ a.u-cliente-contacto-dato:hover {
 }
 .u-cliente-punto[data-tuya] > * {
   color: var(--u-verde-fuerte);
+}
+/* Donde tres montos en colones no caben a lo ancho, uno por renglón: ningún monto se parte. */
+@container ida (max-width: 439px) {
+  .u-cliente-ida {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-cliente-punto {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1px 12px;
+  }
+  .u-cliente-punto + .u-cliente-punto {
+    border-top: 1px solid var(--u-borde);
+    border-left: 0;
+  }
+  .u-cliente-punto-monto {
+    font-size: 16px;
+  }
+  .u-cliente-punto-detalle {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  .u-cliente-punto[data-tuya] {
+    border-radius: 0 0 9px 9px;
+  }
 }
 .u-cliente-grupo {
   display: grid;
@@ -539,6 +567,10 @@ a.u-cliente-contacto-dato:hover {
   min-height: 40px;
   padding-block: 9px;
 }
+.u-cliente-anotar-hoja {
+  gap: 18px;
+  padding: 18px 20px 24px;
+}
 .u-cliente-anotar-hoja .u-cliente-anotar-texto .u-entrada {
   min-height: 96px;
 }
@@ -688,6 +720,11 @@ a.u-cliente-contacto-dato:hover {
     align-items: center;
     min-height: 44px;
   }
+  /* Los chips están a la derecha: su lista se abre hacia adentro. */
+  .u-cliente-cabeza .u-menu-caja {
+    right: 0;
+    left: auto;
+  }
   .u-cliente-contacto {
     font-size: var(--u-letra);
   }
@@ -784,25 +821,6 @@ a.u-cliente-contacto-dato:hover {
     position: static;
   }
 
-  .u-cliente-ida {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .u-cliente-punto {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 1px 12px;
-  }
-  .u-cliente-punto + .u-cliente-punto {
-    border-top: 1px solid var(--u-borde);
-    border-left: 0;
-  }
-  .u-cliente-punto-detalle {
-    grid-column: 1 / -1;
-    text-align: right;
-  }
-  .u-cliente-punto[data-tuya] {
-    border-radius: 0 0 9px 9px;
-  }
   .u-cliente-dato-cabeza {
     min-height: 48px;
   }
@@ -814,8 +832,10 @@ a.u-cliente-contacto-dato:hover {
   .u-cliente-visita-cuando {
     display: inline-flex;
     align-items: center;
+    box-sizing: border-box;
     min-height: 44px;
     margin-block: -7px;
+    padding-block: 5px;
   }
   .u-cliente-quien-dato {
     padding-block: 11px;

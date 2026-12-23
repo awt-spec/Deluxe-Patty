@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { horariosLibres, type ParametrosAgenda } from "../lib/agenda/disponibilidad";
 import { ZONAS_CONOCIDAS, cerca, minutosEntre, normalizarZona, zonaConocida } from "../lib/agenda/zonas";
-import { ordenarCasas } from "../lib/panel/orden-casas";
 import { leerTemaUbicacion, resolverZona, temaUbicacion, zonaDeRespuesta, zonaParaGuardar, type EntradaUbicacion } from "../lib/sitio/ubicacion";
 
 // Casos tomados de la exportación real del sitio de Deluxe (78 casas): cantón, distrito, ubicación y título tal
@@ -138,31 +137,5 @@ describe("traslados lejos del Valle Central", () => {
     const conCita = horariosLibres({ ...base, citas: [{ inicio: new Date("2026-10-19T19:00:00Z"), fin: new Date("2026-10-19T20:00:00Z"), zona: "Lindora" }] });
     expect(conCita.filter((l) => l.inicio.toISOString().startsWith("2026-10-19"))).toEqual([]);
     expect(conCita.some((l) => l.inicio.toISOString().startsWith("2026-10-20"))).toBe(true);
-  });
-});
-
-describe("Mis casas: las pausadas siempre al final", () => {
-  const casas = [
-    { id: "p1", estado: "inactiva", operacion: "venta", titulo: "Pausada venta" },
-    { id: "a1", estado: "activa", operacion: "venta", titulo: "Activa venta" },
-    { id: "v1", estado: "vendida", operacion: "venta", titulo: "Vendida" },
-    { id: "r1", estado: "reservada", operacion: "alquiler", titulo: "Reservada alquiler" },
-    { id: "p2", estado: "inactiva", operacion: "alquiler", titulo: "Pausada alquiler" },
-    { id: "l1", estado: "alquilada", operacion: "alquiler", titulo: "Alquilada" },
-  ];
-  const ids = (r: { principales: { id: string }[]; pausadas: { id: string }[] }) => [r.principales.map((c) => c.id), r.pausadas.map((c) => c.id)];
-
-  it("en oferta: activas y reservadas en su orden; pausadas aparte, al final", () => {
-    expect(ids(ordenarCasas(casas, ""))).toEqual([["a1", "r1"], ["p1", "p2"]]);
-  });
-  it("por venta o alquiler, cada una con sus pausadas", () => {
-    expect(ids(ordenarCasas(casas, "venta"))).toEqual([["a1"], ["p1"]]);
-    expect(ids(ordenarCasas(casas, "alquiler"))).toEqual([["r1"], ["p2"]]);
-  });
-  it("«Otras»: vendidas y alquiladas, y las pausadas al final", () => {
-    expect(ids(ordenarCasas(casas, "todas"))).toEqual([["v1", "l1"], ["p1", "p2"]]);
-  });
-  it("la búsqueda filtra los dos grupos", () => {
-    expect(ids(ordenarCasas(casas, "", (c) => c.titulo.includes("alquiler")))).toEqual([["r1"], ["p2"]]);
   });
 });

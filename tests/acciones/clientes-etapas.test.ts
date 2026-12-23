@@ -45,7 +45,7 @@ const cambiar = (campos: Record<string, string>) => hacer(acciones.cambiarEtapa(
 /** Toca "Deshacer" en el aviso que acaba de salir. */
 const deshacer = (r: Awaited<ReturnType<typeof hacer>>, cambios: Record<string, string> = {}) => {
   if (!("ok" in r) || !r.ok || !r.deshacer) throw new Error(`no ofreció deshacer: ${JSON.stringify(r)}`);
-  return hacer(acciones.deshacerEtapa(formulario({ ...r.deshacer, ...cambios })));
+  return hacer(acciones.deshacerCambio(formulario({ ...r.deshacer, ...cambios })));
 };
 
 describe("entrar a Cerró sin precio («Lo anoto después»)", () => {
@@ -74,7 +74,7 @@ describe("salir de Cerró", () => {
   it("con la venta anotada pregunta antes, con los montos, y no toca nada", async () => {
     const m = montar(CERRO);
     expect(await cambiar({ etapa: "negociando" })).toEqual({ ok: false, error: "Se anula la venta de $372.000 y su comisión de $18.600.", seguir: "Sí, anularla" });
-    expect(await hacer(acciones.moverEtapa(ID.cliente, "perdido"))).toMatchObject({ ok: false, seguir: "Sí, anularla" });
+    expect(await hacer(acciones.cambiarEtapa(formulario({ cliente: ID.cliente, etapa: "perdido" })))).toMatchObject({ ok: false, seguir: "Sí, anularla" });
     expect(m.escrituras()).toEqual([]);
   });
 
@@ -218,13 +218,13 @@ describe("las demás etapas", () => {
   it("con `id` en vez de `cliente` (pantallas viejas) y desde el tablero es lo mismo, sin nombre también", async () => {
     const m = montar({ nombre: null });
     expect(await hacer(acciones.cambiarEtapa(formulario({ id: ID.cliente, etapa: "visita" })))).toMatchObject({ ok: true, aviso: "Pasó a Visita." });
-    expect(await hacer(acciones.moverEtapa(ID.cliente, "negociando"))).toMatchObject({ ok: true, aviso: "Pasó a Negociando.", deshacer: { cliente: ID.cliente } });
+    expect(await hacer(acciones.cambiarEtapa(formulario({ cliente: ID.cliente, etapa: "negociando" })))).toMatchObject({ ok: true, aviso: "Pasó a Negociando.", deshacer: { cliente: ID.cliente } });
     expect(m.historia()).toEqual(["Pasó a Visita", "Pasó a Negociando"]);
   });
 
   it("el tablero también puede contestar que sí", async () => {
     const m = montar(CERRO);
-    expect(await hacer(acciones.moverEtapa(ID.cliente, "visita", true))).toMatchObject({ ok: true });
+    expect(await hacer(acciones.cambiarEtapa(formulario({ cliente: ID.cliente, etapa: "visita", seguro: "si" })))).toMatchObject({ ok: true });
     expect(m.cliente()).toMatchObject({ etapa: "visita", cierre_precio: null });
   });
 
@@ -232,7 +232,7 @@ describe("las demás etapas", () => {
     const m = montar();
     const no = { ok: false, error: expect.stringMatching(/^No encontré ese cliente/) };
     expect(await cambiar({ cliente: ID.clienteAjeno, etapa: "visita", seguro: "si" })).toMatchObject(no);
-    expect(await hacer(acciones.moverEtapa(ID.clienteAjeno, "visita", true))).toMatchObject(no);
+    expect(await hacer(acciones.cambiarEtapa(formulario({ cliente: ID.clienteAjeno, etapa: "visita", seguro: "si" })))).toMatchObject(no);
     expect(m.escrituras()).toEqual([]);
     expect(m.cliente(ID.clienteAjeno)).toMatchObject(CERRO);
   });

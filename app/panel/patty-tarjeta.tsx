@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { IconoCasa, IconoCerrar } from "./iconos";
 import { Miniatura } from "./miniatura";
+import { BotonEnlace } from "./ui/piezas";
 import "./patty.css";
 
 /** El marco de lo que se abre dentro de la conversación (una herramienta, subir fotos al sitio): título, de qué casa y cerrar. */
@@ -80,5 +81,17 @@ export function RenglonCasa({ foto, titulo, detalle }: { foto: string | null; ti
         <span className="u-fila-detalle">{detalle}</span>
       </span>
     </>
+  );
+}
+
+/** Una herramienta de las casas, sin ninguna todavía. */
+export function SinCasas() {
+  return (
+    <div className="u-patty-sin-nada">
+      <p className="u-suave">No tienes casas activas todavía.</p>
+      <BotonEnlace href="/panel/propiedades/nueva" chico>
+        Agregar una casa
+      </BotonEnlace>
+    </div>
   );
 }

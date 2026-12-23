@@ -98,7 +98,7 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
         )}
       </div>
       {/* Con pocas, en el teléfono sobra el buscador: la lista entera ya está a la vista. */}
-      <section className="u-tarjeta u-agenda-todas" data-pocas={suyas.length <= POCAS ? "si" : undefined} aria-label={VER.find((v) => v.id === ver)!.nombre}>
+      <section className="u-tarjeta u-agenda-todas" data-pocas={suyas.length <= POCAS ? "si" : undefined} data-ninguna={suyas.length ? undefined : "si"} aria-label={VER.find((v) => v.id === ver)!.nombre}>
         <Tabla
           key={[ver, casa?.id, pedido.mes, pedido.todo].join()}
           etiqueta="Visitas"

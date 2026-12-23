@@ -27,8 +27,8 @@ export async function VistaMiDia(props: PropsVista) {
   const desde = pedido.fecha < hoy ? hoy : pedido.fecha;
   // Es sobre mañana: viendo otra semana solo estorba.
   const preguntar = pedido.fecha === hoy || pedido.fecha === fechaIso(manana);
-  // Un día sin visitas es para llenarlo: sus ratos libres van en el lugar de la ruta.
-  const libres = pedido.fecha >= hoy && <RatosLibres corredor={corredor} ruta={dia.ruta} horarios={dia.horarios} hoy={hoy} conGoogle={!!google.data} />;
+  // Un día sin visitas es para llenarlo: sus ratos libres van en el lugar de la ruta. Sin horario no hay ratos que decir: basta el aviso de arriba.
+  const libres = pedido.fecha >= hoy && dia.horarios.length > 0 && <RatosLibres corredor={corredor} ruta={dia.ruta} horarios={dia.horarios} hoy={hoy} conGoogle={!!google.data} />;
   return (
     <>
       <nav className="u-agenda-tira" aria-label="Días de esta semana">

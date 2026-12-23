@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { separarPasos } from "../app/panel/guia";
+import { SECCIONES } from "../app/panel/ui/secciones";
 import { VISTAS } from "../lib/panel/agenda-vista";
 import { VISTAS_AJUSTES } from "../lib/panel/ajustes-secciones";
+import { enTodo, hayQueIr, quienLoAbre } from "../lib/panel/guia-pasos";
 import { SEMANA } from "../lib/panel/horario-reglas";
 import { PASOS_PUESTA } from "../lib/panel/puesta";
 import { PARTES_REDES } from "../lib/redes/rutas";
@@ -23,6 +25,24 @@ describe("Patty guía en pantalla", () => {
     const r = separarPasos("<<ir https://otro.sitio/robar>>\n<<ir /api/google/conectar>>\n<<tocar a[href]>>\n<<tocar nav-agenda>>");
     expect(r.pasos).toEqual([{ tipo: "tocar", lugar: "nav-agenda" }]);
     expect(r.texto).toBe("");
+  });
+
+  it("si ya está en esa pantalla no la vuelve a abrir, salvo que lo que sigue esté en otra de sus partes", () => {
+    expect(hayQueIr("/panel/agenda", "/panel/clientes", true)).toBe(true);
+    expect(hayQueIr("/panel/agenda", "/panel/agenda", false)).toBe(false);
+    // Abrirla de nuevo quitaría el cliente que ya había elegido.
+    expect(hayQueIr("/panel/agenda/nueva", "/panel/agenda/nueva?cliente=1", true)).toBe(false);
+    // En «Cómo contesta» no está la lista del Resumen.
+    expect(hayQueIr("/panel/cerebro", "/panel/cerebro?ver=contesta", false)).toBe(true);
+    expect(hayQueIr("/panel/ajustes?ver=agenda", "/panel/ajustes?ver=cuenta", true)).toBe(true);
+    expect(hayQueIr("/panel/ajustes?ver=agenda", "/panel/ajustes?ver=agenda", false)).toBe(false);
+  });
+
+  it("en el teléfono dice qué elegir en «Todo», con el nombre que se lee ahí", () => {
+    expect(enTodo("nav-negocio", SECCIONES)).toBe("Toca aquí y elige «Resultados»");
+    expect(enTodo("nav-cuenta", SECCIONES)).toContain("«Tu sesión»");
+    expect(enTodo("nav-energia", SECCIONES)).toContain("energía");
+    expect(enTodo("nav-buscar", SECCIONES)).toBeNull();
   });
 });
 
@@ -117,6 +137,15 @@ describe("lo que la asistente sabe del panel (prompts/patty.md)", () => {
     const faltan = [...ESCRITOS, ...armados].filter((l) => !LUGARES.has(l) && !pedazos.has(l) && !FUERA_DEL_CATALOGO.includes(l));
     expect(faltan, "Ponlos en «Lugares que existen» de prompts/patty.md, o en FUERA_DEL_CATALOGO si no hace falta señalarlos").toEqual([]);
     expect(FUERA_DEL_CATALOGO.filter((l) => (!ESCRITOS.has(l) && !armados.has(l)) || LUGARES.has(l)), "Sobran en FUERA_DEL_CATALOGO").toEqual([]);
+  });
+
+  it("lo que no está en la página hasta abrir un menú: la guía sabe cuál abrir", () => {
+    // El menú del kit no pone su lista en la página hasta que se abre. Los plegables (<details>) sí la tienen y la guía los despliega.
+    const conMenu = CODIGO.filter(({ texto }) => /import \{[^}]*\bMenu\b[^}]*\} from "[^"]*\/menu"/.test(texto));
+    const dentro = conMenu.flatMap(({ texto }) => [...texto.matchAll(/<(?:OpcionMenu|a|Link|button)\b[^>]*?data-?[pP]atty="([a-z-]+)"/g)].filter((m) => /OpcionMenu|u-menu-opcion/.test(m[0])).map((m) => m[1]!));
+    expect(dentro).toEqual(expect.arrayContaining(["nuevo-visita", "resultados-excel"]));
+    expect(dentro.filter((l) => !ESCRITOS.has(quienLoAbre(l) ?? ""))).toEqual([]);
+    expect(quienLoAbre("clientes-agregar")).toBeNull();
   });
 
   it("donde dice «campo» se puede escribir: una lista o un botón solo se señalan", () => {

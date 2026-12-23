@@ -6,10 +6,14 @@ import { BotonEnlace, CajaIcono } from "../../ui/piezas";
 import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
 
-/** Lo próximo que conviene hacer con la casa, con el botón que lo hace. Una sola cosa: la primera de las reglas (lib/crm/casas-reglas.ts). */
+/**
+ * Lo próximo que conviene hacer con la casa, con el botón que lo hace. Una sola cosa: la primera de las reglas (lib/crm/casas-reglas.ts).
+ * En una cerrada sin nada pendiente no sale: en qué quedó ya lo dicen las cifras y el cierre.
+ */
 export function QueSigue() {
   const { f } = useFicha();
   const { sigue, casa } = f;
+  if (f.cerrada && !sigue) return null;
   return (
     <section className="u-casa-sigue" data-urgente={sigue?.urgente ? "si" : undefined} aria-labelledby="que-sigue">
       <CajaIcono Icono={sigue?.urgente ? IconoReloj : sigue ? IconoIdea : IconoCheck} tono={sigue?.urgente ? "ambar" : "verde"} />
@@ -17,7 +21,7 @@ export function QueSigue() {
         <h2 id="que-sigue" className="u-casa-sigue-titulo">
           Qué sigue
         </h2>
-        <p className="u-casa-sigue-que">{sigue ? sigue.texto : "Nada pendiente con esta casa."}</p>
+        <p className="u-casa-sigue-que">{sigue ? sigue.texto : "Nada pendiente con esta casa"}</p>
         {casa.comoVa && <p className="u-suave">{casa.comoVa.texto}</p>}
       </div>
       {sigue?.accion && <Hacerlo sigue={{ ...sigue, accion: sigue.accion }} />}
@@ -28,7 +32,12 @@ export function QueSigue() {
 function Hacerlo({ sigue: { accion, boton, urgente } }: { sigue: NonNullable<Ficha["sigue"]> & { accion: NonNullable<NonNullable<Ficha["sigue"]>["accion"]> } }) {
   const { f, abrir, irA, mandar, mandando, preparar, tocarEstado, ocupado } = useFicha();
   const tipo = urgente ? "primario" : undefined;
-  if (accion.que === "ir") return <BotonEnlace href={accion.href}>{boton}</BotonEnlace>;
+  if (accion.que === "ir")
+    return (
+      <BotonEnlace href={accion.href} tipo={tipo}>
+        {boton}
+      </BotonEnlace>
+    );
   if (accion.que === "como_te_fue") {
     const visita = f.visitas.find((v) => v.id === accion.visita)?.anotar;
     if (visita)

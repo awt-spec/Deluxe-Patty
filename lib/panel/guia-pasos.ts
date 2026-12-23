@@ -27,6 +27,35 @@ export function separarPasos(texto: string): { texto: string; pasos: Paso[] } {
   return { texto: limpio.replace(/\n{3,}/g, "\n\n").trim(), pasos: pasos.slice(0, 8) };
 }
 
+/** Si para «ir» hay que abrir la pantalla. Ya en ella, solo si está en otra de sus partes (?ver=…) y desde ahí no se ve lo que sigue. */
+export function hayQueIr(ruta: string, aqui: string, seVeLoQueSigue: boolean): boolean {
+  if (ruta === aqui) return false;
+  const [pantalla, parte] = ruta.split("?");
+  if (parte || pantalla !== aqui.split("?")[0]) return true;
+  return !seVeLoQueSigue;
+}
+
+/** Lo que no se ve hasta abrir algo, y el lugar de quien lo abre. Lo plegado (<details>) no va aquí: la guía lo despliega sola. */
+const DENTRO_DE: [RegExp, string][] = [
+  [/^nuevo-/, "nav-nuevo"],
+  // En el teléfono, el PDF también está en ese menú.
+  [/^resultados-(excel|pdf)$/, "resultados-mas"],
+  // En el teléfono se abren en una hoja aparte.
+  [/^redes-chat-(caja|enviar)$/, "redes-chat-abrir"],
+  [/^probar-casa$/, "probar-quien"],
+];
+
+export const quienLoAbre = (lugar: string): string | null => DENTRO_DE.find(([es]) => es.test(lugar))?.[1] ?? null;
+
+/** En el teléfono, lo que en computadora está en el menú de la izquierda queda en «Todo»: qué buscar ahí. null si no está ahí. */
+export function enTodo(lugar: string, secciones: readonly { lugar: string; nombre: string }[]): string | null {
+  const seccion = secciones.find((s) => s.lugar === lugar)?.nombre;
+  if (seccion) return `Toca aquí y elige «${seccion}»`;
+  if (lugar === "nav-energia") return "Toca aquí: más abajo está la energía que queda";
+  if (lugar === "nav-cuenta") return "Toca aquí: al final está «Tu sesión», para salir";
+  return null;
+}
+
 /** La respuesta en texto corto para el globo (sin markdown ni enlaces). */
 export function resumenParaGlobo(texto: string, max = 260): string {
   const plano = texto

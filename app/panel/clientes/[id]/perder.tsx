@@ -9,6 +9,7 @@ import { Dialogo } from "../../ui/dialogo";
 import { Formulario } from "../../ui/formulario";
 import { cambiarEtapa, deshacerCambio } from "../acciones";
 import { enLista } from "./cerrar-datos";
+import { sinPuntoSuelto } from "./reglas/palabras";
 import "./ventanas.css";
 
 /**
@@ -86,7 +87,7 @@ function Motivo({ cliente, perdido, visitas, alCerrar, alListo }: { cliente: str
           nombre="cancelar_visitas"
           marcada
           etiqueta={visitas.length === 1 ? "Cancelar la visita que tenía" : `Cancelar las ${visitas.length} visitas que tenía`}
-          detalle={`${conPunto(`${visitas.length === 1 ? "Es" : "Son"} ${enLista(visitas.map((v) => `el ${v}`))}`)} No se le escribe.`}
+          detalle={`${sinPuntoSuelto(conPunto(`${visitas.length === 1 ? "Es" : "Son"} ${enLista(visitas.map((v) => `el ${v}`))}`))} No se le escribe.`}
         />
       )}
       <div className="u-dialogo-botones">

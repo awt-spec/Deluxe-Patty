@@ -13,7 +13,7 @@ import { ETAPAS, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
 import { avisoRecordatorio, enDias, leerDiaRecordatorio, leerDias, planearCumplido, posponer } from "@/lib/crm/seguimiento";
 import { planDeUnir } from "@/lib/crm/unir";
 import { LIMITES, limpiarTexto, normalizarTelefono, textoLibre } from "@/lib/panel/formularios";
-import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
+import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -99,11 +99,6 @@ export async function cambiarEtapa(f: FormData): Promise<Resultado> {
       ),
     );
   });
-}
-
-/** `cambiarEtapa` desde el tablero. */
-export async function moverEtapa(id: string, etapa: string, seguro = false): Promise<Resultado> {
-  return cambiarEtapa(aFormulario({ cliente: String(id), etapa: String(etapa), ...(seguro ? { seguro: "si" } : {}) }));
 }
 
 /**
@@ -380,9 +375,5 @@ export async function unirCliente(f: FormData): Promise<Resultado> {
 
 /** Deja al cliente como estaba antes de la última acción. Recibe lo que esa acción devolvió en `deshacer`. */
 export async function deshacerCambio(f: FormData): Promise<Resultado> {
-  return reponer(f);
-}
-/** Lo mismo: el Deshacer de `cambiarEtapa` y `moverEtapa`. */
-export async function deshacerEtapa(f: FormData): Promise<Resultado> {
   return reponer(f);
 }

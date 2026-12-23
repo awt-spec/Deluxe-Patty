@@ -19,6 +19,8 @@ import { useFicha } from "./contexto";
 type Abiertos = Partial<Record<Bloque, CampoCasa | null>>;
 
 const IZQUIERDA: Bloque[] = ["tipo", "precio", "medidas"];
+/** Con «Cambiar» al lado, en un teléfono el nombre completo no cabe. */
+const NOMBRE_CORTO: Partial<Record<Bloque, string>> = { descripcion: "Descripción", otros: "Código y enlace" };
 
 export function DatosDeCasa() {
   const [abiertos, setAbiertos] = useState<Abiertos>({});
@@ -97,7 +99,7 @@ function LeFalta({ alCambiar }: { alCambiar: (bloque: Bloque, campo: CampoCasa |
     );
   };
   return (
-    <Tarjeta titulo="Para que se venda mejor" numero={falta.length} tonoNumero="ambar" sinRelleno>
+    <Tarjeta titulo="Para ofrecerla mejor" numero={falta.length || undefined} tonoNumero="ambar" sinRelleno>
       <ul className="u-casa-faltas">
         {falta.map((t) => renglon(t, true))}
         {sugerencias.map((t) => renglon(t, false))}
@@ -109,11 +111,13 @@ function LeFalta({ alCambiar }: { alCambiar: (bloque: Bloque, campo: CampoCasa |
 function UnBloque({ bloque, abierto, campo, alCambiar, alCerrar }: { bloque: Bloque; abierto: boolean; campo: CampoCasa | null; alCambiar: (campo: CampoCasa | null) => void; alCerrar: () => void }) {
   const { f, mandaElSitio } = useFicha();
   const seCambia = seCambiaAqui(bloque, mandaElSitio) && !(bloque === "otros" && mandaElSitio);
+  // Si no se anotó aquí, el de su anuncio, que lo trae la extensión al leerlo.
+  const enlaceE24 = f.ficha.url_e24 ?? f.casa.anuncio.url;
   const datos = datosDeLaCasa(f.ficha).filter((d) => d.bloque === bloque && d.clave !== "descripcion");
   return (
     <Tarjeta
       id={`datos-${bloque}`}
-      titulo={bloque === "otros" ? "Código y enlace" : NOMBRE_BLOQUE[bloque]}
+      titulo={NOMBRE_CORTO[bloque] ?? NOMBRE_BLOQUE[bloque]}
       accion={
         seCambia &&
         !abierto && (
@@ -136,8 +140,8 @@ function UnBloque({ bloque, abierto, campo, alCambiar, alCerrar }: { bloque: Blo
         <Datos columnas={2}>
           <Dato nombre="Código">{f.ficha.codigo}</Dato>
           <Dato nombre="En Encuentra24">
-            {f.ficha.url_e24 ? (
-              <Enlace href={f.ficha.url_e24} fuera>
+            {enlaceE24 ? (
+              <Enlace href={enlaceE24} fuera>
                 Ver el anuncio
               </Enlace>
             ) : (

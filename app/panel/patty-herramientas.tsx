@@ -14,7 +14,7 @@ import {
 import { IconoDocumento } from "./iconos";
 import { Miniatura } from "./miniatura";
 import { casasParaPatty, fichaDeCasaPatty, fotosDeCasaPatty } from "./patty-herramientas-acciones";
-import { MarcoTarjeta, RenglonCasa } from "./patty-tarjeta";
+import { MarcoTarjeta, RenglonCasa, SinCasas } from "./patty-tarjeta";
 import { mejorarFotoRedes } from "./propiedades/[id]/redes/acciones";
 import { BotonEnlace, Nota } from "./ui/piezas";
 
@@ -171,12 +171,12 @@ export function TarjetaHerramienta({
     <MarcoTarjeta titulo={NOMBRE_HERRAMIENTA[que]} detalle={casa?.titulo} alCerrar={cerrar} noEraEso={noEraEso}>
       {!casa && (
         <>
-          <p className="u-patty-pregunta">¿De qué casa?</p>
+          {casas?.length !== 0 && <p className="u-patty-pregunta">¿De qué casa?</p>}
           {casas === null && !aviso && <p className="u-suave">Buscando tus casas…</p>}
           {casas && casas.length > 6 && (
             <input type="search" className="u-entrada" placeholder="Busca por zona, título o código" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar casa" />
           )}
-          {casas?.length === 0 && <p className="u-suave">No tienes casas activas todavía.</p>}
+          {casas?.length === 0 && <SinCasas />}
           {casas !== null && casas.length > 0 && encontradas.length === 0 && <p className="u-suave">Ninguna de tus casas coincide con «{busqueda.trim()}».</p>}
           {encontradas.length > 0 && (
             <ul className="u-patty-casas">

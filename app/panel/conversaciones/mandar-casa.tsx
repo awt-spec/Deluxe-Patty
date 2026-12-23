@@ -2,12 +2,14 @@
 
 import { useRef, useState } from "react";
 import type { CasaParaMandar, YaConoce } from "@/lib/crm/propuestas";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { textoBanos, precio } from "@/lib/formato";
 import { aQuien, type Persona, type VentanaChat } from "@/lib/panel/chat-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoCasa, IconoReloj } from "../iconos";
 import { deshacerPropuesta, enviarCasa, propuestaMandada } from "../propuestas-acciones";
+import { useDudaLeida } from "../revisar/envio";
 import { CampoArea } from "../ui/campos";
 import { Dialogo } from "../ui/dialogo";
 import { CampoElegir, type OpcionElegir } from "../ui/elegir";
@@ -70,12 +72,12 @@ function Forma({ casas, cliente, ventana, casa, conversacion, alMandar, alCerrar
     alCerrar();
     alMandar?.();
   };
-  const mandar = (f: FormData) => {
+  const mandar = useDudaLeida((f) => {
     // «Mandar la casa» repite el primer intento: si mientras tanto cambió la casa o el texto, sale lo que está a la vista.
     const ahora = oculto.current?.form ? new FormData(oculto.current.form) : f;
     if (f.get("seguro")) ahora.set("seguro", "si");
     return enviarCasa(ahora);
-  };
+  });
   const preguntar = !!elegida && abrio === elegida.casa.id;
   return (
     <Formulario accion={mandar} alListo={listo} className="u-chat-forma" etiqueta={`Mandarle una casa a ${persona}`}>
@@ -94,7 +96,7 @@ function Forma({ casas, cliente, ventana, casa, conversacion, alMandar, alCerrar
           </div>
           {!ventana.abierta && (
             <Nota tono="ambar" Icono={IconoReloj}>
-              {ventana.dice}
+              {sinPartirHora(ventana.dice)}
             </Nota>
           )}
           <CampoArea

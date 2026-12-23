@@ -1,4 +1,5 @@
 import { diaLargo } from "../agenda/formato";
+import { enLista } from "../formato";
 
 // Cancelar las visitas de un cliente que cerró o se perdió: cuáles son y cómo se le cuenta al corredor. Al cliente no se le escribe.
 // Puro; lo que escribe está en app/panel/clientes/guardar.ts.
@@ -37,7 +38,6 @@ export function visitasQueVienen(filas: FilaVisitaDelCliente[], ahora: Date): Vi
     }));
 }
 
-const enLista = (partes: string[]) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`);
 /** "su visita del sábado 26 de diciembre", "sus 2 visitas del sábado 26 de diciembre y del lunes 28 de diciembre". */
 const cuales = (visitas: Pick<VisitaQueViene, "inicio">[], zona: string) =>
   `${visitas.length === 1 ? "su visita" : `sus ${visitas.length} visitas`} ${enLista(visitas.map((v) => `del ${diaLargo(new Date(v.inicio), zona)}`))}`;

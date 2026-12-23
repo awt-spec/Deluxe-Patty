@@ -21,9 +21,11 @@ import { energiaDePresupuesto } from "../ia/energia";
 import { inicioDeMes, resumirNegocio, seccionNegocio, type EntradaNegocio, type FilaClienteNegocio } from "./negocio-patty";
 import { errorSeguro } from "../monitoreo/errores";
 import { PREFIJO_UBICACION } from "../sitio/ubicacion";
+import { atencionDe } from "./atencion";
 import { carteraDe } from "./cartera";
 import { textoPaso } from "./paso";
 import { datosDePantalla } from "./patty-datos-pantalla";
+import { quienesEsperan } from "./patty-hoy";
 import { pantallaDe } from "./patty-pantalla";
 
 // Chat del corredor con su asistente (Patty) desde cualquier página del panel. Patty contesta con un
@@ -36,6 +38,16 @@ export interface TurnoPatty {
 }
 
 const uno = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+
+/** El plan del día no trae a los que escribieron y nadie les ha contestado; los avisos sí. Si no se pueden leer, contesta sin eso. */
+async function losQueEsperan(db: SupabaseClient, corredor: Corredor, ahora: Date): Promise<string | null> {
+  try {
+    return quienesEsperan(await atencionDe(db, corredor, ahora));
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "error_patty_esperan", corredorId: corredor.id, error: errorSeguro(e) }));
+    return null;
+  }
+}
 
 /** Lo que Patty sabe del negocio en este momento, en texto. */
 export async function contextoPatty(
@@ -50,7 +62,7 @@ export async function contextoPatty(
   const hoy = fechaIso(fechaLocal(ahora, zona));
   const en7 = new Date(ahora.getTime() + 7 * 24 * 60 * 60_000);
   const hace7 = new Date(ahora.getTime() - 7 * 24 * 60 * 60_000);
-  const [plan, propiedades, { data: clientes }, { data: citas }, { data: dudas }, negocio] = await Promise.all([
+  const [plan, propiedades, { data: clientes }, { data: citas }, { data: dudas }, negocio, esperan] = await Promise.all([
     datosDelPlan(deps, corredor, ahora),
     deps.repo.propiedadesActivas(corredor.id),
     db
@@ -71,6 +83,7 @@ export async function contextoPatty(
       .limit(40),
     db.from("conocimiento").select("tema").eq("corredor_id", corredor.id).eq("estado", "pendiente").limit(20),
     entradaNegocio(db, corredor, ahora, hace7),
+    losQueEsperan(db, corredor, ahora),
   ]);
   // Lo último que pasó con cada cliente (para no sugerir llamar a quien ya llamó hoy).
   const { data: actividades } = await db
@@ -145,6 +158,7 @@ export async function contextoPatty(
     corredor.zona_base ? `${corredor.nombre_contacto} sale cada día desde ${corredor.zona_base}.` : null,
     seccion,
     `Plan de hoy:\n${armarPlan(corredor, plan, ahora)}`,
+    esperan,
     `Visitas de los próximos 7 días:\n${lineasCitas.join("\n") || "- ninguna"}`,
     `Clientes (los más recientes primero):\n${lineasClientes.join("\n") || "- todavía no hay"}`,
     `Preguntas de clientes que la asistente no supo contestar: ${temasDudas.filter((t) => !t.startsWith(PREFIJO_UBICACION)).slice(0, 10).join("; ") || "ninguna"}`,

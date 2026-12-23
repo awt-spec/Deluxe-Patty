@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { NIVEL_INTERES, sinPartirHora, type FilaLista } from "@/lib/crm/lista-clientes";
+import { NIVEL_INTERES, porPartes, sinPartirHora, type FilaLista } from "@/lib/crm/lista-clientes";
 import { ETAPAS, NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
 import { IconoChats, IconoMas, IconoTelefono } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -210,8 +210,8 @@ function Pide({ f, nada }: { f: FilaLista; nada: string }) {
   if (!f.pide) return <span className="u-suave">{nada}</span>;
   return (
     <span className="u-clientes-linea" title={f.busca ?? undefined}>
-      <span className="u-corto">{conMayuscula(f.pide.que)}</span>
-      {f.pide.cuanto && <small className="u-corto">{f.pide.cuanto}</small>}
+      <span className="u-clientes-dos">{conMayuscula(f.pide.que)}</span>
+      {f.pide.cuanto && <small className="u-clientes-dos">{porPartes(f.pide.cuanto)}</small>}
     </span>
   );
 }

@@ -13,7 +13,8 @@ export interface CasaComparada {
 }
 export interface FilaComparada {
   nombre: string;
-  celdas: { texto: string | null; mejor: string | null }[];
+  /** `dice`: un renglón por dato; ninguno si no está anotado. */
+  celdas: { dice: string[]; mejor: string | null }[];
 }
 /** Todo lo que se necesita para comparar, sin volver a pedir nada (`paraComparar`, en casas.ts). */
 export interface CasaParaComparar extends CasaComparada {
@@ -45,16 +46,19 @@ export function comparar(casas: CasaParaComparar[]): FilaComparada[] {
     return (c: CasaParaComparar) => (de(c) === mejor ? dice : null);
   };
   const nadie = () => null;
-  const fila = (nombre: string, texto: (c: CasaParaComparar) => string | null, mejor: (c: CasaParaComparar) => string | null = nadie): FilaComparada => ({ nombre, celdas: casas.map((c) => ({ texto: texto(c), mejor: mejor(c) })) });
+  const fila = (nombre: string, dato: (c: CasaParaComparar) => string | string[] | null, mejor: (c: CasaParaComparar) => string | null = nadie): FilaComparada => ({
+    nombre,
+    celdas: casas.map((c) => ({ dice: [dato(c) ?? []].flat(), mejor: mejor(c) })),
+  });
   return [
     fila("Precio", (c) => c.precio, mismoNegocio ? mejorDe((c) => c.n.precio, "menor", "la más barata") : nadie),
-    fila("Por metro", (c) => c.metro, mismoNegocio ? mejorDe((c) => c.n.metro, "menor", "la más barata por metro") : nadie),
+    fila("Por m²", (c) => c.metro, mismoNegocio ? mejorDe((c) => c.n.metro, "menor", "la más barata por metro") : nadie),
     fila("Cuartos", (c) => (c.cuartos === null ? null : String(c.cuartos)), mejorDe((c) => c.n.cuartos, "mayor", "la que más tiene")),
     fila("Baños", (c) => c.banos, mejorDe((c) => c.n.banos, "mayor", "la que más tiene")),
     fila("Construcción", (c) => c.construccion, mejorDe((c) => c.n.construccion, "mayor", "la más grande")),
     fila("Terreno", (c) => c.terreno, mejorDe((c) => c.n.terreno, "mayor", "el más grande")),
     fila("Zona", (c) => c.zona),
     fila("Entró", (c) => c.entro),
-    fila("Lo que pide", (c) => (c.cumple.length ? c.cumple.join(" · ") : null)),
-  ].filter((f) => f.celdas.some((c) => c.texto !== null));
+    fila("Lo que pide", (c) => c.cumple),
+  ].filter((f) => f.celdas.some((c) => c.dice.length > 0));
 }

@@ -406,6 +406,8 @@
     content: " · ";
     position: static;
   }
+  /* Plegada: el precio y la zona; lo demás, al abrirla. */
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > :nth-child(n + 3),
   .u-revisar-casa:not([data-abierta]) .u-revisar-casa-pie > :last-child {
     display: none;
   }

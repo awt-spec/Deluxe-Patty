@@ -41,13 +41,15 @@ export function PreguntasParaTi({ preguntas, zonas }: { preguntas: PreguntaVista
     seguir.current = otra;
     setAbierta(otra);
   };
-  // La contestada ya no está: el foco pasa a la que se abrió, sin mover la pantalla ni subir el teclado del teléfono.
+  // La contestada ya no está: el foco pasa a la que se abrió, sin mover la pantalla ni subir el teclado del teléfono. Si estaba en
+  // «Ver las N», sale cuando la lista se pone al día.
   useEffect(() => {
     if (!seguir.current) return;
     const cabeza = [...(lista.current?.querySelectorAll<HTMLElement>("[data-pregunta]") ?? [])].find((x) => x.dataset.pregunta === seguir.current);
+    if (!cabeza && preguntas.some((p) => p.id === seguir.current)) return;
     seguir.current = null;
     cabeza?.focus({ preventScroll: true });
-  }, [preguntas]);
+  }, [preguntas, abierta]);
 
   return (
     <>

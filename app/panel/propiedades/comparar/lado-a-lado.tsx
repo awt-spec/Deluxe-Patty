@@ -38,7 +38,7 @@ export function LadoALado({ casas, partes, todas, nota, cliente }: { casas: Casa
                     </EnlaceRapido>
                   </span>
                   <EnlaceRapido href={`/panel/propiedades/${c.id}`} className="u-comparar-titulo" title={c.titulo}>
-                    {c.titulo}
+                    <span>{c.titulo}</span>
                   </EnlaceRapido>
                   <span className="u-comparar-codigo">{c.codigo}</span>
                   {c.estado !== "activa" && <Chip tono={TONO_ESTADO[c.estado]}>{nombreEstado(c.estado)}</Chip>}
@@ -81,8 +81,10 @@ export function LadoALado({ casas, partes, todas, nota, cliente }: { casas: Casa
                   <td key={c.id} role="cell" className="u-comparar-valor">
                     {c.enOferta && (
                       <EnlaceRapido href={`/panel/propiedades/${c.id}?hacer=proponer`} className="u-boton u-comparar-mandar" data-tamano="chico">
-                        Mandársela<span className="u-solo-pc"> a un cliente</span>
-                        <span className="u-oculto">: {c.titulo}</span>
+                        <span>
+                          Mandársela<span className="u-solo-pc"> a un cliente</span>
+                          <span className="u-oculto">: {c.titulo}</span>
+                        </span>
                       </EnlaceRapido>
                     )}
                   </td>

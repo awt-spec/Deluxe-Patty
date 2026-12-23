@@ -55,5 +55,8 @@ export function textoBanos(n: number): string {
 }
 
 const LISTA = new Intl.ListFormat("es");
-/** "Ana", "Ana y Luis", "Ana, Luis e Inés". */
-export const enLista = (partes: string[]): string => LISTA.format(partes);
+/** "Ana", "Ana y Luis", "Ana, Luis e Inés". Si la penúltima ya trae su «y», con coma: "tus casas, precio y fotos, y tu horario". */
+export const enLista = (partes: string[]): string =>
+  LISTA.formatToParts(partes)
+    .map(({ value }, i, todas) => (i === todas.length - 2 && / [ye] /.test(todas[i - 1]?.value ?? "") ? `,${value}` : value))
+    .join("");

@@ -372,6 +372,11 @@
 .u-agenda-camino[data-mal] {
   color: var(--u-rojo-tinta);
 }
+/* Lo ya manejado va más suave: resalta la próxima salida. */
+.u-agenda-camino[data-paso] {
+  font-weight: 500;
+  color: var(--u-tinta-3);
+}
 .u-agenda-mapa {
   display: flex;
   flex-wrap: wrap;
@@ -970,6 +975,10 @@
   margin-bottom: 6px;
 }
 /* Los menús de las filas salen de la tabla: con su propia barra de lado quedaban cortados. */
+/* Sin ninguna, no hay qué buscar. */
+.u-agenda-todas[data-ninguna] .u-tabla-barra {
+  display: none;
+}
 .u-agenda-todas .u-tabla-caja {
   overflow: visible;
 }
@@ -1124,7 +1133,7 @@
     width: 18px;
     margin-left: -3px;
   }
-  /* Lo que ya se manejó no ayuda en la calle. */
+  /* Y en la calle no ayuda. */
   .u-agenda-camino[data-paso] {
     display: none;
   }

@@ -20,6 +20,7 @@ import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { BotonAnuncio, BotonPreparar, MenuAnuncio, MenuAyuda } from "../botones";
 import { CifrasDelMes } from "../mes";
 import { Comision, FotoCasa, paraAbrir, Vence } from "../piezas";
+import { Quieta } from "../quieta";
 import { VentanasAnuncios } from "../ventanas";
 import "../anuncios.css";
 
@@ -298,58 +299,60 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
         )}
 
         {!ninguno && (
-          <Tarjeta
-            id="cada-anuncio"
-            className={`u-anuncios-tabla${anuncios.length > CON_BUSQUEDA ? "" : " u-anuncios-pocos"}`}
-            titulo="Cómo va cada anuncio"
-            apoyo={deEstaVista.length > 0 && <span className="u-solo-pc">«Escribieron» es de los últimos {DIAS_REPORTE} días; lo demás, desde que lo publicaste</span>}
-            pie={cifras.publicados > 1 && <Preguntar pregunta="¿Cómo mejoro el que menos trae?" />}
-            sinRelleno
-            accion={
-              anuncios.length > 0 && (
-                <Segmento
-                  etiqueta="Cuáles ver"
-                  actual={vista.id}
-                  items={VISTAS.map((v) => {
-                    const n = enVista(anuncios, v).length;
-                    return { id: v.id, nombre: v.nombre, href: v.estado ? `/panel/anuncios?estado=${v.id}` : "/panel/anuncios", numero: n, tonoNumero: v.id === "vencidos" && n > 0 ? ("rojo" as const) : undefined };
-                  })}
+          <Quieta className="u-anuncios-lista">
+            <Tarjeta
+              id="cada-anuncio"
+              className={`u-anuncios-tabla${anuncios.length > CON_BUSQUEDA ? "" : " u-anuncios-pocos"}`}
+              titulo="Cómo va cada anuncio"
+              apoyo={deEstaVista.length > 0 && <span className="u-solo-pc">«Escribieron» es de los últimos {DIAS_REPORTE} días; lo demás, desde que lo publicaste</span>}
+              pie={cifras.publicados > 1 && <Preguntar pregunta="¿Cómo mejoro el que menos trae?" />}
+              sinRelleno
+              accion={
+                anuncios.length > 0 && (
+                  <Segmento
+                    etiqueta="Cuáles ver"
+                    actual={vista.id}
+                    items={VISTAS.map((v) => {
+                      const n = enVista(anuncios, v).length;
+                      return { id: v.id, nombre: v.nombre, href: v.estado ? `/panel/anuncios?estado=${v.id}` : "/panel/anuncios", numero: n, tonoNumero: v.id === "vencidos" && n > 0 ? ("rojo" as const) : undefined };
+                    })}
+                  />
+                )
+              }
+            >
+              {deEstaVista.length > 0 ? (
+                <Tabla
+                  key={vista.id}
+                  etiqueta="Cómo va cada anuncio"
+                  columnas={COLUMNAS}
+                  filas={deEstaVista.map(filaDe)}
+                  unidad={["anuncio", "anuncios"]}
+                  buscar={deEstaVista.length > CON_BUSQUEDA ? "Buscar un anuncio" : undefined}
+                  filtros={
+                    operaciones.has("venta") && operaciones.has("alquiler")
+                      ? [
+                          {
+                            clave: "operacion",
+                            todos: "Venta y alquiler",
+                            opciones: [
+                              { valor: "venta", nombre: "Venta" },
+                              { valor: "alquiler", nombre: "Alquiler" },
+                            ],
+                          },
+                        ]
+                      : []
+                  }
+                  sinResultados="No hay un anuncio así."
                 />
-              )
-            }
-          >
-            {deEstaVista.length > 0 ? (
-              <Tabla
-                key={vista.id}
-                etiqueta="Cómo va cada anuncio"
-                columnas={COLUMNAS}
-                filas={deEstaVista.map(filaDe)}
-                unidad={["anuncio", "anuncios"]}
-                buscar={deEstaVista.length > CON_BUSQUEDA ? "Buscar un anuncio" : undefined}
-                filtros={
-                  operaciones.has("venta") && operaciones.has("alquiler")
-                    ? [
-                        {
-                          clave: "operacion",
-                          todos: "Venta y alquiler",
-                          opciones: [
-                            { valor: "venta", nombre: "Venta" },
-                            { valor: "alquiler", nombre: "Alquiler" },
-                          ],
-                        },
-                      ]
-                    : []
-                }
-                sinResultados="No hay un anuncio así."
-              />
-            ) : (
-              <Vacio
-                Icono={IconoAnuncio}
-                titulo={anuncios.length ? `No tienes anuncios ${vista.nombre.toLowerCase()}` : "No tienes anuncios en Encuentra24"}
-                accion={anuncios.length > 0 && <BotonEnlace href="/panel/anuncios">Ver todos</BotonEnlace>}
-              />
-            )}
-          </Tarjeta>
+              ) : (
+                <Vacio
+                  Icono={IconoAnuncio}
+                  titulo={anuncios.length ? `No tienes anuncios ${vista.nombre.toLowerCase()}` : "No tienes anuncios en Encuentra24"}
+                  accion={anuncios.length > 0 && <BotonEnlace href="/panel/anuncios">Ver todos</BotonEnlace>}
+                />
+              )}
+            </Tarjeta>
+          </Quieta>
         )}
 
         {quitados.length > 0 && (

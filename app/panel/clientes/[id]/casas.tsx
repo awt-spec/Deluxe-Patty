@@ -12,7 +12,7 @@ import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
 import { MINIMO } from "./reglas/comparar";
 import type { CasaConCliente } from "./reglas/casas";
-import { sinPuntoSuelto } from "./reglas/resumen";
+import { sinPuntoSuelto } from "./reglas/palabras";
 
 const A_LA_VISTA = 4;
 

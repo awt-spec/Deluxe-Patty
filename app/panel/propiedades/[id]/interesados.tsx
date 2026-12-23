@@ -5,7 +5,7 @@ import type { FilaDeInteresado } from "@/lib/crm/casa-ficha";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { EnlaceWhatsApp } from "../../conversaciones/enlace-whatsapp";
 import { IconoChats, IconoPersonas } from "../../iconos";
-import { BotonEnlace, ChipEtapa, Tarjeta, Vacio } from "../../ui/piezas";
+import { BotonEnlace, ChipEtapa, FotoRedonda, Tarjeta, Vacio } from "../../ui/piezas";
 import { CeldaPrincipal, Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { useFicha } from "./contexto";
 
@@ -19,17 +19,17 @@ const GRUPOS = [
 ] as const;
 
 const columnas = (perdidos: boolean): ColumnaTabla[] => [
-  { clave: "cliente", titulo: "Cliente", tel: "arriba", orden: "asc" },
+  { clave: "cliente", titulo: "Cliente", orden: "asc" },
   { clave: "etapa", titulo: "Etapa", tel: "arriba" },
   { clave: "contacto", titulo: "Último contacto", orden: "asc" },
   { clave: "visito", titulo: "Visitó", orden: "desc" },
   { clave: "oferta", titulo: "Oferta", orden: "desc" },
   { clave: "sigue", titulo: perdidos ? "Por qué" : "Qué sigue", tel: perdidos ? "todo" : undefined },
-  { clave: "escribir", titulo: "", tel: "todo", ancho: "52px" },
+  { clave: "escribir", titulo: "Escribirle", tel: "todo", ancho: "96px" },
 ];
 
 const dosRenglones = (arriba: string, abajo: string | null) => (
-  <span className="u-casa-celda">
+  <span className="u-casa-celda u-casa-monto-de">
     {arriba}
     {abajo && <small className="u-casa-celda-apoyo">{abajo}</small>}
   </span>
@@ -40,8 +40,13 @@ function enFila(c: FilaDeInteresado, perdido: boolean): FilaTabla {
     id: c.id,
     href: `/panel/clientes/${c.id}`,
     celdas: {
-      cliente: <CeldaPrincipal titulo={c.nombre} detalle={c.bajoElNombre} href={`/panel/clientes/${c.id}`} />,
-      etapa: <ChipEtapa etapa={c.etapa} />,
+      cliente: <CeldaPrincipal izquierda={<FotoRedonda nombre={c.nombre} telefono={c.telefono} tamano="chico" />} titulo={c.nombre} detalle={c.bajoElNombre} href={`/panel/clientes/${c.id}`} />,
+      etapa: (
+        <>
+          <ChipEtapa etapa={c.etapa} />
+          <small className="u-casa-celda-apoyo u-casa-contacto-abajo">{c.ultimoContacto}</small>
+        </>
+      ),
       contacto: c.ultimoContacto,
       visito: c.visito ? dosRenglones(c.visito.texto, c.visito.detalle) : "No",
       oferta: c.oferta ? dosRenglones(c.oferta.monto, c.oferta.contra) : "—",
@@ -83,9 +88,11 @@ export function Interesados() {
   const grupo = conGente.find((g) => g.id === elegido) ?? conGente[0] ?? GRUPOS[0];
   const suyos = f[grupo.id];
   const perdidos = grupo.id === "perdidos";
+  if (f.cerrada && conGente.length === 0) return null;
   return (
     <Tarjeta
       id="interesados"
+      className="u-casa-gente"
       titulo={f.cerrada ? "Quiénes la querían" : "Interesados"}
       numero={f.interesados.length}
       sinRelleno
@@ -104,7 +111,7 @@ export function Interesados() {
       {suyos.length === 0 ? (
         <Vacio
           Icono={IconoPersonas}
-          titulo={f.cerrada ? "Nadie más la quería" : "Nadie ha preguntado por ella todavía"}
+          titulo="Nadie ha preguntado por ella todavía"
           accion={
             f.casa.estado === "activa" && (
               <button type="button" className="u-boton" data-tipo="suave" onClick={() => mandar()}>
@@ -113,7 +120,7 @@ export function Interesados() {
             )
           }
         >
-          {!f.cerrada && "Aquí sale quien pregunta por esta casa, la visita o le hace una oferta."}
+          Aquí sale quien pregunta por esta casa, la visita o le hace una oferta.
         </Vacio>
       ) : (
         <Tabla

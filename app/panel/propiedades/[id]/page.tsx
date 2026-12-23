@@ -4,25 +4,20 @@ import { casasParaPreparar, plazosDeRenovar } from "@/lib/anuncios/pantalla";
 import { MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso } from "@/lib/anuncios/vigencia";
 import { VentanasAnuncios } from "../../anuncios/ventanas";
 import { Aviso } from "../../aviso";
-import { Columna, Pagina, Rejilla } from "../../ui/piezas";
+import { Pagina } from "../../ui/piezas";
 import { PreguntaUbicacion } from "../pregunta-ubicacion";
-import { Anuncio } from "./anuncio";
 import { armarFicha } from "./armar";
 import { Preguntas, TraidaDeAnuncio, VieneDelSitio } from "./avisos";
 import { BarraFija, Encabezado } from "./cabecera";
-import { Cierre } from "./cierre";
 import { CifrasDeCasa } from "./cifras";
+import { ComoVa } from "./como-va";
 import { FichaDeCasa } from "./contexto";
 import { DatosDeCasa } from "./datos";
-import { Dueno } from "./dueno";
 import { Fotos } from "./fotos";
-import { Interesados } from "./interesados";
-import { Comparacion, LeSirveA } from "./lateral";
 import { leerFicha, sitioDeLaCasa } from "./leer";
 import { Pestanas, Seccion } from "./pestanas";
 import { Promocion } from "./promocion";
 import { QueSigue } from "./sigue";
-import { Historia, Visitas } from "./visitas";
 import "../../anuncios/anuncios.css";
 import "./casa.css";
 
@@ -67,20 +62,7 @@ export default async function CasaDelPanel({ params, searchParams }: Props) {
           <QueSigue />
           <Pestanas />
           <Seccion tab="va">
-            <Rejilla columnas="lateral">
-              <Columna>
-                {f.cerrada && <Cierre />}
-                <Interesados />
-                <Visitas />
-                <Historia />
-              </Columna>
-              <Columna>
-                <LeSirveA />
-                {!f.cerrada && <Anuncio id="anuncio" />}
-                <Comparacion />
-                <Dueno />
-              </Columna>
-            </Rejilla>
+            <ComoVa />
           </Seccion>
           <Seccion tab="datos">
             <DatosDeCasa />

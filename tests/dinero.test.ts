@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { comisionAlCorregir, etiquetaComision, leerComision, precioIncreible, previaComision, validarCierre } from "../lib/crm/cierre";
 import { cifraAmbigua, comisionEstimada, leerCifra, leerPorcentaje, MONTO_MAXIMO, plata, validarOferta } from "../lib/crm/dinero";
-import { comisiones, delAnio, delMes, mesLocal, ultimosMeses } from "../lib/crm/ganado";
+import { comisiones, delMes, mesLocal, ultimosMeses } from "../lib/crm/ganado";
 import { leerNumero } from "../lib/panel/formularios";
 
 const CR = "America/Costa_Rica";
@@ -109,12 +109,12 @@ describe("ganado del mes y del año en la zona del corredor", () => {
     expect(mesLocal("no-es-fecha", CR)).toBeNull();
   });
 
-  it("delMes y delAnio agrupan por mes y año locales, y dólares y colones no se mezclan", () => {
+  it("delMes agrupa por mes local, y dólares y colones no se mezclan", () => {
     const octubre = delMes(cierres, "2026-10", CR, (c) => c.cierre_at);
     expect(comisiones(octubre)).toEqual({ USD: 10_000, CRC: 0 });
     expect(comisiones(delMes(cierres, "2026-11", CR, (c) => c.cierre_at))).toEqual({ USD: 0, CRC: 500_000 });
-    expect(comisiones(delAnio(cierres, 2026, CR, (c) => c.cierre_at))).toEqual({ USD: 17_000, CRC: 500_000 });
-    expect(delAnio(cierres, 2027, CR, (c) => c.cierre_at)).toEqual([]);
+    expect(comisiones(delMes(cierres, "2026-12", CR, (c) => c.cierre_at))).toEqual({ USD: 7_000, CRC: 0 });
+    expect(delMes(cierres, "2027-01", CR, (c) => c.cierre_at)).toEqual([]);
   });
 
   it("ultimosMeses arma las claves locales hasta el mes de hoy, cruzando el año", () => {

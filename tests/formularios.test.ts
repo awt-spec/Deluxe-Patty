@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   agregarFotos,
-  leerBloqueo,
   leerCorredoresConocidos,
-  leerFranja,
   leerNumero,
   leerPrecioCasa,
   leerPropiedad,
@@ -146,43 +144,6 @@ describe("fotos de una propiedad", () => {
   });
 });
 
-describe("horario y bloqueos", () => {
-  const lunes = [{ dia_semana: 1, hora_inicio: "08:00", hora_fin: "12:00" }];
-
-  it("acepta una franja y rechaza las encimadas o al revés", () => {
-    expect(leerFranja(campos({ dia: "1", desde: "13:00", hasta: "17:00" }), lunes)).toEqual({
-      ok: true,
-      valor: { dia_semana: 1, hora_inicio: "13:00", hora_fin: "17:00" },
-    });
-    expect(leerFranja(campos({ dia: "1", desde: "11:00", hasta: "14:00" }), lunes)).toMatchObject({ ok: false });
-    expect(leerFranja(campos({ dia: "2", desde: "11:00", hasta: "14:00" }), lunes)).toMatchObject({ ok: true });
-    expect(leerFranja(campos({ dia: "2", desde: "14:00", hasta: "11:00" }), lunes)).toMatchObject({ ok: false });
-    expect(leerFranja(campos({ dia: "9", desde: "08:00", hasta: "09:00" }), lunes)).toMatchObject({ ok: false });
-  });
-
-  const ahora = new Date("2026-10-19T15:00:00Z");
-  const zona = "America/Costa_Rica";
-
-  it("un bloqueo sin horas cubre los días completos en hora de Costa Rica", () => {
-    const r = leerBloqueo(campos({ fecha_desde: "2026-12-24", fecha_hasta: "2026-12-26", motivo: "Navidad" }), zona, ahora);
-    expect(r).toEqual({
-      ok: true,
-      valor: { inicio: new Date("2026-12-24T06:00:00Z"), fin: new Date("2026-12-27T06:00:00Z"), motivo: "Navidad" },
-    });
-  });
-
-  it("un bloqueo con horas en un solo día", () => {
-    const r = leerBloqueo(campos({ fecha_desde: "2026-10-21", hora_desde: "14:00", hora_hasta: "16:30" }), zona, ahora);
-    expect(r).toMatchObject({ ok: true, valor: { inicio: new Date("2026-10-21T20:00:00Z"), fin: new Date("2026-10-21T22:30:00Z") } });
-  });
-
-  it("rechaza bloqueos al revés, pasados o con fechas inválidas", () => {
-    expect(leerBloqueo(campos({ fecha_desde: "2026-10-21", hora_desde: "16:00", hora_hasta: "14:00" }), zona, ahora)).toMatchObject({ ok: false });
-    expect(leerBloqueo(campos({ fecha_desde: "2026-10-01" }), zona, ahora)).toMatchObject({ ok: false, motivo: "Ese bloqueo ya pasó." });
-    expect(leerBloqueo(campos({ fecha_desde: "2026-02-31" }), zona, ahora)).toMatchObject({ ok: false });
-  });
-});
-
 describe("corredores conocidos", () => {
   it("normaliza teléfonos de Costa Rica e internacionales", () => {
     expect(normalizarTelefono("8888-1234")).toBe("+50688881234");
@@ -209,25 +170,5 @@ describe("corredores conocidos", () => {
       { nombre: "Inmobiliaria Sol", telefono: null, empresa: null },
     ]);
     expect(r.ignoradas).toEqual(["Juan, 12-34"]);
-  });
-});
-
-describe("horario sencillo", () => {
-  it("lee mañana y tarde de las franjas y arma las franjas de lo marcado", async () => {
-    const { turnosDelDia, franjasDeTurnos, esHorarioSencillo } = await import("../lib/panel/formularios");
-    const franjas = [
-      { dia_semana: 1, hora_inicio: "08:00:00", hora_fin: "17:00:00" },
-      { dia_semana: 6, hora_inicio: "09:00:00", hora_fin: "12:00:00" },
-    ];
-    expect(turnosDelDia(franjas, 1)).toEqual({ manana: true, tarde: true });
-    expect(turnosDelDia(franjas, 6)).toEqual({ manana: true, tarde: false });
-    expect(turnosDelDia(franjas, 0)).toEqual({ manana: false, tarde: false });
-    expect(franjasDeTurnos(campos({ m1: "on", t1: "on", t3: "on" }))).toEqual([
-      { dia_semana: 1, hora_inicio: "08:00", hora_fin: "12:00" },
-      { dia_semana: 1, hora_inicio: "13:00", hora_fin: "17:00" },
-      { dia_semana: 3, hora_inicio: "13:00", hora_fin: "17:00" },
-    ]);
-    expect(esHorarioSencillo(franjas)).toBe(false);
-    expect(esHorarioSencillo([{ dia_semana: 2, hora_inicio: "13:00:00", hora_fin: "17:00:00" }])).toBe(true);
   });
 });

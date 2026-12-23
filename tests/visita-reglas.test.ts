@@ -10,12 +10,14 @@ import {
   comoAvisar,
   comoSeLlama,
   contraSuPresupuesto,
+  enTitulo,
   losUltimos,
   momentoDe,
   opcionesDeCasa,
   opcionesDeCliente,
   primerNombre,
   queDecir,
+  sinPartir,
   yaTieneVisita,
   type CasaParaElegir,
   type ClienteParaElegir,
@@ -102,6 +104,12 @@ describe("Elegir al cliente", () => {
     }
     expect(primerNombre({ nombre: "x".repeat(120), telefono: "" })).toHaveLength(25);
     expect(primerNombre({ nombre: "Inversiones Turísticas y Agropecuarias del Este", telefono: "" })).toBe("Inversiones Turísticas y…");
+  });
+
+  it("ni un teléfono en el título ni una hora o unos minutos se parten en dos renglones; un nombre sí puede", () => {
+    expect(enTitulo({ nombre: null, telefono: "+50688880001" })).not.toContain(" ");
+    expect(enTitulo({ nombre: " Laura María Mora ", telefono: "+50688880001" })).toBe("Laura María Mora");
+    expect(sinPartir("Sal de Lindora a las 9:35 a. m. (25 min)")).toBe("Sal de Lindora a las 9:35\u00a0a.\u00a0m. (25\u00a0min)");
   });
 });
 

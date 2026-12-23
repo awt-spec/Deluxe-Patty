@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { leerBloqueo, leerPropiedad } from "../lib/panel/formularios";
+import { leerApartado } from "../lib/agenda/leer-apartado";
+import { leerPropiedad } from "../lib/panel/formularios";
 import { LIMITES, limpiarTexto, textoLibre } from "../lib/panel/texto-libre";
 import { leerPedido } from "../lib/sitio/publico";
 
@@ -32,8 +33,8 @@ describe("topes y limpieza en los formularios", () => {
   });
 
   it("el motivo de un rato apartado tiene tope de 300", () => {
-    const f = { fecha_desde: "2030-01-10", motivo: "m".repeat(301) };
-    expect(leerBloqueo(campos(f), "America/Costa_Rica", new Date("2026-11-15T12:00:00Z"))).toMatchObject({ ok: false, motivo: expect.stringMatching(/motivo/) });
+    const f = { fecha: "2030-01-10", rato: "todo", motivo: "m".repeat(301) };
+    expect(leerApartado(campos(f), "America/Costa_Rica", new Date("2026-11-15T12:00:00Z"))).toMatchObject({ ok: false, campo: "motivo", error: expect.stringMatching(/motivo/) });
   });
 });
 

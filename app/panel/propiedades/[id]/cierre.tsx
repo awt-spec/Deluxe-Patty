@@ -28,7 +28,7 @@ export function Cierre() {
       </Tarjeta>
     );
   return (
-    <Tarjeta id="cierre" titulo={titulo} apoyo={cierre.cuando} accion={<Enlace href={`/panel/clientes/${cierre.clienteId}#cierre`}>Cambiar el cierre</Enlace>}>
+    <Tarjeta id="cierre" titulo={titulo} apoyo={cierre.cuando} accion={<Enlace href={`/panel/clientes/${cierre.clienteId}#cierre`}>Cambiar</Enlace>}>
       <Datos columnas={3}>
         <Dato nombre={alquiler ? "Inquilino" : "Comprador"}>
           <Enlace href={`/panel/clientes/${cierre.clienteId}`}>{cierre.cliente}</Enlace>

@@ -5,12 +5,12 @@ import { contextoDe } from "@/lib/crm/cerrar";
 import { comisionAlCorregir, validarCierre } from "@/lib/crm/cierre";
 import { liquidacionCierre, type FilaContable } from "@/lib/crm/contable";
 import { monedaDe, type Moneda } from "@/lib/crm/dinero";
-import { nombreCorto } from "@/lib/crm/etapas";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
 import { precio as textoPrecio } from "@/lib/formato";
 import { miles } from "@/lib/panel/formato-panel";
 import type { OpcionElegir } from "../../ui/elegir";
+import { corto } from "./reglas/palabras";
 
 // Lo que necesita la ventana de cerrar una venta (cerrar.tsx), armado de la cartera (lib/panel/cartera.ts), y la cuenta que enseña
 // mientras se escribe, con las mismas reglas que el servidor. Puro: sirve en el servidor y en el navegador.
@@ -53,7 +53,7 @@ export interface DatosCierre {
   quieren: Record<string, string[]>;
 }
 
-const comoSeLlama = (c: { nombre: string | null; telefono: string }) => nombreCorto(c.nombre) ?? telefonoBonito(c.telefono);
+const comoSeLlama = (c: { nombre: string | null; telefono: string }) => corto(c.nombre?.trim() ?? "", 40) || telefonoBonito(c.telefono);
 const enOferta = (estado: string) => estado === "activa" || estado === "reservada";
 const AVISO_CASA: Record<string, string> = { reservada: "Reservada", vendida: "Ya está vendida", alquilada: "Ya está alquilada", inactiva: "Pausada" };
 
@@ -89,8 +89,9 @@ export function datosDelCierre(e: {
       ...(x.foto === undefined ? {} : { foto: x.foto }),
     }),
   );
-  // Las suyas, las que están en oferta y al final las que ya no: a veces se marcó vendida la casa antes que al cliente.
-  const lugar = (x: CasaParaCerrar) => (x.id === casa ? 0 : x.suya ? 1 : enOferta(x.estado) ? 2 : 3);
+  // Las suyas, las que están en oferta (primero las de lo que él quiere: comprar o alquilar) y al final las que ya no: a veces se marcó
+  // vendida la casa antes que al cliente.
+  const lugar = (x: CasaParaCerrar) => (x.id === casa ? 0 : x.suya ? 1 : !enOferta(x.estado) ? 4 : c.operacion && x.operacion !== c.operacion ? 3 : 2);
   casas.sort((a, b) => lugar(a) - lugar(b) || a.titulo.localeCompare(b.titulo, "es"));
 
   const quieren: Record<string, string[]> = {};

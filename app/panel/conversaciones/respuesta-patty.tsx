@@ -9,6 +9,7 @@ import { LIMITES } from "@/lib/panel/texto-libre";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAgenda, IconoAlerta, IconoInfo } from "../iconos";
+import { useDudaLeida } from "../revisar/envio";
 import { Formulario } from "../ui/formulario";
 import { ContextoFormulario } from "../ui/formulario-contexto";
 import { Nota } from "../ui/piezas";
@@ -165,11 +166,11 @@ export function RespuestaPatty({
   className?: string;
 }) {
   const persona = aQuien(cliente);
-  const mandar = (f: FormData) => {
+  const mandar = useDudaLeida((f) => {
     // «Mandarla igual» repite lo que se mandó al principio: si mientras tanto la corrigió, sale lo corregido.
     f.set("texto", texto);
     return aprobar(f);
-  };
+  });
   return (
     <section className={["u-chat-respuesta", className].filter(Boolean).join(" ")} aria-label={`Respuesta de ${asistente} para ${persona}`}>
       <Formulario accion={mandar} alListo={() => alResolver?.("mandada")} className="u-chat-respuesta-forma">

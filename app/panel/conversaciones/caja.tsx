@@ -7,7 +7,7 @@ import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoAsistente } from "../iconos";
 import { Nota } from "../ui/piezas";
 import type { Adjuntos } from "./adjuntos";
-import { conEscrito, sinEscritos } from "./caja-reglas";
+import { alCambiarRespuesta, conEscrito, sinEscritos, type Vista } from "./caja-reglas";
 import { CAJA, Escribir } from "./escribir";
 import { useEscritos, useSalieron } from "./guardados";
 import { RespuestaPatty } from "./respuesta-patty";
@@ -34,9 +34,10 @@ export function Abajo({ chat, asistente, adjuntos, alProvisional, alFinal, abrir
   const [salieron, setSalieron] = useSalieron();
 
   const cual = propuesta?.mensaje ?? null;
-  /** `elegida`: lo que ella tocó, mientras siga habiendo una respuesta por aprobar. */
-  const [vista, setVista] = useState<{ cual: string | null; elegida: "patty" | "otra" | null }>({ cual, elegida: null });
-  if (vista.cual !== cual) setVista({ cual, elegida: cual === null ? null : vista.elegida });
+  /** Está grabando o con una nota de voz lista. */
+  const [voz, setVoz] = useState(false);
+  const [vista, setVista] = useState<Vista>({ cual, elegida: null });
+  if (vista.cual !== cual) setVista(alCambiarRespuesta(vista, cual, voz || adjuntos.elegidos.length > 0 || !!escritos[id]?.trim()));
   // A quien quiere hablar con ella se le escribe; lo que la asistente le iba a decir queda al lado.
   const suya = !!propuesta && (vista.elegida ?? (quien.valor === "hablar" ? "otra" : "patty")) === "patty";
   const cambiar = (elegida: "patty" | "otra") => setVista({ cual, elegida });
@@ -131,7 +132,7 @@ export function Abajo({ chat, asistente, adjuntos, alProvisional, alFinal, abrir
         </>
       ) : (
         <>
-          {propuesta && (
+          {propuesta && !voz && (
             <button type="button" className="u-chat-propuso" onClick={() => cambiar("patty")}>
               <IconoAsistente tamano={17} />
               <span className="u-chat-propuso-texto">
@@ -153,6 +154,8 @@ export function Abajo({ chat, asistente, adjuntos, alProvisional, alFinal, abrir
             abrirCasa={abrirCasa}
             abrirFicha={abrirFicha}
             enfocar={vista.elegida === "otra"}
+            voz={voz}
+            alVoz={setVoz}
           />
         </>
       )}

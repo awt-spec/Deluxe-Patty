@@ -228,11 +228,23 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+/* Los dos nombres arriba, las dos cajas abajo y, si algo no se entiende, el porqué a todo lo ancho. */
 .u-casas-precio-dos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 10px;
+  gap: 6px 10px;
+}
+.u-casas-precio-campo {
+  display: contents;
+}
+.u-casas-precio-campo > .u-campo-nombre {
+  grid-row: 1;
+}
+.u-casas-precio-campo > .u-casas-precio-caja {
+  grid-row: 2;
+}
+.u-casas-precio-campo > .u-campo-error {
+  grid-column: 1 / -1;
 }
 .u-casas-precio-caja {
   position: relative;
@@ -865,17 +877,25 @@
     place-content: start center;
     padding-top: 13px;
   }
+  /* Una franja al pie de la foto: en una redonda «Reservada» no cabe. */
   .u-casas-ficha-estado {
-    right: 5px;
-    bottom: 5px;
-    left: 5px;
+    right: 0;
+    bottom: 0;
+    left: 0;
   }
   .u-casas-ficha-estado > .u-chip {
-    padding-inline: 7px;
+    flex: 1;
+    justify-content: center;
+    padding: 2px 0 3px;
+    border-radius: 0;
+    box-shadow: none;
   }
   .u-casas-ficha-mas {
     top: 0;
     right: 0;
+  }
+  .u-casas-ficha-mas:focus-visible {
+    outline-offset: -4px;
   }
   .u-casas-ficha-cuerpo {
     align-content: center;

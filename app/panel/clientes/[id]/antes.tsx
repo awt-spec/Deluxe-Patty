@@ -1,6 +1,6 @@
 import { Tarjeta } from "../../ui/piezas";
 import type { Ficha } from "./armar";
-import { sinPuntoSuelto } from "./reglas/resumen";
+import { sinPuntoSuelto } from "./reglas/palabras";
 
 /** Lo que hay que tener presente antes de marcar, en cuatro renglones. Solo en el teléfono: en la computadora todo eso ya está a la vista. */
 export function AntesDeLlamar({ f }: { f: Pick<Ficha, "dijo" | "quiere" | "enJuego" | "recuerda"> }) {

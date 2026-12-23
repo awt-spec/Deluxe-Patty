@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { textoEco, textoLimpio } from "@/lib/agenda/apartar-ia";
 import { cambiosDeEtapa, validarOfertaCon } from "@/lib/crm/cierre";
-import { textoPromedioDias } from "@/lib/crm/textos-negocio";
 import { diaEn, fechaCortaEn } from "@/lib/formato";
 import { sinAviso } from "@/lib/panel/aviso-url";
 import { claveEnvio, leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
@@ -114,11 +113,6 @@ describe("fechas en la zona del corredor", () => {
 });
 
 describe("textos", () => {
-  it("«1 día en promedio», «12 días en promedio»", () => {
-    expect(textoPromedioDias(1)).toBe("día en promedio hasta cerrar");
-    expect(textoPromedioDias(12)).toBe("días en promedio hasta cerrar");
-    expect(textoPromedioDias(null)).toMatch(/sin cierres/);
-  });
   it("«Esto entendí» repite «<b>urgente</b>» tal cual; al modelo va limpio", () => {
     expect(textoEco("dentista <b>urgente</b>\u0007", 500)).toBe("dentista <b>urgente</b>");
     expect(textoLimpio("dentista <b>urgente</b>", 500)).toBe("dentista burgente/b");

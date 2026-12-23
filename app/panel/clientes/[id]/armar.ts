@@ -3,7 +3,6 @@ import { diasEntreFechas, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { casaYaCerrada, fechaCierre, type Cliente } from "@/lib/crm/cartera";
 import { datosDelNegocio, liquidacionCierre, montoClaro, porcentaje, type FilaContable } from "@/lib/crm/contable";
 import { monedaDe, type Moneda } from "@/lib/crm/dinero";
-import { nombreCorto } from "@/lib/crm/etapas";
 import { NOMBRE_ETAPA, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
 import { estadoDeVisita, mayuscula } from "@/lib/panel/agenda-vista";
@@ -17,6 +16,7 @@ import type { Leido } from "./leer";
 import { casasDelCliente, paraComparar, precioDeCasa } from "./reglas/casas";
 import type { VisitaSuya } from "./reglas/filas";
 import { cuandoOfrecio, historiaDe, ofertasDe, type OfertaPasada } from "./reglas/historia";
+import { corto, haceTiempo } from "./reglas/palabras";
 import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "./reglas/resumen";
 import { pedirRecomendado, queSigue, type PasoDeFicha } from "./reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "./reglas/visitas";
@@ -90,14 +90,10 @@ export interface Perdida {
 }
 
 const COMO_ESTA: Record<string, string> = { reservada: "Reservada", vendida: "Ya se vendió", alquilada: "Ya se alquiló", inactiva: "Pausada" };
-const comoSeLlama = (c: Pick<Cliente, "nombre" | "telefono">) => nombreCorto(c.nombre) ?? telefonoBonito(c.telefono);
+/** Para nombrarlo dentro de una frase: uno larguísimo, hasta donde alcance. */
+const comoSeLlama = (c: Pick<Cliente, "nombre" | "telefono">) => corto(c.nombre?.trim() ?? "", 40) || telefonoBonito(c.telefono);
 
-/** "hoy", "hace 12 días", "hace 3 meses", "hace más de un año". */
-export function haceTiempo(dias: number): string {
-  if (dias < 45) return haceDias(Math.max(0, dias));
-  return dias < 365 ? `hace ${Math.max(2, Math.floor(dias / 30))} meses` : dias < 730 ? "hace más de un año" : `hace ${Math.floor(dias / 365)} años`;
-}
-/** Lo mismo de un momento: "hace 19 min", "ayer", "hace 4 meses". */
+/** Hace cuánto fue un momento: "hace 19 min", "ayer", "hace 4 meses". */
 function haceCuanto(iso: string, ahora: Date, zona: string): string {
   const dias = diasEntreFechas(fechaIso(fechaLocal(new Date(iso), zona)), fechaIso(fechaLocal(ahora, zona)));
   return dias < 45 ? haceRato(iso, ahora, zona) : haceTiempo(dias);

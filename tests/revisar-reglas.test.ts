@@ -230,18 +230,26 @@ describe("cuánto ocupa la caja en un teléfono", () => {
 });
 
 describe("cuánto baja la pantalla al abrir a alguien", () => {
+  // «‹ Chats», el paso de persona a persona, «3 sin contestar» y las pestañas, en un teléfono de 360 px.
+  const cabecera = [{ arriba: 89, abajo: 133 }, { arriba: 131, abajo: 175 }, { arriba: 166, abajo: 191 }, { arriba: 205, abajo: 249 }];
+  const d = { pie: { arriba: 454, abajo: 676 }, libre: 676, tope: 197, barra: 54, cabecera };
   it("nada si ya se ve todo", () => {
-    expect(cuantoBaja({ dicho: 480, pie: { arriba: 500, abajo: 676 }, libre: 676, tope: 140 })).toBe(0);
+    expect(cuantoBaja({ ...d, dicho: 440 })).toBe(0);
   });
   it("lo que la caja tapa de lo último que dijo", () => {
-    expect(cuantoBaja({ dicho: 541, pie: { arriba: 454, abajo: 676 }, libre: 676, tope: 140 })).toBe(87);
+    expect(cuantoBaja({ ...d, dicho: 480 })).toBe(26);
   });
   it("lo que falta para ver los botones", () => {
-    expect(cuantoBaja({ dicho: 499, pie: { arriba: 499, abajo: 703 }, libre: 600, tope: 140 })).toBe(103);
+    expect(cuantoBaja({ ...d, dicho: 499, pie: { arriba: 499, abajo: 640 }, libre: 600 })).toBe(40);
+  });
+  it("si algo de arriba quedaría cortado, la persona queda de primera", () => {
+    expect(cuantoBaja({ ...d, dicho: 454 + 66 })).toBe(197); // de «‹ Chats» se verían 13 px
+    expect(cuantoBaja({ ...d, dicho: 454 + 82 })).toBe(82); // «‹ Chats» ya no se ve; el paso, completo
+    expect(cuantoBaja({ ...d, dicho: 454 + 146 })).toBe(197); // el paso, mitad detrás de la barra y mitad fuera de la ventana
   });
   it("sin esconder quién es, ni subir si ya se bajó de más", () => {
-    expect(cuantoBaja({ dicho: 1400, pie: { arriba: 454, abajo: 676 }, libre: 676, tope: 140 })).toBe(140);
-    expect(cuantoBaja({ dicho: 1400, pie: { arriba: 454, abajo: 676 }, libre: 676, tope: -30 })).toBe(0);
+    expect(cuantoBaja({ ...d, dicho: 1400 })).toBe(197);
+    expect(cuantoBaja({ ...d, dicho: 1400, tope: -30 })).toBe(0);
   });
 });
 

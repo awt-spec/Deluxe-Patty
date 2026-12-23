@@ -10,6 +10,22 @@
 .u-cliente-ventana > .u-dialogo-botones {
   margin-top: 0;
 }
+/* La lista de casas o de clientes empuja lo de abajo: encima, la cortaría el borde de la ventana. */
+.u-cliente-ventana .u-escoger-lista {
+  position: static;
+  max-height: 264px;
+  margin-top: 4px;
+  box-shadow: none;
+}
+.u-cliente-ventana .u-escoger > .u-escoger-foto {
+  top: calc(var(--u-control) / 2);
+}
+/* Al abrirse o cerrarse la lista, el campo no cambia de lugar. */
+@media (min-width: 600px) {
+  .u-dialogo:has(.u-cliente-ventana .u-escoger) {
+    margin-top: 12dvh;
+  }
+}
 .u-cliente-espera {
   min-height: 120px;
   color: var(--u-tinta-2);

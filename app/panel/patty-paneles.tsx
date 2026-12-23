@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { precio } from "@/lib/formato";
 import type { DuenosRecientes, RevisionCasas } from "@/lib/panel/herramientas-datos";
 import { duenosPatty, revisarCasasPatty } from "./patty-herramientas-acciones";
-import { MarcoTarjeta } from "./patty-tarjeta";
+import { MarcoTarjeta, SinCasas } from "./patty-tarjeta";
 import { BotonEnlace, Nota } from "./ui/piezas";
 
 // Las herramientas que no necesitan elegir una casa: «Revisar mis casas» (qué le falta a cada una, lo decide el código) y
@@ -71,11 +71,9 @@ export function TarjetaRevisar({ alTerminar, noEraEso }: Props) {
 
   const alDia = datos ? [datos.completas ? `${cuantas(datos.completas)} al día` : null, datos.pausadas ? `${datos.pausadas} ${datos.pausadas === 1 ? "pausada" : "pausadas"}` : null].filter(Boolean).join(" · ") : "";
   return (
-    <MarcoTarjeta titulo="Revisar mis casas" detalle={datos ? (faltan ? `${faltan} con algo pendiente` : "Todo al día") : null} alCerrar={cerrar} noEraEso={noEraEso}>
+    <MarcoTarjeta titulo="Revisar mis casas" detalle={faltan ? `${faltan} con algo pendiente` : datos?.completas ? "Todo al día" : null} alCerrar={cerrar} noEraEso={noEraEso}>
       {!datos && !aviso && <p className="u-suave">Revisando tus casas…</p>}
-      {datos && faltan === 0 && (
-        <p className="u-patty-pregunta">{datos.completas ? "Todas tus casas activas tienen fotos, precio, zona y descripción." : "No tienes casas activas todavía."}</p>
-      )}
+      {datos && faltan === 0 && (datos.completas ? <p className="u-patty-pregunta">Todas tus casas activas tienen fotos, precio, zona y descripción.</p> : <SinCasas />)}
       {datos && faltan > 0 && (
         <ul className="u-patty-revisar">
           {datos.pendientes.map(({ casa, problemas }) => (
@@ -167,7 +165,7 @@ export function TarjetaDuenos({ alTerminar, noEraEso }: Props) {
             <BotonEnlace href="/panel/duenos?buscar=1" tipo="primario">
               Buscar dueños ahora
             </BotonEnlace>
-            <BotonEnlace href="/panel/duenos">Escribirles y ver todos</BotonEnlace>
+            <BotonEnlace href="/panel/duenos">{datos.recientes.length ? "Escribirles y ver todos" : "Ver Dueños directos"}</BotonEnlace>
           </div>
           <p className="u-suave">La búsqueda corre en tu Chrome con la extensión, a ritmo de persona.</p>
         </>

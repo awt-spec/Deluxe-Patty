@@ -4,7 +4,7 @@ import { comparar } from "@/app/panel/clientes/[id]/reglas/comparar";
 import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/panel/clientes/[id]/reglas/filas";
 import { filtrar } from "@/app/panel/clientes/[id]/opciones";
 import { cuandoOfrecio, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
-import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
+import { buscaCuartos, comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
 import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "@/app/panel/clientes/[id]/reglas/visitas";
 import { etiquetaHorario } from "@/lib/agenda/formato";
@@ -269,19 +269,19 @@ describe("comparar casas", () => {
     const barata = de({ id: S, precio: 900_000 });
     expect(fila([de({}), barata], "Precio")?.celdas.map((c) => c.mejor)).toEqual([null, "la más barata"]);
     expect(fila([de({}), de({ id: S, precio: 450_000_000, moneda: "CRC" })], "Precio")?.celdas.every((c) => c.mejor === null)).toBe(true);
-    expect(fila([de({}), de({ id: S, precio: 2_800, operacion: "alquiler" })], "Precio")?.celdas.map((c) => c.texto)).toEqual(["$1.250.000", "$2.800 al mes"]);
+    expect(fila([de({}), de({ id: S, precio: 2_800, operacion: "alquiler" })], "Precio")?.celdas.map((c) => c.dice)).toEqual([["$1.250.000"], ["$2.800 al mes"]]);
   });
 
   it("no marca nada si empatan, dice lo que falta y no pone un renglón vacío", () => {
     const casas = [de({ m2_terreno: null }), de({ id: S, m2_terreno: null, m2_construccion: null })];
     expect(fila(casas, "Cuartos")?.celdas.map((c) => c.mejor)).toEqual([null, null]);
-    expect(fila(casas, "Construcción")?.celdas).toEqual([{ texto: "400 m²", mejor: null }, { texto: null, mejor: null }]);
+    expect(fila(casas, "Construcción")?.celdas).toEqual([{ dice: ["400 m²"], mejor: null }, { dice: [], mejor: null }]);
     expect(fila(casas, "Terreno")).toBeUndefined();
   });
 
   it("dice qué cumple de lo que busca", () => {
     const pide = { zonas: ["Escazú"], presupuesto_max: 1_200_000, habitaciones: 4 };
-    expect(fila([de({}, pide), de({ id: S, zona: "Jacó", canton: "Garabito" }, {})], "Lo que pide")?.celdas.map((c) => c.texto)).toEqual(["Busca en Escazú · Se pasa 5 % de su presupuesto · Tiene los 4 cuartos que pide", null]);
+    expect(fila([de({}, pide), de({ id: S, zona: "Jacó", canton: "Garabito" }, {})], "Lo que pide")?.celdas.map((c) => c.dice)).toEqual([["Busca en Escazú", "Se pasa 5 % de su presupuesto", "Tiene los 4 cuartos que pide"], []]);
   });
 });
 
@@ -303,6 +303,7 @@ describe("resumen", () => {
     expect(queQuiere({ operacion: "alquiler", presupuesto_max: 850_000, moneda: "CRC" })).toBe("Alquilar, hasta ₡850.000 al mes");
     expect(queQuiere({})).toBeNull();
     expect(faltaSaber({ tipo: "lote", operacion: "venta" }).map((f) => f.dato)).toEqual(["zonas", "presupuesto"]);
+    expect([buscaCuartos({ tipo: "Local" }), buscaCuartos({ tipo: "casa" }), buscaCuartos({})]).toEqual([false, true, true]);
     expect(faltaSaber({}).map((f) => f.dato)).toEqual(["operacion", "zonas", "presupuesto", "cuartos"]);
   });
 

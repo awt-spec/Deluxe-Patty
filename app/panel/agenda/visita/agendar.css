@@ -68,6 +68,10 @@
 .u-visita-otra {
   min-width: 0;
 }
+/* «Ver más días» y «Otra hora» son dos salidas de lo mismo: van juntas. */
+.u-visita-dias:has(> .u-visita-mas-dias) + .u-visita-otra {
+  margin-top: -14px;
+}
 .u-visita-abre {
   display: inline-flex;
   align-items: center;

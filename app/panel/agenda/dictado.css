@@ -5,6 +5,7 @@
   position: relative;
 }
 .u-visita-dictado > .u-entrada {
+  display: block;
   min-height: 92px;
   padding-bottom: 46px;
 }
@@ -22,13 +23,17 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 2px;
   border-radius: 7px;
   background: var(--u-superficie);
+}
+.u-visita-dictando > .u-boton {
+  padding-inline: 10px;
 }
 .u-visita-dictando > span {
   margin-right: auto;
   padding-left: 9px;
+  white-space: nowrap;
   color: var(--u-rojo-tinta);
   font-weight: 600;
   font-variant-numeric: tabular-nums;

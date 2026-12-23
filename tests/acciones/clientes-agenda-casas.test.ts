@@ -132,7 +132,7 @@ describe("Mis casas: solo las propias, y fotos solo en su carpeta", () => {
 
 // --- Correcciones de QA: dinero, agenda y horario ------------------------------------------------------
 
-const horario = await import("@/app/panel/agenda/horario/acciones");
+const horario = await import("@/app/panel/agenda/horario/dias");
 
 describe("Agenda: visitas a mano revisadas en el servidor", () => {
   const lunes = [1, 2, 3, 4, 5].map((d, i) => ({ id: `h${i}`, corredor_id: ID.deluxe, dia_semana: d, hora_inicio: "08:00:00", hora_fin: "12:00:00" }));
@@ -201,7 +201,7 @@ describe("Agenda: apartar tiempo con fechas vacías o imposibles", () => {
   });
 });
 
-describe("Horario: guardar los turnos nunca deja la agenda vacía por una falla a medias", () => {
+describe("Horario: guardar un día nunca lo deja vacío por una falla a medias", () => {
   const viejas = () => [
     { id: "v1", corredor_id: ID.deluxe, dia_semana: 1, hora_inicio: "08:00", hora_fin: "12:00" },
     { id: "v2", corredor_id: ID.deluxe, dia_semana: 2, hora_inicio: "08:00", hora_fin: "12:00" },
@@ -212,20 +212,21 @@ describe("Horario: guardar los turnos nunca deja la agenda vacía por una falla 
     const db = estado.sesion!.supabase;
     db.tablas.horarios_visitas = viejas();
     db.errorEn.horarios_visitas = { code: "XX000", message: "falla" };
-    expect(await horario.guardarTurnos(formulario({ m3: "on", t3: "on" }))).toMatchObject({ ok: false, error: expect.stringMatching(/quedó el de antes/) });
+    expect(await horario.guardarDias(formulario({ dias: "1", desde0: "09:00", hasta0: "11:00" }))).toMatchObject({ ok: false, error: expect.stringMatching(/quedó el de antes/) });
     expect(db.tablas.horarios_visitas.map((h) => h.id)).toEqual(["v1", "v2", "ajena"]);
   });
 
-  it("si sale bien: inserta lo nuevo, borra solo lo viejo del corredor (por id) y no toca lo de otro", async () => {
+  it("si sale bien: inserta lo nuevo, borra solo lo viejo de ese día del corredor (por id) y no toca lo de otro", async () => {
     const db = estado.sesion!.supabase;
     db.tablas.horarios_visitas = viejas();
-    expect(await horario.guardarTurnos(formulario({ m3: "on" }))).toMatchObject({ ok: true });
+    expect(await horario.guardarDias(formulario({ dias: "1", desde0: "09:00", hasta0: "11:00" }))).toMatchObject({ ok: true });
     const ops = db.escrituras.map((e) => e.op);
     expect(ops).toEqual(["insert", "delete"]);
     expect(db.escrituras[1].filtros).toContainEqual(["corredor_id", ID.deluxe]);
-    expect(db.tablas.horarios_visitas.map((h) => [h.corredor_id, h.dia_semana])).toEqual([
-      [ID.otro, 1],
-      [ID.deluxe, 3],
+    expect(db.tablas.horarios_visitas.map((h) => [h.corredor_id, h.dia_semana, h.hora_inicio])).toEqual([
+      [ID.deluxe, 2, "08:00"],
+      [ID.otro, 1, "08:00"],
+      [ID.deluxe, 1, "09:00"],
     ]);
   });
 });

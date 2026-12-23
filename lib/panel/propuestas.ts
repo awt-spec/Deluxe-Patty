@@ -54,18 +54,21 @@ async function leerCasas(supabase: SupabaseClient, corredorId: string, desde: Da
   });
 }
 
-/** Lo que se necesita de un cliente: qué busca, qué casas conoce y cuándo escribió. */
-const CLIENTE = "id, nombre, telefono, etapa, busca, propiedad_interes_id, citas(propiedad_id), anuncios_e24(propiedad_id), conversaciones(estado, ultimo_mensaje_cliente_at)";
+/** Lo que se necesita de un cliente: qué busca, qué casas conoce y cuándo escribió. De `actividades`, solo las ofertas (`SOLO_OFERTAS`). */
+const CLIENTE =
+  "id, nombre, telefono, etapa, busca, propiedad_interes_id, citas(propiedad_id), anuncios_e24(propiedad_id), actividades(texto), conversaciones(estado, ultimo_mensaje_cliente_at)";
+const SOLO_OFERTAS = ["actividades.tipo", "oferta"] as const;
 type FilaCliente = Omit<ClientePropuesta, "ultimo_mensaje_cliente_at"> & {
   propiedad_interes_id: string | null;
   citas: { propiedad_id: string | null }[];
   anuncios_e24: { propiedad_id: string } | { propiedad_id: string }[] | null;
+  actividades: { texto: string }[];
   conversaciones: { estado: string; ultimo_mensaje_cliente_at: string | null }[];
 };
 
-const clienteDe = ({ propiedad_interes_id, citas, anuncios_e24, conversaciones, ...c }: FilaCliente) => ({
+const clienteDe = ({ propiedad_interes_id, citas, anuncios_e24, actividades, conversaciones, ...c }: FilaCliente, casas: CasaPropuesta[]) => ({
   cliente: { ...c, ultimo_mensaje_cliente_at: chatParaEscribir(conversaciones)?.ultimo_mensaje_cliente_at ?? null },
-  conoce: casasQueConoce({ propiedad_interes_id, citas, anuncio: uno(anuncios_e24) }),
+  conoce: casasQueConoce({ propiedad_interes_id, citas, anuncio: uno(anuncios_e24), ofertas: actividades.map((a) => a.texto) }, casas),
 });
 
 /**
@@ -78,11 +81,20 @@ export async function propuestasDe(supabase: SupabaseClient, admin: SupabaseClie
     if (casas.length === 0) return [];
     const [filas, { propuestas }] = await Promise.all([
       todas<FilaCliente>("leer_clientes_para_proponer", (de, a) =>
-        supabase.from("contactos").select(CLIENTE).eq("corredor_id", corredorId).eq("es_corredor", false).not("etapa", "in", "(cerrado,perdido)").neq("busca", "{}").order("id").range(de, a),
+        supabase
+          .from("contactos")
+          .select(CLIENTE)
+          .eq("corredor_id", corredorId)
+          .eq("es_corredor", false)
+          .not("etapa", "in", "(cerrado,perdido)")
+          .neq("busca", "{}")
+          .eq(...SOLO_OFERTAS)
+          .order("id")
+          .range(de, a),
       ),
       leerMarcasDeCasas(admin, corredorId),
     ]);
-    const clientes = filas.map(clienteDe);
+    const clientes = filas.map((f) => clienteDe(f, casas));
     const conocidas = clientes.flatMap(({ cliente, conoce }) => [...conoce.keys()].map((casa) => parPropuesta(cliente.id, casa)));
     return armarPropuestas({ casas, clientes: clientes.map((c) => c.cliente), resueltos: new Set([...propuestas.hechas, ...propuestas.descartadas, ...conocidas]), ahora, limite });
   } catch (error) {
@@ -108,7 +120,7 @@ export async function casasParaMandar(
   const [enviadas, descartes] = (["enviada", "no"] as const).map((m) => `${prefijoPropuestas(m, corredor.id)}${contactoId}:`) as [string, string];
   const [casas, fila, marcas] = await Promise.all([
     leerCasas(supabase, corredor.id),
-    supabase.from("contactos").select(CLIENTE).eq("corredor_id", corredor.id).eq("id", contactoId).eq("es_corredor", false).maybeSingle(),
+    supabase.from("contactos").select(CLIENTE).eq("corredor_id", corredor.id).eq("id", contactoId).eq("es_corredor", false).eq(...SOLO_OFERTAS).maybeSingle(),
     admin.from("alertas").select("clave").or(`clave.like."${enviadas}%",clave.like."${descartes}%"`),
   ]);
   if (fila.error) throw new ErrorDatos("leer_cliente_para_mandarle", fila.error.code, "");
@@ -117,7 +129,7 @@ export async function casasParaMandar(
   if (marcas.error) reportarFalla("error_propuestas", { corredorId: corredor.id, error: errorSeguro(new ErrorDatos("leer_marcas_del_cliente", marcas.error.code, "")) });
   const claves = ((marcas.data ?? []) as { clave: string }[]).map((m) => m.clave);
   const de = (prefijo: string) => new Set(claves.filter((c) => c.startsWith(prefijo)).map((c) => parPropuesta(contactoId, c.slice(prefijo.length))));
-  return casasParaCliente({ casas, ...clienteDe(fila.data as unknown as FilaCliente), hechas: de(enviadas), descartadas: de(descartes), corredor, ahora });
+  return casasParaCliente({ casas, ...clienteDe(fila.data as unknown as FilaCliente, casas), hechas: de(enviadas), descartadas: de(descartes), corredor, ahora });
 }
 
 // ---------- Marcas ----------

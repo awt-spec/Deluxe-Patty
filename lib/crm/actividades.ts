@@ -14,18 +14,6 @@ export const ANOTAR: { tipo: TipoActividad; nombre: string }[] = [
   { tipo: "nota", nombre: "Otra cosa" },
 ];
 
-export const NOMBRE_ACTIVIDAD: Record<TipoActividad, string> = {
-  llamada: "Llamada",
-  mensaje: "Mensaje",
-  visita: "Visita",
-  nota: "Nota",
-  correo: "Correo",
-  etapa: "Etapa",
-  oferta: "Oferta",
-  cierre: "Cierre",
-  otro: "Otro",
-};
-
 /** Lo que admite la base en un renglón de la Historia. */
 export const TEXTO_MAXIMO = 500;
 

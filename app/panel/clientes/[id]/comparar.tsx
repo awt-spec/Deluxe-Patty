@@ -49,7 +49,7 @@ function Comparacion({ casas }: { casas: CasaParaComparar[] }) {
         </p>
       ) : (
         <div className="u-cliente-comparar-marco" role="region" aria-label="Las casas lado a lado" tabIndex={0}>
-          <table className="u-cliente-comparar-tabla">
+          <table className="u-cliente-comparar-tabla" style={{ "--u-casas": elegidas.length } as React.CSSProperties}>
             <thead>
               <tr>
                 <td className="u-cliente-comparar-dato" />
@@ -73,7 +73,8 @@ function Comparacion({ casas }: { casas: CasaParaComparar[] }) {
                   </th>
                   {f.celdas.map((x, i) => (
                     <td key={elegidas[i]!.id} className="u-cliente-comparar-valor" data-mejor={x.mejor ? "si" : undefined}>
-                      {x.texto ?? <span className="u-suave">No está anotado</span>}
+                      {x.dice.length === 0 && <span className="u-suave">No está anotado</span>}
+                      {x.dice.length > 1 ? x.dice.map((d) => <span key={d} className="u-cliente-comparar-renglon">{d}</span>) : x.dice[0]}
                       {x.mejor && (
                         <>
                           <IconoCheck tamano={15} />

@@ -35,6 +35,8 @@ export interface PropsPideselo {
   casaId: string;
   asistente: string;
   pestana: PestanaChat;
+  /** Su pestaña es la que se ve; las demás siguen armadas, pero escondidas. */
+  visible: boolean;
   sugerencias: string[];
   ayuda: string;
   pedir: (pedido: string, historial: TurnoChat[]) => Promise<RespuestaChat>;
@@ -78,12 +80,21 @@ export function PideseloAPatty(p: PropsPideselo) {
     setTurnos(vivos.current);
   };
   const voz = useNotaDeVoz(
-    (dicho) => {
-      setTexto((t) => (t.trim() ? `${t.trim()} ${dicho}` : dicho).slice(0, MAX_PEDIDO));
-      caja.current?.focus();
-    },
+    (dicho) => setTexto((t) => (t.trim() ? `${t.trim()} ${dicho}` : dicho).slice(0, MAX_PEDIDO)),
     (motivo) => agregar({ autor: "asistente", texto: motivo, error: true }),
   );
+  const aLaVista = p.visible && (pc || abierta);
+  // Al cambiar de pestaña o cerrar la hoja se suelta el micrófono: nunca graba sin que se vea.
+  const { cancelar } = voz;
+  useEffect(() => {
+    if (!aLaVista) cancelar();
+  }, [aLaVista, cancelar]);
+  // Mientras la voz se pasa a texto la caja está apagada: al terminar, el cursor vuelve a ella.
+  const vozAntes = useRef(voz.estado);
+  useEffect(() => {
+    if (vozAntes.current === "transcribiendo" && voz.estado === "libre" && aLaVista) caja.current?.focus();
+    vozAntes.current = voz.estado;
+  }, [voz.estado, aLaVista]);
 
   // Lo último dicho queda a la vista, moviendo solo la conversación y nunca la página.
   useEffect(() => {
@@ -247,7 +258,7 @@ export function PideseloAPatty(p: PropsPideselo) {
         <IconoAsistente tamano={19} />
         {titulo}
       </button>
-      <Hoja abierta={abierta} alCerrar={() => setAbierta(false)} titulo={titulo} acciones={botonDeshacer || undefined}>
+      <Hoja abierta={aLaVista} alCerrar={() => setAbierta(false)} titulo={titulo} acciones={botonDeshacer || undefined}>
         {cuerpo}
       </Hoja>
     </>

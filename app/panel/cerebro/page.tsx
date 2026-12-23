@@ -50,7 +50,8 @@ export default async function Cerebro({ searchParams }: Pedido) {
       <CabeceraCerebro pestana={pestana} asistente={asistente} sola={sola} cuentas={cuentas} />
       <Aviso texto={aviso} />
       {contenido}
-      <IrAlAncla ancla={ancla} />
+      {/* Con la vista en la llave: al pasar de una pestaña a otra vuelve a mirar a qué lugar hay que bajar. */}
+      <IrAlAncla key={ver} ancla={ancla} />
     </Pagina>
   );
 

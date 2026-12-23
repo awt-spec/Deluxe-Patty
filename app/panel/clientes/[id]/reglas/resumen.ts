@@ -6,6 +6,7 @@ import type { Busca } from "@/lib/crm/perfil";
 import { encaja } from "@/lib/crm/perfil";
 import { contraLista } from "@/lib/panel/inicio-reglas";
 import type { CasaCompleta, FilaChat } from "./filas";
+import { corto } from "./palabras";
 
 // Lo que se dice de un cliente de una mirada: de dónde llegó, qué quiere, qué falta saber y qué repasar antes de llamarlo. Puro.
 
@@ -42,29 +43,19 @@ export function queQuiere(b: Busca): string | null {
   return todo ? todo.charAt(0).toUpperCase() + todo.slice(1) : null;
 }
 
+/** Un lote, un local o una oficina no se buscan por cuartos. */
+export const buscaCuartos = (b: Pick<Busca, "tipo">) => !b.tipo || !/lote|finca|local|oficina|terreno/iu.test(b.tipo);
+
 export type DatoQueFalta = "operacion" | "zonas" | "presupuesto" | "cuartos";
 /** Lo que hay que saber para poder ofrecerle algo, en el orden en que se pregunta. */
 export function faltaSaber(b: Busca): { dato: DatoQueFalta; pregunta: string }[] {
-  const conCuartos = !b.tipo || !/lote|finca|local|oficina|terreno/iu.test(b.tipo);
   return [
     ...(b.operacion ? [] : [{ dato: "operacion" as const, pregunta: "¿Compra o alquila?" }]),
     ...(b.zonas?.length ? [] : [{ dato: "zonas" as const, pregunta: "¿En qué zona?" }]),
     ...(b.presupuesto_max ? [] : [{ dato: "presupuesto" as const, pregunta: b.operacion === "alquiler" ? "¿Hasta cuánto al mes?" : "¿Hasta cuánto puede pagar?" }]),
-    ...(b.habitaciones || !conCuartos ? [] : [{ dato: "cuartos" as const, pregunta: "¿Cuántos cuartos?" }]),
+    ...(b.habitaciones || !buscaCuartos(b) ? [] : [{ dato: "cuartos" as const, pregunta: "¿Cuántos cuartos?" }]),
   ];
 }
-
-/** Hasta `n` letras, sin partir la última palabra. */
-export function corto(t: string, n: number): string {
-  const letras = Array.from(t);
-  if (letras.length <= n) return t;
-  const cabe = letras.slice(0, n - 1).join("");
-  const fin = cabe.lastIndexOf(" ");
-  return `${(fin > n / 2 ? cabe.slice(0, fin) : cabe).replace(/[\s,;:·-]+$/u, "")}…`;
-}
-
-/** Para que ningún renglón empiece con «·» ni parta «4:00 p. m.». */
-export const sinPuntoSuelto = (t: string) => t.replaceAll(" · ", "\u00a0· ").replace(/ ([ap])\. m\./gu, "\u00a0$1.\u00a0m.");
 
 /** Lo que conviene tener presente: sus notas o, sin ellas, lo que la asistente resumió del chat. */
 export function queRecordar(notas: string | null, chats: Pick<FilaChat, "resumen">[], asistente: string): { texto: string; segun: string | null } | null {

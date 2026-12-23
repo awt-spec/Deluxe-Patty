@@ -16,7 +16,7 @@ export function LeSirveA() {
   if (f.casa.estado !== "activa") return null;
   const quedan = f.sirve.length - A_LA_VISTA;
   return (
-    <Tarjeta id="sirve" titulo="A quién más le sirve" numero={f.sirve.length} sinRelleno={f.sirve.length > 0} dataPatty="casa-clientes">
+    <Tarjeta id="sirve" className="u-casa-sirve" titulo="A quién más le sirve" numero={f.sirve.length} sinRelleno dataPatty="casa-clientes">
       {f.sirve.length === 0 ? (
         <Vacio Icono={IconoPersonas} titulo="A nadie más, por ahora">
           Aquí salen los clientes que buscan algo como esta casa. Mientras más anotes de lo que busca cada uno, mejor los encuentra {f.asistente}.
@@ -28,7 +28,7 @@ export function LeSirveA() {
               <li key={c.id} className="u-casa-persona">
                 <FotoRedonda nombre={c.nombre} telefono={c.telefono} tamano="chico" />
                 <div className="u-casa-persona-texto">
-                  <Link href={`/panel/clientes/${c.id}`} className="u-casa-persona-nombre">
+                  <Link href={`/panel/clientes/${c.id}`} className="u-casa-persona-nombre" title={c.nombre}>
                     {c.nombre}
                   </Link>
                   <p className="u-suave">{c.propuesta ?? c.busca}</p>
@@ -68,7 +68,7 @@ export function Comparacion() {
   const conMetro = f.comparables.filter((c) => c.porM2 !== null);
   const otras = conMetro.filter((c) => !c.esta).length;
   return (
-    <Tarjeta id="comparacion" titulo="Contra tus otras casas" apoyo={otras > 0 ? `Precio por m² de ${porM2.base === "terreno" ? "terreno" : "construcción"}` : undefined}>
+    <Tarjeta id="comparacion" className="u-casa-otras" titulo="Contra tus otras casas" apoyo={otras > 0 ? `Precio por m² de ${porM2.base === "terreno" ? "terreno" : "construcción"}` : undefined}>
       {porM2.valor === null || otras === 0 ? (
         <p className="u-suave">
           {porM2.valor === null ? `${porM2.nota}. ` : "No tienes otra parecida en oferta para compararla. "}
@@ -83,10 +83,18 @@ export function Comparacion() {
             etiqueta="Precio por metro de tus casas parecidas"
             filas={conMetro.map((c) => ({
               clave: c.id,
-              nombre: c.esta ? <b>Esta casa</b> : c.titulo,
+              nombre: (
+                <>
+                  <span className="u-corto" data-esta={c.esta ? "si" : undefined}>
+                    {c.esta ? "Esta casa" : c.titulo}
+                  </span>
+                  <small className="u-casa-celda-apoyo">
+                    {c.dias === 1 ? "1 día" : `${c.dias} días`} · {c.visitas === 1 ? "1 visita" : `${c.visitas} visitas`}
+                  </small>
+                </>
+              ),
               valor: c.porM2 ?? 0,
               texto: c.texto,
-              detalle: `${c.dias === 1 ? "1 día" : `${c.dias} días`} · ${c.visitas === 1 ? "1 visita" : `${c.visitas} visitas`}`,
               href: c.esta ? undefined : `/panel/propiedades/${c.id}`,
               color: c.esta ? "var(--u-serie-1)" : "var(--u-borde-fuerte)",
             }))}

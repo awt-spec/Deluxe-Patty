@@ -966,7 +966,6 @@
     .u-campos[data-columnas="3"] {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .u-campos > .u-campo-todo,
     .u-campos > .u-campos-pie,
     .u-campos > .u-nota {
       grid-column: 1 / -1;

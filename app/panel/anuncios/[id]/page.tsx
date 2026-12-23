@@ -41,6 +41,7 @@ import { Preguntar } from "../../ui/preguntar";
 import { BotonAnuncio, BotonPreparar, BotonVolver, MenuAnuncio } from "../botones";
 import { CopiarAnuncio } from "../copiar";
 import { Comision, FotoCasa, OrdenDeFotos, paraAbrir, Vence } from "../piezas";
+import { Quieta } from "../quieta";
 import { VentanasAnuncios } from "../ventanas";
 import "../anuncios.css";
 
@@ -217,78 +218,80 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
 
         {a.escribieron > 0 && <CifrasDelAnuncio a={a} ruta={ruta} />}
 
-        <Rejilla columnas="lateral">
-          <Columna>
-            {borrador && !cerrada && <ParaPublicarlo falta={texto.falta} casa={a.casa?.id ?? null} asistente={asistente} />}
-            {!borrador && (
-              <Tarjeta
-                id="clientes"
-                className="u-anuncios-clientes"
-                titulo={ver ? VER[ver] : "Clientes que trajo"}
-                numero={filas.length}
-                sinRelleno={filas.length > 0}
-                accion={ver && <Enlace href={`${ruta}#clientes`}>Ver a todos</Enlace>}
-              >
-                {filas.length > 0 ? (
-                  <div className="u-anuncios-personas">
-                    <Lista etiqueta="Clientes que trajo este anuncio">{filas.slice(0, corte).map(cliente)}</Lista>
-                    {corte < filas.length && (
-                      <details className="u-tareas-mas">
-                        <summary className="u-tareas-ver">Ver {filas.length - corte} más</summary>
-                        <Lista etiqueta="Los demás clientes que trajo este anuncio">{filas.slice(corte).map(cliente)}</Lista>
-                      </details>
-                    )}
-                  </div>
-                ) : (
-                  <Vacio Icono={IconoPersonas} titulo={ver ? "Ninguno por ahora" : quitado ? "No trajo clientes" : "Todavía no escribe nadie"}>
-                    {!ver && "Cuenta quien escribe por el enlace de WhatsApp de la descripción. Quien llama o usa el formulario de Encuentra24 no se puede contar."}
-                  </Vacio>
-                )}
-              </Tarjeta>
-            )}
-            {conGrafica && (
-              <Tarjeta titulo="Cuántos escribieron por semana" apoyo="Las últimas 12 semanas">
-                <Columnas
-                  etiqueta="Cuántos escribieron por semana"
-                  series={[{ nombre: "Escribieron" }]}
-                  // Doce fechas seguidas no caben en el teléfono: una sí y una no, hasta la de esta semana.
-                  datos={escribieronPorSemana(a, llegadas, ahora, zona).map((s, i, todas) => ({
-                    clave: s.clave,
-                    nombre: (todas.length - i) % 2 ? s.corta : "",
-                    titulo: s.larga.charAt(0).toUpperCase() + s.larga.slice(1),
-                    valores: [s.valor],
-                  }))}
-                />
-              </Tarjeta>
-            )}
-            {texto.es && (
-              <Tarjeta
-                titulo="Texto del anuncio"
-                apoyo={texto.enlace ? `La descripción termina con tu enlace de WhatsApp, con la referencia ${a.referencia}` : `Va sin tu enlace de WhatsApp: falta el número de ${asistente}. Pídeselo a soporte.`}
-                pie={!quitado && !cerrada && <Preguntar texto="¿Cómo lo mejoro?" pregunta={`¿Cómo mejoro el anuncio «${a.nombre}»?`} />}
-              >
-                <CopiarAnuncio es={texto.es} en={texto.en} />
-              </Tarjeta>
-            )}
-          </Columna>
-          <Columna>
-            {a.casa && <LaCasa casa={a.casa} />}
-            {texto.fotos.length > 0 && (
-              <Tarjeta titulo="Orden de las fotos" apoyo="La primera es la que se ve en los resultados">
-                <OrdenDeFotos fotos={texto.fotos} />
-              </Tarjeta>
-            )}
-            {texto.sugerencias.length > 0 && (
-              <Tarjeta titulo="Para mejorarlo" apoyo={`Lo que ${asistente} te sugirió al escribirlo`}>
-                <ul className="u-anuncios-sugerencias">
-                  {texto.sugerencias.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
-              </Tarjeta>
-            )}
-          </Columna>
-        </Rejilla>
+        <Quieta>
+          <Rejilla columnas="lateral">
+            <Columna>
+              {borrador && !cerrada && <ParaPublicarlo falta={texto.falta} casa={a.casa?.id ?? null} asistente={asistente} />}
+              {!borrador && (
+                <Tarjeta
+                  id="clientes"
+                  className="u-anuncios-clientes"
+                  titulo={ver ? VER[ver] : "Clientes que trajo"}
+                  numero={filas.length}
+                  sinRelleno={filas.length > 0}
+                  accion={ver && <Enlace href={`${ruta}#clientes`}>Ver a todos</Enlace>}
+                >
+                  {filas.length > 0 ? (
+                    <div className="u-anuncios-personas">
+                      <Lista etiqueta="Clientes que trajo este anuncio">{filas.slice(0, corte).map(cliente)}</Lista>
+                      {corte < filas.length && (
+                        <details className="u-tareas-mas">
+                          <summary className="u-tareas-ver">Ver {filas.length - corte} más</summary>
+                          <Lista etiqueta="Los demás clientes que trajo este anuncio">{filas.slice(corte).map(cliente)}</Lista>
+                        </details>
+                      )}
+                    </div>
+                  ) : (
+                    <Vacio Icono={IconoPersonas} titulo={ver ? "Ninguno por ahora" : quitado ? "No trajo clientes" : "Todavía no escribe nadie"}>
+                      {!ver && "Cuenta quien escribe por el enlace de WhatsApp de la descripción. Quien llama o usa el formulario de Encuentra24 no se puede contar."}
+                    </Vacio>
+                  )}
+                </Tarjeta>
+              )}
+              {conGrafica && (
+                <Tarjeta titulo="Cuántos escribieron por semana" apoyo="Las últimas 12 semanas">
+                  <Columnas
+                    etiqueta="Cuántos escribieron por semana"
+                    series={[{ nombre: "Escribieron" }]}
+                    // Doce fechas seguidas no caben en el teléfono: una sí y una no, hasta la de esta semana.
+                    datos={escribieronPorSemana(a, llegadas, ahora, zona).map((s, i, todas) => ({
+                      clave: s.clave,
+                      nombre: (todas.length - i) % 2 ? s.corta : "",
+                      titulo: s.larga.charAt(0).toUpperCase() + s.larga.slice(1),
+                      valores: [s.valor],
+                    }))}
+                  />
+                </Tarjeta>
+              )}
+              {texto.es && (
+                <Tarjeta
+                  titulo="Texto del anuncio"
+                  apoyo={texto.enlace ? `La descripción termina con tu enlace de WhatsApp, con la referencia ${a.referencia}` : `Va sin tu enlace de WhatsApp: falta el número de ${asistente}. Pídeselo a soporte.`}
+                  pie={!quitado && !cerrada && <Preguntar texto="¿Cómo lo mejoro?" pregunta={`¿Cómo mejoro el anuncio «${a.nombre}»?`} />}
+                >
+                  <CopiarAnuncio es={texto.es} en={texto.en} />
+                </Tarjeta>
+              )}
+            </Columna>
+            <Columna>
+              {a.casa && <LaCasa casa={a.casa} />}
+              {texto.fotos.length > 0 && (
+                <Tarjeta titulo="Orden de las fotos" apoyo="La primera es la que se ve en los resultados">
+                  <OrdenDeFotos fotos={texto.fotos} />
+                </Tarjeta>
+              )}
+              {texto.sugerencias.length > 0 && (
+                <Tarjeta titulo="Para mejorarlo" apoyo={`Lo que ${asistente} te sugirió al escribirlo`}>
+                  <ul className="u-anuncios-sugerencias">
+                    {texto.sugerencias.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                </Tarjeta>
+              )}
+            </Columna>
+          </Rejilla>
+        </Quieta>
         {botones && <AccionesFijas etiqueta="Acciones del anuncio">{botones}</AccionesFijas>}
       </Pagina>
     </VentanasAnuncios>

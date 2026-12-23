@@ -9,7 +9,7 @@ import { alCerrar, quienes } from "./casas-ciclo";
 import type { ClienteDeCasa, Movimiento, VisitaDeCasa } from "./casas-detalle";
 import { cuandoEs, diasDesde } from "./casas-reglas";
 import { nombreParaSaludar } from "./como-saludar";
-import { montoClaro } from "./contable";
+import { montoClaro, porcentaje } from "./contable";
 import type { Moneda } from "./dinero";
 import { cerrada, contraLaLista, diaDe, fechaChica, motivoDePausa, nombreEstado, rebajaEnTexto, type Hoy } from "./lista-casas";
 import { telefonoBonito, type Etapa } from "./perfil";
@@ -89,7 +89,7 @@ function cifraDias(c: Casa, x: Hoy): CifraDeCasa {
 }
 
 function cifraMetro({ porM2, precio, moneda }: Casa): CifraDeCasa {
-  const etiqueta = porM2.base === "terreno" ? "Precio por m² de terreno" : "Precio por m²";
+  const etiqueta = porM2.base === "terreno" ? "Por m² de terreno" : "Precio por m²";
   if (porM2.valor === null) return { id: "metro", etiqueta, valor: "—", nota: porM2.nota, ancla: precio === null ? "datos-precio" : "datos-medidas" };
   return { id: "metro", etiqueta, valor: montoPorMetro(porM2.valor, moneda), nota: porM2.nota, ...(porM2.comparacion?.raro ? { tono: "ambar" as const } : {}), ancla: "comparacion" };
 }
@@ -129,7 +129,7 @@ const enDias = (n: number) => (n === 0 ? "Hoy" : n === 1 ? "Mañana" : `${n} dí
 function cifraAnuncio(c: Casa): CifraDeCasa {
   const { situacion, faltan } = c.anuncio;
   const contactos = c.contactos.total ? `${plural(c.contactos.total, "persona escribió", "personas escribieron")} desde ahí` : "Nadie ha escrito desde ahí";
-  const base = { id: "anuncio", etiqueta: "Anuncio en Encuentra24", ancla: "anuncio" } as const;
+  const base = { id: "anuncio", etiqueta: "Anuncio", ancla: "anuncio" } as const;
   switch (situacion) {
     case "publicado":
     case "por_vencer":
@@ -144,7 +144,7 @@ function cifraAnuncio(c: Casa): CifraDeCasa {
     case "solo_enlace":
       return { ...base, valor: "Publicado", nota: "Sin fecha anotada" };
     case "ninguno":
-      return { ...base, valor: "Sin anuncio", nota: "Encuentra24" };
+      return { ...base, valor: "No tiene", nota: "Todavía no está en Encuentra24" };
   }
 }
 
@@ -162,7 +162,7 @@ export function cifrasDeLaCasa(c: Casa, x: Hoy): CifraDeCasa[] {
       { id: "lista", etiqueta: alquiler ? "Renta de lista" : "Precio de lista", valor: c.precio === null ? "—" : montoClaro(c.precio, c.moneda), nota: c.precio === null ? "No tenía precio" : null, ancla: "datos-precio" },
       { id: "dias", etiqueta: "Días en el panel", valor: String(c.enPanel.dias), nota: `Desde el ${fechaCorta(c.enPanel.desde)}`, ancla: "historia" },
       visitas,
-      { id: "interesados", etiqueta: "La querían", valor: String(querian), nota: null, ancla: "interesados" },
+      { id: "interesados", etiqueta: "La querían", valor: String(querian), nota: null, ancla: querian ? "interesados" : "cierre" },
     ];
   }
   const { precio, moneda, comision, dias, fecha, rebaja } = c.cierre;
@@ -175,7 +175,14 @@ export function cifrasDeLaCasa(c: Casa, x: Hoy): CifraDeCasa[] {
       nota: contra === null ? null : contra === "el de lista" ? "Lo que pedía" : `${contra} que el de lista`,
       ancla: "cierre",
     },
-    { id: "comision", etiqueta: "Tu comisión", valor: comision === null ? "Sin anotar" : montoClaro(comision, moneda), nota: null, ancla: "cierre" },
+    {
+      id: "comision",
+      etiqueta: "Tu comisión",
+      valor: comision === null ? "Sin anotar" : montoClaro(comision, moneda),
+      // En un alquiler se cobra sobre la renta de un mes: un porcentaje ahí confunde.
+      nota: comision === null || !precio || alquiler ? null : `${porcentaje((comision / precio) * 100)} del precio final`,
+      ancla: "cierre",
+    },
     { id: "dias", etiqueta: "Días que tardó", valor: String(dias), nota: `Cerró el ${fechaCorta(diaDe(fecha, x.zona))}`, ancla: "historia" },
     visitas,
   ];

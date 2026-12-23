@@ -18,7 +18,7 @@ export function Promocion() {
   if (f.cerrada)
     return (
       <>
-        <Tarjeta>
+        <Tarjeta sinRelleno>
           <Vacio Icono={IconoMegafono} titulo="Ya no hace falta promocionarla">
             {f.anuncio ? "Si su anuncio sigue publicado, quítalo de Encuentra24 para que no te escriban por ella." : "Esta casa ya se cerró."}
           </Vacio>
@@ -50,7 +50,7 @@ function PostEHistoria() {
   const { f, irA } = useFicha();
   if (f.sinFotosPropias)
     return (
-      <Tarjeta titulo="Post e historia">
+      <Tarjeta titulo="Post e historia" sinRelleno>
         <Vacio
           Icono={IconoCamara}
           titulo="Primero, sus fotos"

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lineaAhora, momentoDelDia } from "../lib/agenda/formato";
 import { respuestaPattyDemo } from "../lib/asistente/cerebro-demo";
 import { contextoPatty } from "../lib/panel/patty";
+import { quienesEsperan } from "../lib/panel/patty-hoy";
 
 const CR = "America/Costa_Rica";
 
@@ -79,6 +80,20 @@ describe("la demo cuenta el plan de verdad", () => {
     expect(r).not.toContain("Laura Ficticia");
     const vacio = respuestaPattyDemo(await contexto({ ...plan, borradoresPendientes: 0, conversacionesEscaladas: [], seguimientos: [], seguimientosTotal: 0 }), "¿A quién llamo?");
     expect(vacio).toContain("no tienes llamadas pendientes");
+  });
+
+  // El plan del día solo cuenta las respuestas por aprobar: faltaban los que escribieron y nadie les ha contestado.
+  it.each(["¿Quién me espera?", "¿Por dónde empiezo hoy?"])("«%s» nombra a cada cliente que espera, los mismos del menú", async (pregunta) => {
+    const esperan = quienesEsperan([
+      { clave: "a", tipo: "respuesta", urgencia: "ya", titulo: "Respuesta lista para Rosa Ficticia", cuando: "hace 3 h", href: "/panel/conversaciones/1", accion: "Revisar" },
+      { clave: "b", tipo: "sin_contestar", urgencia: "ya", titulo: "Juan Ficticio escribió y nadie le ha contestado", cuando: "ayer", href: "/panel/conversaciones/2", accion: "Contestar" },
+    ]);
+    const contextoDe = async (datos: object) => (await contexto(datos)).replace("Clientes que esperan respuesta ahora: ninguno.", esperan);
+    const r = respuestaPattyDemo(await contextoDe({ ...plan, dudasPendientes: 4 }), pregunta);
+    expect(r).toContain("### Te esperan (2)\n• Respuesta lista para Rosa Ficticia (hace 3 h)\n• Juan Ficticio escribió y nadie le ha contestado (ayer)\n• 4 preguntas que no supe contestar");
+    expect(r).not.toContain("por aprobar");
+    // También cuando el plan no trae nada que espere.
+    expect(respuestaPattyDemo(await contextoDe({ ...plan, borradoresPendientes: 0, conversacionesEscaladas: [] }), pregunta)).toContain("### Te esperan (2)\n• Respuesta lista para Rosa Ficticia");
   });
 
   it("«¿Cómo va el mes?» contesta con las cifras del negocio", async () => {

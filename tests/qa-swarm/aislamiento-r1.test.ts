@@ -52,7 +52,7 @@ const panel = {
   ...(await import("@/app/panel/conversaciones/acciones")),
   ...(await import("@/app/panel/duenos/acciones")),
 };
-const horario = await import("@/app/panel/agenda/horario/acciones");
+const horario = { ...(await import("@/app/panel/agenda/horario/acciones")), ...(await import("@/app/panel/agenda/horario/dias")) };
 const agenda = await import("@/app/panel/agenda/acciones");
 const cerebro = await import("@/app/panel/cerebro/acciones");
 const clientes = await import("@/app/panel/clientes/acciones");
@@ -138,14 +138,14 @@ describe("Panel: acciones sin prueba de otro corredor (con ids ajenos no tocan n
     soloPropias();
   });
 
-  it("horario: quitarFranja con id ajeno no borra nada", async () => {
-    expect(await horario.quitarFranja(formulario({ id: FRANJA_AJENA, seguro: "si" }))).toMatchObject({ ok: true, aviso: "Esa franja ya no estaba." });
+  it("horario: apagar un día que solo tiene otro corredor no borra nada", async () => {
+    expect(await horario.guardarDias(formulario({ dias: "1", cerrar: "si", seguro: "si", corredor_id: ID.otro }))).toMatchObject({ ok: true, aviso: "Ya estaba así." });
     expect(estado.sesion!.supabase.tablas.horarios_visitas).toHaveLength(1);
     expect(escrituras()).toEqual([]);
   });
 
-  it("horario y agenda: agregarFranja y bloquearDesdeAgenda ignoran un corredor_id metido en el formulario", async () => {
-    expect(await horario.agregarFranja(formulario({ dia: "2", desde: "09:00", hasta: "11:00", corredor_id: ID.otro }))).toMatchObject({ ok: true });
+  it("horario y agenda: guardarDias y bloquearDesdeAgenda ignoran un corredor_id metido en el formulario", async () => {
+    expect(await horario.guardarDias(formulario({ dias: "2", desde0: "09:00", hasta0: "11:00", corredor_id: ID.otro }))).toMatchObject({ ok: true });
     expect(await agenda.bloquearDesdeAgenda(formulario({ fecha: "2030-02-01", rato: "todo", corredor_id: ID.otro }))).toMatchObject({ ok: true });
     expect(estado.sesion!.supabase.escrituras.map((e) => e.tabla)).toEqual(["horarios_visitas", "bloqueos_agenda"]);
     soloPropias();

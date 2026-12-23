@@ -80,11 +80,6 @@ export function crearGrabadora({ aparato = DEL_NAVEGADOR, pasarATexto, alCambiar
       const rec = aparato.grabar(flujo);
       const g = { rec, flujo, cancelada: false };
       const trozos: Blob[] = [];
-      let van = 0;
-      const reloj = setInterval(() => {
-        poner({ estado: "grabando", segundos: ++van });
-        if (van >= MAX_SEG) parar(false);
-      }, 1000);
       rec.ondataavailable = (e) => e.data.size && trozos.push(e.data);
       // También cuando el aparato corta solo (se desconectan los audífonos, se quita el permiso).
       rec.onstop = () => {
@@ -94,9 +89,14 @@ export function crearGrabadora({ aparato = DEL_NAVEGADOR, pasarATexto, alCambiar
         if (g.cancelada || trozos.length === 0) poner(QUIETA);
         else void pasar(trozos, rec.mimeType);
       };
-      viva = g;
-      poner({ estado: "grabando", segundos: 0 });
       rec.start();
+      viva = g;
+      let van = 0;
+      const reloj = setInterval(() => {
+        poner({ estado: "grabando", segundos: ++van });
+        if (van >= MAX_SEG) parar(false);
+      }, 1000);
+      poner({ estado: "grabando", segundos: 0 });
     } catch {
       if (flujo) soltar(flujo);
       if (yo !== intento) return;

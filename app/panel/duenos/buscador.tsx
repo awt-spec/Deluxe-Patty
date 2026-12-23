@@ -113,7 +113,8 @@ export function ProveedorBuscador({
     estado,
     accion,
     cabeza: encabezadoHero({ estado, demo, conectando, enCurso, lugar, asistente, version }),
-    pasos: pasosHero({ estado, version, semanal, vista }),
+    // Sin instalar no hay versión que revisar: instalarla ya trae la última.
+    pasos: pasosHero({ estado, version, semanal, vista }).filter((x) => x.clave !== "al_dia" || estado.tipo !== "no_instalada"),
     conectada: estado.tipo === "conectada" || estado.tipo === "vieja" || (estado.tipo === "nueva_version" && estado.conectada) || (estado.tipo === "buscando" && servidor.conectada === true),
     sinLeer: !demo && (estado.tipo === "sin_leer" || (estado.tipo === "buscando" && servidor.conectada === undefined)),
     semanal,

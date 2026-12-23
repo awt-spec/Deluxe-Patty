@@ -1355,7 +1355,7 @@
 .u-chat-mandar:is(:disabled, [aria-busy="true"]) {
   background: #e9edef;
   color: var(--u-tinta-3);
-  cursor: not-allowed;
+  cursor: progress;
 }
 .u-chat-escribir-pie {
   display: flex;

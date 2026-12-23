@@ -200,13 +200,28 @@ export function altoDeCaja(p: Pick<PropuestaChat, "texto" | "pasa" | "vieja" | "
   return suya + demas > 8 ? "mucho" : suya + demas > 4 ? "algo" : undefined;
 }
 
+interface Tramo {
+  arriba: number;
+  abajo: number;
+}
+/** Lo menos que puede quedar a la vista de un botón para acertarle. */
+const SE_ALCANZA = 24;
+
 /**
- * Cuánto baja la pantalla al abrir a alguien: lo justo para que la caja no tape lo último que dijo y se vean los botones, y nunca más de
- * `tope`: más abajo se escondería quién es. Todo en px desde arriba de la ventana; `libre` es donde termina lo que se ve (en el teléfono, la
- * barra de abajo).
+ * Cuánto baja la pantalla al abrir a alguien: lo justo para que la caja (`pie`) no tape lo último que dijo (`dicho`) y se vean los botones.
+ * Si así algo de la `cabecera` quedaría cortado por la `barra` de arriba, baja hasta `tope`: la persona de primera y lo de arriba, fuera.
+ * Todo en px desde arriba de la ventana; `libre` es donde termina lo que se ve (en el teléfono, la barra de abajo).
  */
-export const cuantoBaja = (d: { dicho: number; pie: { arriba: number; abajo: number }; libre: number; tope: number }): number =>
-  Math.round(Math.max(0, Math.min(d.tope, Math.max(d.dicho - d.pie.arriba, d.pie.abajo - d.libre))));
+export function cuantoBaja(d: { dicho: number; pie: Tramo; libre: number; tope: number; barra: number; cabecera: Tramo[] }): number {
+  const baja = Math.max(d.dicho - d.pie.arriba, d.pie.abajo - d.libre);
+  if (baja <= 0) return 0;
+  const cortado = d.cabecera.some((c) => {
+    const arriba = c.arriba - baja;
+    const abajo = c.abajo - baja;
+    return abajo > d.barra ? abajo - d.barra < Math.min(SE_ALCANZA, abajo - arriba) : abajo > 0 && arriba < 0;
+  });
+  return Math.max(0, Math.ceil(cortado ? d.tope : Math.min(d.tope, baja)));
+}
 
 // ---------- Lo que queda guardado en la pestaña ----------
 

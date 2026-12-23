@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { planearOferta } from "@/lib/crm/oferta";
 import { clavePropuesta } from "@/lib/crm/propuestas";
 import { casasConClientes, casasParaMandar, propuestasDe } from "@/lib/panel/propuestas";
 import { baseFalsa } from "./base-falsa";
-import { AHORA, MIO, OTRO, casa, conChat, corredor, hace, id, msj, tablas, visita, type Tablas } from "./filas-chat";
+import { AHORA, MIO, OTRO, casa, conChat, corredor, hace, id, msj, renglon, tablas, visita, type Tablas } from "./filas-chat";
 
 // Qué casas se le proponen a cada cliente y cuáles se le pueden mandar desde su chat, leídas de la base como la sesión y el backend.
 
@@ -21,6 +22,17 @@ const backend = () => baseFalsa(t, { errorEn: caidas }).supabase;
 const pares = async () => (await propuestasDe(sesion(), backend(), MIO, AHORA)).map((p) => `${p.cliente.nombre} → ${p.casa.titulo}`);
 const marcar = (marca: "enviada" | "no", cliente: number, laCasa: number, cuando = hace(60), de = MIO) => t.alertas.push({ clave: clavePropuesta(marca, de, id(2, cliente), id(5, laCasa)), enviada_at: cuando });
 const cliente = (n: number) => t.contactos.find((c) => c.id === id(2, n))!;
+/** Su oferta por esa casa queda en la Historia como la anota la ficha del cliente. */
+const oferto = (n: number, titulo: string) => {
+  const plan = planearOferta({
+    cliente: { etapa: "visita", busca: null, oferta_monto: null, oferta_moneda: null, propiedad_interes_id: null },
+    casa: { id: "la-casa", codigo: "CASA-1", titulo, precio: 300000, moneda: "USD", operacion: "venta", estado: "activa" },
+    oferta: { monto: "280000", moneda: "USD" },
+    ahora: AHORA.toISOString(),
+  });
+  if (!plan.ok) throw new Error(plan.motivo);
+  t.actividades.push(...plan.historia.map((h) => renglon(t.actividades.length + 1, { contacto_id: id(2, n), ...h })));
+};
 
 beforeEach(() => {
   registro = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -53,6 +65,16 @@ describe("a quién se le propone cada casa nueva", () => {
     t.anuncios_e24.push({ id: id(8, 1), corredor_id: MIO, propiedad_id: id(5, 1) });
     for (const [n, x] of [[2, { estado: "realizada" }], [3, {}], [4, { estado: "cancelada" }], [7, { propiedad_id: id(5, 99) }]] as const) t.citas.push(visita(n, { contacto_id: id(2, n), ...x }));
     expect(await pares()).toEqual(["Laura → Casa nueva", "Visitó otra → Casa nueva"]);
+  });
+
+  it("tampoco a quien ofertó por ella y después se interesó en otra; lo que ofreció por otra casa no la esconde", async () => {
+    conChat(t, 2, [], { cliente: { nombre: "Ofertó por ella", busca: BUSCA, propiedad_interes_id: id(5, 99) } });
+    conChat(t, 3, [], { cliente: { nombre: "Ofertó por otra", busca: BUSCA, propiedad_interes_id: id(5, 99) } });
+    oferto(2, "Casa nueva");
+    oferto(3, "Casa nueva de dos plantas");
+    // Una nota que la nombra no es una oferta.
+    t.actividades.push(renglon(90, { contacto_id: id(2, 1), tipo: "nota", texto: "Preguntó por Casa nueva" }));
+    expect(await pares()).toEqual(["Laura → Casa nueva", "Ofertó por otra → Casa nueva"]);
   });
 
   it("no vuelve la que ya se le mandó o se descartó, aunque hayan pasado días; lo de otro corredor no esconde nada", async () => {
@@ -117,13 +139,14 @@ describe("casasParaMandar (desde el chat o la ficha)", () => {
   });
 
   it("dice lo que ya pasó con cada una", async () => {
-    for (const n of [2, 3, 4, 5]) t.propiedades.push(casa(n, { titulo: `Casa ${n}` }));
+    for (const n of [2, 3, 4, 5, 6]) t.propiedades.push(casa(n, { titulo: `Casa ${n}` }));
     cliente(1).propiedad_interes_id = id(5, 2);
     t.citas.push(visita(1, { propiedad_id: id(5, 3) }));
     marcar("enviada", 1, 4);
     marcar("no", 1, 5);
     marcar("enviada", 7, 1);
-    expect(Object.fromEntries((await paraLaura()).map((x) => [x.casa.titulo, x.ya]))).toEqual({ "Casa nueva": null, "Casa 2": "interes", "Casa 3": "visita", "Casa 4": "propuesta", "Casa 5": "no" });
+    oferto(1, "Casa 6");
+    expect(Object.fromEntries((await paraLaura()).map((x) => [x.casa.titulo, x.ya]))).toEqual({ "Casa nueva": null, "Casa 2": "interes", "Casa 3": "visita", "Casa 4": "propuesta", "Casa 5": "no", "Casa 6": "interes" });
   });
 
   it("también a un cliente que ya cerró o que nunca dijo qué busca", async () => {

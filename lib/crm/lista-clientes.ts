@@ -190,6 +190,8 @@ export interface PerdidaFila {
 
 /** La hora no se parte: en una columna angosta la «m.» de «9:00 a. m.» quedaba sola en otro renglón. */
 export const sinPartirHora = (t: string): string => t.replace(/(\d) ([ap])\. m\./g, "$1\u00a0$2.\u00a0m.");
+/** «hasta $520.000 · 3 cuartos» se parte solo en el punto: el «3» no queda en un renglón y «cuartos» en otro. */
+export const porPartes = (t: string): string => t.split(" · ").map((x) => x.replaceAll(" ", "\u00a0")).join(" · ");
 
 const ORIGEN: Record<string, string> = {
   referido: "Recomendado",

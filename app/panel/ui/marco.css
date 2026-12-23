@@ -23,14 +23,14 @@
 
   /* ---- El contenido ---- */
   @media (min-width: 900px) {
-    .marco.tema > .panel:not(:has(.barra-chat)) {
+    .marco.tema > .panel {
       max-width: 1480px;
       margin: 0 auto;
       padding: 24px 32px 48px;
     }
   }
   @media (min-width: 900px) and (max-width: 1199px) {
-    .marco.tema > .panel:not(:has(.barra-chat)) {
+    .marco.tema > .panel {
       padding-inline: 22px;
     }
   }

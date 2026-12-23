@@ -81,7 +81,7 @@ describe("las cifras de arriba", () => {
     expect(cifras({ anuncios: [anuncio({ vence_en: dia(-2) })] }).anuncio).toMatchObject({ valor: "2 días", tono: "ambar" });
     expect(cifras({ anuncios: [anuncio({ vence_en: dia(3) })] }).anuncio).toMatchObject({ valor: "Vencido", tono: "rojo" });
     expect(cifras({ anuncios: [anuncio({ estado: "borrador", url: null, publicado_en: null, vence_en: null })] }).anuncio).toMatchObject({ valor: "Por publicar" });
-    expect(cifras().anuncio).toMatchObject({ valor: "Sin anuncio" });
+    expect(cifras().anuncio).toMatchObject({ etiqueta: "Anuncio", valor: "No tiene", nota: "Todavía no está en Encuentra24" });
   });
 
   it("una visita que falta anotar se ve en ámbar", () => {

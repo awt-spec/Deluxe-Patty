@@ -16,7 +16,9 @@ type Opcion = { valor: string; n: number };
 /** Solo se ofrece lo que sirve para separar unas de otras. */
 export interface OpcionesDeFiltro {
   operacion: boolean;
+  zona: boolean;
   zonas: Opcion[];
+  tipo: boolean;
   tipos: Opcion[];
   cuartos: boolean;
   /** Las que hay, primero la de más casas. */
@@ -175,14 +177,14 @@ function Selectores({ e, ir, opciones, enBarra = false }: PropsFiltros & { enBar
           <option value="alquiler">En alquiler</option>
         </Elegir>
       )}
-      {(opciones.zonas.length > 1 || e.zona) && (
+      {(opciones.zona || e.zona) && (
         <Elegir etiqueta="Zona" todos="Todas las zonas" enBarra={enBarra} valor={zona.valor} alElegir={(v) => ir({ zona: v })}>
           {zona.lista.map((z) => (
             <option key={z.valor} value={z.valor}>{`${z.valor} (${z.n})`}</option>
           ))}
         </Elegir>
       )}
-      {(opciones.tipos.length > 1 || e.tipo) && (
+      {(opciones.tipo || e.tipo) && (
         <Elegir etiqueta="Tipo" todos="Todos los tipos" enBarra={enBarra} valor={tipo.valor} alElegir={(v) => ir({ tipo: v })}>
           {tipo.lista.map((t) => (
             <option key={t.valor} value={t.valor}>{`${tipoDe(t.valor)} (${t.n})`}</option>
@@ -303,7 +305,7 @@ function Monto({ etiqueta, valor, moneda, alPoner }: { etiqueta: string; valor: 
   );
   const falla = mal && !!texto.trim();
   return (
-    <label className="u-campo">
+    <label className="u-campo u-casas-precio-campo">
       <span className="u-campo-nombre">{etiqueta}</span>
       <span className="u-casas-precio-caja">
         <span className="u-casas-precio-moneda" aria-hidden>

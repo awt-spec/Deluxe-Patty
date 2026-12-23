@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Candidato, PreviaDeVender } from "@/lib/crm/casas-ciclo";
-import { cambioDePrecio, comoCifra, cuentaDeVender, deQuien, lasVisitas, precioPropuesto } from "@/lib/crm/casas-ventanas";
+import { cambioDePrecio, comoCifra, cuentaDeVender, deQuien, lasVisitas, personasDe, precioPropuesto } from "@/lib/crm/casas-ventanas";
 
 const candidato = (id: string, x: Partial<Candidato> = {}): Candidato => ({ id, nombre: id, etapa: "interesado", reservo: false, visito: false, oferta: null, ...x });
 const oferta = (monto: number, moneda: "USD" | "CRC" = "USD") => ({ monto, moneda, texto: `$${monto}` });
@@ -15,6 +15,9 @@ describe("quién es cada persona al elegir a quién se le vendió", () => {
       "La reservó · Ofreció $420.000, 7 % menos que el precio · La visitó",
     );
     expect(deQuien(candidato("a", { visito: true, etapa: "negociando" }))).toBe("La visitó · Negociando");
+    expect(deQuien(candidato("a", { visito: true, etapa: "visita" }))).toBe("La visitó");
+    expect(deQuien({ ...candidato("a", { etapa: "visita" }), viene: "mañana, 10:00 a. m." })).toBe("La visita mañana, 10:00 a. m.");
+    expect(deQuien(candidato("a", { etapa: "visita" }))).toBe("En visitas");
     expect(deQuien(candidato("a", { etapa: "nuevo" }))).toBe("Nuevo");
   });
 });

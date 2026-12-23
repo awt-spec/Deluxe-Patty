@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TEXTO_MAXIMO } from "@/lib/crm/actividades";
-import { NIVEL_INTERES } from "@/lib/crm/lista-clientes";
+import { NIVEL_INTERES, porPartes } from "@/lib/crm/lista-clientes";
 import type { Etapa } from "@/lib/crm/perfil";
 import type { TextoPaso } from "@/lib/panel/paso";
 import { aFormulario, bien, type Resultado } from "@/lib/panel/resultado";
@@ -220,7 +220,7 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
             {l.busca ? (
               <>
                 {l.busca.que.charAt(0).toUpperCase() + l.busca.que.slice(1)}
-                {l.busca.cuanto && <span className="u-clientes-llamada-mas">{l.busca.cuanto}</span>}
+                {l.busca.cuanto && <span className="u-clientes-llamada-mas">{porPartes(l.busca.cuanto)}</span>}
               </>
             ) : (
               <span className="u-suave">No lo ha dicho</span>

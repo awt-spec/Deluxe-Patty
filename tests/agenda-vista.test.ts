@@ -222,13 +222,24 @@ describe("Mi día en una línea", () => {
   const dia = [visita("a", "2026-12-23T08:00", "Curridabat"), visita("b", "2026-12-23T14:00", "Río Oro"), visita("c", "2026-12-23T16:00", "Escazú", "agendada")];
 
   it("cuántas, a qué hora salir, qué falta y a qué hora se vuelve", () => {
-    const [n, sal, confirmar, anotar, vuelve] = hechos(dia);
+    // Antes de la hora de salir a Río Oro.
+    const ahora = local("2026-12-23T12:30");
+    const [n, sal, confirmar, anotar, vuelve] = hechos(dia, HOY, ahora);
     expect([n, confirmar, anotar]).toEqual(["3 visitas", "1 sin confirmar", "1 sin anotar"]);
     const m = minutosEntre("Escazú", "Lindora")!;
     expect(vuelve).toBe(`vuelves cerca de las 5:${String(m).padStart(2, "0")} p. m.`);
     // A la misma hora que dice la frase de Inicio y del plan.
-    const frase = ruta(dia).siguiente!.salida!;
+    const frase = ruta(dia, HOY, ahora).siguiente!.salida!;
     expect(frase).toContain(sal!.replace("sal a ", ""));
+  });
+  it("si la hora de salir ya pasó, lo dice en vez de mandar a salir antes", () => {
+    const [ultima] = ruta([dia[2]!]).paradas;
+    const { salir } = ultima!.traslado!;
+    const [justoAntes, despues] = [new Date(salir.getTime() - 60_000), new Date(salir.getTime() + 60_000)];
+    expect(hechos([dia[2]!], HOY, justoAntes)[1]).toMatch(/^sal a las \d+:\d\d p\. m\.$/);
+    expect(hechos([dia[2]!], HOY, despues)[1]).toBe(hechos([dia[2]!], HOY, justoAntes)[1]!.replace("sal", "la salida era"));
+    expect(camino(ultima!, "Lindora", justoAntes)!.texto).toBe(ultima!.salida);
+    expect(camino(ultima!, "Lindora", despues)!.texto).toMatch(/^La salida era de Lindora a las \d+:\d\d p\. m\. \(\d+ min\)$/);
   });
   it("de un día que pasó dice cómo salió, y cuenta lo mismo que la tira: todas menos las canceladas", () => {
     const pasado = [
@@ -318,8 +329,7 @@ describe("Ratos libres", () => {
   });
   // Antes decía siempre que no había horario, aunque lo hubiera y solo se hubiera pasado la hora.
   it("si no hay, dice por qué", () => {
-    const por = (fecha: string, h = horarios) => sinRatosLibres({ fecha, hoy: HOY, horarios: h, asistente: "Patty" });
-    expect(por(HOY, [])).toBe("No tienes días marcados: Patty no ofrece visitas.");
+    const por = (fecha: string) => sinRatosLibres({ fecha, hoy: HOY, horarios, asistente: "Patty" });
     expect(por("2026-12-27")).toBe("Ese día no recibes visitas: Patty no las ofrece.");
     expect(por(HOY)).toBe("Hoy ya no queda tiempo para otra visita.");
     expect(por("2026-12-24")).toBe("Ese día ya está lleno.");

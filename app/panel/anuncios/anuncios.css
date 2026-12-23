@@ -230,7 +230,7 @@
 }
 /* En una ventana angosta, con el menú abierto, la columna de los clientes quedaba de un dedo: todo va en una. */
 @media (min-width: 900px) and (max-width: 999px) {
-  .u-anuncios > .u-rejilla[data-columnas="lateral"] {
+  .u-anuncios .u-rejilla[data-columnas="lateral"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -477,7 +477,7 @@
   .u-rejilla.u-anuncios-arriba {
     display: contents;
   }
-  .u-anuncios > .u-anuncios-tabla {
+  .u-anuncios-lista {
     order: 1;
   }
   .u-anuncios-cifras {
@@ -543,8 +543,8 @@
     grid-area: detalle;
   }
 
-  /* Con pocos anuncios no hace falta buscar: la lista empieza más arriba. */
-  .u-anuncios-pocos .u-tabla-barra {
+  /* Con pocos anuncios no hace falta buscar: la lista empieza más arriba. Si llegó con un filtro puesto, se ve para poder quitarlo. */
+  .u-anuncios-pocos .u-tabla-barra:not(:has([data-puesto="si"])) {
     display: none;
   }
   .u-anuncios-tabla .u-tabla-principal-enlace {

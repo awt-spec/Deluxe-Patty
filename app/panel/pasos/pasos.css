@@ -284,7 +284,7 @@
   border-color: var(--u-verde-fuerte);
   background: var(--u-verde-fuerte);
 }
-.u-pasos :is(.pap-accion, .boton, .pap-opciones button, .pap-idioma button):focus-visible {
+.u-pasos :is(.boton, .pap-opciones button):focus-visible {
   outline: 2px solid var(--u-verde);
   outline-offset: 2px;
 }

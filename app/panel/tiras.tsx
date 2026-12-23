@@ -2,12 +2,11 @@
 
 import { useEffect } from "react";
 
-// Tiras de chips y pestañas que se deslizan de lado en el teléfono (etapas de Clientes y de Dueños, filtros de Mis
-// casas, respuestas rápidas…). Una sola pieza para todas: marca hacia dónde hay más (`data-desliza`, que el CSS
-// "Teléfono v4" vuelve un desvanecido en ese borde) y, si el chip elegido quedó fuera de la vista al cargar, lo trae.
-// Para una tira nueva basta la clase `tira-desliza` y `suppressHydrationWarning`: `data-desliza` se pone por fuera de React,
-// a veces antes de que esa parte termine de cargar.
-export const SELECTOR_TIRAS = ".tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas";
+// Tiras de chips y pestañas que se deslizan de lado en el teléfono (pestañas, filtros, respuestas rápidas…). Una sola pieza
+// para todas: marca hacia dónde hay más (`data-desliza`, que el CSS vuelve un desvanecido en ese borde) y, si el elegido quedó
+// fuera de la vista al cargar, lo trae. Para una tira nueva basta la clase `tira-desliza` y `suppressHydrationWarning`:
+// `data-desliza` se pone por fuera de React, a veces antes de que esa parte termine de cargar.
+const SELECTOR_TIRAS = ".tira-desliza";
 const ELEGIDO = '[aria-current="page"], [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], .activo';
 
 /** Hacia dónde le queda contenido a una tira: nada, a la derecha, a la izquierda o a los dos lados. */
@@ -37,7 +36,8 @@ export function TirasDesliza() {
           t.addEventListener("scroll", alDeslizar, { passive: true });
         }
         const elegido = t.querySelector<HTMLElement>(ELEGIDO);
-        if (elegido && elegidos.get(t) !== elegido) {
+        // La pantalla llega primero escondida y ahí todo mide 0: se espera a que se vea.
+        if (elegido && t.clientWidth && elegidos.get(t) !== elegido) {
           elegidos.set(t, elegido);
           const caja = elegido.getBoundingClientRect();
           const inicio = caja.left - t.getBoundingClientRect().left + t.scrollLeft;

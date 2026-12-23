@@ -10,9 +10,10 @@ import { IconoPersonas } from "../../iconos";
 import { CampoArea } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
 import { Cabecera, Chip, Columna, FotoRedonda, Pagina, Rejilla, Tarjeta, Vacio } from "../../ui/piezas";
-import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
+import type { ColumnaTabla, FilaTabla } from "../../ui/tabla";
 import { TarjetaPlegable } from "../../ui/tarjeta-plegable";
 import { agregarCorredores, deshacerConocido } from "./acciones";
+import { ListaConocidos } from "./lista";
 import { QuitarConocido } from "./quitar";
 import "./corredores.css";
 
@@ -72,11 +73,11 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
             </Vacio>
           </Tarjeta>
         ) : (
-          <Tarjeta sinRelleno titulo="Tu lista" numero={lista.length} apoyo={faltan === 0 ? undefined : faltan === 1 ? "A 1 le falta un dato para reconocerlo" : `A ${faltan} les falta un dato para reconocerlos`}>
-            <Tabla
+          <Tarjeta sinRelleno titulo="Tu lista" numero={lista.length} apoyo={loQueFalta(faltan, lista.length)}>
+            <ListaConocidos
               columnas={COLUMNAS}
               filas={lista.map((c) => fila(c, corredor.zona_horaria))}
-              buscar={lista.length > 5 ? "Buscar por nombre, empresa o teléfono" : undefined}
+              buscar={lista.length > 5 ? "Buscar nombre o teléfono" : undefined}
               buscarPatty="corredores-buscar"
               filtros={lista.length > 5 && faltan > 0 ? [{ clave: "dato", todos: "Todos", opciones: [{ valor: "falta", nombre: "Les falta un dato" }] }] : undefined}
               ordenInicial={{ clave: "agregado", direccion: "desc" }}
@@ -111,6 +112,12 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
       </Rejilla>
     </Pagina>
   );
+}
+
+/** Siempre dice algo: un renglón que aparece y se va movería la lista. */
+function loQueFalta(faltan: number, total: number): string {
+  if (faltan === 0) return total === 1 ? "No le falta ningún dato" : "A ninguno le falta un dato";
+  return faltan === 1 ? "A 1 le falta un dato para reconocerlo" : `A ${faltan} les falta un dato para reconocerlos`;
 }
 
 function fila(c: Conocido, zona: string): FilaTabla {

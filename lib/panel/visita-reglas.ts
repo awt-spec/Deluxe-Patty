@@ -4,6 +4,7 @@ import type { QueDecir } from "../agenda/mensaje-visita";
 import type { Moneda } from "../crm/dinero";
 import { nombreParaSaludar } from "../crm/como-saludar";
 import { montoClaro } from "../crm/contable";
+import { sinPartirHora } from "../crm/lista-clientes";
 import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import { puntajeEncaje, type CasaPropuesta } from "../crm/propuestas";
 import type { EstadoCita } from "../datos/tipos";
@@ -45,6 +46,12 @@ export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.sl
 
 /** Como se le dice en la pantalla: su nombre o, si no lo ha dado, su teléfono. */
 export const comoSeLlama = (c: { nombre: string | null; telefono: string }): string => c.nombre?.trim() || telefonoBonito(c.telefono);
+
+/** Lo mismo para un título: ahí el teléfono no se parte en dos renglones. */
+export const enTitulo = (c: { nombre: string | null; telefono: string }): string => (c.nombre?.trim() ? comoSeLlama(c) : comoSeLlama(c).replaceAll(" ", "\u00a0"));
+
+/** "9:35 a. m." y "25 min" se leen de un tirón: tampoco se parten. */
+export const sinPartir = (t: string): string => sinPartirHora(t).replace(/(\d) min\b/g, "$1\u00a0min");
 
 /**
  * Cómo se le nombra dentro de una frase: "Le sirven a Laura", "Lo último con doña Cecilia". De una empresa, su nombre completo; sin

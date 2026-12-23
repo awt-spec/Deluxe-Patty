@@ -5,9 +5,10 @@
 .u-casa {
   /* Lo que se queda pegado debajo de la barra del panel al bajar: la cabecera en la computadora, las pestañas en el teléfono. */
   --u-casa-pegado: 96px;
+  --u-casa-hueco: 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--u-casa-hueco);
 }
 .u-casa-todo {
   display: contents;
@@ -119,7 +120,7 @@
     position: sticky;
     z-index: 20;
     top: var(--u-barra-alto);
-    grid-template: "mini nombre acciones" auto "mini apoyo acciones" auto / auto minmax(0, 1fr) auto;
+    grid-template: "mini nombre acciones" auto "mini apoyo apoyo" auto / auto minmax(0, 1fr) auto;
     gap: 2px 14px;
     padding-block: 10px 12px;
     /* El fondo y la raya, de lado a lado de la pantalla: lo que pasa por debajo al bajar no se ve a los costados. */
@@ -160,6 +161,11 @@
   }
 }
 /* Sin sitio para todo en un renglón, las acciones bajan al suyo. */
+@media (min-width: 900px) and (max-width: 1339px) {
+  .u-casa-largo {
+    display: none;
+  }
+}
 @media (min-width: 900px) and (max-width: 1199px) {
   .u-casa {
     --u-casa-pegado: 142px;
@@ -227,8 +233,12 @@
 .u-casa-pestanas-inicio {
   display: block;
   height: 0;
-  margin-bottom: -16px;
+  margin-bottom: calc(-1 * var(--u-casa-hueco));
   scroll-margin-top: calc(var(--u-barra-alto) + var(--u-casa-pegado));
+}
+/* Las que no se ven siguen en la página (ahí las encuentran la guía de Patty y «Buscar en la página»), sin dejar su hueco. */
+.u-casa-seccion:not([open]) {
+  margin-top: calc(-1 * var(--u-casa-hueco));
 }
 .u-casa-tarjetas {
   display: grid;
@@ -237,6 +247,41 @@
 }
 
 /* ---- Cómo va ---- */
+.u-casa-gente,
+.u-casa-visitas,
+.u-casa-otras,
+.u-casa-sirve {
+  container-type: inline-size;
+}
+.u-casa-gente .u-tabla-celda:last-child,
+.u-casa-gente .u-tabla-titulo:last-child {
+  text-align: right;
+}
+.u-casa-monto-de {
+  white-space: nowrap;
+}
+/* En una computadora chica no caben siete columnas: el último contacto va debajo de la etapa. */
+.u-casa-gente .u-casa-contacto-abajo {
+  display: none;
+}
+@media (min-width: 900px) {
+  @container (max-width: 859px) {
+    .u-casa-gente :is(.u-tabla-celda, .u-tabla-titulo):not(:first-child) {
+      padding-left: 8px;
+    }
+    .u-casa-gente :is(.u-tabla-celda, .u-tabla-titulo):not(:last-child) {
+      padding-right: 8px;
+    }
+    .u-casa-gente .u-tabla-celda > .u-tabla-principal > .u-foto-redonda,
+    .u-casa-gente :is(.u-tabla-celda, .u-tabla-titulo):nth-child(3) {
+      display: none;
+    }
+    .u-casa-gente .u-casa-contacto-abajo {
+      display: block;
+      margin-top: 2px;
+    }
+  }
+}
 .u-casa-celda-apoyo {
   display: block;
   color: var(--u-tinta-3);
@@ -271,6 +316,23 @@
 }
 .u-tiempo-texto > .u-casa-botones {
   margin-top: 6px;
+}
+/* Lo que se puede hacer con cada visita, a la derecha si hay lugar: así caben más de un vistazo. */
+@container (min-width: 560px) {
+  .u-casa-tiempo .u-tiempo-texto {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+  .u-casa-tiempo .u-tiempo-texto > * {
+    grid-column: 1;
+  }
+  .u-casa-tiempo .u-tiempo-texto > .u-casa-botones {
+    grid-row: 1 / span 6;
+    grid-column: 2;
+    align-self: start;
+    margin-top: 0;
+  }
 }
 .u-casa-ver-mas {
   padding: 10px var(--u-tarjeta-relleno) 14px;
@@ -316,6 +378,22 @@
 .u-casa-persona-nombre {
   font-weight: 600;
 }
+.u-casa-persona .u-casa-persona-nombre,
+.u-casa-persona .u-suave {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-casa-persona .u-suave {
+  -webkit-line-clamp: 3;
+}
+@container (max-width: 319px) {
+  .u-casa-persona > .u-boton {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
 a.u-casa-persona-nombre:hover {
   color: var(--u-verde-fuerte);
   text-decoration: underline;
@@ -325,8 +403,36 @@ a.u-casa-persona-nombre:hover {
   font-size: var(--u-letra-chica);
 }
 .u-casa-compara {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   font-weight: 600;
+}
+.u-casa-otras .u-barras {
+  margin-bottom: 10px;
+}
+.u-casa-otras .u-barra-fila {
+  min-height: 46px;
+}
+.u-casa-otras .u-barra-nombre {
+  max-width: 280px;
+}
+.u-casa-otras [data-esta] {
+  color: var(--u-tinta);
+  font-weight: 650;
+}
+/* Con poco ancho, el nombre y el precio en un renglón y la barra debajo, de lado a lado. */
+@container (max-width: 559px) {
+  .u-casa-otras .u-barras {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .u-casa-otras .u-barra-nombre {
+    max-width: none;
+  }
+  .u-casa-otras .u-barra-pista {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 10px;
+  }
 }
 .u-casa-informe {
   display: grid;
@@ -700,6 +806,13 @@ a.u-casa-persona-nombre:hover {
 
 /* ---- Ventanas: mandársela, el informe para el dueño, la ficha ---- */
 .u-casa-mandar,
+.u-casa-informe-forma,
+.u-casa-esperando {
+  /* Las ventanas quedan fuera de la página y no heredan su letra. */
+  font-size: var(--u-letra);
+  line-height: 1.45;
+}
+.u-casa-mandar,
 .u-casa-informe-forma {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -733,8 +846,17 @@ a.u-casa-persona-nombre:hover {
   align-items: start;
   gap: 10px;
 }
-.u-casa-renglon[data-va="no"] .u-casa-renglon-texto {
-  opacity: 0.6;
+/* Lo que no va se ve apagado, pero se sigue leyendo. */
+.u-casa-renglon[data-va="no"] .u-entrada {
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-casa-renglon > .u-casilla-marca {
+  margin-top: 9px;
+}
+.u-casa-renglon-texto > .u-entrada {
+  min-height: 0;
+  field-sizing: content;
 }
 .u-casa-renglon-texto {
   display: grid;
@@ -747,7 +869,7 @@ a.u-casa-persona-nombre:hover {
 }
 .u-casa-pegados {
   position: sticky;
-  bottom: -20px;
+  bottom: 0;
   margin: 0 -20px -20px;
   padding: 12px 20px 16px;
   border-top: 1px solid var(--u-borde);
@@ -775,7 +897,7 @@ a.u-casa-persona-nombre:hover {
 @media (max-width: 899px) {
   .u-casa {
     --u-casa-pegado: 50px;
-    gap: var(--u-hueco);
+    --u-casa-hueco: var(--u-hueco);
   }
   .u-casa-cabeza {
     grid-template: "foto" auto "precio" auto "nombre" auto "linea" auto / minmax(0, 1fr);
@@ -898,6 +1020,9 @@ a.u-casa-persona-nombre:hover {
   .u-casa-linea {
     grid-area: linea;
   }
+  .u-casa-linea-todo {
+    flex-basis: 100%;
+  }
 
   /* Lo que toca hacer va antes que las cifras. */
   .u-casa-sigue {
@@ -932,7 +1057,6 @@ a.u-casa-persona-nombre:hover {
   }
 
   .u-casa-pestanas-inicio {
-    margin-bottom: calc(-1 * var(--u-hueco));
     scroll-margin-top: var(--u-barra-alto);
   }
   .u-casa-pestanas {
@@ -948,7 +1072,7 @@ a.u-casa-persona-nombre:hover {
     padding-inline: 8px;
   }
 
-  /* «Cómo va», en una sola columna; la historia, que es lo más largo, de última. */
+  /* «Cómo va», en una sola columna: quién más, el anuncio y el dueño van antes que la comparación y la historia. */
   .u-casa-seccion .u-rejilla {
     display: flex;
     flex-direction: column;
@@ -957,11 +1081,21 @@ a.u-casa-persona-nombre:hover {
   .u-casa-seccion .u-columna {
     display: contents;
   }
-  .u-casa-historia {
+  .u-casa-otras {
     order: 1;
+  }
+  .u-casa-historia {
+    order: 2;
   }
   .u-casa-escribir {
     width: 100%;
+  }
+  .u-casa-gente .u-tabla-celda:last-child::before {
+    display: none;
+  }
+  /* Se toca con holgura sin separar los renglones. */
+  .u-casa .u-dato .u-enlace {
+    margin-block: -12px;
   }
   .u-casa-chico {
     min-height: 44px;
@@ -1006,8 +1140,13 @@ a.u-casa-persona-nombre:hover {
   .u-casa-piezas {
     gap: 10px;
   }
+  .u-casa-pieza-pie {
+    display: grid;
+  }
+  .u-casa-pieza-pie .u-boton > svg {
+    display: none;
+  }
   .u-casa-pegados {
-    bottom: calc(-20px - env(safe-area-inset-bottom));
     margin-bottom: calc(-20px - env(safe-area-inset-bottom));
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }

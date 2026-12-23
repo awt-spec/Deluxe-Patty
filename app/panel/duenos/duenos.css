@@ -132,6 +132,9 @@
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
+.u-duenos-vivo-pasos:empty {
+  border-color: transparent;
+}
 .u-duenos-vivo-paso {
   display: flex;
   justify-content: space-between;
@@ -764,6 +767,7 @@
 }
 .u-duenos-mensajes {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .u-duenos-mensajes > .u-segmento {
@@ -774,6 +778,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
+}
+/* Si la asistente tiene un nombre largo, el botón baja a dos renglones. */
+.u-duenos-mensajes-pie > .u-boton {
+  max-width: 100%;
+  padding-block: 7px;
+  white-space: normal;
 }
 .u-duenos-seguro {
   display: grid;

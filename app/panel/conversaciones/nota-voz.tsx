@@ -1,27 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { webmAOgg } from "@/lib/medios/ogg-opus";
 import { IconoCerrar, IconoEnviar, IconoMicrofono } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { enviarNotaDeVoz } from "./[id]/adjuntos-acciones";
+import { crearGrabadora, type Grabacion, type Grabado, type GrabadoraDeNota } from "./grabar-nota";
 
 // Nota de voz, como en WhatsApp: se graba, se escucha y se manda. Si el navegador graba en WebM (Chrome, Android) se pasa a Ogg/Opus aquí
 // mismo, para que le llegue como nota de voz. El audio no se guarda en ningún lado: viaja una vez y sale directo a WhatsApp.
 
-const MAX_SEGUNDOS = 5 * 60;
-const FORMATOS = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4"];
 /** Lo que contesta el servidor cuando todo salió bien: la nota ya se ve en la conversación. */
 const OBVIO = "Nota de voz enviada.";
 
-interface Nota {
-  audio: Blob;
+interface Nota extends Grabado {
   url: string;
-  segundos: number;
   /** El mismo código si se vuelve a intentar: no le llega dos veces. */
   envio: string;
 }
-type Estado = { paso: "quieta" } | { paso: "grabando"; desde: number } | { paso: "lista" | "mandando"; nota: Nota };
+type Estado = Grabacion | { paso: "lista" | "mandando"; nota: Nota };
 
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -51,34 +49,44 @@ export function NotaDeVoz({
   alCambiar: (activa: boolean) => void;
 }) {
   const [estado, setEstado] = useState<Estado>({ paso: "quieta" });
-  const [van, setVan] = useState(0);
-  const grabadora = useRef<MediaRecorder | null>(null);
-  const cancelada = useRef(false);
+  const grabadora = useRef<GrabadoraDeNota | null>(null);
   const url = useRef<string | null>(null);
+  const enPantalla = useRef(false);
 
-  const activa = estado.paso !== "quieta";
-  useEffect(() => alCambiar(activa), [activa, alCambiar]);
-
-  const desde = estado.paso === "grabando" ? estado.desde : null;
+  const activa = estado.paso !== "quieta" && estado.paso !== "pidiendo";
   useEffect(() => {
-    if (desde === null) return;
-    const t = setInterval(() => {
-      const s = (Date.now() - desde) / 1000;
-      setVan(s);
-      if (s >= MAX_SEGUNDOS) grabadora.current?.stop();
-    }, 250);
-    return () => clearInterval(t);
-  }, [desde]);
+    alCambiar(activa);
+    return () => alCambiar(false);
+  }, [activa, alCambiar]);
 
-  // Al salir de la pantalla se suelta el micrófono y la nota.
-  useEffect(
-    () => () => {
-      cancelada.current = true;
-      grabadora.current?.stream.getTracks().forEach((t) => t.stop());
+  /** El de la derecha: grabar, terminar o mandar. El que se tocó ya no está: con teclado se sigue en el que quedó en su lugar. */
+  const boton = useRef<HTMLButtonElement>(null);
+  const antes = useRef(activa);
+  useEffect(() => {
+    if (antes.current === activa) return;
+    antes.current = activa;
+    if (!document.activeElement || document.activeElement === document.body) boton.current?.focus({ preventScroll: true });
+  }, [activa]);
+
+  const decir = useEffectEvent((motivo: string) => alFallar(motivo));
+  // Al salir de la pantalla se suelta el micrófono, también si el navegador todavía estaba pidiendo permiso, y se olvida la nota.
+  useEffect(() => {
+    const g = crearGrabadora({
+      alCambiar: setEstado,
+      alTerminar: (grabado) => {
+        url.current = URL.createObjectURL(grabado.audio);
+        setEstado({ paso: "lista", nota: { ...grabado, url: url.current, envio: crypto.randomUUID() } });
+      },
+      alFallar: (motivo) => decir(motivo),
+    });
+    grabadora.current = g;
+    enPantalla.current = true;
+    return () => {
+      enPantalla.current = false;
+      g.borrar();
       if (url.current) URL.revokeObjectURL(url.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const dejar = () => {
     if (url.current) URL.revokeObjectURL(url.current);
@@ -86,46 +94,15 @@ export function NotaDeVoz({
     setEstado({ paso: "quieta" });
   };
 
-  async function empezar() {
+  function empezar() {
     alFallar(null);
-    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      return alFallar("Este navegador no deja grabar audio. Prueba con Chrome o Safari actualizados.");
-    }
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    } catch {
-      return alFallar("No pude usar el micrófono. Revisa el permiso del navegador para este sitio.");
-    }
-    const tipo = FORMATOS.find((t) => MediaRecorder.isTypeSupported(t));
-    const rec = tipo ? new MediaRecorder(stream, { mimeType: tipo, audioBitsPerSecond: 32_000 }) : new MediaRecorder(stream);
-    const partes: Blob[] = [];
-    const inicio = Date.now();
-    cancelada.current = false;
-    rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
-    rec.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      if (cancelada.current) return setEstado({ paso: "quieta" });
-      const audio = new Blob(partes, { type: rec.mimeType || tipo || "" });
-      const segundos = (Date.now() - inicio) / 1000;
-      if (segundos < 1 || audio.size < 200) {
-        alFallar("La nota quedó muy corta. Graba un poco más antes de parar.");
-        return setEstado({ paso: "quieta" });
-      }
-      url.current = URL.createObjectURL(audio);
-      setEstado({ paso: "lista", nota: { audio, url: url.current, segundos, envio: crypto.randomUUID() } });
-    };
-    grabadora.current = rec;
-    rec.start(250);
-    setVan(0);
-    setEstado({ paso: "grabando", desde: inicio });
+    void grabadora.current?.empezar();
   }
 
   function borrar() {
     alFallar(null);
-    if (estado.paso !== "grabando") return dejar();
-    cancelada.current = true;
-    grabadora.current?.stop();
+    if (estado.paso === "grabando") grabadora.current?.borrar();
+    else dejar();
   }
 
   async function mandar() {
@@ -147,17 +124,31 @@ export function NotaDeVoz({
         motivo = r.ok ? null : r.motivo;
         if (r.ok && r.aviso !== OBVIO) avisar({ texto: r.aviso });
       }
-    } catch {
+    } catch (e) {
+      // La sesión vencida sigue su camino.
+      unstable_rethrow(e);
       motivo = "No se pudo mandar. Revisa la conexión y vuelve a intentarlo.";
     }
     if (motivo === null) return dejar();
+    // Ya se fue a otro chat: la nota se perdió y tiene que saberlo.
+    if (!enPantalla.current) return avisar({ texto: `La nota de voz para ${persona} no salió. ${motivo}`, tono: "mal" });
     alFallar(motivo);
     setEstado({ paso: "lista", nota });
   }
 
-  if (estado.paso === "quieta")
+  if (estado.paso === "quieta" || estado.paso === "pidiendo")
     return (
-      <button type="button" className="u-chat-mandar" data-que="voz" aria-label={`Grabar una nota de voz para ${persona}`} title="Nota de voz" onClick={empezar}>
+      <button
+        ref={boton}
+        type="button"
+        className="u-chat-mandar"
+        data-que="voz"
+        aria-label={`Grabar una nota de voz para ${persona}`}
+        // Mientras el navegador pide permiso; otro toque no hace nada.
+        aria-busy={estado.paso === "pidiendo"}
+        title="Nota de voz"
+        onClick={empezar}
+      >
         <IconoMicrofono tamano={21} />
       </button>
     );
@@ -172,7 +163,7 @@ export function NotaDeVoz({
         <p className="u-chat-voz-va">
           <span className="u-chat-voz-punto" aria-hidden />
           <span role="status">Grabando</span>
-          <span className="u-num">{reloj(van)}</span>
+          <span className="u-num">{reloj(estado.segundos)}</span>
         </p>
       ) : mandando ? (
         <p className="u-chat-voz-va" role="status">
@@ -182,11 +173,11 @@ export function NotaDeVoz({
         <audio className="u-chat-voz-oir" src={estado.nota.url} controls preload="metadata" aria-label="Tu nota de voz" />
       )}
       {estado.paso === "grabando" ? (
-        <button type="button" className="u-chat-mandar" data-que="parar" aria-label="Terminar de grabar" onClick={() => grabadora.current?.stop()}>
+        <button ref={boton} type="button" className="u-chat-mandar" data-que="parar" aria-label="Terminar de grabar" onClick={() => grabadora.current?.terminar()}>
           <span className="u-chat-voz-parar" aria-hidden />
         </button>
       ) : (
-        <button type="button" className="u-chat-mandar" aria-label={`Mandarle la nota de voz a ${persona}`} onClick={mandar} disabled={mandando} aria-busy={mandando}>
+        <button ref={boton} type="button" className="u-chat-mandar" aria-label={`Mandarle la nota de voz a ${persona}`} onClick={mandar} disabled={mandando} aria-busy={mandando}>
           <IconoEnviar tamano={21} />
         </button>
       )}

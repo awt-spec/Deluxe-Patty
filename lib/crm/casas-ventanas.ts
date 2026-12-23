@@ -10,10 +10,19 @@ import { NOMBRE_ETAPA, type Etapa } from "./perfil";
 // Lo que enseñan las ventanas de vender, reservar y cambiarle el precio a una casa mientras se llenan (app/panel/propiedades/ciclo.tsx):
 // quién es cada persona, con qué precio se abre, qué gana ella y qué cambia. Puro; lo que se guarda lo deciden las acciones.
 
-/** Para reconocer a alguien en la lista: "La reservó · Ofreció $420.000, 7 % menos que el precio". */
-export function deQuien(c: { etapa: Etapa; reservo?: boolean; visito?: boolean; oferta: { texto: string } | null }): string {
-  const partes = [c.reservo && "La reservó", c.oferta && `Ofreció ${c.oferta.texto}`, c.visito && "La visitó"].filter(Boolean);
-  return (partes.length > 1 ? partes : [...partes, NOMBRE_ETAPA[c.etapa]]).join(" · ");
+/** Lo que ya se nota por lo que hizo: después de «La visitó», «Interesado» no agrega nada. */
+const SE_SABE: Etapa[] = ["nuevo", "interesado", "visita"];
+
+/** Para reconocer a alguien en la lista: "La reservó · Ofreció $420.000, 7 % menos que el precio". `viene`: cuándo la visita. */
+export function deQuien(c: { etapa: Etapa; reservo?: boolean; visito?: boolean; oferta: { texto: string } | null; viene?: string }): string {
+  const partes = [c.reservo && "La reservó", c.oferta && `Ofreció ${c.oferta.texto}`, c.visito && "La visitó", c.viene && `La visita ${c.viene}`].filter(Boolean);
+  if (!partes.length) return c.etapa === "visita" ? "En visitas" : NOMBRE_ETAPA[c.etapa];
+  return (partes.length > 1 || SE_SABE.includes(c.etapa) ? partes : [...partes, NOMBRE_ETAPA[c.etapa]]).join(" · ");
+}
+
+/** Los nombres de esas visitas, cada persona una sola vez aunque tenga dos. */
+export function personasDe(visitas: Pick<VisitaAbierta, "clienteId" | "cliente">[]): string[] {
+  return [...new Map(visitas.map((v) => [v.clienteId, v.cliente])).values()];
 }
 
 export interface PrecioEnElCampo {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { conPunto, etiquetaHorario } from "../lib/agenda/formato";
 import { confirmaVisita, dejoDeConfirmar } from "../lib/panel/confirma-visita";
+import { ordenarParaWhatsApp } from "../lib/whatsapp/formato";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -55,6 +57,25 @@ describe("la respuesta corregida todavía le confirma esa visita", () => {
     for (const texto of ["El jueves a las 2", "Jueves 3 am", "Le mandé las 3 fotos"]) expect(confirma(texto, TRES), texto).toBe(false);
     for (const texto of ["Le espero a las 2 y media", "Jueves, 2:30 p. m.", "A las dos y media de la tarde"]) expect(confirma(texto, DOS_Y_MEDIA), texto).toBe(true);
     expect(confirma("Le espero a las 2", DOS_Y_MEDIA)).toBe(false);
+  });
+
+  it("reconoce el texto con que la agenda la confirma, a cualquier hora y con cualquier casa, y nota si le cambian la hora o el día", () => {
+    // Los mismos textos de `agendar` (lib/asistente/agenda.ts): si dejaran de reconocerse, una visita se agendaría sin que el cliente la espere.
+    const casas = ["", " para ver Casa de 3 cuartos a 5 minutos de Multiplaza", " para ver Apartamento 2 habitaciones, piso 4", " para ver Casa nueva de dos plantas en Río Oro", " para ver Lote de 1.200 m² con vista"];
+    const texto = (inicio: Date, casa: string) => ordenarParaWhatsApp(`${conPunto(`Listo, quedó agendada su visita${casa} el ${etiquetaHorario(inicio, ZONA)}`)} Patricia le estará esperando. Un día antes le mando un recordatorio.`);
+    const fallas: string[] = [];
+    // Desde mañana a las 7:00 a. m. en Costa Rica, cada media hora hasta las 8:30 p. m., 30 días.
+    for (let dia = 0; dia < 30; dia++) {
+      for (let media = 0; media < 28; media++) {
+        const inicio = new Date(Date.UTC(2026, 11, 24 + dia, 13, media * 30));
+        const casa = casas[(dia + media) % casas.length];
+        const [mediaHora, unDia] = [30 * 60e3, 24 * 60 * 60e3].map((ms) => new Date(inicio.getTime() + ms));
+        if (!confirma(texto(inicio, casa), inicio)) fallas.push(`no la reconoce: ${texto(inicio, casa)}`);
+        if (confirma(texto(mediaHora, casa), inicio)) fallas.push(`no nota la otra hora: ${texto(mediaHora, casa)}`);
+        if (confirma(texto(unDia, casa), inicio)) fallas.push(`no nota el otro día: ${texto(unDia, casa)}`);
+      }
+    }
+    expect(fallas.slice(0, 5)).toEqual([]);
   });
 
   it("solo dejó de confirmarla si la propuesta sí la decía", () => {

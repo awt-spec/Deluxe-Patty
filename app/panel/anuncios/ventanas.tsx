@@ -2,6 +2,7 @@
 
 import { createContext, use, useCallback, useRef, useState } from "react";
 import type { CasaParaPreparar } from "@/lib/anuncios/pantalla";
+import { mal } from "@/lib/panel/resultado";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAlerta, IconoCasa, IconoDocumento } from "../iconos";
 import { CampoTexto } from "../ui/campos";
@@ -179,7 +180,8 @@ function Preparar({ casas, inicial, asistente, cerrar }: { casas: CasaParaPrepar
       </Vacio>
     );
   }
-  const preparar = (f: FormData) => {
+  const preparar = async (f: FormData) => {
+    if (!elegida) return mal("Elige la casa del anuncio.", "casa");
     // El mismo código en cada intento de esta hoja: un doble toque no lo escribe (ni lo cobra) dos veces.
     envio.current ||= window.crypto.randomUUID?.() ?? "";
     f.set("envio", envio.current);

@@ -23,9 +23,10 @@ export function Visitas() {
   return (
     <Tarjeta
       id="visitas"
+      className="u-casa-visitas"
       titulo="Visitas"
       apoyo={contadas || undefined}
-      sinRelleno={f.visitas.length > 0}
+      sinRelleno={f.visitas.length > 0 || !f.cerrada}
       accion={
         f.casa.enOferta && (
           <BotonEnlace href={`/panel/agenda/nueva?casa=${f.id}`} chico Icono={IconoAgenda}>
@@ -34,9 +35,11 @@ export function Visitas() {
         )
       }
     >
-      {f.visitas.length === 0 ? (
-        <Vacio Icono={IconoAgenda} titulo={f.cerrada ? "No quedó ninguna visita anotada" : "Nadie la ha visitado todavía"}>
-          {!f.cerrada && "Después de cada visita, aquí queda lo que dijo el cliente."}
+      {f.visitas.length === 0 && f.cerrada ? (
+        <p className="u-suave">No quedó ninguna visita anotada.</p>
+      ) : f.visitas.length === 0 ? (
+        <Vacio Icono={IconoAgenda} titulo="Nadie la ha visitado todavía">
+          Después de cada visita, aquí queda lo que dijo el cliente.
         </Vacio>
       ) : (
         <>
@@ -93,7 +96,7 @@ function Visita({ v }: { v: VisitaEnPantalla }) {
               </BotonEnlace>
             )}
             {v.anotar && (
-              <ComoTeFue visita={v.anotar} chico tipo={v.situacion === "sin_anotar" ? "primario" : undefined} etiqueta={`¿Cómo te fue con ${v.cliente}?`}>
+              <ComoTeFue visita={v.anotar} chico tipo={v.situacion === "sin_anotar" ? "suave" : undefined} etiqueta={`¿Cómo te fue con ${v.cliente}?`}>
                 {hecha ? "Anotar qué dijo" : "¿Cómo te fue?"}
               </ComoTeFue>
             )}

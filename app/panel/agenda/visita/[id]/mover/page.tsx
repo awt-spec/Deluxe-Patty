@@ -9,7 +9,7 @@ import { diaDe, tituloDeDia } from "@/lib/panel/agenda-vista";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { nuevoEnvio } from "@/lib/panel/una-vez";
 import { horasParaElegirDe, leerFichaDeVisita } from "@/lib/panel/visita-datos";
-import { comoAvisar, comoSeLlama, primerNombre } from "@/lib/panel/visita-reglas";
+import { comoAvisar, enTitulo, primerNombre } from "@/lib/panel/visita-reglas";
 import { IconoAgenda } from "../../../../iconos";
 import { BotonEnlace, Cabecera, Pagina, Tarjeta, Vacio } from "../../../../ui/piezas";
 import { claveDeHoras } from "../../duraciones";
@@ -33,12 +33,13 @@ export default async function MoverVisita({ params }: { params: Promise<{ id: st
   const minutos = Math.round((fin.getTime() - inicio.getTime()) / 60_000);
   const hoy = fechaIso(fechaLocal(ahora, zona));
   const quien = primerNombre(v.cliente);
-  const estaba = sinPartirHora(`${tituloDeDia(diaDe(inicio, zona), hoy, zona)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`);
+  const dia = tituloDeDia(diaDe(inicio, zona), hoy, zona);
+  const estaba = sinPartirHora(`${dia.charAt(0).toLowerCase()}${dia.slice(1)}, de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`);
   const suVisita = `/panel/agenda/visita/${v.id}`;
   const cabecera = (
     <Cabecera
       migas={[{ texto: "Agenda", href: "/panel/agenda" }, { texto: `Visita con ${quien}`, href: suVisita }, { texto: "Mover" }]}
-      titulo={`Mover la visita de ${comoSeLlama(v.cliente)}`}
+      titulo={`Mover la visita de ${enTitulo(v.cliente)}`}
       apoyo={[`Estaba para: ${estaba} (${duracionTexto(minutos)})`, v.casa?.titulo].filter(Boolean).join(" · ")}
     />
   );

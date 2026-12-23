@@ -74,29 +74,12 @@ p {
   font-size: 0.9rem;
 }
 
-.etiqueta {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--soporte) 55%, var(--profundo));
-  font-weight: 600;
-  margin: 0 0 2px;
-}
-
 /* Estructura */
 
 .panel {
   max-width: 640px;
   margin: 0 auto;
   padding: 16px 16px calc(84px + env(safe-area-inset-bottom));
-}
-
-.encabezado {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
 }
 
 .navegacion {
@@ -162,72 +145,6 @@ p {
 
 /* Piezas */
 
-.tarjeta {
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: 14px;
-  margin-bottom: 10px;
-}
-
-.tarjeta.acento {
-  border-left: 3px solid var(--principal);
-}
-
-.fila {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.pila {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.cifras {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 8px 0 4px;
-}
-
-.cifra {
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  padding: 10px;
-  text-decoration: none;
-}
-
-.cifra strong {
-  display: block;
-  font-family: var(--serif);
-  font-size: 1.5rem;
-  font-weight: 500;
-}
-
-.insignia {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--soporte) 18%, transparent);
-  white-space: nowrap;
-}
-
-.insignia.alerta {
-  background: color-mix(in srgb, var(--peligro) 14%, transparent);
-  color: var(--peligro);
-}
-
-.insignia.dorada {
-  background: color-mix(in srgb, var(--principal) 22%, transparent);
-}
-
 .aviso {
   background: color-mix(in srgb, var(--principal) 16%, var(--superficie));
   border: 1px solid var(--borde);
@@ -235,39 +152,6 @@ p {
   padding: 10px 12px;
   margin: 8px 0 12px;
   font-size: 0.92rem;
-}
-
-.lista-enlaces {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.lista-enlaces a {
-  display: block;
-  text-decoration: none;
-}
-
-.pestanas {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  margin-bottom: 12px;
-}
-
-.pestanas a {
-  text-decoration: none;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--borde);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.pestanas a[aria-current="page"] {
-  background: var(--profundo);
-  color: var(--base);
-  border-color: var(--profundo);
 }
 
 /* Formularios */
@@ -339,123 +223,7 @@ button.peligro {
   flex: 1 1 auto;
 }
 
-.casilla {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 500;
-}
-
-.casilla input {
-  width: 22px;
-  height: 22px;
-}
-
-/* Conversación */
-
-.hilo {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-}
-
-.burbuja {
-  max-width: 86%;
-  padding: 9px 12px;
-  border-radius: 14px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 0.95rem;
-}
-
-.burbuja .meta {
-  display: block;
-  font-size: 0.7rem;
-  color: var(--suave);
-  margin-top: 4px;
-}
-
-.burbuja.cliente {
-  align-self: flex-start;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-}
-
-.burbuja.saliente {
-  align-self: flex-end;
-  background: color-mix(in srgb, var(--principal) 20%, var(--superficie));
-}
-
-.burbuja.descartado {
-  opacity: 0.5;
-  text-decoration: line-through;
-}
-
-.borrador {
-  align-self: stretch;
-  border: 1.5px dashed var(--principal);
-  border-radius: var(--radio);
-  padding: 12px;
-  background: var(--superficie);
-}
-
-.entrada {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: var(--profundo);
-  color: var(--profundo);
-  padding: max(28px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
-}
-
-.sello {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  margin-bottom: 14px;
-  background: color-mix(in srgb, var(--principal) 22%, var(--base));
-  color: var(--profundo);
-}
-
-.vacio {
-  text-align: center;
-  color: var(--suave);
-  padding: 28px 12px;
-}
-
-table.uso {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-table.uso td,
-table.uso th {
-  text-align: left;
-  padding: 6px 4px;
-  border-bottom: 1px solid var(--borde);
-}
-
-table.uso td:last-child,
-table.uso th:last-child {
-  text-align: right;
-}
-
 /* Propiedades */
-
-.fila.campos {
-  align-items: flex-start;
-}
-
-.fila.campos > * {
-  flex: 1 1 0;
-  min-width: 0;
-}
 
 input[type="date"],
 input[type="time"] {
@@ -463,76 +231,10 @@ input[type="time"] {
   min-height: 46px;
 }
 
-.tarjeta.propiedad {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-}
-
-.tarjeta.propiedad img,
-.tarjeta.propiedad .sin-foto {
-  flex: none;
-  width: 72px;
-  height: 72px;
-  border-radius: 8px;
-  object-fit: cover;
-}
-
-.tarjeta.propiedad .sin-foto {
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--soporte) 15%, var(--base));
-  color: var(--soporte);
-  font-size: 1.6rem;
-}
-
-.tarjeta.propiedad .insignia {
-  margin-left: auto;
-}
-
-.recortado {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.galeria {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.galeria figure {
-  margin: 0;
-  padding: 8px;
-}
-
-.galeria img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
 button.chico {
   min-height: 36px;
   padding: 6px 10px;
   font-size: 0.85rem;
-}
-
-.oculto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-  pointer-events: none;
 }
 
 label.boton {
@@ -547,17 +249,6 @@ details summary {
   cursor: pointer;
   font-weight: 600;
   padding: 6px 0;
-}
-
-/* Horario */
-
-.franja {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 0;
-  border-top: 1px solid var(--borde);
 }
 
 /* Sencillo: letra y botones grandes en el panel */
@@ -592,44 +283,6 @@ button.grande {
 
 /* Chats */
 
-.pendiente {
-  background: var(--superficie);
-  border-radius: var(--radio);
-  padding: 12px;
-  margin-bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.pendiente .dijo {
-  background: var(--base);
-  border-radius: 12px;
-  padding: 8px 12px;
-}
-
-.pendiente .respuesta {
-  background: color-mix(in srgb, var(--principal) 20%, var(--superficie));
-  border-radius: 12px;
-  padding: 8px 12px;
-  white-space: pre-wrap;
-}
-
-.chat-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chat-lista a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--borde);
-  text-decoration: none;
-}
-
 .avatar {
   flex: none;
   width: 46px;
@@ -640,170 +293,6 @@ button.grande {
   background: color-mix(in srgb, var(--soporte) 25%, var(--base));
   font-weight: 600;
   font-size: 1.1rem;
-}
-
-.chat-lista .texto {
-  flex: 1;
-  min-width: 0;
-}
-
-.chat-lista .vista {
-  color: var(--suave);
-  font-size: 0.92rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.punto {
-  flex: none;
-  min-width: 24px;
-  height: 24px;
-  border-radius: 12px;
-  background: var(--principal);
-  color: var(--profundo);
-  font-size: 0.8rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  padding: 0 6px;
-}
-
-.mas-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mas-lista a {
-  justify-content: flex-start;
-  gap: 12px;
-  min-height: 64px;
-  font-size: 1.05rem;
-}
-
-.ficha-resumen {
-  align-self: stretch;
-  border: 1.5px solid var(--principal);
-}
-
-/* Horario sencillo */
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 92px;
-  min-height: 46px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--borde);
-  background: var(--superficie);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chip input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.chip:has(input:checked) {
-  background: var(--profundo);
-  border-color: var(--profundo);
-  color: var(--base);
-}
-
-.chip:has(input:checked)::before {
-  content: "✓ ";
-  white-space: pre;
-}
-
-.chip:has(input:focus-visible) {
-  outline: 2px solid var(--principal);
-  outline-offset: 2px;
-}
-
-/* Jerarquía de botones: uno principal por tarjeta, los demás secundarios */
-
-button.secundario,
-.boton.secundario {
-  background: transparent;
-  border-color: color-mix(in srgb, var(--soporte) 45%, transparent);
-  font-weight: 500;
-}
-
-.botones.secundarios {
-  margin-top: -2px;
-}
-
-.boton.deshabilitado {
-  opacity: 0.55;
-  cursor: default;
-  margin: 18px 0 0;
-}
-
-.volver {
-  color: var(--suave);
-  text-decoration: none;
-  font-weight: 600;
-  display: inline-block;
-  padding: 6px 0;
-}
-
-.al-dia {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: color-mix(in srgb, var(--ok) 10%, var(--superficie));
-  border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
-  border-radius: var(--radio);
-  padding: 12px 14px;
-  margin: 8px 0 12px;
-}
-
-.al-dia span {
-  color: var(--ok);
-  font-weight: 700;
-}
-
-.aviso.error {
-  background: color-mix(in srgb, var(--peligro) 9%, var(--superficie));
-  border-color: color-mix(in srgb, var(--peligro) 35%, transparent);
-  color: var(--peligro);
-}
-
-/* Más: lista de opciones como los ajustes del teléfono */
-
-.opciones {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.opciones li + li {
-  border-top: 1px solid var(--borde);
-}
-
-.opciones a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 72px;
-  padding: 12px 14px;
-  text-decoration: none;
-  text-align: left;
-  font-size: 1.05rem;
-  font-weight: 600;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
 
 /* Detalles: foco visible, respuesta al tocar y menos movimiento si el teléfono lo pide */
@@ -818,22 +307,14 @@ button.secundario,
 }
 
 button,
-.boton,
-.opciones a,
-.chat-lista a {
+.boton {
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
 button:not(:disabled):active,
-.boton:not(.deshabilitado):active {
+.boton:active {
   transform: scale(0.98);
-}
-
-.opciones a:active,
-.chat-lista a:active {
-  background: color-mix(in srgb, var(--soporte) 10%, transparent);
-  transform: none;
 }
 
 button:disabled,
@@ -850,22 +331,6 @@ button[aria-busy="true"] {
 
 /* Demo */
 
-.separador {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 22px 0 14px;
-  color: var(--suave);
-  font-size: 0.9rem;
-}
-
-.separador::before,
-.separador::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--borde);
-}
-
 .banda-demo {
   margin: 0;
   padding: 8px 16px;
@@ -874,11 +339,6 @@ button[aria-busy="true"] {
   font-weight: 600;
   background: var(--principal);
   color: var(--profundo);
-}
-
-.pasos {
-  padding-left: 1.4em;
-  gap: 10px;
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -926,22 +386,8 @@ button[aria-busy="true"] {
   margin: 1.8rem 0 0.8rem;
 }
 
-.tema .etiqueta {
-  color: var(--principal);
-}
-
 .tema a {
   color: inherit;
-}
-
-.tema .tarjeta,
-.tema .cifra,
-.tema .pendiente,
-.tema .opciones {
-  background: var(--brillo), var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
 }
 
 .tema input[type="text"],
@@ -976,9 +422,7 @@ button[aria-busy="true"] {
 
 /* Botón principal: dorado, como un botón de pago */
 .tema button.primario,
-.tema .boton.primario,
-.tema button.verde,
-.tema .boton.verde {
+.tema .boton.primario {
   background: linear-gradient(180deg, color-mix(in srgb, var(--principal) 100%, #fff 18%), var(--principal));
   border: none;
   color: var(--onyx);
@@ -986,8 +430,7 @@ button[aria-busy="true"] {
   box-shadow: 0 8px 20px color-mix(in srgb, var(--principal) 28%, transparent);
 }
 
-.tema button.primario:disabled,
-.tema button.verde:disabled {
+.tema button.primario:disabled {
   opacity: 0.45;
   box-shadow: none;
 }
@@ -1000,11 +443,6 @@ button[aria-busy="true"] {
   background: color-mix(in srgb, var(--principal) 12%, var(--superficie));
   border-color: var(--borde);
   color: var(--profundo);
-}
-
-.tema .insignia {
-  background: color-mix(in srgb, var(--principal) 18%, transparent);
-  color: var(--principal);
 }
 
 .tema .banda-demo {
@@ -1039,225 +477,7 @@ button[aria-busy="true"] {
   box-shadow: 0 0 0 2px var(--onyx);
 }
 
-/* ---- Inicio ---- */
-
-.saludo {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 8px 0 18px;
-}
-
-.kpi {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px;
-  border-radius: var(--radio);
-  border: 1px solid var(--borde);
-  background: var(--brillo), var(--superficie);
-  box-shadow: var(--sombra);
-  text-decoration: none;
-  min-height: 112px;
-  justify-content: space-between;
-}
-
-.kpi strong {
-  font-family: var(--serif);
-  font-size: 2.6rem;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--principal);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.kpi span {
-  font-size: 0.98rem;
-  color: var(--profundo);
-  line-height: 1.25;
-}
-
-.kpi.urgente {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--principal) 30%, transparent), transparent 70%), var(--superficie);
-  border-color: color-mix(in srgb, var(--principal) 55%, transparent);
-}
-
-.kpi.urgente::after {
-  content: "";
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--principal);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--principal) 25%, transparent);
-}
-
-.proxima {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  min-height: 210px;
-  border-radius: 22px;
-  border: 1px solid var(--borde);
-  box-shadow: var(--sombra);
-  text-decoration: none;
-  background: var(--superficie) center / cover no-repeat;
-  margin-bottom: 8px;
-}
-
-.proxima::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(0 0 0 / 5%) 20%, rgb(0 0 0 / 82%));
-}
-
-.carrusel {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 78%;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  margin: 0 -16px;
-  padding: 0 16px 6px;
-  scrollbar-width: none;
-}
-
-.carrusel::-webkit-scrollbar {
-  display: none;
-}
-
-.casa-tarjeta {
-  scroll-snap-align: start;
-  position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 1px solid var(--borde);
-  box-shadow: var(--sombra);
-  text-decoration: none;
-  background: var(--superficie);
-}
-
-.casa-tarjeta img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.casa-tarjeta .sin-foto {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  font-size: 2.5rem;
-  color: var(--principal);
-}
-
-.casa-tarjeta-texto {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 36px 14px 12px;
-  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 85%));
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-}
-
-.casa-tarjeta-texto strong {
-  font-size: 1rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.casa-tarjeta-texto span {
-  font-family: var(--serif);
-  font-size: 1.3rem;
-  color: var(--principal);
-}
-
-.tema .al-dia {
-  background: var(--brillo), var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  color: var(--profundo);
-}
-
-/* ---- Lo que espera a la corredora ---- */
-
-.tema .pendiente {
-  padding: 16px;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
 /* ---- Lista de chats, como WhatsApp ---- */
-
-.chat-lista {
-  background: var(--brillo), var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  padding: 4px 14px;
-}
-
-.chat-lista a {
-  gap: 14px;
-  padding: 12px 0;
-  border-bottom: none;
-}
-
-.chat-lista li + li .texto {
-  border-top: 1px solid var(--borde);
-}
-
-.chat-lista .texto {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 0;
-}
-
-.chat-lista .renglon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.chat-lista strong {
-  font-size: 1.1rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chat-lista .vista {
-  font-size: 1rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.chat-lista .hora {
-  flex: none;
-  font-size: 0.875rem;
-  color: var(--suave);
-}
-
-.chat-lista .hora.nueva {
-  color: var(--principal);
-  font-weight: 600;
-}
 
 .avatar {
   width: 54px;
@@ -1265,91 +485,6 @@ button[aria-busy="true"] {
   color: #fff;
   font-size: 1.35rem;
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / 12%);
-}
-
-.punto {
-  background: var(--principal);
-  color: var(--onyx);
-  border-radius: 999px;
-  font-size: 0.85rem;
-}
-
-.visto {
-  color: var(--suave);
-  font-size: 0.85em;
-  letter-spacing: -0.15em;
-}
-
-.visto.leido {
-  color: #53bdeb;
-}
-
-/* ---- Dentro de un chat ---- */
-
-.panel:has(.barra-chat) {
-  padding-top: 0;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
-}
-
-.burbuja {
-  max-width: 85%;
-  padding: 9px 12px 6px;
-  border-radius: 14px;
-  font-size: 1.05rem;
-  line-height: 1.42;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
-}
-
-.tema .burbuja.cliente {
-  background: var(--chat-entrante);
-  border: none;
-  border-top-left-radius: 4px;
-}
-
-.tema .burbuja.saliente {
-  background: var(--chat-saliente);
-  border-top-right-radius: 4px;
-}
-
-.burbuja .meta {
-  text-align: right;
-  font-size: 0.75rem;
-  margin-top: 2px;
-}
-
-.burbuja .autor {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--principal);
-}
-
-.tema .borrador {
-  border: 1.5px dashed var(--principal);
-  background: color-mix(in srgb, var(--principal) 10%, var(--superficie));
-  border-radius: 16px;
-}
-
-/* Mis casas y propiedades: la foto manda */
-.tema .tarjeta.propiedad img,
-.tema .tarjeta.propiedad .sin-foto {
-  border-radius: 14px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .kpi,
-  .proxima,
-  .casa-tarjeta,
-  .pendiente,
-  .burbuja {
-    animation: aparecer 0.25s ease-out;
-  }
-
-  .kpi:active,
-  .casa-tarjeta:active,
-  .proxima:active {
-    transform: scale(0.98);
-  }
 }
 
 /* Solo un pequeño movimiento: nada empieza transparente, así nunca queda apagado si la animación no corre. */
@@ -1365,53 +500,8 @@ body:has(.marco.tema) {
 
 /* Íconos dibujados dentro de botones, enlaces y marcas (en lugar de emojis) */
 button,
-.boton,
-.volver {
+.boton {
   gap: 8px;
-}
-
-.volver {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--principal);
-}
-
-.visto {
-  display: inline-flex;
-  vertical-align: -3px;
-  margin-right: 4px;
-}
-
-.burbuja .meta .visto {
-  margin: 0 0 0 4px;
-}
-
-.tema .al-dia svg {
-  color: var(--principal);
-  flex: none;
-}
-
-.galeria figcaption svg,
-.insignia svg {
-  vertical-align: -2px;
-}
-
-.kpi svg {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  color: var(--principal);
-  opacity: 0.85;
-}
-
-.kpi.urgente::after {
-  display: none;
-}
-
-.kpi.urgente svg {
-  opacity: 1;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--principal) 60%, transparent));
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -1481,53 +571,6 @@ button,
     top: 0;
     z-index: 4;
   }
-
-  /* Inicio */
-
-  .destacados {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    gap: 24px;
-    align-items: start;
-  }
-
-  .proxima {
-    min-height: 300px;
-  }
-
-  .carrusel {
-    grid-auto-columns: calc(50% - 6px);
-    margin: 0;
-    padding: 0 0 6px;
-  }
-
-  .tema .pendiente {
-    margin-bottom: 0;
-  }
-
-  .chat-lista a:hover strong {
-    color: var(--principal);
-  }
-
-  /* Chat */
-  .panel:has(.barra-chat) {
-    max-width: none;
-    padding: 0 0 calc(96px + env(safe-area-inset-bottom));
-  }
-
-  .burbuja {
-    max-width: min(560px, 70%);
-  }
-
-  .tema .borrador {
-    max-width: 640px;
-    align-self: flex-end;
-  }
-
-  /* Mis casas en cuadrícula */
-  .tema .panel:has(.tarjeta.propiedad) {
-    max-width: 1120px;
-  }
 }
 
 @media (min-width: 1280px) {
@@ -1537,33 +580,6 @@ button,
 }
 
 /* Mis casas: tarjetas con la foto; resumen del día con cifras grandes; botones de la ficha parejos */
-.tema .cifras {
-  gap: 12px;
-}
-
-.tema .cifra {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 104px;
-  padding: 16px;
-}
-
-.tema .cifra strong {
-  font-size: 2.4rem;
-  line-height: 1;
-  color: var(--principal);
-}
-
-.tema .cifra .suave {
-  color: var(--profundo);
-  font-size: 0.98rem;
-}
-
-.tema .tarjeta.propiedad .sin-foto {
-  background: color-mix(in srgb, var(--principal) 10%, var(--superficie-alta));
-  color: var(--principal);
-}
 
 .tema form:has(> button.grande) {
   flex: 1 1 0;
@@ -1579,111 +595,6 @@ button,
   .banda-demo {
     position: static;
   }
-
-  .cifras {
-    grid-template-columns: repeat(3, minmax(0, 220px));
-  }
-
-  /* Más, Dueños y anuncios en dos columnas */
-  .panel:has(> .opciones) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 20px;
-    align-content: start;
-  }
-
-  .panel:has(> .opciones) > :not(.opciones) {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 900px) {
-  .mas-grupos {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 20px;
-    align-items: start;
-  }
-}
-
-/* ------------------------------------------------------------------------------------------------
-   CRM de clientes: etapas, lista, tablero y ficha. Respuestas rápidas en el chat.
-   ------------------------------------------------------------------------------------------------ */
-
-.etapa {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  --tono: var(--principal);
-  color: var(--tono);
-  background: color-mix(in srgb, var(--tono) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tono) 35%, transparent);
-}
-
-.etapa-nuevo { --tono: #8fb4e8; }
-.etapa-interesado { --tono: var(--principal); }
-.etapa-visita { --tono: #b89be8; }
-.etapa-negociando { --tono: #f0a868; }
-.etapa-cerrado { --tono: #7fcf9a; }
-.etapa-perdido { --tono: #9b958c; }
-
-.filtro-etapas {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  margin: 0 -16px 14px;
-  padding: 0 16px 4px;
-  scrollbar-width: none;
-}
-
-.filtro-etapas::-webkit-scrollbar {
-  display: none;
-}
-
-.filtro-etapas a {
-  flex: none;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--borde);
-  background: var(--superficie);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.filtro-etapas a span {
-  color: var(--suave);
-  font-weight: 500;
-  margin-left: 2px;
-}
-
-.filtro-etapas a[aria-current="page"] {
-  background: var(--principal);
-  border-color: var(--principal);
-  color: var(--onyx);
-}
-
-.filtro-etapas a[aria-current="page"] span {
-  color: inherit;
-}
-
-.seguimiento {
-  font-size: 0.88rem;
-  color: var(--suave);
-}
-
-.seguimiento.vence {
-  color: var(--principal);
-  font-weight: 600;
-}
-
-.tablero {
-  display: none;
 }
 
 /* Ficha del cliente */
@@ -1692,88 +603,6 @@ button,
   width: 72px;
   height: 72px;
   font-size: 1.8rem;
-}
-
-.etapas-selector {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tema .etapas-selector .etapa {
-  min-height: 44px;
-  padding: 8px 16px;
-  font-size: 0.95rem;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--suave);
-  border-color: var(--borde);
-}
-
-.tema .etapas-selector .etapa[aria-pressed="true"] {
-  color: var(--onyx);
-  background: var(--tono);
-  border-color: var(--tono);
-}
-
-/* Chat: etapa en la barra y respuestas rápidas */
-
-.rapidas {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-
-.rapidas::-webkit-scrollbar {
-  display: none;
-}
-
-.tema button.rapida {
-  flex: none;
-  min-height: 40px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  white-space: nowrap;
-  background: var(--superficie-alta);
-}
-
-.panel:has(.rapidas) {
-  padding-bottom: calc(150px + env(safe-area-inset-bottom));
-}
-
-@media (min-width: 900px) {
-
-  .tablero {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(200px, 1fr));
-    gap: 14px;
-    overflow-x: auto;
-    align-items: start;
-  }
-
-  .tablero .avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 1rem;
-  }
-
-  .panel:has(.tablero) .filtro-etapas {
-    display: none;
-  }
-
-  .tema .panel:has(.tablero) {
-    max-width: none;
-  }
-}
-
-@media (min-width: 900px) {
-  .tablero {
-    grid-template-columns: repeat(5, minmax(230px, 1fr));
-  }
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -1804,30 +633,8 @@ button,
   font-size: 1.7rem;
 }
 
-.tema .kpi strong,
-.tema .cifra strong,
-.tema .casa-tarjeta-texto span {
-  font-family: var(--sans);
-  font-weight: 700;
-}
-
-.tema .kpi strong {
-  font-size: 2.1rem;
-}
-
-.tema .kpi.urgente {
-  background: color-mix(in srgb, var(--principal) 14%, var(--superficie));
-  border-color: color-mix(in srgb, var(--principal) 45%, transparent);
-}
-
-.tema .kpi.urgente svg {
-  filter: none;
-}
-
 .tema button.primario,
-.tema .boton.primario,
-.tema button.verde,
-.tema .boton.verde {
+.tema .boton.primario {
   background: var(--principal);
   box-shadow: none;
 }
@@ -1836,25 +643,6 @@ button,
   background: var(--superficie);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-
-.tema .etiqueta {
-  letter-spacing: 0.06em;
-}
-
-.proxima,
-.casa-tarjeta {
-  border-radius: var(--radio);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .kpi,
-  .proxima,
-  .casa-tarjeta,
-  .pendiente,
-  .burbuja {
-    animation: none;
-  }
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -1907,29 +695,6 @@ body:has(.marco.tema) {
   font-size: 1.6rem;
 }
 
-.tema .etiqueta {
-  color: var(--suave);
-  letter-spacing: 0.04em;
-}
-
-.tema .kpi strong,
-.tema .cifra strong {
-  color: var(--profundo);
-}
-
-.tema .kpi svg {
-  color: var(--principal);
-}
-
-.tema .kpi.urgente {
-  background: #e7f8f3;
-  border-color: #a6e3d2;
-}
-
-.tema .kpi.urgente strong {
-  color: var(--principal-oscuro);
-}
-
 /* Botones: verde de WhatsApp con texto blanco; los demás, blancos con borde fino */
 .tema button,
 .tema .boton {
@@ -1939,9 +704,7 @@ body:has(.marco.tema) {
 }
 
 .tema button.primario,
-.tema .boton.primario,
-.tema button.verde,
-.tema .boton.verde {
+.tema .boton.primario {
   background: var(--principal);
   border-color: var(--principal);
   color: #ffffff;
@@ -1949,9 +712,7 @@ body:has(.marco.tema) {
 }
 
 .tema button.primario:hover,
-.tema .boton.primario:hover,
-.tema button.verde:hover,
-.tema .boton.verde:hover {
+.tema .boton.primario:hover {
   background: var(--principal-oscuro);
 }
 
@@ -1968,11 +729,6 @@ body:has(.marco.tema) {
 .tema .banda-demo {
   background: #fff3c4;
   color: #5c4a00;
-}
-
-.tema .insignia {
-  background: #e9edef;
-  color: #3b4a54;
 }
 
 /* Pestañas de abajo y menú lateral */
@@ -1994,96 +750,13 @@ body:has(.marco.tema) {
   color: var(--principal-oscuro);
 }
 
-.tema .navegacion .contador,
-.tema .punto {
+.tema .navegacion .contador {
   background: #25d366;
   color: #ffffff;
   box-shadow: 0 0 0 2px #ffffff;
 }
 
-/* Chat */
-
-.tema .burbuja {
-  box-shadow: 0 1px 0.5px rgb(11 20 26 / 13%);
-  color: var(--profundo);
-}
-
-.tema .burbuja .meta {
-  color: var(--suave);
-}
-
-.tema .burbuja .autor {
-  color: var(--principal-oscuro);
-}
-
-.tema .borrador {
-  background: #f7fff5;
-  border-color: #8fd9b4;
-}
-
-.tema button.rapida {
-  background: #ffffff;
-  border-color: var(--borde);
-  color: var(--profundo);
-}
-
-/* Lista de chats y clientes: filas con línea fina, como WhatsApp */
-.tema .chat-lista,
-.tema .pendiente,
-.tema .tarjeta,
-.tema .kpi,
-.tema .cifra,
-.tema .opciones,
-.tema .al-dia {
-  background: #ffffff;
-  border: 1px solid var(--borde);
-  box-shadow: none;
-}
-
-.tema .chat-lista .hora.nueva {
-  color: #1fa855;
-}
-
-.tema .visto.leido {
-  color: #53bdeb;
-}
-
-/* Etapas del CRM con tonos que se leen sobre blanco */
-.tema .etapa-nuevo { --tono: #1f6fd1; }
-.tema .etapa-interesado { --tono: #008069; }
-.tema .etapa-visita { --tono: #7a4fc9; }
-.tema .etapa-negociando { --tono: #c46a00; }
-.tema .etapa-cerrado { --tono: #1c8a3c; }
-.tema .etapa-perdido { --tono: #667781; }
-
-.tema .etapas-selector .etapa[aria-pressed="true"] {
-  color: #ffffff;
-}
-
-.tema .filtro-etapas a {
-  background: #ffffff;
-}
-
-.tema .filtro-etapas a[aria-current="page"] {
-  background: #d8fdd2;
-  border-color: #a6e3d2;
-  color: var(--principal-oscuro);
-}
-
-.tema .seguimiento.vence {
-  color: #c46a00;
-}
-
 /* Fotos: el texto sobre la foto sigue en blanco */
-.tema .casa-tarjeta-texto span {
-  color: #ffffff;
-}
-
-.tema .tarjeta.propiedad .sin-foto,
-.tema .casa-tarjeta .sin-foto {
-  background: #e9edef;
-  color: var(--suave);
-}
 
 .tema input[type="text"],
 .tema input[type="email"],
@@ -2098,10 +771,6 @@ body:has(.marco.tema) {
   color-scheme: light;
 }
 
-.tema .volver {
-  color: var(--principal-oscuro);
-}
-
 @media (min-width: 900px) {
   .tema .navegacion {
     border-top: none;
@@ -2114,165 +783,6 @@ body:has(.marco.tema) {
 
   .tema .navegacion a[aria-current="page"] .icono {
     background: none;
-  }
-}
-
-/* ------------------------------------------------------------------------------------------------
-   Inicio simple: un botón para revisar lo que espera, "Hoy" en una lista corta y los chats.
-   Revisar: una respuesta a la vez.
-   ------------------------------------------------------------------------------------------------ */
-
-.tema .saludo h1 {
-  font-size: 1.45rem;
-}
-
-.revisar-boton {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--principal);
-  color: #ffffff;
-  text-decoration: none;
-  margin-bottom: 18px;
-}
-
-.revisar-numero {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #ffffff;
-  color: var(--principal-oscuro);
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-
-.revisar-texto {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.revisar-texto strong {
-  font-size: 1.1rem;
-}
-
-.revisar-texto span {
-  font-size: 0.9rem;
-  opacity: 0.9;
-}
-
-.revisar-ir {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-weight: 700;
-}
-
-.tema .al-dia {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  margin-bottom: 18px;
-  font-weight: 600;
-}
-
-.tema .al-dia svg {
-  color: var(--principal);
-}
-
-.hoy h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 0;
-}
-
-.hoy h2 svg {
-  color: var(--principal);
-}
-
-/* Revisar */
-.revisar-arriba {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.revisar {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  background: #ffffff;
-  border: 1px solid var(--borde);
-  border-radius: 14px;
-}
-
-.revisar-quien {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-}
-
-.revisar-quien > span {
-  display: flex;
-  flex-direction: column;
-}
-
-.revisar-quien strong {
-  font-size: 1.15rem;
-}
-
-.revisar-etiqueta {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--suave);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin: 0;
-}
-
-.revisar textarea {
-  font-size: 1.05rem;
-  line-height: 1.45;
-  background: var(--chat-saliente);
-  border-color: #b9ecc2;
-}
-
-.revisar .botones > * {
-  flex: 1 1 0;
-}
-
-.revisar-vacio {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  padding: 48px 16px;
-}
-
-.revisar-vacio svg {
-  color: var(--principal);
-}
-
-@media (min-width: 900px) {
-
-  .revisar {
-    max-width: 640px;
-  }
-
-  .revisar-boton {
-    max-width: 640px;
   }
 }
 
@@ -2292,171 +802,19 @@ body:has(.marco.tema) {
 .tema input[type="date"],
 .tema textarea,
 .tema select,
-.tema .filtro-etapas a,
-.tema .etapa,
-.tema button.rapida,
-.tema .insignia,
-.tema .revisar-boton,
-.tema .revisar,
-.tema .chat-lista,
-.tema .pendiente,
-.tema .borrador,
-.tema .tarjeta,
-.tema .kpi,
-.tema .cifra,
-.tema .opciones,
-.tema .al-dia,
-.tema .proxima,
-.tema .casa-tarjeta,
 .tema .aviso,
 .tema .navegacion a,
 .tema .navegacion .icono {
   border-radius: 6px;
 }
 
-.tema .burbuja {
-  border-radius: 7px;
-}
-
 .tema .avatar,
-.tema .revisar-numero,
-.tema .punto,
 .tema .navegacion .contador {
   border-radius: 50%;
 }
 
-/* Cerebro de la asistente */
-.saber summary {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.saber summary::-webkit-details-marker {
-  display: none;
-}
-
-.saber[open] summary {
-  margin-bottom: 12px;
-}
-
-.correccion .antes {
-  margin: 0;
-  padding: 8px 10px;
-  border-left: 3px solid #e2a3a5;
-  background: #fdf3f3;
-  color: #6b4446;
-  text-decoration: line-through;
-  text-decoration-color: rgb(107 68 70 / 40%);
-}
-
-.correccion .despues {
-  margin: 0;
-  padding: 8px 10px;
-  border-left: 3px solid #8fd9b4;
-  background: #f1fbf4;
-}
-
-.fuentes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  background: #ffffff;
-  border: 1px solid var(--borde);
-  border-radius: 6px;
-}
-
-.fuentes li + li {
-  border-top: 1px solid var(--borde);
-}
-
-.fuentes a {
-  display: block;
-  padding: 14px 16px;
-  text-decoration: none;
-  line-height: 1.4;
-}
-
-.fuentes strong {
-  font-size: 1.15rem;
-  margin-right: 4px;
-}
-
-.fuentes .suave {
-  display: block;
-}
-
-/* CRM más simple: etapas con su explicación, buscador, motivo de pérdida y atajos de recordatorio. */
-.tema .etapas-selector {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-.tema .etapas-selector .etapa {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  border-radius: 6px;
-  text-align: left;
-  padding: 10px 14px;
-}
-.tema .etapas-selector .etapa small {
-  font-size: 0.875rem;
-  font-weight: 400;
-  opacity: 0.85;
-}
-.motivo-perdida {
-  margin-top: 12px;
-}
-.botones.atajos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-fieldset.opciones {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 10px;
-}
-fieldset.opciones legend {
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-fieldset.opciones label {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 44px;
-}
-
 /* Menú de la izquierda que se contrae (solo computadora) */
-.navegacion .plegar {
-  display: none;
-}
 @media (min-width: 900px) {
-  .tema .navegacion .plegar {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 10px 12px;
-    margin-bottom: 4px;
-    background: none;
-    border: 0;
-    color: var(--suave);
-    font: inherit;
-    font-size: 0.95rem;
-    cursor: pointer;
-    border-radius: 6px;
-    min-height: 0;
-  }
-  .tema .navegacion .plegar .icono {
-    transform: rotate(90deg);
-    transition: transform 0.2s;
-  }
   .marco.tema.plegado {
     --lateral: 76px;
   }
@@ -2466,13 +824,9 @@ fieldset.opciones label {
   .marco.tema.plegado .navegacion .nombre {
     display: none;
   }
-  .marco.tema.plegado .navegacion a,
-  .marco.tema.plegado .navegacion .plegar {
+  .marco.tema.plegado .navegacion a {
     justify-content: center;
     padding: 12px 0;
-  }
-  .marco.tema.plegado .navegacion .plegar .icono {
-    transform: rotate(-90deg);
   }
   .marco.tema .navegacion,
   .marco.tema {
@@ -2485,93 +839,11 @@ fieldset.opciones label {
   }
 }
 
-/* Agenda en calendario: día, semana y mes */
-.muestra {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--borde);
-  border-radius: 3px;
-}
-.muestra.libre {
-  background: #fff;
-}
-.muestra.bloqueo {
-  margin-left: 10px;
-  background: repeating-linear-gradient(45deg, #e6e3de, #e6e3de 3px, #f1eee9 3px, #f1eee9 6px);
-}
-
-/* Embudo de clientes: cifras, días en la etapa, tablero con arrastre */
-.lista-escritorio {
-  display: none;
-}
-@media (min-width: 900px) {
-  .lista-escritorio {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 10px;
-  }
-}
-
 /* Calendario: agendar tocando una hora libre, traslados y colores por zona */
-.visita-botones {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-.visita-botones form {
-  flex: 1;
-  display: flex;
-}
-.visita-botones button,
-.visita-botones .boton {
-  flex: 1;
-  min-height: 52px;
-  justify-content: center;
-}
 button.peligro,
 .boton.peligro {
   color: #b42318;
   border-color: #f3c3bd;
-}
-label.casilla {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 44px;
-}
-
-/* Cómo llegar: Waze y Google Maps */
-.como-llegar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.como-llegar .boton {
-  flex: 1;
-  min-width: 120px;
-  justify-content: center;
-  font-weight: 600;
-}
-.como-llegar .waze {
-  background: #33ccff;
-  border-color: #33ccff;
-  color: #062b3a;
-}
-.como-llegar .maps {
-  background: #fff;
-  color: #1a73e8;
-  border-color: #c6dafc;
-}
-.como-llegar.chico {
-  padding: 0 12px 10px 76px;
-}
-.como-llegar.chico .boton {
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 4px 14px;
-  font-size: 0.9rem;
 }
 
 /* ==========================================================================================
@@ -2625,33 +897,8 @@ body:has(.marco.tema) {
 .tema input[type="date"],
 .tema textarea,
 .tema select,
-.tema .tarjeta,
-.tema .cifra,
-.tema .chat-lista,
-.tema .revisar-boton,
-.tema .al-dia,
 .tema .aviso {
   border-radius: 10px;
-}
-
-/* Tarjetas y listas: blanco sobre gris, borde fino y sombra suave */
-.tema .tarjeta,
-.tema .cifra,
-.tema .chat-lista,
-.tema .al-dia {
-  background: #fff;
-  border: 1px solid var(--borde);
-  box-shadow: var(--sombra-1);
-}
-.tema a.tarjeta,
-.tema a.cifra {
-  transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s;
-}
-.tema a.tarjeta:hover,
-.tema a.cifra:hover {
-  box-shadow: var(--sombra-2);
-  border-color: var(--borde-fuerte);
-  transform: translateY(-1px);
 }
 
 /* Botones */
@@ -2776,974 +1023,26 @@ body:has(.marco.tema) {
   font-size: 0.9rem;
 }
 
-/* Saludo del inicio */
-.tema .saludo h1 {
-  font-size: 1.9rem;
-}
-
-/* Botón "clientes te esperan" con más presencia */
-.tema .revisar-boton {
-  background: linear-gradient(135deg, #00a884, #008a6d);
-  border: 0;
-  box-shadow: 0 6px 18px rgb(0 135 106 / 25%);
-  color: #fff;
-}
-.tema .revisar-boton .revisar-ir {
-  color: #fff;
-  background: rgb(255 255 255 / 18%);
-  border-radius: 999px;
-  padding: 6px 14px;
-}
-.tema .revisar-boton .revisar-texto span {
-  color: rgb(255 255 255 / 88%);
-}
-.tema .revisar-numero {
-  color: var(--principal-oscuro);
-}
-
-/* Cifras: número grande con una franja de color arriba */
-.tema .cifra {
-  position: relative;
-  overflow: hidden;
-  padding: 18px 18px 16px;
-  gap: 6px;
-}
-.tema .cifra::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--acento-cifra, var(--principal));
-}
-.tema .cifras > .cifra:nth-child(2) {
-  --acento-cifra: #3d7ea6;
-}
-.tema .cifras > .cifra:nth-child(3) {
-  --acento-cifra: #7b5ea7;
-}
-.tema .cifras > .cifra:nth-child(4) {
-  --acento-cifra: #e09f3e;
-}
-.tema .cifra strong {
-  font-size: 2.1rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #111b21;
-}
-.tema .cifra .suave {
-  font-size: 0.92rem;
-  color: var(--suave);
-}
-.tema .hoy h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 28px;
-}
-
-/* Listas del inicio y chats */
-.tema .chat-lista li + li {
-  border-top: 1px solid #eef0f3;
-}
-.tema .chat-lista a {
-  transition: background 0.12s;
-}
-.tema .chat-lista a:hover {
-  background: #f8faf9;
-}
-.tema .chat-lista .renglon strong {
-  font-weight: 650;
-}
-
-/* Clientes: tarjetas y columnas del tablero con su color de etapa */
-.tema .etapa {
-  font-weight: 600;
-  font-size: 0.875rem;
-  border-radius: 999px;
-  padding: 4px 10px;
-  border: 0;
-  background: color-mix(in srgb, var(--tono) 22%, #fff);
-  color: color-mix(in srgb, var(--tono) 55%, #111);
-}
-.tema .filtro-etapas a {
-  border-radius: 999px;
-  background: #fff;
-  border: 1px solid var(--borde);
-  font-weight: 500;
-}
-.tema .filtro-etapas a[aria-current="page"] {
-  background: #1d2730;
-  border-color: #1d2730;
-  color: #fff;
-}
-.tema .filtro-etapas a[aria-current="page"] span {
-  color: rgb(255 255 255 / 75%);
-}
-
-/* Visita */
-.tema .insignia {
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-weight: 600;
-  font-size: 0.82rem;
-}
-.tema .como-llegar .waze {
-  background: #33ccff;
-  border-color: #2ab8e8;
-  color: #062b3a;
-}
-.tema .como-llegar .maps {
-  color: #1a73e8;
-}
-
 /* Avisos */
 .tema .aviso {
   background: #fff8e6;
   border: 1px solid #f5dfa0;
   color: #6b4e00;
 }
-
-/* El botón de contraer el menú es un enlace discreto, no una tarjeta */
-@media (min-width: 900px) {
-  .tema .navegacion .plegar,
-  .tema .navegacion .plegar:hover {
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-    min-height: 40px;
-    font-weight: 500;
-    color: var(--suave);
-  }
-  .tema .navegacion .plegar:hover {
-    color: #1d2730;
-  }
-}
-
-/* Patty · IA: el chat en cada página (lo abre el botón del centro de la barra o el menú lateral) */
-.patty-panel {
-  position: fixed;
-  z-index: 50;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-}
-@media (min-width: 900px) {
-  .patty-panel {
-    inset: auto 24px 24px auto;
-    width: 420px;
-    height: min(640px, calc(100vh - 48px));
-    border-radius: 14px;
-    border: 1px solid #e6e9ee;
-    box-shadow: 0 24px 60px rgb(16 24 40 / 22%);
-    overflow: hidden;
-  }
-}
-.patty-mensajes {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: #f4f6f8;
-}
 /* Que el botón flotante no tape lo último de la página */
 .tema .panel {
   padding-bottom: 120px;
 }
 
-/* Patty en cada pantalla: botones de pregunta, atajos y enlaces del chat */
-.preguntas-patty {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 14px;
-}
-.tema .preguntar-patty {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 4px 14px 4px 4px;
-  border-radius: 999px;
-  border: 1px solid #cfe9e0;
-  background: #f0faf6;
-  color: #00876a;
-  font-weight: 600;
-  font-size: 0.92rem;
-  box-shadow: none;
-}
-.tema .preguntar-patty:hover {
-  background: #e3f5ee;
-  border-color: #a6e3d2;
-}
-
-/* Patty guía en pantalla: cursor, resaltado y texto */
-.guia {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-}
-
-/* Tarjeta de una casa cargada desde el chat de Patty */
-.patty-casa {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f0f2f5;
-  border: 1.5px solid #00a884;
-}
-.patty-casa strong {
-  font-size: 1rem;
-}
-
-/* Subir fotos al sitio web desde el chat de Patty (app/panel/patty-sitio.tsx): teléfono primero */
-.patty-sitio {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: min(100%, 460px);
-}
-
-/* Inicio: clientes que esperan, a todo lo ancho y con quiénes son */
-.tema .esperan {
-  border-radius: 14px;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid #bfe6d9;
-  box-shadow: 0 6px 18px rgb(0 135 106 / 12%);
-  margin-bottom: 8px;
-}
-
-/* Ficha del cliente: los botones en una fila pareja y las etapas a todo lo ancho */
-.tema .etapas-selector {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-@media (min-width: 700px) {
-  .tema .etapas-selector {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-@media (min-width: 1100px) {
-  .tema .etapas-selector {
-    grid-template-columns: repeat(6, 1fr);
-  }
-}
-.tema .etapas-selector .etapa {
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-top: 3px solid color-mix(in srgb, var(--tono) 35%, #fff);
-  color: #1d2730;
-  border-radius: 10px;
-  box-shadow: var(--sombra-1);
-  min-height: 64px;
-}
-.tema .etapas-selector .etapa small {
-  color: var(--suave);
-  opacity: 1;
-}
-.tema .etapas-selector .etapa:hover {
-  border-color: color-mix(in srgb, var(--tono) 45%, #fff);
-}
-.tema .etapas-selector .etapa[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--tono) 10%, #fff);
-  border-color: var(--tono);
-  border-top-color: var(--tono);
-  color: color-mix(in srgb, var(--tono) 75%, #000);
-  box-shadow: 0 0 0 1px var(--tono) inset, var(--sombra-1);
-}
-.tema .etapas-selector .etapa[aria-pressed="true"] small {
-  color: color-mix(in srgb, var(--tono) 70%, #000);
-}
-
-/* CRM: lo que está en juego, cierre e historia del cliente */
-.tema .historia .anotar {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.tema .encajan-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tema .encajan-lista li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-}
-.tema .encajan-lista li + li {
-  border-top: 1px solid #eef0f3;
-}
-.tema .encajan-lista li > a:first-child {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: inherit;
-  text-decoration: none;
-  min-width: 0;
-}
-.tema .encajan-lista li > a:first-child > span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.tema .encajan-lista .boton {
-  min-height: 40px;
-  padding: 6px 14px;
-  color: #00876a;
-  border-color: #bfe6d9;
-}
-
-/* Clientes: compras o alquileres */
-.tema .duenos-lista {
-  display: grid;
-  gap: 12px;
-}
-@media (min-width: 900px) {
-  .tema .duenos-lista {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-.tema .dueno-otros button {
-  min-height: 38px;
-  font-size: 0.88rem;
-}
-
-/* Cifras al estilo contable (app/panel/tabla-contable.tsx, lib/crm/contable.ts): ficha del cliente y Cómo va el negocio.
-   El monto va a la derecha con números de ancho fijo; el concepto se parte en líneas en vez de empujar la tabla
-   (390 px sin barra horizontal). */
-.tema .cont-tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-.tema .cont-tabla th,
-.tema .cont-tabla td {
-  padding: 7px 0;
-  vertical-align: baseline;
-  text-align: left;
-  font-weight: 400;
-  border: 0;
-}
-.tema .cont-tabla th {
-  padding-right: 10px;
-  overflow-wrap: anywhere;
-}
-.tema .cont-tabla .cont-monto {
-  width: 1%;
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.tema .cont-tabla .cont-concepto {
-  display: block;
-  color: var(--profundo, #111b21);
-}
-.tema .cont-tabla .cont-detalle {
-  display: block;
-  font-size: 0.875rem;
-  color: var(--gris-texto, #54656f);
-}
-.tema .cont-tabla .cont-suma .cont-monto {
-  color: var(--verde-texto, #00664f);
-}
-.tema .cont-tabla .cont-resta .cont-monto {
-  color: var(--peligro, #c0392b);
-}
-.tema .cont-tabla .cont-total > * {
-  border-top: 2px solid var(--profundo, #111b21);
-  padding-top: 9px;
-}
-.tema .cont-tabla .cont-total .cont-concepto,
-.tema .cont-tabla .cont-total .cont-monto {
-  font-weight: 750;
-}
-.tema .cont-tabla .cont-info .cont-monto {
-  font-weight: 400;
-  color: var(--gris-texto, #54656f);
-}
-.tema .cont-tabla tbody + tbody tr:first-child > * {
-  border-top: 1px solid var(--borde, #e2e6e9);
-  padding-top: 12px;
-}
-.tema .cont-tabla tbody + tbody tr.cont-total:first-child > * {
-  border-top-width: 2px;
-}
-@media (max-width: 420px) {
-  .tema .cont-tabla .cont-monto {
-    font-size: 0.9rem;
-  }
-}
-
-.tema .cont-tabla thead th {
-  padding-bottom: 6px;
-  font-size: 0.875rem;
-  font-weight: 650;
-  color: var(--gris-texto, #54656f);
-  border-bottom: 1px solid var(--borde, #e2e6e9);
-}
-/* Dos monedas en la misma fila: separadas, nunca pegadas ("+ $59.000,00+ ₡32.500.000,00" parecía una suma). */
-.tema .cont-tabla .cont-monto + .cont-monto {
-  padding-left: 16px;
-}
-.tema .cont-moneda {
-  display: none;
-}
-
-/* Clientes: posible duplicado y unir */
-.tema .aviso.parecido {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.tema .aviso.parecido button {
-  min-height: 38px;
-}
-.tema details.unir summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: #46525c;
-}
-
 /* Ficha del cliente: cabecera con lo importante, dos columnas en computadora */
-.tema .ficha-cabecera {
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-top: 4px solid var(--tono, var(--principal));
-  border-radius: 14px;
-  box-shadow: var(--sombra-1);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 6px 0 14px;
-}
-.tema .ficha-identidad {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.tema .ficha-nombre {
-  flex: 1;
-  min-width: 200px;
-}
-.tema .ficha-nombre h1 {
-  margin: 0;
-}
-.tema .ficha-nombre p {
-  margin: 2px 0 0;
-}
-.tema .ficha-etapa {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.tema .ficha-etapa .etapa {
-  font-size: 0.95rem;
-  padding: 6px 14px;
-}
-.tema .ficha-etapa .suave {
-  font-size: 0.875rem;
-}
-.tema .ficha-datos {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-@media (min-width: 700px) {
-  .tema .ficha-datos {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-.tema .ficha-datos > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #f6f8fa;
-  min-width: 0;
-}
-.tema .ficha-datos > div.vence {
-  background: #fff4e5;
-  box-shadow: inset 3px 0 0 #e2702f;
-}
-.tema .ficha-dato-titulo {
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--suave);
-}
-.tema .ficha-cabecera .preguntas-patty {
-  margin: 0;
-}
-.tema .ficha-subtitulo {
-  margin: 6px 0 10px;
-}
-.tema .etapas-selector {
-  margin-bottom: 16px;
-}
-.tema .etapas-selector .etapa {
-  min-height: 58px;
-}
-.tema .ficha-grid {
-  display: grid;
-  gap: 16px;
-  align-items: start;
-}
-@media (min-width: 1000px) {
-  .tema .ficha-grid {
-    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
-  }
-  .tema .ficha-lateral {
-    position: sticky;
-    top: 16px;
-  }
-}
-.tema .ficha-principal,
-.tema .ficha-lateral {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.tema .ficha-principal > *,
-.tema .ficha-lateral > * {
-  margin: 0;
-}
-.tema .ficha-lateral h2,
-.tema .ficha-principal h2 {
-  margin: 0;
-  font-size: 1.02rem;
-}
-.tema .ficha-lateral .tarjeta {
-  padding: 16px;
-}
 .tema button.chico {
   align-self: flex-start;
   min-height: 40px;
   padding: 6px 18px;
   font-size: 0.95rem;
 }
-.tema .ficha-lateral .atajos button {
-  flex: 1;
-  min-height: 40px;
-  padding: 6px 8px;
-  font-size: 0.92rem;
-}
-.tema .ficha-lateral details summary {
-  cursor: pointer;
-  color: #00876a;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-.tema .ficha-lateral details[open] summary {
-  margin-bottom: 10px;
-}
-.tema .ficha-lateral .fila.campos {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.tema .ficha-notas {
-  white-space: pre-wrap;
-  margin: 0;
-}
-.tema .ficha-visitas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tema .ficha-visitas li + li {
-  border-top: 1px solid #eef0f3;
-}
-.tema .ficha-visitas a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  color: inherit;
-  text-decoration: none;
-}
-.tema .historia {
-  padding: 18px;
-}
-.tema .historia h2 {
-  margin: 0;
-}
-.tema .ficha-cabecera {
-  --tono-defecto: var(--principal);
-}
-@media (max-width: 699px) {
-  .tema .ficha-etapa {
-    flex-direction: row;
-    align-items: center;
-    width: 100%;
-    gap: 10px;
-  }
-  .tema .ficha-cabecera {
-    padding: 16px;
-  }
-}
-
-/* Ficha de la casa: portada con la foto y los datos clave */
-.tema .casa-portada {
-  display: grid;
-  gap: 18px;
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: 14px;
-  box-shadow: var(--sombra-1);
-  padding: 14px;
-  margin: 6px 0 12px;
-}
-@media (min-width: 1000px) {
-  .tema .casa-portada {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    padding: 16px;
-  }
-}
-.tema .casa-portada-fotos {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.tema .casa-portada-principal {
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #eef1f4;
-}
-.tema .casa-portada-principal img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.tema .casa-portada-principal.sin-foto {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: #00876a;
-  font-weight: 600;
-  text-decoration: none;
-}
-.tema .casa-portada-miniaturas {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-.tema .casa-portada-miniaturas a {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.tema .casa-portada-miniaturas img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.tema .casa-portada-miniaturas span {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(17 27 33 / 55%);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-.tema .casa-portada-datos {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 4px 4px 0;
-}
-.tema .casa-portada-datos h1 {
-  margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.2;
-}
-.tema .casa-portada-etiquetas {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.tema .casa-estado {
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 0.875rem;
-  background: #e6f6f1;
-  color: #00876a;
-}
-.tema .casa-estado.reservada {
-  background: #fff4e5;
-  color: #b45309;
-}
-.tema .casa-estado.vendida,
-.tema .casa-estado.alquilada {
-  background: #e8f0fe;
-  color: #1a56db;
-}
-.tema .casa-estado.inactiva {
-  background: #eef1f4;
-  color: #5f6b76;
-}
-.tema .casa-lugar {
-  margin: 0;
-  color: #46525c;
-  font-weight: 500;
-}
-.tema .casa-precio {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #111b21;
-}
-.tema .casa-precio span {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--suave);
-}
-.tema .casa-datos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tema .casa-datos span {
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: #f6f8fa;
-  border: 1px solid #eef0f3;
-  font-size: 0.92rem;
-  color: #46525c;
-}
-.tema .casa-datos strong {
-  color: #111b21;
-  font-size: 1.05rem;
-}
-.tema .casa-movimiento {
-  margin: 0;
-  font-size: 0.9rem;
-}
-.tema .casa-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-.tema .casa-acciones form {
-  display: flex;
-}
-.tema .casa-acciones button,
-.tema .casa-acciones .boton {
-  min-height: 46px;
-}
-.tema .casa-portada .como-llegar.chico {
-  padding: 0;
-}
-.tema .casa-descripcion {
-  white-space: pre-wrap;
-  margin: 0;
-  line-height: 1.55;
-}
-.tema .casa-amenidades {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-}
-.tema .casa-amenidades li {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #e6f6f1;
-  color: #00684f;
-  font-size: 0.88rem;
-  font-weight: 500;
-}
-.tema .casa-galeria {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
-}
-.tema .casa-foto {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.tema .casa-foto > a:first-child {
-  position: relative;
-  display: block;
-  aspect-ratio: 4 / 3;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.tema .casa-foto img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.tema .casa-foto-principal {
-  position: absolute;
-  left: 6px;
-  top: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 92%);
-  color: #00876a;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.tema .casa-foto-botones {
-  display: flex;
-  gap: 4px;
-}
-.tema .casa-foto-botones form {
-  display: flex;
-}
-.tema .casa-foto-botones button {
-  min-height: 34px;
-  padding: 4px 10px;
-  font-size: 0.82rem;
-  box-shadow: none;
-}
-.tema .casa-foto-botones form:last-child {
-  margin-left: auto;
-}
-.tema .casa-foto-mejorada {
-  font-size: 0.82rem;
-  color: #00876a;
-}
-.tema .casa-mejorar {
-  padding-top: 8px;
-  border-top: 1px solid #eef0f3;
-}
-.tema .casa-estado-botones {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.tema .casa-editar summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: #00876a;
-}
-.tema #fotos .fila {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-@media (max-width: 699px) {
-  .tema .casa-galeria {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-  .tema .casa-foto-botones button {
-    padding: 4px 8px;
-  }
-  .tema .casa-precio {
-    font-size: 1.7rem;
-  }
-}
 
 /* Patty · IA como WhatsApp: fondo de chat, burbujas con hora, caja con clip y botón redondo */
-.patty-chat {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  background: #efeae2;
-}
-.patty-panel {
-  overflow: hidden;
-}
-.patty-panel > .patty-chat {
-  height: 100%;
-}
-.patty-chat.pagina {
-  position: fixed;
-  z-index: 35;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: calc(68px + env(safe-area-inset-bottom));
-}
-@media (min-width: 900px) {
-  .patty-chat.pagina {
-    left: var(--lateral, 248px);
-    bottom: 0;
-  }
-}
-.patty-chat .patty-mensajes {
-  background-color: #efeae2;
-  background-image: radial-gradient(rgb(0 0 0 / 4%) 1px, transparent 1px), radial-gradient(rgb(0 0 0 / 3%) 1px, transparent 1px);
-  background-size: 22px 22px, 22px 22px;
-  background-position: 0 0, 11px 11px;
-  padding: 14px 12px;
-  gap: 6px;
-}
-@media (min-width: 900px) {
-  .patty-chat.pagina .patty-mensajes {
-    padding: 20px max(24px, calc((100% - 820px) / 2));
-  }
-}
-.patty-chat .pensando {
-  padding: 10px 14px;
-}
-.patty-chat .puntos {
-  display: inline-flex;
-  gap: 4px;
-}
-.patty-chat .puntos i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #8696a0;
-  animation: patty-puntos 1.2s infinite ease-in-out;
-}
-.patty-chat .puntos i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-.patty-chat .puntos i:nth-child(3) {
-  animation-delay: 0.3s;
-}
 @keyframes patty-puntos {
   0%, 60%, 100% {
     transform: translateY(0);
@@ -3752,367 +1051,6 @@ body:has(.marco.tema) {
   30% {
     transform: translateY(-4px);
     opacity: 1;
-  }
-}
-.patty-chat .patty-caja {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  background: #fff;
-  border-radius: 24px;
-  padding: 2px 6px 2px 4px;
-  min-width: 0;
-}
-.patty-chat .patty-caja textarea {
-  flex: 1;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  min-height: 44px;
-  max-height: 140px;
-  padding: 11px 6px !important;
-  resize: none;
-  font-size: 1rem;
-  outline: none;
-}
-
-
-/* --- Bloquear ratos de la agenda --------------------------------------------------------------- */
-.pregunta-bloqueo {
-  display: grid;
-  gap: 10px;
-  border-left: 4px solid var(--ok);
-  margin-bottom: 14px;
-}
-.pregunta-bloqueo p {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-/* Ventana "¿En cuánto cerró?" del tablero de clientes */
-.marco.tema .fc-comision-previa {
-  min-height: 1.2em;
-  font-size: 0.875rem;
-  color: var(--verde-texto, #00664f);
-}
-.marco.tema .fc-comision-previa.error {
-  color: var(--peligro, #c0392b);
-}
-
-/* Imágenes ilustrativas con IA en la ficha de la casa */
-.casa-variantes {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 6px;
-}
-.casa-variantes li {
-  display: grid;
-  gap: 2px;
-}
-.casa-variantes a {
-  position: relative;
-  display: block;
-}
-.casa-variantes img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 8px;
-  display: block;
-}
-.casa-variante-etiqueta {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  font-size: 0.68rem;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 60%);
-  color: #fff;
-}
-.casa-variantes .enlace,
-.casa-foto-ia .enlace {
-  background: none;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  text-decoration: underline;
-  font-size: 0.8rem;
-  opacity: 0.75;
-}
-.casa-foto-ia {
-  margin-top: 6px;
-  font-size: 0.9rem;
-}
-.casa-foto-ia summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--ok, #00a884);
-}
-.casa-foto-ia[open] {
-  display: grid;
-  gap: 10px;
-}
-.casa-foto-ia label {
-  display: grid;
-  gap: 4px;
-  font-weight: 600;
-}
-
-/* Imagen para redes */
-.redes-fotos {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  margin-bottom: 14px;
-}
-.redes-fotos a {
-  position: relative;
-  flex: 0 0 auto;
-  width: 96px;
-  height: 72px;
-  border-radius: 10px;
-  overflow: hidden;
-  outline: 3px solid transparent;
-  outline-offset: -3px;
-}
-.redes-fotos a.elegida {
-  outline-color: var(--ok, #00a884);
-}
-.redes-fotos img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.redes-fotos span {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  font-size: 0.65rem;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 60%);
-  color: #fff;
-}
-
-/* ------------------------------------------------------------------------------------------------
-   Inicio: lo urgente primero. En computadora, dos columnas (hoy y chats | Patty y resumen); en el
-   teléfono, una sola columna en este orden: te esperan, la pregunta de Patty, qué hacer hoy, correos,
-   chats y lo que hizo la asistente.
-   ------------------------------------------------------------------------------------------------ */
-.tema .inicio .saludo {
-  align-items: flex-start;
-  margin-bottom: 18px;
-}
-.tema .inicio h2 {
-  font-size: 1.1rem;
-  margin: 0 0 10px;
-}
-/* Computadora: dos columnas; la de la derecha acompaña al bajar */
-@media (min-width: 1100px) {
-  .tema .inicio {
-    max-width: 1240px;
-  }
-}
-/* Qué hacer hoy y chats como tarjetas */
-.tema .inicio .hoy {
-  margin: 0;
-}
-
-/* ------------------------------------------------------------------------------------------------
-   Mis casas: cifras arriba, filtros y buscador, y cada casa con foto, precio, datos, movimiento y lo
-   que le falta. Teléfono: foto a la izquierda; computadora: cuadrícula con la foto arriba.
-   ------------------------------------------------------------------------------------------------ */
-.tema .casas-filtros {
-  margin: 0;
-  overflow-x: auto;
-  flex: 0 1 auto;
-  max-width: 100%;
-}
-.tema .casas-filtros a {
-  white-space: nowrap;
-}
-.tema .casas-buscar {
-  flex: 1 1 240px;
-  margin: 0;
-}
-.tema .casas-buscar input {
-  width: 100%;
-  margin: 0;
-}
-.tema .casa-item {
-  display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
-  gap: 14px;
-  padding: 12px;
-  margin: 0;
-  color: inherit;
-  text-decoration: none;
-  align-items: start;
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
-}
-.tema .casa-item:hover {
-  box-shadow: 0 6px 22px rgb(0 0 0 / 10%);
-}
-.tema .casa-item.estado-vendida,
-.tema .casa-item.estado-alquilada,
-.tema .casa-item.estado-inactiva {
-  opacity: 0.82;
-}
-.tema .casa-item-foto {
-  position: relative;
-  display: block;
-  aspect-ratio: 1;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--superficie-alta, #f0f2f5);
-}
-.tema .casa-item-foto img,
-.tema .casa-item-foto .sin-foto {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: grid;
-  place-items: center;
-  color: var(--suave);
-}
-.tema .casa-item-operacion,
-.tema .casa-item-estado,
-.tema .casa-item-fotos {
-  position: absolute;
-  font-size: 0.875rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
-  line-height: 1.3;
-}
-.tema .casa-item-operacion {
-  left: 6px;
-  top: 6px;
-  background: var(--superficie, #fff);
-  color: var(--principal-oscuro, #008069);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 18%);
-}
-.tema .casa-item-operacion.alquiler {
-  color: #3d5a99;
-}
-.tema .casa-item-estado {
-  left: 6px;
-  bottom: 6px;
-  background: #111b21;
-  color: #fff;
-}
-.tema .casa-item-estado.reservada {
-  background: #e9a23b;
-  color: #111b21;
-}
-.tema .casa-item-fotos {
-  right: 6px;
-  bottom: 6px;
-  background: rgb(0 0 0 / 58%);
-  color: #fff;
-  font-weight: 600;
-  display: none;
-}
-.tema .casa-item-cuerpo {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-.tema .casa-item-precio {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--profundo);
-}
-.tema .casa-item-precio small {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--suave);
-}
-.tema .casa-item-titulo {
-  font-size: 1rem;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.tema .casa-item-lugar,
-.tema .casa-item-datos {
-  font-size: 0.88rem;
-}
-.tema .casa-item-datos {
-  color: var(--profundo);
-}
-.tema .casa-item-pie {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-.tema .casa-item-pie > span {
-  font-size: 0.875rem;
-  font-weight: 600;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--superficie-alta, #f0f2f5);
-  color: var(--suave);
-}
-.tema .casa-item-pie .movimiento.activo {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--principal-oscuro, #008069);
-}
-.tema .casa-item-pie .falta {
-  background: color-mix(in srgb, #e9a23b 18%, transparent);
-  color: #9a5b00;
-}
-@media (min-width: 900px) {
-  .tema .panel:has(.casas-lista) {
-    max-width: 1240px;
-  }
-  .tema .casa-item {
-    grid-template-columns: 1fr;
-    padding: 0;
-    overflow: hidden;
-    gap: 0;
-  }
-  .tema .casa-item:hover {
-    transform: translateY(-2px);
-  }
-  .tema .casa-item-foto {
-    aspect-ratio: 16 / 10;
-    border-radius: 0;
-  }
-  .tema .casa-item-operacion,
-  .tema .casa-item-estado {
-    font-size: 0.875rem;
-    padding: 4px 10px;
-  }
-  .tema .casa-item-operacion {
-    left: 12px;
-    top: 12px;
-  }
-  .tema .casa-item-estado {
-    left: auto;
-    right: 12px;
-    top: 12px;
-    bottom: auto;
-  }
-  .tema .casa-item-fotos {
-    display: block;
-    right: 12px;
-    bottom: 12px;
-  }
-  .tema .casa-item-cuerpo {
-    padding: 14px 16px 16px;
-  }
-  .tema .casa-item-precio {
-    font-size: 1.3rem;
   }
 }
 
@@ -4128,7 +1066,6 @@ body:has(.marco.tema) {
   .tema main button,
   .tema main .boton,
   .tema main summary,
-  .tema main .preguntar-patty,
   .tema main nav a {
     min-height: 44px;
   }
@@ -4141,19 +1078,6 @@ body:has(.marco.tema) {
   .tema main summary {
     display: flex;
     align-items: center;
-  }
-  .tema .volver {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    padding-right: 8px;
-  }
-  .tema .casa-foto-botones button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .tema .patty-chat .preguntas-patty button {
-    min-height: 44px;
   }
   /* Casillas y opciones: el cuadro más grande y la fila entera se toca */
   .tema main input[type="checkbox"],
@@ -4175,32 +1099,16 @@ body:has(.marco.tema) {
   .tema textarea {
     font-size: 16px !important;
   }
-  /* Etiquetas pequeñas, legibles */
-  .tema .ficha-dato-titulo,
-  .tema .casa-item-pie > span,
-  .tema .casa-item-operacion,
-  .tema .casa-item-estado,
-  .tema .casa-item-fotos,
-  .tema .casa-variante-etiqueta {
-    font-size: 0.8125rem !important;
-  }
 }
 @media (max-width: 899px) {
   /* Algunas reglas fijan la altura (botones "chicos" 40 px, Waze/Maps 36 px): ganarles. */
-  .tema main button:not([class^="u-"], [class*=" u-"]), .tema main .boton, .tema main .como-llegar .boton, .tema .patty-chat .preguntas-patty button {
+  .tema main button:not([class^="u-"], [class*=" u-"]), .tema main .boton {
     height: auto !important;
     min-height: 44px !important;
   }
   .tema main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
   .tema main select {
     min-height: 44px;
-  }
-  /* Las flechas de cada foto (ahora de 44 px) bajan de renglón en vez de sacar la foto de la pantalla. */
-  .tema .casa-foto {
-    min-width: 0;
-  }
-  .tema .casa-foto-botones {
-    flex-wrap: wrap;
   }
 }
 
@@ -4238,24 +1146,9 @@ body:has(.marco.tema) {
     letter-spacing: -0.01em;
   }
 
-  /* Celdas agrupadas: blancas, redondeadas, sin borde ni sombra */
-  .tema .tarjeta,
-  .tema .chat-lista,
-  .tema .esperan,
-  .tema .casa-item,
-  .tema .cifra {
-    border: 0 !important;
-    box-shadow: none !important;
-    border-radius: 12px;
-    background-color: #fff;
-  }
-  .tema .cifra::before {
-    display: none;
-  }
-
   /* Botones: gris con texto verde; el principal, verde lleno */
-  .tema main .boton:not(.primario):not(.waze):not(.maps),
-  .tema main button.chico:not(.primario):not(.enlace) {
+  .tema main .boton:not(.primario),
+  .tema main button.chico:not(.primario) {
     background: var(--ios-relleno) !important;
     border: 0 !important;
     box-shadow: none !important;
@@ -4271,14 +1164,6 @@ body:has(.marco.tema) {
     color: #fff !important;
     border-radius: 12px !important;
     font-weight: 600;
-  }
-  .tema main .enlace {
-    color: var(--ios-verde-texto) !important;
-  }
-  .tema .volver {
-    color: var(--ios-verde-texto);
-    font-size: 1.0625rem;
-    font-weight: 400;
   }
 
   /* Campos y buscador de iOS */
@@ -4338,40 +1223,6 @@ body:has(.marco.tema) {
     border: 2px solid rgb(249 249 249) !important;
     font-weight: 700;
   }
-
-  /* Lista de chats como WhatsApp: líneas finas desde el texto, hora gris (verde si hay nuevo) */
-  .tema .chat-lista li + li .texto {
-    border-top: 0.5px solid var(--ios-linea) !important;
-  }
-  .tema .chat-lista .hora {
-    color: var(--ios-gris) !important;
-    font-size: 0.875rem;
-  }
-  .tema .chat-lista .hora.nueva {
-    color: var(--ios-verde) !important;
-  }
-  .tema .chat-lista .punto {
-    background: #25d366 !important;
-    color: #fff !important;
-  }
-  .tema .chat-lista .vista {
-    color: var(--ios-gris) !important;
-  }
-}
-@media (max-width: 899px) {
-  /* Como en iOS: el título grande arriba y los botones en su renglón, sin apretarse ni partirse. */
-  .tema main .encabezado {
-    flex-wrap: wrap;
-    align-items: center;
-    row-gap: 10px;
-  }
-  .tema main .encabezado > :first-child {
-    flex: 1 1 100%;
-  }
-  .tema main .encabezado .boton,
-  .tema main .encabezado a.boton {
-    white-space: nowrap;
-  }
 }
 @media (max-width: 899px) {
   /* Contraste de lectura (WCAG AA, 4,5 a 1): los grises y verdes de iOS se ven bien pero leen mal
@@ -4388,10 +1239,6 @@ body:has(.marco.tema) {
 @media (max-width: 899px) {
   /* Hora de los chats con mensajes nuevos y los números en verde: el verde brillante de WhatsApp con
      letra blanca da 2 a 1; con #0e7f42, 5,1. */
-  .tema .chat-lista .hora.nueva {
-    color: #0e7f42 !important;
-  }
-  .tema .chat-lista .punto,
   .tema .navegacion .contador {
     background: #0e7f42 !important;
   }
@@ -4414,29 +1261,6 @@ body:has(.marco.tema) {
 
 
 /* Chat de Patty: cámara, micrófono, grabando y arrastrar archivos. */
-.patty-chat.arrastrando {
-  outline: 3px dashed #0e7f42;
-  outline-offset: -8px;
-}
-.patty-chat.arrastrando::after {
-  content: "Suelta aquí tus fotos, video o archivos";
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(255 255 255 / 88%);
-  color: #0a6b38;
-  font-weight: 700;
-  font-size: 1.1rem;
-  text-align: center;
-  padding: 24px;
-  pointer-events: none;
-  z-index: 5;
-}
-.patty-chat {
-  position: relative;
-}
 @keyframes patty-latido {
   50% {
     opacity: 0.3;
@@ -4485,21 +1309,7 @@ body:has(.marco.tema) {
     font-weight: 700;
     line-height: 1;
   }
-  /* Pie: Ajustes, la cuenta y Contraer */
-  .nav-cuenta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 4px 6px 12px;
-  }
-  .nav-cuenta form {
-    margin: 0;
-  }
   /* Contraído: solo íconos. */
-  .marco.tema.plegado .navegacion .nav-cuenta {
-    justify-content: center;
-    padding: 6px 0;
-  }
   .marco.tema.plegado .navegacion .nav-grupo .contador {
     right: 8px;
     top: 4px;
@@ -4511,758 +1321,15 @@ body:has(.marco.tema) {
 }
 
 /* ================================================================================================
-   Agenda, rehecha: en Día una tira de la semana (como el calendario del iPhone), el resumen en una línea,
-   en el teléfono solo "+ Agendar" arriba y la cuadrícula con la primera hora completa y el horario de
-   visitas claramente distinto de las horas fuera de él.
-   ================================================================================================ */
-@media (max-width: 899px) {
-  .tema .solo-computadora {
-    display: none !important;
-  }
-}
-
-/* ================================================================================================
-   Clientes, rehecho: cada tarjeta con una cabeza (avatar, nombre y etapa) y el detalle a todo lo ancho;
-   cifras del embudo compactas; "Cómo va el negocio" como botón secundario junto a "+ Agregar" (en el
-   teléfono, un enlace bajo las cifras) y el tablero con sus cinco columnas a la vista.
-   ================================================================================================ */
-
-@media (min-width: 900px) {
-  .tema .tablero {
-    grid-template-columns: repeat(5, minmax(170px, 1fr));
-    gap: 10px;
-    overflow-x: visible;
-  }
-  .tema .tablero .avatar {
-    width: 32px;
-    height: 32px;
-    font-size: 0.9rem;
-  }
-}
-@media (min-width: 900px) and (max-width: 1180px) {
-  .tema .tablero {
-    overflow-x: auto;
-  }
-}
-
-/* ================================================================================================
    Ficha del cliente, rehecha: acciones como en Contactos del iPhone (círculo con ícono y nombre abajo),
    los datos de arriba llevan a donde se cambian, las etapas en una fila (en el teléfono se desliza) y
    el recordatorio primero en la columna lateral.
    ================================================================================================ */
-.marco.tema .ficha-cabecera {
-  gap: 14px;
-}
-.marco.tema .ficha-acciones {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  grid-auto-flow: column;
-  gap: 8px;
-}
-.tema .ficha-accion {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 4px;
-  border-radius: 12px;
-  background: #f3f5f7;
-  color: var(--principal);
-  font-weight: 600;
-  font-size: 0.875rem;
-  text-decoration: none;
-  text-align: center;
-  white-space: nowrap;
-}
-.tema .ficha-accion:hover {
-  background: color-mix(in srgb, var(--principal) 10%, #fff);
-}
-.tema .ficha-accion-icono {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--principal);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-}
-.tema .ficha-accion.principal .ficha-accion-icono {
-  background: var(--principal);
-  color: #fff;
-}
-
-.tema .ficha-datos > a {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #f6f8fa;
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
-}
-.tema .ficha-datos > a:hover {
-  background: #eef2f5;
-}
-.tema .ficha-datos > a.vence {
-  background: #fff4e5;
-  box-shadow: inset 3px 0 0 #e2702f;
-}
-.tema .ficha-datos > a > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
 .tema #busca,
 .tema #juego,
 .tema #recordatorio,
 .tema #cierre {
   scroll-margin-top: 16px;
-}
-
-/* Etapas: compactas, una fila */
-.marco.tema .etapas-selector {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
-.marco.tema .etapas-selector .etapa {
-  min-height: 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-}
-.marco.tema .etapas-selector .etapa small {
-  font-size: 0.875rem;
-}
-@media (max-width: 899px) {
-  .marco.tema .etapas-selector {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    margin: 0 -16px 14px;
-    padding: 2px 16px 4px;
-    scrollbar-width: none;
-  }
-  .marco.tema .etapas-selector::-webkit-scrollbar {
-    display: none;
-  }
-  .marco.tema .etapas-selector .etapa {
-    flex: none;
-    scroll-snap-align: start;
-    border-radius: 999px;
-    border-top-width: 1px;
-    padding: 8px 16px;
-  }
-  .marco.tema .etapas-selector .etapa small {
-    display: none;
-  }
-  .marco.tema .ficha-datos {
-    gap: 8px;
-  }
-}
-@media (max-width: 899px) {
-  .marco.tema .etapas-selector {
-    flex-wrap: nowrap;
-  }
-  /* Como en Contactos: primero quién es y los botones; después los datos. */
-  .marco.tema .ficha-cabecera .ficha-acciones {
-    order: 1;
-  }
-  .marco.tema .ficha-cabecera .ficha-datos {
-    order: 2;
-  }
-  .marco.tema .ficha-cabecera .preguntas-patty {
-    order: 3;
-  }
-  .marco.tema .ficha-datos > a {
-    padding: 8px 12px;
-  }
-  .marco.tema .ficha-accion {
-    font-size: 0.875rem;
-    padding: 8px 2px;
-  }
-}
-
-/* ================================================================================================
-   Mis casas, rehecho: cabecera con "+ Agregar casa" al lado del título, cifras compactas, filtros que se
-   deslizan en el teléfono, y en la ficha de la casa los datos en cuadritos y las acciones en una
-   cuadrícula pareja (Waze y Maps incluidos) en vez de botones de cuatro estilos distintos.
-   ================================================================================================ */
-@media (max-width: 899px) {
-  .marco.tema .casas-filtros {
-    display: flex;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-  }
-  .marco.tema .casas-filtros::-webkit-scrollbar {
-    display: none;
-  }
-  .marco.tema .casas-filtros a {
-    flex: 1 0 auto;
-    text-align: center;
-  }
-}
-.tema .casa-item-pie:empty {
-  display: none;
-}
-
-/* Ficha de la casa: datos en cuadritos */
-.marco.tema .casa-datos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-}
-.marco.tema .casa-datos span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 12px;
-  font-size: 0.875rem;
-  line-height: 1.2;
-}
-.marco.tema .casa-datos strong {
-  font-size: 1.15rem;
-}
-
-/* Acciones de la casa: cuadrícula pareja */
-.marco.tema .casa-acciones {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-@media (min-width: 700px) {
-  .marco.tema .casa-acciones {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.marco.tema .casa-acciones form {
-  display: flex;
-}
-.marco.tema .casa-acciones form > *,
-.marco.tema .casa-acciones > .boton,
-.marco.tema .casa-acciones .como-llegar .boton {
-  flex: 1;
-  width: 100%;
-  min-height: 48px;
-  margin: 0;
-  padding: 8px 10px;
-  justify-content: center;
-  font-size: 0.92rem;
-  font-weight: 600;
-  white-space: normal;
-  text-align: center;
-  line-height: 1.2;
-}
-.marco.tema .casa-acciones .como-llegar {
-  display: contents;
-}
-.marco.tema .casa-acciones .como-llegar .boton {
-  min-width: 0;
-  background: #fff;
-  border: 1px solid var(--borde);
-  color: #1d2730;
-}
-.marco.tema .casa-acciones .como-llegar .waze::before,
-.marco.tema .casa-acciones .como-llegar .maps::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 8px;
-  background: #33ccff;
-  flex: none;
-}
-.marco.tema .casa-acciones .como-llegar .maps::before {
-  background: #1a73e8;
-}
-
-/* Fotos: los botones de cada foto en una sola fila */
-.marco.tema .casa-foto-botones {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-.marco.tema .casa-foto-botones button {
-  min-height: 32px;
-  min-width: 32px;
-  padding: 4px 6px;
-}
-.marco.tema .casa-foto-botones form:last-child button {
-  background: none;
-  border: 0;
-  color: #b42318;
-  padding: 4px 2px;
-}
-@media (max-width: 699px) {
-  /* Teléfono: la ficha PDF a lo ancho y lo demás en pares (Anuncio y Redes, Waze y Maps); datos 2 por fila. */
-  .marco.tema .casa-acciones > form:first-child {
-    grid-column: 1 / -1;
-  }
-  .marco.tema .casa-datos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ================================================================================================
-   Inicio, pulido: el resumen del día en una sola fila (en el teléfono se desliza), las cifras de lo que
-   hizo la asistente compactas y en los chats la fecha corta como en WhatsApp ("Ayer", "Lunes", "11 nov.").
-   ================================================================================================ */
-@media (max-width: 899px) {
-  /* El resumen se desliza dentro de su caja: la caja no crece con él ni empuja el botón "…". */
-  .marco.tema .inicio .saludo > div {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-}
-.marco.tema .chat-lista .renglon .hora {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* ================================================================================================
-   Chat con el cliente, pulido: lo que busca se corta con "…", la franja de quién contesta en una línea
-   con botones chicos, respuestas rápidas con nombre corto (y sin ellas mientras hay una respuesta
-   propuesta) y la propuesta como una burbuja del lado del corredor, con No enviar y Enviar lado a lado.
-   ================================================================================================ */
-.marco.tema button.rapida {
-  min-height: 36px;
-  padding: 6px 14px;
-}
-
-.marco.tema .borrador {
-  align-self: flex-end;
-  width: min(100%, 560px);
-  margin-left: auto;
-  padding: 12px;
-  gap: 8px;
-  border-radius: 12px 12px 4px 12px;
-}
-.marco.tema .borrador textarea {
-  min-height: 0;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-/* ================================================================================================
-   Revisar, pulido: puntos de cuánto falta, la tarjeta con quién es, qué espera y "Ver el chat" a la
-   derecha, la respuesta en verde como un mensaje que va a salir, No enviar y Enviar lado a lado (como
-   en el chat) y "Prefiero escribirle yo" como enlace. En el teléfono el botón de Patty no tapa nada.
-   ================================================================================================ */
-.marco.tema .revisar-arriba {
-  margin-bottom: 4px;
-}
-.marco.tema .revisar-quedan {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
-}
-.marco.tema .revisar-puntos {
-  display: flex;
-  gap: 5px;
-}
-.marco.tema .revisar-puntos i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #d5dbe0;
-}
-.marco.tema .revisar-puntos i.actual {
-  width: 20px;
-  border-radius: 999px;
-  background: var(--principal);
-}
-.marco.tema .revisar {
-  margin: 0 auto;
-  width: 100%;
-  max-width: 680px;
-  gap: 12px;
-}
-.marco.tema .revisar-quien {
-  color: inherit;
-}
-.marco.tema .revisar-quien > .avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-.marco.tema .revisar-quien-texto {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.marco.tema .revisar-quien-texto strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.marco.tema .revisar-tipo {
-  align-self: flex-start;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: #e6f6f1;
-  color: #00684f;
-}
-.marco.tema .revisar-tipo.hablar {
-  background: #fff1e6;
-  color: #b4541a;
-}
-.marco.tema .revisar-ver {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--principal);
-}
-.marco.tema .revisar-etiqueta {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.92rem;
-  color: var(--principal);
-}
-.marco.tema .revisar textarea {
-  min-height: 0;
-}
-.marco.tema .revisar-botones {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-}
-.marco.tema .revisar-botones > * {
-  width: 100%;
-  min-height: 50px;
-  margin: 0;
-  white-space: nowrap;
-  padding-left: 18px;
-  padding-right: 18px;
-}
-.marco.tema .revisar-botones > :only-child {
-  grid-column: 1 / -1;
-}
-.marco.tema button.revisar-yo {
-  align-self: center;
-  min-height: 40px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: var(--principal);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.marco.tema .revisar-ayuda {
-  margin: -6px 0 0;
-  font-size: 0.875rem;
-  text-align: center;
-}
-.marco.tema .revisar-quien > .revisar-ver {
-  flex-direction: row;
-  white-space: nowrap;
-}
-.marco.tema .revisar-arriba {
-  width: 100%;
-  max-width: 680px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-/* ================================================================================================
-   Ajustes, rehecho como los Ajustes del iPhone: cada tema en su tarjeta, el "contesta sola" como
-   interruptor, campos cortos donde el dato es corto, "Guardar cambios" siempre a mano (fijo abajo) y la
-   barra de cuántos mensajes van del mes.
-   ================================================================================================ */
-.marco.tema .ajustes {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 760px;
-}
-.marco.tema .ajustes-form {
-  gap: 14px;
-}
-.marco.tema .ajustes-grupo {
-  gap: 8px;
-  margin: 0;
-}
-.marco.tema .ajustes-grupo h2 {
-  margin: 0 0 2px;
-  font-size: 1.05rem;
-}
-.marco.tema .ajustes-grupo label {
-  margin-top: 4px;
-}
-.marco.tema .ajustes-grupo p {
-  margin: 0;
-}
-.marco.tema .ajustes-grupo .suave {
-  font-size: 0.875rem;
-}
-.marco.tema .ajustes input.corto {
-  max-width: 180px;
-}
-
-/* Interruptor como en iOS */
-.marco.tema label.interruptor {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin: 0;
-  cursor: pointer;
-}
-.marco.tema label.interruptor > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-weight: 400;
-}
-.marco.tema label.interruptor input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  position: relative;
-  width: 52px;
-  height: 32px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: #d5dbe0;
-  transition: background 0.2s;
-  cursor: pointer;
-}
-.marco.tema label.interruptor input[type="checkbox"]::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 0.2s;
-}
-.marco.tema label.interruptor input[type="checkbox"]:checked {
-  background: var(--ios-verde-boton, #13984f);
-}
-.marco.tema label.interruptor input[type="checkbox"]:checked::after {
-  transform: translateX(20px);
-}
-.marco.tema label.interruptor input[type="checkbox"]:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--principal) 40%, transparent);
-  outline-offset: 2px;
-}
-
-/* Guardar siempre a mano */
-.marco.tema .ajustes-guardar {
-  position: sticky;
-  bottom: calc(76px + env(safe-area-inset-bottom));
-  z-index: 5;
-  padding: 10px 0;
-  background: linear-gradient(to top, var(--base, #f2f2f7) 70%, transparent);
-}
-.marco.tema .ajustes-guardar button {
-  width: 100%;
-  margin: 0;
-}
-@media (min-width: 900px) {
-  .marco.tema .ajustes-guardar {
-    bottom: 0;
-  }
-}
-
-/* Uso del mes */
-.marco.tema .ajustes-barra {
-  display: block;
-  height: 8px;
-  border-radius: 999px;
-  background: #eceff2;
-  overflow: hidden;
-}
-.marco.tema .ajustes-barra i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--principal);
-}
-.marco.tema .ajustes-barra.alta i {
-  background: #e2702f;
-}
-.marco.tema .ajustes-grupo .uso {
-  margin-top: 6px;
-}
-
-/* Cuenta */
-.marco.tema .ajustes-cuenta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.marco.tema .ajustes-cuenta span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.marco.tema .ajustes-cuenta button {
-  flex: none;
-  min-height: 40px;
-  margin: 0;
-}
-
-/* ================================================================================================
-   Respuestas de Patty ordenadas: títulos, listas, tablas, citas, código, diagramas dibujados y PDF con
-   visor (ver, abrir y descargar). Copiar y "Hacer PDF" debajo de cada respuesta larga.
-   ================================================================================================ */
-.patty-chat .patty-contenido {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.patty-chat .patty-contenido > * {
-  margin: 0;
-}
-.patty-chat .patty-contenido p {
-  line-height: 1.5;
-}
-.patty-chat .patty-contenido > :first-child {
-  margin-top: 0;
-}
-.patty-chat .patty-contenido ul,
-.patty-chat .patty-contenido ol {
-  padding-left: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.patty-chat .patty-contenido li {
-  line-height: 1.45;
-}
-.patty-chat .patty-contenido ul li::marker {
-  color: #00a884;
-}
-.patty-chat .patty-contenido ol li::marker {
-  color: #00806a;
-  font-weight: 700;
-}
-.patty-chat .patty-contenido blockquote {
-  margin: 0;
-  padding: 6px 12px;
-  border-left: 3px solid #00a884;
-  background: #f3faf7;
-  border-radius: 0 8px 8px 0;
-}
-.patty-chat .patty-contenido code {
-  font-size: 0.88em;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #f0f2f5;
-}
-.patty-chat .patty-contenido pre {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #f0f2f5;
-  font-size: 0.85rem;
-  white-space: pre-wrap;
-  overflow-x: auto;
-}
-
-/* Visor del PDF */
-.patty-visor {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  flex-direction: column;
-  background: rgb(11 20 26 / 85%);
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-}
-.patty-visor iframe {
-  flex: 1;
-  width: 100%;
-  border: 0;
-  background: #525659;
-}
-@media (min-width: 900px) {
-  .patty-visor {
-    inset: 4vh 8vw;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
-  }
-}
-
-/* ================================================================================================
-   Bloquear, rehecho: pasos numerados, el día en chips (Hoy, Mañana, los días de la semana) u "Otro día",
-   la parte del día en cuadritos, las horas solo si eligió "Horas exactas", el botón siempre a mano y abajo
-   lo que ya está bloqueado con "Quitar".
-   ================================================================================================ */
-.marco.tema .bloquear {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 640px;
-}
-.marco.tema .bloquear .encabezado {
-  margin: 0;
-}
-.marco.tema .bloquear .encabezado p {
-  margin: 4px 0 0;
-}
-.marco.tema .bloquear-rato {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--borde);
-  background: #fff;
-  cursor: pointer;
-}
-.marco.tema .bloquear-rato input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.marco.tema .bloquear-rato strong {
-  font-size: 1rem;
-}
-.marco.tema .bloquear-rato small {
-  color: var(--suave);
-  font-size: 0.875rem;
-}
-.marco.tema .bloquear-rato:has(input:checked) {
-  border-color: var(--principal);
-  background: color-mix(in srgb, var(--principal) 9%, #fff);
-  box-shadow: 0 0 0 1px var(--principal) inset;
-}
-.marco.tema .bloquear-rato:has(input:checked) strong {
-  color: color-mix(in srgb, var(--principal) 80%, #000);
-}
-.marco.tema .bloquear-rato:has(input:focus-visible) {
-  outline: 3px solid color-mix(in srgb, var(--principal) 40%, transparent);
-  outline-offset: 2px;
-}
-
-/* Visor: PNG */
-
-.subir-fotos-ayuda {
-  font-size: 0.9rem;
 }
 
 /* ================================================================================================
@@ -5293,10 +1360,7 @@ body:has(.marco.tema) {
 }
 
 /* Títulos: uno solo por pantalla, del mismo tamaño en todas (28 px en computadora, 26 en el teléfono) */
-.marco.tema main h1,
-.marco.tema main .saludo h1,
-.marco.tema main .casa-portada-datos h1,
-.marco.tema main .ficha-nombre h1 {
+.marco.tema main h1 {
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.2;
@@ -5304,43 +1368,12 @@ body:has(.marco.tema) {
   color: var(--titulo);
 }
 @media (max-width: 899px) {
-  .marco.tema main h1,
-  .marco.tema main .saludo h1,
-  .marco.tema main .casa-portada-datos h1,
-  .marco.tema main .ficha-nombre h1 {
+  .marco.tema main h1 {
     font-size: 1.625rem;
   }
 }
 .marco.tema main h2 {
   color: var(--titulo);
-}
-
-/* Encabezado de página: título, una línea de apoyo y las acciones a la derecha (en el teléfono, debajo) */
-.marco.tema main .encabezado > div > p.suave {
-  margin: 4px 0 0;
-  font-size: 0.98rem;
-  line-height: 1.4;
-  color: var(--suave);
-}
-
-/* Tarjetas: blanco sobre el fondo, borde fino y sombra suave; al pasar el mouse, un nivel más */
-.marco.tema main .tarjeta,
-.marco.tema main .chat-lista,
-.marco.tema main .opciones {
-  border-radius: var(--radio-g);
-}
-.marco.tema main .tarjeta,
-.marco.tema main .chat-lista,
-.marco.tema main .opciones {
-  background-color: #fff;
-  border: 1px solid var(--borde) !important;
-  box-shadow: var(--sombra-1) !important;
-}
-@media (hover: hover) {
-  .marco.tema main a.tarjeta:hover {
-    box-shadow: var(--sombra-2) !important;
-    border-color: var(--borde-fuerte) !important;
-  }
 }
 
 /* Botones y enlaces: respuesta visible al pasar, tocar y enfocar */
@@ -5389,366 +1422,27 @@ body:has(.marco.tema) {
 
 /* Computadora: el contenido centrado, hasta 1200 px */
 @media (min-width: 900px) {
-  .marco.tema .panel:not(:has(.barra-chat)) {
+  .marco.tema .panel {
     max-width: 1200px;
     margin: 0 auto;
   }
 }
 
-/* Dos columnas con sentido: la lista y, al lado, la ayuda o el contexto */
-.marco.tema .chat-con-ayuda {
-  display: grid;
-  gap: 20px;
-  align-items: start;
-}
-.marco.tema .chat-centro {
-  min-width: 0;
-}
-@media (min-width: 1100px) {
-  .marco.tema .chat-con-ayuda {
-    grid-template-columns: minmax(0, 760px) 300px;
-    justify-content: center;
-    gap: 28px;
-  }
-  .marco.tema .chat-con-ayuda ~ *,
-  .marco.tema .panel:has(.chat-con-ayuda) > p:has(> .volver) {
-    max-width: 1088px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-  .marco.tema .chat-con-ayuda > aside {
-    position: sticky;
-    top: 56px;
-  }
-}
-@media (min-width: 900px) and (max-width: 1099px) {
-  .marco.tema .chat-centro {
-    max-width: 760px;
-    margin: 0 auto;
-    width: 100%;
-  }
-}
-.marco.tema main .fuentes {
-  border-radius: var(--radio-g);
-}
-
 /* Botón principal en computadora: el verde de WhatsApp un punto más oscuro para que la letra blanca
    se lea (4,9 a 1; con #00a884 daba 3 a 1). En el teléfono ya va #0e7f42. */
 @media (min-width: 900px) {
-  .marco.tema :is(button.primario, .boton.primario, button.verde, .boton.verde) {
+  .marco.tema :is(button.primario, .boton.primario) {
     background: #008069;
     border-color: #008069;
     color: #fff;
   }
-  .marco.tema :is(button.primario, .boton.primario, button.verde, .boton.verde):hover {
+  .marco.tema :is(button.primario, .boton.primario):hover {
     background: #006e5a;
     border-color: #006e5a;
   }
 }
 
-/* Cifras: ícono chico con el color de su tipo, número grande y qué es */
-.marco.tema main .cifras .cifra {
-  --acento: #00876a;
-  --acento-claro: #e3f4ee;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 4px;
-  min-height: 0;
-  padding: 14px 16px 14px;
-  border-radius: var(--radio-g);
-  background: #fff;
-  border: 1px solid var(--borde) !important;
-  box-shadow: var(--sombra-1) !important;
-  color: inherit;
-  text-decoration: none;
-}
-.marco.tema main .cifras .cifra::before {
-  display: none;
-}
-.marco.tema main .cifras .cifra[data-tono="azul"] {
-  --acento: #2f6f99;
-  --acento-claro: #e6eff7;
-}
-.marco.tema main .cifras .cifra[data-tono="morado"] {
-  --acento: #6b4fa0;
-  --acento-claro: #efe9f8;
-}
-.marco.tema main .cifras .cifra[data-tono="ambar"] {
-  --acento: #9a5b00;
-  --acento-claro: #fcf0da;
-}
-.marco.tema main .cifras .cifra[data-tono="rojo"] {
-  --acento: #b93e0c;
-  --acento-claro: #fde9df;
-  border-color: #f4c9b5 !important;
-}
-.marco.tema main .cifras .cifra .cifra-icono {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--acento-claro);
-  color: var(--acento);
-}
-.marco.tema main .cifras .cifra strong {
-  max-width: calc(100% - 40px);
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: var(--titulo);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.marco.tema main .cifras .cifra[data-tono="rojo"] strong {
-  color: var(--acento);
-}
-.marco.tema main .cifras .cifra .suave {
-  font-size: 0.88rem;
-  line-height: 1.3;
-  color: var(--texto-2);
-}
-@media (max-width: 899px) {
-  .marco.tema main .cifras .cifra {
-    padding: 12px 12px 12px 14px;
-  }
-  .marco.tema main .cifras .cifra .cifra-icono {
-    top: 10px;
-    right: 10px;
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-  }
-  .marco.tema main .cifras .cifra .cifra-icono svg {
-    width: 16px;
-    height: 16px;
-  }
-  .marco.tema main .cifras .cifra strong {
-    max-width: calc(100% - 32px);
-    font-size: 1.45rem;
-  }
-  .marco.tema main .cifras .cifra .suave {
-    font-size: 0.875rem;
-  }
-}
-@media (hover: hover) {
-  .marco.tema main .cifras a.cifra:hover {
-    box-shadow: var(--sombra-2) !important;
-    border-color: var(--borde-fuerte) !important;
-  }
-}
-
-/* Estados vacíos: ícono grande y suave, qué pasa y lo que sigue */
-.marco.tema .vacio-bloque {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  margin: 8px 0 16px;
-  padding: 32px 20px;
-  text-align: center;
-  background: #fff;
-  border: 1px dashed var(--borde-fuerte);
-  border-radius: var(--radio-g);
-}
-.marco.tema .vacio-bloque .vacio-icono {
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  margin-bottom: 4px;
-  background: var(--principal-claro, #e6f6f1);
-  color: #00735a;
-}
-.marco.tema .vacio-bloque p {
-  margin: 0;
-}
-.marco.tema .vacio-bloque .vacio-titulo {
-  font-size: 1.08rem;
-  font-weight: 650;
-  color: var(--titulo);
-}
-.marco.tema .vacio-bloque .vacio-texto {
-  max-width: 46ch;
-  color: var(--texto-2);
-  line-height: 1.45;
-}
-.marco.tema .vacio-bloque .vacio-accion {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.marco.tema .vacio-bloque .vacio-accion > a:not(.boton) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  color: #00735a;
-}
-.marco.tema .vacio-bloque.compacto {
-  padding: 20px 16px;
-  gap: 6px;
-}
-.marco.tema .vacio-bloque.compacto .vacio-icono {
-  width: 52px;
-  height: 52px;
-}
-.marco.tema .vacio-bloque.compacto .vacio-accion {
-  margin-top: 2px;
-}
-/* Dentro de una tarjeta, sin otra caja alrededor */
-.marco.tema .tarjeta .vacio-bloque {
-  margin: 4px 0 0;
-  border: 0;
-  background: color-mix(in srgb, var(--fondo-pagina) 60%, #fff);
-}
-
-/* Más: en computadora, una cuadrícula de tarjetas con ícono y lo que hace cada una */
-@media (min-width: 900px) {
-  .marco.tema .panel:has(> .mas-grupos) {
-    display: block;
-  }
-  .marco.tema .mas-grupos {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-  .marco.tema .mas-grupos > ul.opciones {
-    display: contents;
-  }
-  .marco.tema .mas-grupos > ul.opciones > li {
-    border: 1px solid var(--borde) !important;
-    border-radius: var(--radio-g);
-    background: #fff;
-    box-shadow: var(--sombra-1);
-    overflow: hidden;
-    transition: box-shadow var(--rapido), border-color var(--rapido), transform var(--rapido);
-  }
-  .marco.tema .mas-grupos > ul.opciones > li:hover {
-    box-shadow: var(--sombra-2);
-    border-color: var(--borde-fuerte) !important;
-    transform: translateY(-1px);
-  }
-  .marco.tema .mas-grupos > ul.opciones a {
-    min-height: 96px;
-    padding: 18px;
-    align-items: flex-start;
-  }
-  .marco.tema .panel:has(> .mas-grupos) > form.opciones,
-  .marco.tema .panel:has(> .mas-grupos) > ul.opciones {
-    max-width: 380px;
-  }
-}
-
-/* Revisar: en computadora, la tarjeta centrada y más ancha */
-@media (min-width: 900px) {
-  .marco.tema .panel:has(> .revisar) > .revisar-arriba,
-  .marco.tema .panel:has(> .revisar) > .revisar-encabezado,
-  .marco.tema .panel:has(> .revisar) > .aviso,
-  .marco.tema .panel:has(> .revisar) > .revisar {
-    max-width: 760px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-@media (max-width: 899px) {
-  .marco.tema .revisar-encabezado {
-    margin-bottom: 10px;
-  }
-}
-
-/* Casa sin foto: un marcador cuidado que invita a subirlas */
-.marco.tema .casa-item-foto .sin-foto {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 4px;
-  width: 100%;
-  height: 100%;
-  padding: 8px;
-  text-align: center;
-  color: #00735a;
-  background:
-    linear-gradient(135deg, rgb(0 168 132 / 7%), rgb(0 168 132 / 14%)),
-    #f4f8f6;
-  box-shadow: inset 0 0 0 1.5px rgb(0 135 106 / 22%);
-  border-radius: inherit;
-}
-
 /* Mientras carga: la forma de lo que viene, en gris suave */
-.marco.tema .esqueleto {
-  display: grid;
-  gap: 16px;
-}
-.marco.tema .esqueleto-encabezado {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-.marco.tema .esqueleto-cifras {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.marco.tema .esqueleto-lista,
-.marco.tema .esqueleto-tarjetas {
-  display: grid;
-  gap: 10px;
-}
-@media (min-width: 900px) {
-  .marco.tema .esqueleto-cifras {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .marco.tema .esqueleto-tarjetas {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
-  }
-}
-.marco.tema .hueso {
-  display: block;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #e6ebe8 0%, #f1f4f2 50%, #e6ebe8 100%);
-  background-size: 200% 100%;
-}
-.marco.tema .hueso.titulo {
-  width: min(260px, 60%);
-  height: 30px;
-}
-.marco.tema .hueso.linea {
-  width: min(380px, 80%);
-  height: 14px;
-}
-.marco.tema .hueso.cifra {
-  height: 84px;
-  border-radius: var(--radio-g);
-}
-.marco.tema .hueso.fila {
-  height: 76px;
-  border-radius: var(--radio-g);
-}
-.marco.tema .esqueleto-tarjetas .hueso.fila {
-  height: 140px;
-}
-.marco.tema .hueso.calendario {
-  height: 520px;
-  border-radius: var(--radio-g);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .marco.tema .hueso {
-    animation: hueso-brillo 1.4s ease-in-out infinite;
-  }
-}
 @keyframes hueso-brillo {
   from {
     background-position: 100% 0;
@@ -5768,8 +1462,7 @@ body:has(.marco.tema) {
     animation-iteration-count: 1 !important;
   }
   .marco.tema main button:active,
-  .marco.tema main .boton:active,
-  .marco.tema .mas-grupos > ul.opciones > li:hover {
+  .marco.tema main .boton:active {
     transform: none;
   }
 }
@@ -6440,76 +2133,17 @@ html body .marco.tema {
   --ios-verde-texto: #00664f;
 }
 
-/* ---- Verde de texto: enlaces, etiquetas y títulos verdes ---- */
-html body .marco.tema :is(
-    .volver,
-    .ver-negocio,
-    .enlace,
-    .titulo-seccion a,
-    .por-que a,
-    .etiqueta,
-    .propuesta-titulo,
-    .hoy-hora,
-    .seguimiento.vence,
-    .cal-agendar,
-    .preguntar-patty,
-    .patty-enlace,
-    .esperan-etiqueta.respuesta,
-    .esperan-mas,
-    .cierre-comision,
-    .barra-valor,
-    .ya-lo-hice,
-    .casa-estado,
-    .casa-editar summary,
-    .ficha-lateral details summary,
-    .cal-cuantas,
-    .cal-cita-estado.ok,
-    .casa-item-operacion,
-    .casa-item-pie .movimiento.activo,
-    .dia-libre strong,
-    .dia-texto > strong,
-    .ficha-accion,
-    .revisar-ver,
-    .revisar-etiqueta,
-    button.revisar-yo,
-    .chat-lista .hora.nueva,
-    .guia-nota strong,
-    .casa-foto-ia summary,
-    .burbuja .autor
-  ) {
-  color: var(--verde-texto) !important;
-}
-html body .marco.tema main .enlace:hover {
-  color: #004d3c !important;
-}
-html body .marco.tema :is(.patty-sugerencias button, .patty-atajos button) {
-  color: var(--verde-texto) !important;
-}
-
-/* Enlaces de texto a opacidad completa (el 75 % de "No, estoy libre" lo dejaba en 3,6:1). */
-html body .marco.tema .enlace:not(:disabled) {
-  opacity: 1;
-}
-/* Verde lleno con letra blanca: #008069 (4,9:1); el #00a884 de WhatsApp daba 3:1. */
-html body .marco.tema :is(button.verde, .boton.verde, .guia-nota-botones button:not(.secundario), .guia-parar, .patty-casa-botones button.primario, .patty-mini.primario):not(:disabled) {
-  background: var(--verde-fondo) !important;
-  border-color: var(--verde-fondo) !important;
-  color: #fff !important;
-}
-
 /* ---- Tarjetas que son un enlace: sin subrayado, con foco visible ---- */
-.marco.tema a.tarjeta,
-.marco.tema a:has(> div, > section, > article, > .tarjeta) {
+.marco.tema a:has(> div, > section, > article) {
   text-decoration: none;
 }
-.marco.tema a.tarjeta:focus-visible,
-.marco.tema a:has(> div, > section, > article, > .tarjeta):focus-visible {
+.marco.tema a:has(> div, > section, > article):focus-visible {
   outline: 3px solid var(--verde-texto);
   outline-offset: 2px;
 }
 
 /* ---- Botones deshabilitados: gris, letra gris legible (5,1:1), sin sombra ---- */
-html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton, input[type="submit"]):is(:disabled, [aria-disabled="true"]):not(.enlace):not([class^="u-"], [class*=" u-"]) {
+html body .marco.tema main :is(button, .boton, input[type="submit"]):is(:disabled, [aria-disabled="true"]):not([class^="u-"], [class*=" u-"]) {
   background: #e9edef !important;
   background-image: none !important;
   color: #54656f !important;
@@ -6518,7 +2152,7 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton, i
   opacity: 1 !important;
   cursor: not-allowed;
 }
-html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):is(:disabled, [aria-disabled="true"]) svg {
+html body .marco.tema main :is(button, .boton):is(:disabled, [aria-disabled="true"]) svg {
   color: #54656f;
 }
 
@@ -6652,119 +2286,13 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
   html body .marco.tema .panel {
     padding-bottom: calc(var(--nav-alto) + 16px);
   }
-  html body .marco.tema .panel:has(.barra-chat) {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-  /* El chat de la asistente en su pantalla llega hasta la barra (el círculo marcado queda encima de su caja). */
-  html body .marco.tema .patty-chat.pagina {
-    bottom: calc(var(--nav-alto) + var(--nav-saliente));
-  }
-  html body .marco.tema .ajustes-guardar {
-    bottom: calc(var(--nav-alto) + var(--nav-saliente) - 6px);
-  }
-  /* El chat abierto tapa la barra (pantalla completa, como antes). */
-  .marco.tema .patty-panel {
-    z-index: 50;
-  }
-
-  /* ---- Letra mínima: 14 px en lo que se lee (13 px solo en insignias y etiquetas sobre fotos) ---- */
-  html body .marco.tema :is(
-      .etiqueta,
-      .insignia,
-      .burbuja .meta,
-      .nota-prueba,
-      .punto,
-      .burbuja .autor,
-      .etapa,
-      .barra-chat-nombre .etapa,
-      .cal-horas span,
-      .cal-mes-dia-semana,
-      .cal-mes-celda,
-      .dias-etapa,
-      .cal-traslado,
-      .cal-cabecera a small,
-      .guia-nombre,
-      .esperan-etiqueta,
-      .barra-valor,
-      .barra-cierres,
-      .ficha-dato-titulo,
-      .casa-foto-principal,
-      .patty-titulo small,
-      .patty-hora,
-      .cal-cuantas,
-      .cal-cita-hora,
-      .cal-cita-casa,
-      .cal-cita-estado,
-      .cal-bloqueo > span,
-      .cal-mes-bloqueo,
-      .casa-variante-etiqueta,
-      .casa-variantes .enlace,
-      .casa-foto-ia .enlace,
-      .redes-fotos span,
-      .casa-item-operacion,
-      .casa-item-estado,
-      .casa-item-fotos,
-      .casa-item-precio small,
-      .casa-item-pie > span,
-      .casa-item-foto .sin-foto-texto,
-      .patty-insignia,
-      .semana-dia small,
-      .etapas-selector .etapa small,
-      .ficha-accion,
-      .borrador-ayuda,
-      .revisar-tipo,
-      .revisar-ayuda,
-      .patty-mini,
-      .patty-pdf-icono,
-      .patty-pdf-texto small,
-      .bloquear-paso span,
-      .elegir-dia-chips button small,
-      .bloquear-rato small,
-      .fc-accion > span,
-      .fc-sigue-etiqueta,
-      .fc-paso-nombre,
-      .fc-dia-titulo,
-      .fc-autor,
-      .fc-casa-marca,
-      .fc-ficha dt,
-      .fc-ficha small
-    ) {
-    font-size: 14px;
-  }
-  html body .marco.tema :is(
-      .etiqueta,
-      .insignia,
-      .punto,
-      .guia-nombre,
-      .casa-foto-principal,
-      .patty-insignia,
-      .patty-pdf-icono,
-      .cal-cita-estado,
-      .casa-item-fotos,
-      .casa-item-foto .sin-foto-texto,
-      .casa-variante-etiqueta,
-      .redes-fotos span
-    ) {
-    font-size: 13px;
-  }
-
-  /* ---- Objetivos táctiles de 44 px (sin agrandar lo que se ve) ---- */
-  html body .marco.tema main :is(.ver-negocio, .volver, a.enlace, button.enlace, .titulo-seccion a, .por-que a, .esperan-mas) {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
   /* Un enlace suelto dentro de un párrafo (“Prefiero llenar el formulario”): el área crece, la línea no. */
   html body .marco.tema main p > a:not([class]) {
     padding-block: 13px;
   }
-  html body .marco.tema main .filtro-etapas a,
-  html body .marco.tema main .casas-filtros a {
-    min-height: 44px;
-  }
 
   /* ---- Tiras de chips y pestañas que se deslizan (app/panel/tiras.tsx marca hacia dónde hay más) ---- */
-  html body .marco.tema :is(.tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas) {
+  html body .marco.tema .tira-desliza {
     overflow-x: auto;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
@@ -6773,45 +2301,25 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
   }
-  html body .marco.tema :is(.tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas) > * {
+  html body .marco.tema .tira-desliza > * {
     scroll-snap-align: start;
   }
-  html body .marco.tema :is(.tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas)[data-desliza="no"] {
+  html body .marco.tema .tira-desliza[data-desliza="no"] {
     -webkit-mask-image: none;
     mask-image: none;
   }
-  html body .marco.tema :is(.tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas)[data-desliza="izquierda"] {
+  html body .marco.tema .tira-desliza[data-desliza="izquierda"] {
     -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
     mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
   }
-  html body .marco.tema :is(.tira-desliza, main .filtro-etapas, main .casas-filtros, main .etapas-selector, .rapidas)[data-desliza="ambos"] {
+  html body .marco.tema .tira-desliza[data-desliza="ambos"] {
     -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 56px), transparent);
     mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 56px), transparent);
   }
 
-  /* ---- Encabezados: "‹ atrás" de 44 px y el título a la misma altura en todas las pantallas ---- */
-  html body .marco.tema main > p:has(> .volver) {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    margin: -6px 0 4px -4px;
-  }
-  html body .marco.tema main > p:has(> .volver) + .encabezado {
-    margin-top: 0;
-  }
-
   /* ---- Remates de QA: contraste, letra de 13 px y objetivos de 44 px que quedaban cortos ---- */
-  /* El día de hoy: blanco sobre el verde de fondo (4,9:1; con el verde de la marca eran 3,0:1). */
-  html body .marco.tema :is(.cal-cabecera a.hoy strong, .cal-mes-celda.hoy strong, .elegir-dia-chips button.activo) {
-    background: var(--verde-fondo);
-  }
-  /* "Principal" sobre la foto: verde de texto (4,49 → 6,9:1 sobre el blanco de la etiqueta). */
-  html body .marco.tema .casa-foto-principal {
-    color: var(--verde-texto);
-  }
   /* "Quitar" de cada foto: rojo. La regla de los botones chicos (!important) lo dejaba verde. */
-  html body .marco.tema main button.chico.peligro,
-  html body .marco.tema main .casa-foto-botones form:last-child button {
+  html body .marco.tema main button.chico.peligro {
     color: #b42318 !important;
   }
 }
@@ -6906,31 +2414,6 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
 .tk.tk-agotado .tk-sub {
   color: var(--t-texto-agotado);
 }
-.tk .tk-titulo-tarjeta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.tk .tk-aviso {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-weight: 600;
-}
-.tk.tk-poco .tk-aviso {
-  background: var(--t-fondo-poco);
-  color: var(--t-texto-poco);
-}
-.tk.tk-agotado .tk-aviso {
-  background: var(--t-fondo-agotado);
-  color: var(--t-texto-agotado);
-}
-.tk-tarjeta .fila strong {
-  color: var(--m-texto, #111b21);
-}
-.tk-tarjeta.tk-agotado .fila strong {
-  color: var(--t-texto-agotado);
-}
 /* En el menú lateral: una fila sobre la cuenta; en el riel contraído, solo el anillo con su globo. */
 .tk-menu {
   display: none;
@@ -6991,10 +2474,6 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
   .marco.tema .lateral .tk-menu.tk-agotado .tk-linea strong {
     color: var(--t-texto-agotado);
   }
-  .marco.tema .lateral .tk-menu .tk-suave {
-    color: var(--m-suave);
-    font-weight: 400;
-  }
   .marco.tema .lateral.plegado .tk-menu {
     justify-content: center;
     width: 48px;
@@ -7042,41 +2521,6 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
   }
   html[data-teclado="abierto"] body .marco.tema > .banda-demo {
     display: none;
-  }
-  /* La cabecera del chat, más baja: solo el nombre. */
-  html[data-teclado="abierto"] body .marco.tema .panel:has(.barra-chat) {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-}
-
-/* ================================================================================================
-   Pulido final del teléfono: contraste AA en la agenda y los estados vacíos, objetivos táctiles de 44 px y el mapa
-   del cerebro sin salirse de la pantalla.
-   ================================================================================================ */
-html body .marco.tema .vacio-bloque .vacio-texto,
-html body .marco.tema .vacio-bloque p:not(.vacio-titulo) {
-  color: #3b4650;
-}
-html body .marco.tema .vacio-bloque .vacio-titulo {
-  color: #111b21;
-}
-html body .marco.tema .vacio {
-  color: #46525c;
-}
-@media (max-width: 899px) {
-  /* La casilla de "Avisarle al cliente": toda la fila (44 px) se toca. */
-  html body .marco.tema main label.casilla {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-block: 4px;
-  }
-  html body .marco.tema main label.casilla input[type="checkbox"] {
-    width: 28px;
-    height: 28px;
-    flex: 0 0 28px;
-    margin: 0;
   }
 }
 }

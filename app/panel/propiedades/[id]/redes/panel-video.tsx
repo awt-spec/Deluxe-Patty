@@ -567,6 +567,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="video"
+          visible={activa}
           sugerencias={sugerenciasDe("video", d.casa, { fotos: reales.length, demo: d.demo })}
           ayuda={`Dime qué cambiar con tus palabras: ${reales.length > 1 ? `«pon ${d.demo ? "la foto 2" : "la fachada"} de primera», «quita la escena 3» o ` : ""}«hazlo de 20 segundos». El precio y los datos los pone la ficha; la música se elige con su botón.`}
           pedir={alChat}

@@ -139,11 +139,16 @@ export function porQueEncaja(b: Busca, c: Pick<CasaPropuesta, "precio" | "moneda
 }
 
 /**
- * Las casas que el cliente ya conoce: la que le interesa (por la que ofreció), las que visitó o tiene agendadas —también si se canceló— y
+ * Las casas que el cliente ya conoce: la que le interesa, por las que ofreció, las que visitó o tiene agendadas —también si se canceló— y
  * la del anuncio por el que escribió. Decirle «acaba de entrar una casa» de una de esas suena a que nadie se acuerda de él.
+ * `ofertas`: las de su Historia, que solo guarda el título («Oferta de $280.000,00 por Casa moderna»); se busca entre `casas`.
  */
-export function casasQueConoce(c: { propiedad_interes_id: string | null; citas: { propiedad_id: string | null }[]; anuncio: { propiedad_id: string } | null }) {
+export function casasQueConoce(
+  c: { propiedad_interes_id: string | null; citas: { propiedad_id: string | null }[]; anuncio: { propiedad_id: string } | null; ofertas?: string[] },
+  casas: Pick<CasaPropuesta, "id" | "titulo">[] = [],
+) {
   const conoce = new Map<string, "interes" | "visita">();
+  for (const { id, titulo } of casas) if (c.ofertas?.some((o) => o.endsWith(` por ${titulo.trim()}`))) conoce.set(id, "interes");
   if (c.anuncio) conoce.set(c.anuncio.propiedad_id, "interes");
   for (const { propiedad_id } of c.citas) if (propiedad_id) conoce.set(propiedad_id, "visita");
   if (c.propiedad_interes_id) conoce.set(c.propiedad_interes_id, "interes");

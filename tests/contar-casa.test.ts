@@ -175,6 +175,29 @@ describe("la conversación", () => {
     expect(anotar(altaVacia(), { zona: "Condominio en Lindora" }, "condominio en Lindora").duda).toBeNull();
   });
 
+  it("un lugar que no está en la lista se confirma: no pregunta otra vez dónde queda lo que ya dijo", () => {
+    let a = decir(altaVacia(), "Vendo finca en Turrialba en 180 millones");
+    expect(ultima(a)).toBe("Anoté: finca en venta y ₡180.000.000. No tengo «Turrialba» en mi lista de zonas. ¿Se llama así?");
+    expect(a.casa.zona ?? null).toBeNull();
+    a = tocarLa(a, "Sí, así se llama");
+    expect(a.casa.zona).toBe("Turrialba");
+    expect(ultima(decir(altaVacia(), "Vendo casa en Escasu en $450 mil"))).toContain("No conozco «Escasu». ¿Es Escazú?");
+    for (const [dicho, lugar] of [
+      ["Casa en venta en La Fortuna, 3 cuartos, $250 mil", "La Fortuna"],
+      ["Alquilo casa de playa en Santa Teresa por $900 al mes", "Santa Teresa"],
+      ["Lote en venta. Está en San Vito de Coto Brus", "San Vito de Coto Brus"],
+      ["Casa en Nosara\nPrecio: $300.000\nTres cuartos", "Nosara"],
+    ] as const)
+      expect(entenderCasa(dicho, {}).zona, dicho).toBe(lugar);
+  });
+
+  it("lo que va después de «en» no siempre es un lugar, y el que ya se sabe no se cambia", () => {
+    for (const t of ["Vendo casa en Condominio Las Palmas en $300 mil", "Casa en Excelente Estado", "Casa en excelente estado", "Lote en venta en Costa Rica", "Propiedad publicada en Encuentra24", "Casa con pisos en Porcelanato", "Apartamento en Segundo Piso"])
+      expect(entenderCasa(t, {}).zona ?? null, t).toBeNull();
+    expect(entenderCasa("La casa queda en Barrio Dent", { zona: "Los Yoses" }).zona).toBe("Los Yoses");
+    expect(entenderCasa("La casa queda en Barrio Dent", { canton: "San José" })).toMatchObject({ canton: "San José" });
+  });
+
   it("lo que sabe y lo que usa se ofrece para tocar", () => {
     const a = decir(altaVacia(), "Casa en venta, 450 mil");
     expect(opcionesDe(a, ["Lindora", "Escazú"]).map((o) => o.texto)).toEqual(["Lindora", "Escazú", "Después"]);

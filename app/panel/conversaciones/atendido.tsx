@@ -2,6 +2,7 @@
 
 import { aQuien, type Persona } from "@/lib/panel/chat-reglas";
 import { BotonEnviar } from "../boton-enviar";
+import { useDudaLeida } from "../revisar/envio";
 import { CampoArea, CampoFichas } from "../ui/campos";
 import { Dialogo } from "../ui/dialogo";
 import { Formulario } from "../ui/formulario";
@@ -30,13 +31,14 @@ export function Atendido({
   sigue: "patty" | "yo";
 }) {
   const persona = aQuien(cliente);
+  const guardar = useDudaLeida(atendido);
   const listo = () => {
     alCerrar();
     alListo?.();
   };
   return (
     <Dialogo abierto={abierto} alCerrar={alCerrar} titulo={`¿Quién sigue con ${persona}?`}>
-      <Formulario accion={atendido} alDeshacer={deshacerChat} alListo={listo} className="u-chat-forma" etiqueta={`Ya atendiste a ${persona}`}>
+      <Formulario accion={guardar} alDeshacer={deshacerChat} alListo={listo} className="u-chat-forma" etiqueta={`Ya atendiste a ${persona}`}>
         <input type="hidden" name="conversacion" value={conversacion} />
         <CampoFichas
           nombre="sigue"

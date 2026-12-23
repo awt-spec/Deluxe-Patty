@@ -7,6 +7,7 @@ import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { unirCliente } from "../acciones";
+import { Correo } from "./correo";
 import { Pedido } from "./pedido";
 import type { Candidato, ParUnir } from "./unir-datos";
 import "./ventanas.css";
@@ -83,7 +84,11 @@ function Comparar({ par, alCerrar }: { par: ParUnir; alCerrar: () => void }) {
             <span className="u-cliente-par-datos">
               <strong className="u-cliente-par-nombre">{f.nombre}</strong>
               {f.nombre !== f.telefono && <span>{f.telefono}</span>}
-              {f.email && <span className="u-cliente-par-correo">{f.email}</span>}
+              {f.email && (
+                <span className="u-cliente-par-correo">
+                  <Correo correo={f.email} />
+                </span>
+              )}
               <span className="u-cliente-par-pie">
                 <ChipEtapa etapa={f.etapa} /> Llegó {f.desde}
               </span>
@@ -98,7 +103,7 @@ function Comparar({ par, alCerrar }: { par: ParUnir; alCerrar: () => void }) {
               <div key={r.dato} className="u-cliente-queda-renglon">
                 <dt>{r.dato}</dt>
                 <dd>
-                  {r.queda ?? "Ninguno"}
+                  {r.queda === null ? "Ninguno" : <Correo correo={r.queda} />}
                   {r.ojo && <span className="u-cliente-queda-ojo">{r.ojo}</span>}
                 </dd>
               </div>

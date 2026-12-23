@@ -52,6 +52,7 @@ export function PanelImagen({
   cambiar,
   imagenes,
   texto,
+  activa,
 }: {
   d: DatosEstudio;
   opciones: OpcionFoto[];
@@ -62,6 +63,7 @@ export function PanelImagen({
   cambiar: (a: AjustesFoto) => void;
   imagenes: Imagenes;
   texto: string;
+  activa: boolean;
 }) {
   const router = useRouter();
   const pedido = useSearchParams().get("formato");
@@ -250,6 +252,7 @@ export function PanelImagen({
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="imagen"
+          visible={activa}
           sugerencias={sugerenciasDe("imagen", d.casa, { fotos: grupos.length, imagenesConIA: d.demo || !d.sinMejorar, demo: d.demo })}
           ayuda={[
             grupos.length > 1 && `Dime qué foto usar, por ejemplo «${d.demo ? "la foto 2" : "la de la entrada"}».`,

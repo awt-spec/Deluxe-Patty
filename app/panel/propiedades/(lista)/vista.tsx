@@ -285,13 +285,16 @@ function recordarVista(vista: VistaCasas) {
 
 const resumenDe = (casas: Casa[], totales: TotalesCasas) => resumenCartera(totales, casas.filter((c) => c.enOferta && c.operacion === "alquiler").length);
 
-/** Con cada filtro se ofrece lo que hay con los demás puestos. */
+/** Con cada filtro se ofrece lo que hay con los demás puestos. Cuáles hay no depende de lo elegido: así la barra no cambia de lugar. */
 function opcionesDeFiltro(casas: Casa[], aqui: Casa[], e: ElegidoCasas): OpcionesDeFiltro {
   const con = (cambio: Partial<ElegidoCasas>) => aqui.filter((c) => pasaFiltros(c, { ...e, ...cambio }));
   const enMoneda = (m: Moneda) => casas.filter((c) => c.precio !== null && c.moneda === m).length;
+  const varias = (dato: (c: Casa) => string | null) => opcionesDe(casas, dato).length > 1;
   return {
     operacion: new Set(casas.map((c) => c.operacion)).size > 1,
+    zona: varias((c) => c.zona),
     zonas: opcionesDe(con({ zona: "" }), (c) => c.zona),
+    tipo: varias((c) => c.tipo),
     tipos: opcionesDe(con({ tipo: "" }), (c) => c.tipo),
     cuartos: casas.some((c) => (c.habitaciones ?? 0) > 0),
     monedas: (["USD", "CRC"] as const).filter((m) => enMoneda(m) > 0).sort((a, b) => enMoneda(b) - enMoneda(a)),

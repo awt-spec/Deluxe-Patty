@@ -1,30 +1,54 @@
 import type { AvisoPanel } from "./atencion-reglas";
+import { CHATS_QUE_ESPERAN } from "./revisar-reglas";
+import { contadoresDe } from "./secciones";
 
 // Lo de hoy en una línea, para abrir el chat con la asistente: "2 clientes te esperan · 1 visita hoy · 3 llamadas". La arma
-// el código con los mismos avisos de la campana y el Inicio (nunca dicen cosas distintas) y cada parte lleva a su lugar.
+// el código con los mismos avisos de la campana y el Inicio y con los mismos números del menú (nunca dicen cosas distintas), y
+// cada parte lleva a su lugar. De esos avisos sale también quién espera, para cuando se lo preguntan.
 
 export type ParteDeHoy = { texto: string; href: string; urgente?: boolean };
 
 const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const tipos = (avisos: AvisoPanel[], ...cuales: AvisoPanel["tipo"][]) => avisos.filter((a) => cuales.includes(a.tipo));
+/** Los que esperan respuesta: los que cuenta el menú en Chats. */
+const queEsperan = (avisos: AvisoPanel[]) => tipos(avisos, "respuesta", "hablar", "sin_contestar");
+
+const MAX_QUE_ESPERAN = 20;
+
+/** Quién espera respuesta ahora, para lo que sabe la asistente. Lo que escribió cada cliente no va: lo lee en su chat. */
+export function quienesEsperan(avisos: AvisoPanel[]): string {
+  const uno = new Map(queEsperan(avisos).map((a) => [a.href, `- ${a.titulo}${a.cuando ? ` (${a.cuando})` : ""}`]));
+  if (!uno.size) return "Clientes que esperan respuesta ahora: ninguno.";
+  const lineas = [...uno.values()];
+  return [
+    `Clientes que esperan respuesta ahora (${lineas.length}; se atienden en [Chats](${CHATS_QUE_ESPERAN})):`,
+    ...lineas.slice(0, MAX_QUE_ESPERAN),
+    ...(lineas.length > MAX_QUE_ESPERAN ? [`- y ${lineas.length - MAX_QUE_ESPERAN} más`] : []),
+  ].join("\n");
+}
 
 /** Vacía si no hay nada pendiente. Con uno solo, el enlace va directo a él. */
 export function lineaDeHoy(avisos: AvisoPanel[]): ParteDeHoy[] {
-  const de = (...tipos: AvisoPanel["tipo"][]) => avisos.filter((a) => tipos.includes(a.tipo));
-  const parte = (hrefs: string[], uno: string, varios: string, lugar: string, urgente = false): ParteDeHoy[] =>
-    hrefs.length ? [{ texto: cuantos(hrefs.length, uno, varios), href: hrefs.length === 1 ? hrefs[0]! : lugar, ...(urgente ? { urgente } : {}) }] : [];
-  const dirs = (lista: AvisoPanel[]) => lista.map((a) => a.href);
-  // Por cliente, como el número del menú: quien escribió dos veces cuenta una.
-  const esperan = [...new Set(dirs(de("respuesta", "hablar")))];
+  const n = contadoresDe(avisos);
+  const de = (...cuales: AvisoPanel["tipo"][]) => tipos(avisos, ...cuales);
+  /** Quien escribió dos veces es uno. */
+  const parte = (lista: AvisoPanel[], total: number, texto: string, lugar: string, urgente = false): ParteDeHoy[] => {
+    const hrefs = [...new Set(lista.map((a) => a.href))];
+    return total ? [{ texto, href: total === 1 && hrefs.length === 1 ? hrefs[0]! : lugar, ...(urgente ? { urgente } : {}) }] : [];
+  };
+  const noLlego = de("no_llego");
+  const porAnotar = de("visita_sin_resultado");
+  const llamadas = n.clientes?.n ?? 0;
   const dudas = de("duda")[0];
   const duenos = de("duenos")[0];
   return [
-    ...parte(esperan, "cliente te espera", "clientes te esperan", "/panel/revisar", true),
-    ...parte(dirs(de("no_llego")), "mensaje no llegó", "mensajes no llegaron", "/panel/conversaciones", true),
-    ...parte(dirs(de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy")), "visita hoy", "visitas hoy", "/panel/agenda?vista=dia"),
-    ...parte(dirs(de("visita_sin_resultado")), "visita por anotar", "visitas por anotar", "/panel/agenda?vista=lista&ver=sin_anotar"),
-    ...parte(dirs(de("seguimiento")), "llamada", "llamadas", "/panel/clientes?ver=atencion"),
-    ...parte(dirs(de("anuncio")), "anuncio por renovar", "anuncios por renovar", "/panel/anuncios"),
-    ...(dudas ? [{ texto: cuantos(dudas.cuantos ?? 1, "pregunta para ti", "preguntas para ti"), href: dudas.href }] : []),
-    ...(duenos ? [{ texto: cuantos(duenos.cuantos ?? 1, "dueño nuevo", "dueños nuevos"), href: duenos.href }] : []),
+    ...parte(queEsperan(avisos), n.chats?.n ?? 0, n.chats?.dice ?? "", CHATS_QUE_ESPERAN, true),
+    ...parte(noLlego, noLlego.length, cuantos(noLlego.length, "mensaje no llegó", "mensajes no llegaron"), "/panel/conversaciones", true),
+    ...parte(de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy"), n.agenda?.n ?? 0, n.agenda?.dice ?? "", "/panel/agenda?vista=dia"),
+    ...parte(porAnotar, porAnotar.length, cuantos(porAnotar.length, "visita por anotar", "visitas por anotar"), "/panel/agenda?vista=lista&ver=sin_anotar"),
+    ...parte(de("seguimiento"), llamadas, cuantos(llamadas, "llamada", "llamadas"), "/panel/clientes?ver=atencion"),
+    ...parte(de("anuncio"), n.anuncios?.n ?? 0, n.anuncios?.dice ?? "", "/panel/anuncios"),
+    ...(dudas && n.cerebro ? [{ texto: n.cerebro.dice, href: dudas.href }] : []),
+    ...(duenos && n.duenos ? [{ texto: cuantos(n.duenos.n, "dueño nuevo", "dueños nuevos"), href: duenos.href }] : []),
   ];
 }

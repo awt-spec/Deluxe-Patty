@@ -206,6 +206,7 @@ export function PanelTexto({
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="texto"
+          visible={activa}
           sugerencias={sugerenciasDe("texto", d.casa)}
           ayuda="Dime cómo lo quieres («más corto», «sin hashtags»). Solo uso lo que dice la ficha y lo que tú me digas; el precio, el código y tu contacto se quedan."
           pedir={alChat}

@@ -13,7 +13,7 @@ import { porAnotar } from "@/lib/panel/como-te-fue";
 import { leerPreparacion } from "@/lib/panel/preparar-visita";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { leerFichaDeVisita } from "@/lib/panel/visita-datos";
-import { comoAvisar, comoSeLlama, momentoDe, primerNombre } from "@/lib/panel/visita-reglas";
+import { comoAvisar, comoSeLlama, enTitulo, momentoDe, primerNombre, sinPartir } from "@/lib/panel/visita-reglas";
 import { IconoAlerta, IconoReloj } from "../../../iconos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, Columna, Enlace, Pagina, Rejilla, Tarjeta } from "../../../ui/piezas";
 import { ComoTeFue } from "../../como-te-fue";
@@ -83,7 +83,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
     <Pagina className="u-visita">
       <Cabecera
         migas={[{ texto: "Agenda", href: enlaceAgenda({ vista: "dia", fecha: dia, visita: v.id }) }, { texto: "Visita" }]}
-        titulo={`Visita con ${comoSeLlama(v.cliente)}`}
+        titulo={`Visita con ${enTitulo(v.cliente)}`}
         junto={
           <Chip tono={estado.tono} punto>
             {estado.texto}
@@ -188,12 +188,12 @@ function Camino({
             {esAhora && <p className="u-visita-camino-hora">Es ahora: termina a las {hasta}</p>}
             {va && (
               <p className={va.arreglo ? undefined : "u-visita-camino-hora"}>
-                {sinPartirHora(va.texto)} {va.arreglo && <Enlace href={v.casa ? va.arreglo.href : "#casa"}>{va.arreglo.texto}</Enlace>}
+                {sinPartir(va.texto)} {va.arreglo && <Enlace href={v.casa ? va.arreglo.href : "#casa"}>{va.arreglo.texto}</Enlace>}
               </p>
             )}
             {tarde && (
               <p>
-                {tarde} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla a otra hora</Enlace>
+                {sinPartir(tarde)} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla a otra hora</Enlace>
               </p>
             )}
             {va && !va.arreglo && <p className="u-suave">El camino es al centro de {donde}, no a la casa.</p>}

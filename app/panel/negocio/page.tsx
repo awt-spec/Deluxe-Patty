@@ -81,7 +81,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
       <ComisionesPorMes base={base} />
       <Cierres base={base} />
 
-      <Rejilla igual className="u-resultados-porque">
+      <Rejilla igual className="u-resultados-porque u-resultados-anchos">
         <HastaDonde r={r} sinAnotar={listas.find((l) => l.clave === "sin-anotar")?.total ?? 0} />
         <DeDondeVienen r={r} anuncios={anuncios} />
       </Rejilla>

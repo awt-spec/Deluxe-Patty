@@ -21,6 +21,7 @@ import { ProveedorContadores } from "./ui/contadores";
 import { AvisosFlotantes } from "./ui/aviso-flotante";
 import { MarcoCliente } from "./ui/marco-cliente";
 import { Rastro } from "./ui/rastro";
+import { SinSaltar } from "./ui/sin-saltar";
 import "./ui/ui.css";
 import "./ui/marco.css";
 
@@ -113,6 +114,8 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
       <AvisosFlotantes />
       <Suspense fallback={null}>
         <Rastro />
+        {/* Los números se piden otra vez cada vez que el servidor dibuja el marco: así sabe que llegó algo nuevo. */}
+        <SinSaltar vez={contadores} />
       </Suspense>
       <TirasDesliza />
       <TecladoMovil />

@@ -20,7 +20,6 @@ export class ErrorDocumento extends Error {
 }
 
 export const EXTENSIONES_TEXTO = ["txt", "csv", "tsv", "md"];
-export const EXTENSIONES_DOCUMENTO = ["docx", "xlsx", ...EXTENSIONES_TEXTO];
 
 export const extensionDe = (nombre: string) => (nombre.toLowerCase().match(/\.([a-z0-9]{1,5})$/)?.[1] ?? "");
 

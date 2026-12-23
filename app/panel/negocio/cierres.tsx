@@ -122,7 +122,8 @@ function TablaMeses({ meses, monedas, total }: { meses: MesDibujado[]; monedas: 
 // --- Tus cierres --------------------------------------------------------------------------------------------------
 
 const COLUMNAS: ColumnaTabla[] = [
-  { clave: "cliente", titulo: "Cliente y casa", orden: "asc", ancho: "25%" },
+  // Lo que sobre es para el nombre de la casa.
+  { clave: "cliente", titulo: "Cliente y casa", orden: "asc", ancho: "40%" },
   { clave: "comision", titulo: "Tu comisión", lado: "derecha", orden: "desc", tel: "arriba" },
   { clave: "fecha", titulo: "Cerró", orden: "desc" },
   { clave: "lista", titulo: "Pedía", lado: "derecha", orden: "desc", tel: "no" },

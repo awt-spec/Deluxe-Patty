@@ -22,24 +22,31 @@ import { Sobre } from "./sobre";
 const NADA_ESCRITO: Escritos = {};
 const NADIE: string[] = [];
 
-/**
- * Al abrir a alguien se ve lo último que dijo y los botones, aunque la ventana sea chica. Lo que no se esconde al bajar: al llegar, las
- * pestañas; después, quién es.
- */
-function acomodar(aqui: HTMLElement, alLlegar: boolean) {
-  const { top } = aqui.getBoundingClientRect();
-  const pestanas = alLlegar ? aqui.closest(".u-revisar")?.querySelector(".u-revisar-pestanas") : null;
-  const tope = (pestanas?.getBoundingClientRect().top ?? top) - parseFloat(getComputedStyle(aqui).scrollMarginTop);
-  const dicho = aqui.querySelector(".u-revisar-dicho")?.getBoundingClientRect();
+const tramo = (e: Element) => {
+  const { top, bottom } = e.getBoundingClientRect();
+  return { arriba: top, abajo: bottom };
+};
+
+/** Al abrir a alguien se ve lo último que dijo y los botones, aunque la ventana sea chica. */
+function acomodar(aqui: HTMLElement) {
+  const estilo = getComputedStyle(aqui);
+  const { arriba } = tramo(aqui);
+  const tope = arriba - parseFloat(estilo.scrollMarginTop);
+  const dicho = aqui.querySelector(".u-revisar-dicho");
   const pie = aqui.querySelector(".u-revisar-pie");
   let baja = 0;
   // Su principio quedó más arriba de lo que se ve: se vuelve ahí.
-  if (top < 0) baja = tope;
-  else if (dicho && pie) {
-    const p = pie.getBoundingClientRect();
-    // La caja monta 1 px sobre lo de arriba: el borde es uno solo.
-    baja = cuantoBaja({ dicho: dicho.bottom - 1, pie: { arriba: p.top, abajo: p.bottom }, libre: window.innerHeight - parseFloat(getComputedStyle(pie).bottom), tope });
-  }
+  if (arriba < 0) baja = tope;
+  else if (dicho && pie)
+    baja = cuantoBaja({
+      // La caja monta 1 px sobre lo de arriba: el borde es uno solo.
+      dicho: tramo(dicho).abajo - 1,
+      pie: tramo(pie),
+      libre: window.innerHeight - parseFloat(getComputedStyle(pie).bottom),
+      tope,
+      barra: parseFloat(estilo.getPropertyValue("--u-barra-alto")),
+      cabecera: [...document.querySelectorAll(".u-revisar .u-cabecera a, .u-revisar-pestanas, .u-revisar-paso button")].map(tramo),
+    });
   if (baja) window.scrollBy({ top: baja, behavior: "instant" });
 }
 
@@ -69,9 +76,7 @@ export function PorRevisar({
   acciones: AccionesChat;
 }) {
   const ahora = new Date(iso);
-  const direccion = useSearchParams();
-  const pedida = direccion.get("chat");
-  const ver = direccion.get("ver");
+  const pedida = useSearchParams().get("chat");
   const [fila, setFila] = useState<{ tarjetas: Espera[]; pedida: string | null; elegida: string | null; seFue: Contacto | null }>({ tarjetas, pedida, elegida: primera, seFue: yaNoEspera });
   const [tocada, setTocada] = useState<string | null>(null);
   /** A quién se vuelve al deshacer: se abre cuando ya está otra vez en la fila. */
@@ -107,20 +112,27 @@ export function PorRevisar({
   };
 
   // Al cambiar de persona: la dirección queda al día (volver o recargar abre a la misma), el foco no se pierde y la pantalla se acomoda.
+  // Al llegar solo se acomoda si venía a contestarle a ella, y si no volvió con «atrás» a donde estaba.
   const anterior = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    const aqui = caja.current;
-    // Está viendo las casas: que alguien deje de esperar no la trae para acá. Se hace cuando vuelva a esta pestaña (`ver`).
-    if (!aqui?.offsetParent || anterior.current === abierta) return;
-    const alLlegar = anterior.current === undefined;
+    if (anterior.current === abierta) return;
+    const llega = anterior.current === undefined;
     anterior.current = abierta;
-    if (!alLlegar) {
-      window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
-      if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
-    } else if (window.scrollY > 0) return; // Volvió con «atrás»: el navegador la deja donde estaba.
+    const aqui = caja.current;
+    // Está viendo las casas: que alguien deje de esperar no la trae para acá.
+    if (!aqui?.offsetParent) return;
+    if (llega) {
+      if (abierta && abierta === pedida)
+        requestAnimationFrame(() => {
+          if (!window.scrollY) acomodar(aqui);
+        });
+      return;
+    }
+    window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
+    if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
     // Un momento después: primero la pantalla se queda donde estaba (vistas.tsx).
-    requestAnimationFrame(() => acomodar(aqui, alLlegar));
-  }, [abierta, ver]);
+    requestAnimationFrame(() => acomodar(aqui));
+  }, [abierta, pedida]);
 
   const accionesDe = ({ id, tipo, cliente, propuesta }: Espera): AccionesChat => {
     const cajas = [id, propuesta?.mensaje];

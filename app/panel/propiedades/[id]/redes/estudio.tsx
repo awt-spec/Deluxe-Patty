@@ -99,6 +99,7 @@ function Partes({ d }: { d: DatosEstudio }) {
               cambiar={cambiarImagen}
               imagenes={imagenes}
               texto={texto}
+              activa={actual === "imagen"}
             />
           ) : p === "texto" ? (
             <PanelTexto d={d} texto={texto} base={propio?.base ?? d.texto} cambiar={cambiarTexto} ajustes={ajustes} imagenes={imagenes} activa={actual === "texto"} />

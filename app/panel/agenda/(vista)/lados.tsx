@@ -35,7 +35,7 @@ export function PorAnotar({ visitas, zona }: { visitas: MiDia["porAnotar"]; zona
           const nombre = nombreDe(v.cliente);
           return (
             <li key={v.id} className="u-lista-item">
-              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-fila" etiqueta={`¿Cómo te fue con ${nombre}?`}>
+              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-fila">
                 <span className="u-fila-texto">
                   <span className="u-fila-titulo">{nombre}</span>
                   <span className="u-fila-detalle">

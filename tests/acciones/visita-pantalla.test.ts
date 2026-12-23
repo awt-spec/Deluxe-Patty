@@ -165,7 +165,7 @@ describe("Mover", () => {
   };
   it("dice para cuándo estaba y no trae ninguna hora elegida", async () => {
     const html = await mover();
-    expect(html).toContain("Estaba para: Mañana, martes 17 de noviembre, de 2:00 p. m. a 3:00 p. m. (1 hora) · Casa en Río Oro");
+    expect(html).toContain("Estaba para: mañana, martes 17 de noviembre, de 2:00 p. m. a 3:00 p. m. (1 hora) · Casa en Río Oro");
     expect(html).toContain("Falta la hora");
     expect(html).not.toContain('aria-pressed="true"');
   });

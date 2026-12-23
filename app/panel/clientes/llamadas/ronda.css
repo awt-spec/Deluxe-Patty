@@ -224,6 +224,11 @@
   .marco.tema:has(.u-clientes-llamada-pie[data-fijo]) > .u-flotante {
     bottom: calc(var(--nav-alto) + var(--nav-saliente) + 196px + env(safe-area-inset-bottom));
   }
+  /* El formulario llega hasta abajo: mientras se llena, el aviso de la llamada anterior sale arriba y no tapa «Guardar». */
+  .marco.tema:has(.u-clientes-llamada-form) > .u-flotante {
+    top: calc(var(--u-barra-alto) + 8px);
+    bottom: auto;
+  }
   .u-clientes-llamada-quien {
     padding-top: 14px;
   }
@@ -254,7 +259,8 @@
   .u-clientes-llamada-respuestas {
     width: 100%;
   }
-  /* Los tres en un renglón también a 360: el pie tapa menos de lo que hay que leer antes de llamar. */
+  /* Dos renglones de botones también a 360: el pie tapa menos de lo que hay que leer antes de llamar. */
+  .u-clientes-llamada-llamar > .u-boton,
   .u-clientes-llamada-respuestas > .u-boton {
     padding-inline: 8px;
   }

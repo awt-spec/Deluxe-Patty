@@ -6,7 +6,7 @@ import { citar, cuerpoDe, resumenCuerpo } from "@/lib/panel/chat-reglas";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import type { Filtro } from "../opciones";
 import type { FilaActividad, FilaChat, FilaCorreo, VisitaSuya } from "./filas";
-import { corto } from "./resumen";
+import { corto } from "./palabras";
 import { repartirVisitas } from "./visitas";
 
 // La Historia de un cliente: un renglón por cada cosa que pasó, de lo más nuevo a lo más viejo. Junta lo que se anotó, sus visitas, sus

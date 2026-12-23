@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { PREFIJO_UBICACION, leerTemaUbicacion, type PreguntaUbicacion as Pregunta } from "@/lib/sitio/ubicacion";
-import { Chip } from "../ui/piezas";
 
 // "¿Dónde queda esta casa?": las casas del sitio cuya zona no quedó clara (el título y el distrito no coinciden, un nombre que existe
 // en dos lugares, una zona muy general). La pregunta vive en el cerebro (`conocimiento`, tema "Ubicación <código>: …", pendiente) y se
@@ -28,9 +27,4 @@ export async function casasPorUbicar(supabase: SupabaseClient, corredorId: strin
     if (p && casa && !salida.some((s) => s.id === casa.id)) salida.push({ ...p, id: casa.id, zona: casa.zona });
   }
   return salida;
-}
-
-/** La marca en la ficha de la casa. */
-export function MarcaUbicacion() {
-  return <Chip tono="ambar">Ubicación por confirmar</Chip>;
 }
