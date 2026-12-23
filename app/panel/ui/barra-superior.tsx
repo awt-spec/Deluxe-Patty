@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { barraArribaEnTelefono } from "@/lib/panel/barra";
+import { seccionDe } from "@/lib/panel/secciones";
 import { IconoAgenda, IconoAgregar, IconoBuscar, IconoCampana, IconoCasa, IconoMenu, IconoPersonas, IconoReloj } from "../iconos";
 import { abrirBuscador } from "./abrir-buscador";
 import { Contador } from "./contadores";
 import { Menu, OpcionMenu } from "./menu";
 import { Tecla } from "./piezas";
+import { BARRA_TELEFONO, seccion } from "./secciones";
 
 /** Abre la hoja de avisos desde cualquier botón. */
 export const abrirAvisos = () => window.dispatchEvent(new CustomEvent("abrir-avisos"));
@@ -18,9 +20,19 @@ export const abrirAvisos = () => window.dispatchEvent(new CustomEvent("abrir-avi
  */
 export function BarraSuperior() {
   const ruta = usePathname();
+  // Lo que no está en la barra de abajo se marca aquí: siempre se ve dónde se está parado.
+  const clave = seccionDe(ruta);
+  const fuera = clave && !BARRA_TELEFONO.includes(clave) ? seccion(clave).nombre : null;
   return (
     <header className="u-barra" data-tel={barraArribaEnTelefono(ruta) ? undefined : "no"}>
-      <Link href="/panel/mas" className="u-boton-icono u-barra-mas" aria-label="Todas las secciones" data-patty="nav-mas" aria-current={ruta.startsWith("/panel/mas") ? "page" : undefined}>
+      <Link
+        href="/panel/mas"
+        className="u-boton-icono u-barra-mas"
+        aria-label={fuera ? `Todas las secciones. Estás en ${fuera}` : "Todas las secciones"}
+        data-patty="nav-mas"
+        data-aqui={fuera ? "si" : undefined}
+        aria-current={ruta.startsWith("/panel/mas") ? "page" : undefined}
+      >
         <IconoMenu tamano={22} />
       </Link>
       <button type="button" className="u-barra-buscar" onClick={() => abrirBuscador()} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" data-patty="nav-buscar">

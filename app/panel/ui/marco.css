@@ -169,6 +169,11 @@
     .u-barra-mas {
       display: inline-grid;
     }
+    .u-barra-mas[data-aqui="si"],
+    .u-barra-mas[aria-current="page"] {
+      background: var(--u-verde-suave);
+      color: var(--u-verde-fuerte);
+    }
     .u-barra-buscar {
       flex: 1;
       height: 44px;
