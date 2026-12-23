@@ -74,14 +74,21 @@ const ALERTAS: [RegExp, string, Tono][] = [
   [/^error_busqueda_extension/, "La búsqueda de dueños falló", "poco"],
   [/^error_extension/, "Falla en la extensión de Chrome", "poco"],
   [/^error_/, "Error del sistema", "mal"],
-  [/^entrega_fallida/, "Un mensaje no se entregó", "mal"],
   [/^fallidos/, "Mensajes no entregados", "mal"],
   [/^costo/, "Gasto de IA alto hoy", "poco"],
   [/^cron/, "Una tarea programada falló", "mal"],
-  [/^sin_contestar/, "Chat sin contestar (frenado)", "poco"],
-  [/^seguimiento_visita/, "Pregunta por una visita", "info"],
   [/^prueba/, "Prueba de monitoreo", "info"],
 ];
+
+/**
+ * En `alertas` conviven los avisos a soporte y muchas marcas internas (tantos pedidos por minuto, un envío que ya salió,
+ * casas ya propuestas…). Las de soporte son pocas y empiezan así; todo lo demás no se cuenta ni se lista, y una marca
+ * nueva no aparece aquí por olvido.
+ */
+const PREFIJOS_ALERTA = ["error", "fallidos", "costo", "cron", "prueba"];
+/** Para `.or(…)` de Supabase: solo los avisos a soporte. */
+export const FILTRO_ALERTAS = PREFIJOS_ALERTA.map((p) => `clave.like.${p}%`).join(",");
+export const esAlertaDeSoporte = (clave: string): boolean => /^(error_|fallidos:|costo:|cron_|prueba:)/.test(clave);
 
 /** Nombre en palabras de una alerta (`alertas.clave`) y su tono; la clave sin el número final va aparte. */
 export function describirAlerta(clave: string): { titulo: string; clave: string; tono: Tono } {

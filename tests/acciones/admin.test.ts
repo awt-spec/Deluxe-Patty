@@ -57,15 +57,15 @@ describe("Datos y WhatsApp de un corredor", () => {
   });
 
   it("rechaza un Phone number ID que no es número y un celular inválido, sin escribir", async () => {
-    expect(mensaje(await redirigeA(acciones.guardarDatosCorredor(formulario({ id: ID.deluxe, phone_number_id: "abc" }))))).toMatch(/solo números/);
-    expect(mensaje(await redirigeA(acciones.guardarDatosCorredor(formulario({ id: ID.deluxe, whatsapp_corredor: "123" }))))).toMatch(/celular del corredor no es válido/);
+    expect((await acciones.guardarDatosCorredor(formulario({ id: ID.deluxe, phone_number_id: "abc" }))).error).toMatch(/solo números/);
+    expect((await acciones.guardarDatosCorredor(formulario({ id: ID.deluxe, whatsapp_corredor: "123" }))).error).toMatch(/celular del corredor no es válido/);
     expect(estado.admin.escrituras).toEqual([]);
   });
 
   it("un número que ya usa otro corredor da un mensaje claro", async () => {
     estado.admin.errorEn.corredores = { code: "23505" };
-    const url = await redirigeA(acciones.guardarDatosCorredor(formulario({ id: ID.deluxe, phone_number_id: "1351409154732533" })));
-    expect(mensaje(url)).toBe("Ese número ya lo usa otro corredor.");
+    const r = await acciones.guardarDatosCorredor(formulario({ id: ID.deluxe, phone_number_id: "1351409154732533" }));
+    expect(r).toEqual({ error: "Ese número ya lo usa otro corredor.", campo: "phone_number_id" });
   });
 
   it("un id que no es un uuid no llega a la base", async () => {
@@ -82,9 +82,9 @@ describe("Topes", () => {
   });
 
   it("el aviso no puede pasar el tope y los montos fuera de rango no se guardan", async () => {
-    expect(mensaje(await redirigeA(acciones.guardarTopesCorredor(formulario({ id: ID.deluxe, tope_mensajes: "100", aviso_mensajes: "200" }))))).toMatch(/aviso no puede ser mayor/);
-    expect(mensaje(await redirigeA(acciones.guardarTopesCorredor(formulario({ id: ID.deluxe, tope_dia: "-3", tope_mensajes: "100", aviso_mensajes: "90" }))))).toMatch(/Revisa los montos/);
-    expect(mensaje(await redirigeA(acciones.guardarTopesPlataforma(formulario({ tope_dia: "", tope_mes: "150" }))))).toMatch(/Revisa los montos/);
+    expect((await acciones.guardarTopesCorredor(formulario({ id: ID.deluxe, tope_mensajes: "100", aviso_mensajes: "200" }))).error).toMatch(/aviso no puede ser mayor/);
+    expect((await acciones.guardarTopesCorredor(formulario({ id: ID.deluxe, tope_dia: "-3", tope_mensajes: "100", aviso_mensajes: "90" }))).error).toMatch(/Revisa los montos/);
+    expect((await acciones.guardarTopesPlataforma(formulario({ tope_dia: "", tope_mes: "150" }))).error).toMatch(/Revisa los montos/);
     expect(estado.admin.escrituras).toEqual([]);
   });
 });
@@ -98,8 +98,8 @@ describe("Accesos", () => {
   });
 
   it("una contraseña corta o un correo incompleto no crean nada", async () => {
-    expect(mensaje(await redirigeA(acciones.crearUsuario(formulario({ correo: "a@b.co", contrasena: "corta" }))))).toMatch(/entre 10 y 72/);
-    expect(mensaje(await redirigeA(acciones.crearUsuario(formulario({ correo: "sin-arroba", contrasena: "clave-de-diez" }))))).toMatch(/incompleto/);
+    expect((await acciones.crearUsuario(formulario({ correo: "a@b.co", contrasena: "corta" }))).error).toMatch(/entre 10 y 72/);
+    expect((await acciones.crearUsuario(formulario({ correo: "sin-arroba", contrasena: "clave-de-diez" }))).error).toMatch(/incompleto/);
     expect(estado.admin.usuariosCreados).toEqual([]);
   });
 

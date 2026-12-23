@@ -1,5 +1,6 @@
 import { IconoAgregar, IconoCandado, IconoCerrar, IconoEscudo, IconoPersonas } from "../../panel/iconos";
 import { alternarSuperadmin, cambiarContrasena, crearUsuario, darAcceso, quitarAcceso } from "../acciones";
+import { Confirmar, FormularioAdmin } from "../formulario";
 import { Avatar, Encabezado, Pildora, Tarjeta, Vacio, hace } from "../ui";
 
 // Accesos (vista pura): crear un usuario y la lista de usuarios con sus roles. Quitar el permiso de
@@ -43,7 +44,7 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
         icono={<IconoAgregar tamano={20} />}
         descripcion="Crea la cuenta con una contraseña que tú pones y, si eliges un corredor, le da acceso a su panel. Entra con su correo y esa contraseña. La contraseña no se guarda en ningún registro."
       >
-        <form action={crearUsuario} className="ad-campos ad-crear-usuario">
+        <FormularioAdmin key={usuarios.length} accion={crearUsuario} className="ad-campos ad-crear-usuario">
           <div className="ad-campo">
             <label htmlFor="nuevo-correo">Correo</label>
             <input id="nuevo-correo" name="correo" type="email" autoComplete="off" placeholder="correo@ejemplo.com" required />
@@ -73,7 +74,7 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
               <IconoAgregar tamano={18} /> Crear usuario
             </button>
           </div>
-        </form>
+        </FormularioAdmin>
       </Tarjeta>
 
       <Tarjeta titulo={`Usuarios (${usuarios.length})`} icono={<IconoPersonas tamano={20} />} descripcion="Toca «Acciones» en un usuario para darle acceso, cambiar su contraseña o su permiso.">
@@ -112,9 +113,9 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
                         <input type="hidden" name="volver" value="accesos" />
                         <span className={`ad-pildora ${x.rol === "soporte" ? "gris" : "bien"} con-x`}>
                           {x.corredor} · {x.rol === "soporte" ? "soporte" : "corredor"}
-                          <button type="submit" className="ad-x" aria-label={`Quitar el acceso a ${x.corredor}`} title="Quitar acceso">
+                          <Confirmar className="ad-x" pregunta="¿Quitar?" etiqueta={`Quitar el acceso a ${x.corredor}`}>
                             <IconoCerrar tamano={14} />
-                          </button>
+                          </Confirmar>
                         </span>
                       </form>
                     ))}
@@ -163,15 +164,15 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
                       <form action={alternarSuperadmin} className="ad-super">
                         <input type="hidden" name="correo" value={u.correo} />
                         <input type="hidden" name="hacer" value={u.superadmin ? "0" : "1"} />
-                        <button
-                          type="submit"
+                        <Confirmar
                           className={`ad-boton${u.superadmin ? " peligro" : ""}`}
-                          disabled={!!bloqueo}
-                          title={bloqueo ?? undefined}
-                          aria-describedby={`super-${u.id}`}
+                          pregunta={u.superadmin ? "¿Quitarle el permiso de superadministrador?" : "¿Hacerlo superadministrador? Verá toda la plataforma."}
+                          si={u.superadmin ? "Sí, quitar" : "Sí, darle el permiso"}
+                          descripcion={`super-${u.id}`}
+                          apagado={!!bloqueo}
                         >
                           <IconoEscudo tamano={18} /> {u.superadmin ? "Quitar superadministrador" : "Hacer superadministrador"}
-                        </button>
+                        </Confirmar>
                         <p id={`super-${u.id}`} className={`ad-ayuda${bloqueo ? " bloqueo" : ""}`}>
                           {bloqueo ??
                             (u.superadmin

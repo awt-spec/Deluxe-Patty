@@ -4,6 +4,7 @@ import { estadoCorredor, estadoWhatsApp } from "@/lib/admin/atencion";
 import { IconoAsistente, IconoChats, IconoEnviar, IconoEscudo, IconoInfo, IconoRayo } from "../../panel/iconos";
 import { darAcceso, guardarDatosCorredor, guardarTopesCorredor, probarWhatsApp, quitarAcceso } from "../acciones";
 import { CampoUsd } from "../campo-usd";
+import { Confirmar, FormularioAdmin } from "../formulario";
 import { Avatar, Barra, EXPLICA_ENERGIA, Encabezado, EnergiaMes, Nota, Pildora, Tarjeta, Vacio, hace, usd } from "../ui";
 
 // Pantalla de un corredor (vista pura): cabecera con su estado, Datos y WhatsApp + Asistente (un solo formulario:
@@ -80,7 +81,12 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
         <a href="#accesos">Accesos</a>
       </nav>
 
-      <form action={guardarDatosCorredor} className="ad-pila">
+      <FormularioAdmin
+        // Al guardarse, se vuelve a armar con lo que quedó en la base; si un dato no sirve, lo escrito se queda.
+        key={[c.whatsapp_phone_number_id, c.whatsapp_numero, c.whatsapp_corredor, c.activo, c.respuesta_automatica].join("|")}
+        accion={guardarDatosCorredor}
+        className="ad-pila"
+      >
         <input type="hidden" name="id" value={id} />
         <Tarjeta id="datos" titulo="Datos y WhatsApp" icono={<IconoChats tamano={20} />} descripcion="Cómo se conecta este corredor con Meta y a qué celular le llegan los avisos.">
           <div className="ad-campos">
@@ -122,7 +128,7 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
             Guardar datos
           </button>
         </div>
-      </form>
+      </FormularioAdmin>
 
       <Tarjeta
         id="probar"
@@ -184,7 +190,11 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
           </div>
         </div>
 
-        <form action={guardarTopesCorredor} className="ad-subform">
+        <FormularioAdmin
+          key={[c.tope_ia_dia_usd, c.tope_ia_mes_usd, c.tope_mensajes_mes, c.aviso_mensajes_mes, c.imagenes_activas].join("|")}
+          accion={guardarTopesCorredor}
+          className="ad-subform"
+        >
           <input type="hidden" name="id" value={id} />
           <h3>Topes propios</h3>
           <div className="ad-campos">
@@ -228,7 +238,7 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
               Guardar topes
             </button>
           </div>
-        </form>
+        </FormularioAdmin>
       </Tarjeta>
 
       <Tarjeta id="accesos" titulo="Quién entra a este corredor" icono={<IconoEscudo tamano={20} />} descripcion="Usuarios que ven el panel de este corredor.">
@@ -248,9 +258,9 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
                 <form action={quitarAcceso}>
                   <input type="hidden" name="corredor_id" value={id} />
                   <input type="hidden" name="user_id" value={mi.user_id} />
-                  <button type="submit" className="ad-boton chico peligro">
+                  <Confirmar className="ad-boton chico peligro" pregunta="¿Quitarle la entrada a este corredor?" etiqueta={`Quitar a ${mi.correo ?? "este usuario"}`}>
                     Quitar
-                  </button>
+                  </Confirmar>
                 </form>
               </li>
             ))}

@@ -669,6 +669,21 @@
   padding: 0 14px;
   font-size: 14px;
 }
+/* Mientras se guarda: el botón se apaga a la vista (el segundo toque no manda nada, app/admin/formulario.tsx). */
+form[aria-busy="true"] .ad-boton[type="submit"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* «¿Quitar?» en el mismo lugar del botón */
+.ad-confirmar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ad-texto);
+  font-size: 14px;
+  font-weight: 600;
+}
 .ad-boton:disabled {
   cursor: not-allowed;
   background: var(--ad-gris-fondo);

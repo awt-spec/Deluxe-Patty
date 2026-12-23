@@ -11,11 +11,13 @@ import { normalizarTelefono } from "@/lib/panel/formularios";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ErrorWhatsApp, crearEnviadorWhatsApp, explicarErrorWhatsApp } from "@/lib/whatsapp/enviar";
 import { appsSuscritas, configurarWebhook, registrarNumero, suscribirApp } from "@/lib/whatsapp/graph";
+import type { Falla } from "./formulario";
 
 // Cambios del superadministrador. Cada acción vuelve a comprobar que quien la hace es superadmin y escribe
 // con el backend. Ningún registro lleva correos, teléfonos, contraseñas ni llaves: solo el nombre de la acción.
 
 const UUID = /^[0-9a-f-]{36}$/;
+const NO_SE_GUARDO = "No se pudo guardar. Inténtalo de nuevo.";
 const ID_META = /^\d{5,25}$/;
 
 function ir(ruta: string, mensaje: string, ok = false): never {
@@ -25,6 +27,9 @@ function ir(ruta: string, mensaje: string, ok = false): never {
   const sep = camino.includes("?") ? "&" : "?";
   redirect(`${camino}${sep}m=${encodeURIComponent(mensaje)}&ok=${ok ? 1 : 0}${ancla ? `#${ancla}` : ""}`);
 }
+
+/** Un dato que no sirve: el formulario se queda con lo escrito, dice por qué y lleva al campo (app/admin/formulario.tsx). */
+const falla = (error: string, campo?: string): Falla => ({ error, campo });
 
 const registro = (accion: string, ok: boolean) => console.info(JSON.stringify({ evento: "admin_accion", accion, ok }));
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -37,56 +42,62 @@ async function usuarioPorCorreo(db: SupabaseClient, correo: string) {
 
 // --- IA y topes --------------------------------------------------------------------------------------
 
-export async function guardarTopesPlataforma(f: FormData) {
+export async function guardarTopesPlataforma(f: FormData): Promise<Falla> {
   await sesionSuperadmin();
   const dia = monto(f.get("tope_dia"), false);
   const mes = monto(f.get("tope_mes"), false);
-  if (dia === "error" || mes === "error" || dia === null || mes === null) ir("/admin/ia", "Revisa los montos: números en dólares, de 0 a 10.000.");
+  if (dia === "error" || mes === "error" || dia === null || mes === null)
+    return falla("Revisa los montos: números en dólares, de 0 a 10.000.", dia === "error" || dia === null ? "tope_dia" : "tope_mes");
   const { error } = await createAdminClient()
     .from("plataforma")
     .update({ tope_ia_dia_usd: dia, tope_ia_mes_usd: mes, updated_at: new Date().toISOString() })
     .eq("id", true);
   registro("topes_plataforma", !error);
-  ir("/admin/ia", error ? "No se pudo guardar." : "Topes de la plataforma guardados.", !error);
+  if (error) return falla(NO_SE_GUARDO);
+  ir("/admin/ia", "Topes de la plataforma guardados.", true);
 }
 
-export async function guardarTopesCorredor(f: FormData) {
+export async function guardarTopesCorredor(f: FormData): Promise<Falla> {
   await sesionSuperadmin();
   const id = texto(f, "id");
   if (!UUID.test(id)) ir("/admin/corredores", "No encontré ese corredor.");
   const ruta = `/admin/corredores/${id}`;
   const dia = monto(f.get("tope_dia"), true);
   const mes = monto(f.get("tope_mes"), true);
-  if (dia === "error" || mes === "error") ir(ruta, "Revisa los montos: números en dólares, de 0 a 10.000, o vacío para usar el de la plataforma.");
+  if (dia === "error" || mes === "error")
+    return falla("Revisa los montos: números en dólares, de 0 a 10.000, o vacío para usar el de la plataforma.", dia === "error" ? "tope_dia" : "tope_mes");
   // Topes de mensajes de WhatsApp del mes: al llegar al tope la IA no contesta (el chat queda para el corredor).
   const tope = Number(texto(f, "tope_mensajes"));
   const aviso = Number(texto(f, "aviso_mensajes"));
-  if (!Number.isInteger(tope) || !Number.isInteger(aviso) || tope < 1 || tope > 100_000 || aviso < 1) ir(ruta, "Los mensajes del mes son números enteros: el tope de 1 a 100.000 y el aviso de 1 al tope.");
-  if (aviso > tope) ir(ruta, "El aviso no puede ser mayor que el tope de mensajes.");
+  const topeMal = !Number.isInteger(tope) || tope < 1 || tope > 100_000;
+  if (topeMal || !Number.isInteger(aviso) || aviso < 1)
+    return falla("Los mensajes del mes son números enteros: el tope de 1 a 100.000 y el aviso de 1 al tope.", topeMal ? "tope_mensajes" : "aviso_mensajes");
+  if (aviso > tope) return falla("El aviso no puede ser mayor que el tope de mensajes.", "aviso_mensajes");
   const { error } = await createAdminClient()
     .from("corredores")
     .update({ tope_ia_dia_usd: dia, tope_ia_mes_usd: mes, imagenes_activas: f.get("imagenes") === "on", tope_mensajes_mes: tope, aviso_mensajes_mes: aviso })
     .eq("id", id);
   registro("topes_corredor", !error);
-  ir(ruta, error ? "No se pudo guardar." : "Topes guardados.", !error);
+  if (error) return falla(NO_SE_GUARDO);
+  ir(ruta, "Topes guardados.", true);
 }
 
 // --- Datos de un corredor ----------------------------------------------------------------------------
 
-export async function guardarDatosCorredor(f: FormData) {
+export async function guardarDatosCorredor(f: FormData): Promise<Falla> {
   await sesionSuperadmin();
   const id = texto(f, "id");
   if (!UUID.test(id)) ir("/admin/corredores", "No encontré ese corredor.");
   const ruta = `/admin/corredores/${id}`;
 
   const pnid = texto(f, "phone_number_id");
-  if (pnid && !ID_META.test(pnid)) ir(ruta, "El Phone number ID son solo números (lo da Meta en Configuración de la API).");
+  if (pnid && !ID_META.test(pnid)) return falla("El Phone number ID son solo números (lo da Meta en Configuración de la API).", "phone_number_id");
   const numeroTxt = texto(f, "whatsapp_numero");
   const corredorTxt = texto(f, "whatsapp_corredor");
   const numero = numeroTxt ? normalizarTelefono(numeroTxt) : null;
   const celular = corredorTxt ? normalizarTelefono(corredorTxt) : null;
-  if (numeroTxt && !numero) ir(ruta, "El número de la asistente no es válido. Escríbelo con código de país, por ejemplo +506 8888 8888.");
-  if (corredorTxt && !celular) ir(ruta, "El celular del corredor no es válido. Escríbelo con código de país, por ejemplo +506 8888 8888.");
+  if (numeroTxt && !numero) return falla("El número de la asistente no es válido. Escríbelo con código de país, por ejemplo +506 8888 8888.", "whatsapp_numero");
+  if (corredorTxt && !celular) return falla("El celular del corredor no es válido. Escríbelo con código de país, por ejemplo +506 8888 8888.", "whatsapp_corredor");
 
   const { error } = await createAdminClient()
     .from("corredores")
@@ -99,7 +110,7 @@ export async function guardarDatosCorredor(f: FormData) {
     })
     .eq("id", id);
   registro("datos_corredor", !error);
-  if (error) ir(ruta, error.code === "23505" ? "Ese número ya lo usa otro corredor." : "No se pudo guardar.");
+  if (error) return error.code === "23505" ? falla("Ese número ya lo usa otro corredor.", "phone_number_id") : falla(NO_SE_GUARDO);
   ir(ruta, "Datos guardados.", true);
 }
 
@@ -182,20 +193,22 @@ export async function conectarWebhook(f: FormData) {
 
 // --- Accesos -----------------------------------------------------------------------------------------
 
-export async function crearUsuario(f: FormData) {
+export async function crearUsuario(f: FormData): Promise<Falla> {
   await sesionSuperadmin();
   const correo = texto(f, "correo").toLowerCase();
   const contrasena = String(f.get("contrasena") ?? "");
   const corredorId = texto(f, "corredor_id");
   const rol = texto(f, "rol") === "soporte" ? "soporte" : "corredor";
-  if (!correoValido(correo)) ir("/admin/accesos", "Ese correo parece incompleto.");
-  if (contrasena.length < 10 || contrasena.length > 72) ir("/admin/accesos", "La contraseña debe tener entre 10 y 72 caracteres.");
-  if (corredorId && !UUID.test(corredorId)) ir("/admin/accesos", "No encontré ese corredor.");
+  if (!correoValido(correo)) return falla("Ese correo parece incompleto.", "correo");
+  if (contrasena.length < 10 || contrasena.length > 72) return falla("La contraseña debe tener entre 10 y 72 caracteres.", "contrasena");
+  if (corredorId && !UUID.test(corredorId)) return falla("No encontré ese corredor.", "corredor_id");
   const db = createAdminClient();
   const { data, error } = await db.auth.admin.createUser({ email: correo, password: contrasena, email_confirm: true });
   if (error || !data.user) {
     registro("crear_usuario", false);
-    ir("/admin/accesos", /already|registered|exists/i.test(error?.message ?? "") ? "Ese correo ya tiene usuario. Cámbiale la contraseña o dale acceso desde su fila." : "No se pudo crear el usuario.");
+    return /already|registered|exists/i.test(error?.message ?? "")
+      ? falla("Ese correo ya tiene usuario. Cámbiale la contraseña o dale acceso desde su fila.", "correo")
+      : falla("No se pudo crear el usuario. Inténtalo de nuevo.");
   }
   if (corredorId) {
     const { error: e2 } = await db.from("miembros").upsert({ corredor_id: corredorId, user_id: data.user.id, rol }, { onConflict: "corredor_id,user_id" });
