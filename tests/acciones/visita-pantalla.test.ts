@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
-import { CASA_RIO_ORO, agendaDePrueba, local, type BaseAgenda } from "./base-agenda";
+import { CASA_ESCAZU, CASA_RIO_ORO, agendaDePrueba, local, type BaseAgenda } from "./base-agenda";
 import { conOr } from "./con-or";
 import { ID, NoEncontrado, estado } from "./entorno";
 
@@ -112,6 +112,24 @@ describe("Lo principal de una visita es lo que toca ahora", () => {
     expect(suya).toContain("Marta ya la compró.");
     expect(suya).not.toContain("Esta casa ya se vendió.");
     expect(suya).not.toContain("u-visita-planb");
+  });
+
+  it("lo que ya vio no se mezcla con la que tiene antes de esta y todavía no pasa", async () => {
+    const marta = { ...db.de("citas", ID.cita)! };
+    const otra = (n: number, cuando: string, estadoDeOtra: string, casa: string) => ({ ...marta, id: `40000000-0000-4000-8000-00000000009${n}`, estado: estadoDeOtra, propiedad_id: casa, inicio: local(`${cuando}:00`), fin: local(`${cuando}:30`) });
+    const tarjeta = async (citas: Record<string, unknown>[]) => {
+      db = agendaDePrueba({ citas });
+      estado.sesion!.supabase = conOr(db.sesion);
+      const [html] = (await dibujar()).match(/<section class="u-tarjeta u-visita-antes".*?<\/section>/s)!;
+      return html.split(/(?:<[^>]*>)+/).filter(Boolean).join("|");
+    };
+    const hoyMasTarde = otra(1, "2026-11-16T16", "agendada", CASA_ESCAZU);
+    expect(await tarjeta([marta, hoyMasTarde, otra(2, "2026-11-12T10", "realizada", CASA_RIO_ORO), otra(3, "2026-11-10T10", "no_asistio", CASA_RIO_ORO)])).toBe(
+      "Lo que ya vio|1|Casa en Río Oro|Jueves 12 de noviembre|No anotaste qué le pareció.|Casa en Río Oro|No llegó|Martes 10 de noviembre|Antes de esta tiene otra|Casa en Escazú|Por confirmar|Lunes 16 de noviembre",
+    );
+    expect(await tarjeta([marta, otra(3, "2026-11-10T10", "no_asistio", CASA_RIO_ORO)])).toBe("Visitas anteriores|Casa en Río Oro|No llegó|Martes 10 de noviembre");
+    expect(await tarjeta([marta, hoyMasTarde])).toBe("Lo que ya vio|Todavía ninguna.|Antes de esta tiene otra|Casa en Escazú|Por confirmar|Lunes 16 de noviembre");
+    expect(await tarjeta([marta])).toBe("Lo que ya vio|Es la primera visita de Marta contigo.");
   });
 
   it("la de otro corredor no existe, ni para verla ni para moverla", async () => {

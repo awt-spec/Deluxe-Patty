@@ -7,6 +7,7 @@ import { Miniatura } from "../../miniatura";
 import { Chip, Enlace, Nota, Tarjeta } from "../../ui/piezas";
 import type { Juego } from "./armar";
 import { useFicha } from "./contexto";
+import { sinPuntoSuelto } from "./reglas/palabras";
 
 /** La casa que quiere y la ida y vuelta del precio: lo que piden, lo que ofrece y lo que se gana ella. */
 export function EnJuego({ f }: { f: { juego: Juego } }) {
@@ -66,7 +67,7 @@ export function EnJuego({ f }: { f: { juego: Juego } }) {
       <div className="u-cliente-ida-marco">
         <ol className="u-cliente-ida">
           <Punto nombre="Piden" monto={casa?.pide ?? null} detalle={alMes ? "al mes" : undefined} falta={casa ? "Sin precio" : "Sin casa"} />
-          <Punto nombre="Ofreció" monto={oferta?.monto ?? null} detalle={[alMes && "al mes", oferta?.contra, oferta?.cuando].filter(Boolean).join(" · ")} falta="Todavía nada" />
+          <Punto nombre="Ofreció" monto={oferta?.monto ?? null} detalle={sinPuntoSuelto([alMes && "al mes", oferta?.contra, oferta?.cuando].filter(Boolean).join(" · "))} falta="Todavía nada" />
           <Punto nombre="Tu comisión" monto={comision?.monto ?? null} detalle={comision?.regla} falta={yaCerrada ? "Ya no entra" : "Falta el precio"} tuya />
         </ol>
       </div>

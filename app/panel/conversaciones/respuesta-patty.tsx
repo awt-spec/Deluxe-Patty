@@ -4,6 +4,7 @@ import { use, useId, type ReactNode } from "react";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { PropuestaChat } from "@/lib/panel/chat";
 import { aQuien, citar, resumenCuerpo, type Persona, type VentanaChat } from "@/lib/panel/chat-reglas";
+import { pasaCon } from "@/lib/panel/confirma-visita";
 import { miles } from "@/lib/panel/formato-panel";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { mayuscula } from "@/lib/panel/visita-reglas";
@@ -54,7 +55,9 @@ export function CajaRespuesta({
   const { anterior, despues } = propuesta;
   const falta = LIMITES.mensajeCliente - texto.length;
   const avisa = falta < AVISA_CON;
-  const pasa = propuesta.impedimento ? null : propuesta.pasa;
+  const pasa = propuesta.impedimento ? null : pasaCon(propuesta, texto);
+  /** La corrigió y ya no le confirma esa hora: la visita se queda como estaba. */
+  const sinVisita = !!pasa && pasa === propuesta.visita?.siNo;
   return (
     <div className="u-chat-caja">
       <div className="u-chat-caja-cabeza">
@@ -121,8 +124,8 @@ export function CajaRespuesta({
         )}
       </div>
       {pasa && (
-        <p className="u-chat-caja-pasa" id={`${caja}-pasa`}>
-          <IconoAgenda tamano={18} />
+        <p className="u-chat-caja-pasa" id={`${caja}-pasa`} data-ojo={sinVisita ? "si" : undefined}>
+          {sinVisita ? <IconoAlerta tamano={18} /> : <IconoAgenda tamano={18} />}
           <span className="u-chat-caja-pasa-texto">{sinPartirHora(pasa)}</span>
         </p>
       )}

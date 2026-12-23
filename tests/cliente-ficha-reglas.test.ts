@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { casasDelCliente, paraComparar } from "@/app/panel/clientes/[id]/reglas/casas";
 import { comparar } from "@/app/panel/clientes/[id]/reglas/comparar";
 import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/panel/clientes/[id]/reglas/filas";
-import { filtrar } from "@/app/panel/clientes/[id]/opciones";
+import { buscaCuartos, filtrar } from "@/app/panel/clientes/[id]/opciones";
 import { cuandoOfrecio, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
 import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
 import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
@@ -253,6 +253,13 @@ describe("casas del cliente", () => {
     expect(lista({ casas: [casa({ precio: 2_000_000 })] }).sirven).toEqual([]);
     const cerro = lista({ cliente: cliente({ activo: false, etapa: "cerrado", busca, propiedad_interes_id: E, cierre_propiedad_id: E }), casas: [casa({ estado: "vendida" }), casa({ id: S, codigo: "P-002" })] });
     expect([cerro.suyas.map((c) => [c.chip.nombre, c.aviso]), cerro.sirven]).toEqual([[["La compró", null]], []]);
+  });
+
+  it("quien ya la compró tiene una visita a su casa; no «va a verla»", () => {
+    const entrega = visita({ estado: "confirmada", inicio: hace(-6), fin: hace(-6, "16:00") });
+    const detalle = (campos: Partial<Cliente>) => lista({ visitas: [entrega], cliente: cliente({ busca, propiedad_interes_id: E, ...campos }) }).suyas[0]?.detalle;
+    expect(detalle({ activo: false, etapa: "cerrado", cierre_propiedad_id: E })).toBe("Visita el martes, 9:00\u00a0a.\u00a0m.");
+    expect(detalle({ oferta_monto: 1_100_000, oferta_moneda: "USD" })).toContain("Va a verla el martes, 9:00\u00a0a.\u00a0m.");
   });
 
   it("avisa si la casa que le interesa ya no se puede ofrecer", () => {

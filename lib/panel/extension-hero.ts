@@ -1,6 +1,6 @@
 // La tarjeta de arriba de Dueños directos: cómo está la extensión (instalada, al día, conectada, busca sola cada
 // semana), la última y la próxima búsqueda y UNA acción que sigue. Y la línea de pasos de la búsqueda en vivo.
-// Reglas puras (sin navegador), para probarlas; la forma está en app/panel/duenos/hero.tsx.
+// Reglas puras (sin navegador), para probarlas; la forma está en app/panel/duenos/buscador.tsx.
 
 import type { EstadoBusquedaExt, EstadoExtension, Lugar } from "./extension-instalar";
 

@@ -14,7 +14,7 @@ import { CampoArea } from "../ui/campos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { BotonEnlace, ChipEtapa, FotoRedonda, Nota, Tarjeta, Vacio } from "../ui/piezas";
-import { useDudaLeida, useUnaVez, type Accion } from "./envio";
+import { cerrarTeclado, useDudaLeida, useUnaVez, type Accion } from "./envio";
 import { useGuardado } from "./guardado";
 
 // Casas para tus clientes: cada casa nueva una vez, con todos a los que les sirve y por qué. El mensaje llega plegado y se abre uno a
@@ -298,12 +298,22 @@ function Mensaje({
   const mandar = useDudaLeida(useUnaVez(accion));
   const [inicial] = useState(texto);
   const caja = useRef<HTMLDivElement>(null);
+  // Con el dedo no se entra a la caja: el teclado taparía el mensaje y «Mandar».
   useEffect(() => {
-    caja.current?.querySelector("textarea")?.focus({ preventScroll: true });
+    const conDedo = window.matchMedia("(pointer: coarse)").matches;
+    (conDedo ? caja.current : caja.current?.querySelector("textarea"))?.focus({ preventScroll: true });
   }, []);
   return (
-    <div className="u-revisar-mensaje" ref={caja} onInput={(e) => e.target instanceof HTMLTextAreaElement && alEscribir(e.target.value)}>
-      <Formulario accion={mandar} alListo={alResolver} className="u-revisar-mensaje-caja" etiqueta={`Mensaje para ${corto}`}>
+    <div className="u-revisar-mensaje" ref={caja} tabIndex={-1} onInput={(e) => e.target instanceof HTMLTextAreaElement && alEscribir(e.target.value)}>
+      <Formulario
+        accion={(f) => {
+          cerrarTeclado();
+          return mandar(f);
+        }}
+        alListo={alResolver}
+        className="u-revisar-mensaje-caja"
+        etiqueta={`Mensaje para ${corto}`}
+      >
         {children}
         {cerrada && <Nota tono="ambar">{cerrada}</Nota>}
         <CampoArea

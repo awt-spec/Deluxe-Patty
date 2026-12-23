@@ -395,7 +395,7 @@ export interface Trozo<V> {
   /** Las que se cruzan van una al lado de la otra. */
   carril: number;
   carriles: number;
-  /** Una cancelada donde ya hay otra visita, o donde cabe una: va angosta, a la derecha, sin quitarle el lugar. */
+  /** Una cancelada donde ya hay otra cosa: va angosta, a la derecha, sin quitarle el lugar. */
   tira: boolean;
   /** Cuántas tiras tiene al lado. */
   tiras: number;
@@ -420,12 +420,12 @@ export function trozoDelDia(v: { inicio: string; fin: string }, fecha: string, z
   };
 }
 
-/** Las visitas de un día puestas en su hora. `libres`: los ratos donde cabe una visita. `aparte`: las de madrugada y las de muy noche. */
+/** Las visitas de un día puestas en su hora. `otros`: lo demás que se ve en la columna, los ratos libres y lo apartado. `aparte`: las de madrugada y las de muy noche. */
 export function ponerEnElDia<V extends { inicio: string; fin: string; estado: VisitaAgenda["estado"] }>(
   visitas: V[],
   fecha: string,
   zona: string,
-  libres: { desde: number; hasta: number }[] = [],
+  otros: { desde: number; hasta: number }[] = [],
 ): { trozos: Trozo<V>[]; aparte: V[] } {
   const cancelada = (v: V) => v.estado === "cancelada";
   const delDia = visitas
@@ -434,7 +434,7 @@ export function ponerEnElDia<V extends { inicio: string; fin: string; estado: Vi
       return t ? [{ visita, ...t }] : [];
     })
     .sort((a, b) => ms(a.visita.inicio) - ms(b.visita.inicio) || Number(cancelada(a.visita)) - Number(cancelada(b.visita)));
-  const ocupa = [...delDia.filter((t) => !cancelada(t.visita)), ...libres];
+  const ocupa = [...delDia.filter((t) => !cancelada(t.visita)), ...otros];
   const trozos: Trozo<V>[] = [];
   const aparte: V[] = [];
   let grupo: Trozo<V>[] = [];

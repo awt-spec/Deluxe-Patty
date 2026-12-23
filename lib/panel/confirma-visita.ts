@@ -1,5 +1,6 @@
 import { diasEntreFechas, fechaIso, fechaLocal, minutosLocales } from "../agenda/tiempo";
 import { normalizar } from "../asistente/texto-seguro";
+import type { PropuestaChat } from "./chat";
 
 // La respuesta que agenda o mueve una visita se puede corregir antes de mandarla. Si lo que quedó escrito ya no le confirma esa hora al
 // cliente («ese día no puedo, ¿le sirve el viernes?»), agendarla igual pondría en la agenda una visita que él no espera. Aquí solo se lee
@@ -79,3 +80,7 @@ export function confirmaVisita(texto: string, inicio: Date, zona: string, ahora:
 /** La corrigió y dejó de confirmarle esa hora. Si la propuesta tampoco la decía, no hay con qué comparar. */
 export const dejoDeConfirmar = (propuesta: string, texto: string, inicio: Date, zona: string, ahora: Date): boolean =>
   confirmaVisita(propuesta, inicio, zona, ahora) && !confirmaVisita(texto, inicio, zona, ahora);
+
+/** Qué va a pasar al mandar `texto`, para decirlo mientras ella lo corrige: la acción (`aprobar`) decide con la misma regla. */
+export const pasaCon = (p: Pick<PropuestaChat, "texto" | "pasa" | "visita">, texto: string, ahora = new Date()): string | null =>
+  p.visita && dejoDeConfirmar(p.texto, texto, new Date(p.visita.inicio), p.visita.zona, ahora) ? p.visita.siNo : p.pasa;

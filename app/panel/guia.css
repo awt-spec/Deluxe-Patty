@@ -52,12 +52,20 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* Cerca de la orilla, el nombre va del otro lado del cursor. */
+.u-patty-guia-cursor[data-orilla~="derecha"] .u-patty-guia-nombre {
+  right: 20px;
+  left: auto;
+}
+.u-patty-guia-cursor[data-orilla~="abajo"] .u-patty-guia-nombre {
+  top: auto;
+  bottom: 26px;
+}
 .u-patty-guia-dice {
   position: fixed;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 12px;
   width: max-content;
   max-width: min(320px, 100vw - 24px);
   padding: 10px 12px 10px 14px;
@@ -67,6 +75,7 @@
   box-shadow: var(--u-sombra-alta);
 }
 .u-patty-guia-dice-boton {
+  flex: none;
   min-height: 30px;
   margin-left: auto;
   padding: 0 11px;

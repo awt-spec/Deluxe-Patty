@@ -38,6 +38,8 @@ export function TecladoMovil() {
     const alEntrar = (ev: FocusEvent) => {
       clearTimeout(reloj);
       if (escribeEnCampo(ev.target)) poner(true);
+      // `focusin` llega después de `focusout`: si solo borrara su turno, la barra no volvería al pasar de la caja a un botón.
+      else volverARevisar();
     };
     const alSalir = (ev: FocusEvent) => {
       clearTimeout(reloj);

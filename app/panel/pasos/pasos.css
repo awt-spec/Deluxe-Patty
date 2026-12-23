@@ -48,7 +48,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--u-gris-suave);
-  font-size: 13px;
+  font-size: var(--u-letra-mini);
   font-weight: 700;
 }
 .u-pasos-punto[data-estado="hecho"] .u-pasos-numero {

@@ -119,10 +119,11 @@ describe("Lo apartado, en pocos renglones", () => {
 
   it("el botón dice justo lo que va a guardar", () => {
     const frase = (...ratos: ReturnType<typeof rato>[]) => apartarEnUnaFrase(juntarApartado(ratos, ZONA)[0]!);
-    expect(frase(rato("2026-12-25T14:00", "2026-12-25T16:00"))).toBe("viernes 25 de diciembre, de 2 a 4 p. m.");
-    expect(frase(rato("2026-12-25T12:00", "2026-12-25T18:00"))).toBe("viernes 25 de diciembre, de mediodía a 6 p. m.");
-    expect(frase(rato("2026-12-25T00:00", "2026-12-26T00:00"))).toBe("viernes 25 de diciembre, todo el día");
+    expect(frase(rato("2026-12-25T14:00", "2026-12-25T16:00"))).toBe("el viernes 25 de diciembre, de 2 a 4 p. m.");
+    expect(frase(rato("2026-12-25T12:00", "2026-12-25T18:00"))).toBe("el viernes 25 de diciembre, de mediodía a 6 p. m.");
+    expect(frase(rato("2026-12-25T00:00", "2026-12-26T00:00"))).toBe("el viernes 25 de diciembre, todo el día");
     expect(frase(rato("2026-12-25T00:00", "2026-12-28T00:00"))).toBe("del viernes 25 al domingo 27 de diciembre");
+    expect(frase(rato("2026-12-25T14:00", "2026-12-25T16:00"), rato("2027-01-01T14:00", "2027-01-01T16:00"))).toBe("cada viernes, hasta el 1 de enero, de 2 a 4 p. m.");
   });
 
   it("dice qué visitas quedan encima; la que empieza cuando termina lo apartado, no", () => {

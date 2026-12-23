@@ -70,15 +70,16 @@ function armarDia(fecha: string, agenda: Agenda, corredor: PropsVista["corredor"
   const zona = corredor.zona_horaria;
   const ruta = rutaDelDia({ fecha, corredor, ahora, ...agenda });
   const libres = ruta.huecos.flatMap((h) => trozoDelDia({ inicio: h.desde.toISOString(), fin: h.hasta.toISOString() }, fecha, zona) ?? []);
+  const apartado = agenda.apartado.flatMap((b) => {
+    const t = trozoDelDia(b, fecha, zona);
+    return t ? [{ id: b.id, ...t, motivo: b.motivo, cuando: rangoBloqueo(b, zona) }] : [];
+  });
   return {
     fecha,
     ruta,
-    ...ponerEnElDia(agenda.visitas, fecha, zona, libres),
+    apartado,
+    ...ponerEnElDia(agenda.visitas, fecha, zona, [...libres, ...apartado]),
     recibe: agenda.horarios.filter((h) => h.dia_semana === fechaDeIso(fecha)!.diaSemana).map((h) => ({ desde: minutosDe(h.hora_inicio), hasta: minutosDe(h.hora_fin) })),
-    apartado: agenda.apartado.flatMap((b) => {
-      const t = trozoDelDia(b, fecha, zona);
-      return t ? [{ id: b.id, ...t, motivo: b.motivo, cuando: rangoBloqueo(b, zona) }] : [];
-    }),
   };
 }
 
@@ -92,6 +93,8 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
   const marcas = Array.from({ length: (vista.hasta - vista.desde) / 60 }, (_, i) => vista.desde + i * 60);
   const recortar = <T extends { desde: number; hasta: number }>(t: T) => ({ ...t, desde: Math.max(t.desde, vista.desde), hasta: Math.min(t.hasta, vista.hasta) });
   const aLaVista = (t: { desde: number; hasta: number }) => t.desde < vista.hasta && t.hasta > vista.desde;
+  /** Tiene al lado la tira de una cancelada. */
+  const junto = (d: DiaDeSemana, x: { desde: number; hasta: number }) => (d.trozos.some((t) => t.tira && t.desde < x.hasta && t.hasta > x.desde) ? "si" : undefined);
   return (
     <div className="u-agenda-cuadricula" style={{ "--desde": vista.desde, "--hasta": vista.hasta } as CSSProperties}>
       <span className="u-agenda-esquina" />
@@ -156,7 +159,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
             .filter(aLaVista)
             .map(recortar)
             .map((b) => (
-              <EnlaceRapido key={b.id} href={`/panel/agenda/bloquear?fecha=${d.fecha < hoy ? hoy : d.fecha}`} className="u-agenda-cerrado" style={minutos(b.desde, b.hasta)} aria-label={`Tiempo apartado, ${b.cuando}${b.motivo ? `: ${b.motivo}` : ""}`}>
+              <EnlaceRapido key={b.id} href={`/panel/agenda/bloquear?fecha=${d.fecha < hoy ? hoy : d.fecha}`} className="u-agenda-cerrado" data-junto={junto(d, b)} style={minutos(b.desde, b.hasta)} aria-label={`Tiempo apartado, ${b.cuando}${b.motivo ? `: ${b.motivo}` : ""}`}>
                 {b.motivo ?? "Apartado"}
               </EnlaceRapido>
             ))}
@@ -169,7 +172,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
                   key={desde}
                   href={enlaceNueva(inicio, zona)}
                   className="u-agenda-libre"
-                  data-junto={d.trozos.some((t) => t.tira && t.desde < hasta && t.hasta > desde) ? "si" : undefined}
+                  data-junto={junto(d, { desde, hasta })}
                   style={minutos(desde, hasta)}
                   aria-label={`Agendar el ${tituloDeDia(d.fecha, hoy, zona).replace(/^(Hoy|Mañana), /, "").toLowerCase()} a las ${hora(inicio, zona)}`}
                 >

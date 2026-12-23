@@ -267,7 +267,7 @@ function Elegidas({ elegidas, alElegir }: { elegidas: readonly string[]; alElegi
   if (ia.avance) return <Mejorando />;
   if (seguro)
     return (
-      <div className="u-casa-elegidas" role="group" aria-label="Mejorar con IA">
+      <div className="u-casa-elegidas" data-pregunta="" role="group" aria-label="Mejorar con IA">
         <p className="u-casa-elegidas-texto">
           <b>¿Hacerlo?</b> {porMejorar.length === 1 ? "Mejora la luz y el color de 1 foto y tarda cerca de un minuto." : `Mejora la luz y el color de ${porMejorar.length} fotos y tarda cerca de un minuto por cada una.`} Tus originales no se tocan: revisa las mejoradas antes de usarlas.
         </p>
@@ -284,7 +284,7 @@ function Elegidas({ elegidas, alElegir }: { elegidas: readonly string[]; alElegi
             void ia.mejorarVarias(porMejorar.map((x) => x.url));
           }}
         >
-          Sí, mejorarlas
+          {porMejorar.length === 1 ? "Sí, mejorarla" : "Sí, mejorarlas"}
         </button>
       </div>
     );

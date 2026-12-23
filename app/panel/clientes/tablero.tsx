@@ -16,6 +16,9 @@ type HacerEnlace = (cambios: Partial<Elegido>, antes?: () => void) => { href: st
 
 const TODOS = { cerrado: "cerrados", perdido: "perdidos" } as const;
 
+/** Quien no ha dicho su nombre sale con su teléfono: si no cabe, se parte después del «+506» y no en medio del número. */
+const sinPartirNumero = (nombre: string) => nombre.replace(/(\d{4}) (\d{4})$/, "$1\u00a0$2");
+
 export function Tablero({ filas, cerrados, perdidos, enlace }: { /** Los que se ven: los activos del filtro y los que cerraron o se perdieron este mes. */ filas: FilaLista[]; /** Cuántos hay en total. */ cerrados: number; perdidos: number; enlace: HacerEnlace }) {
   const { mover } = useAcciones();
   const [lleva, setLleva] = useState<string | null>(null);
@@ -121,7 +124,7 @@ function Tarjeta({ f, lleva, alTomar, alSoltar }: { f: FilaLista; lleva: boolean
       }}
     >
       <EnlaceRapido href={ficha} className="u-clientes-tarjeta-nombre" draggable={false} title={f.nombre}>
-        {f.nombre}
+        {sinPartirNumero(f.nombre)}
       </EnlaceRapido>
       {vale && (
         <span className="u-clientes-monto" data-fuerte={vale.fuerte ? "si" : undefined}>

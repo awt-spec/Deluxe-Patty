@@ -143,7 +143,8 @@ export function casasDelCliente(e: {
     const visita = va && textoPaso({ tipo: "visita", visita: va.id, inicio: va.inicio, confirmada: va.estado === "confirmada" }, ahora, zona);
     const partes = [
       oferta ? enPalabrasLaOferta(c, casa, e.ofrecio && cuando(e.ofrecio)) : null,
-      visita && `${relacion === "va" ? "" : "Va a verla "}${visita.texto.replace(/^Visita /u, "")}`,
+      // La que ya es suya no «va a verla»: es la entrega de llaves o un pendiente.
+      visita && `${relacion === "va" ? "" : relacion === "cerro" ? "Visita " : "Va a verla "}${visita.texto.replace(/^Visita /u, "")}`,
       vio && `${relacion === "vio" ? "" : "La vio "}${cuando(vio.inicio)}`,
       tenia && `${relacion === "tenia" ? "" : "Tenía visita "}${cuando(tenia.inicio)}, falta anotar cómo salió`,
       relacion === "pregunto" ? "Escribió por su anuncio" : null,

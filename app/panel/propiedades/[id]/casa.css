@@ -1145,16 +1145,22 @@ a.u-casa-persona-nombre:hover {
   .u-casa-elegidas > .u-enlace {
     min-height: 44px;
   }
+  .u-casa-elegidas[data-pregunta] > .u-casa-elegidas-texto {
+    flex-basis: 100%;
+  }
+  .u-casa-elegidas[data-pregunta] > .u-boton {
+    flex: 1;
+  }
 
   .u-casa-visor[open] {
-    grid-template: "cabeza" auto "foto" minmax(0, 1fr) "lado" minmax(0, auto) / minmax(0, 1fr);
+    /* La foto no salta de lugar al pasar a otra ni al pedirle algo a la IA: lo de abajo es lo que baja. */
+    grid-template: "cabeza" auto "foto" 47dvh "lado" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .u-casa-visor-cabeza {
     min-height: 54px;
     padding-left: 16px;
   }
   .u-casa-visor-lado {
-    max-height: 46dvh;
     padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
   }
   .u-casa-visor-pasar[data-lado="antes"] {

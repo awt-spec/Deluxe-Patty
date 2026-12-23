@@ -72,4 +72,8 @@
   .u-ubicacion-otra > .u-campo {
     max-width: none;
   }
+  /* Va dentro de la pregunta: se toca más de lo que se ve, sin mover los renglones. */
+  .u-ubicacion-casa {
+    padding-block: 12px;
+  }
 }

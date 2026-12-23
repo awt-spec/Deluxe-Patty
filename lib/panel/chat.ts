@@ -13,6 +13,7 @@ import {
   fueAtendido,
   huellaDe,
   impedimentoDe,
+  pasaSinConfirmar,
   quePasaAlEnviar,
   quienContesta,
   sinContestarDe,
@@ -55,8 +56,10 @@ export interface PropuestaChat {
   mensaje: string;
   texto: string;
   cuando: string;
-  /** "También agenda su visita a … el …"; null si solo sale el mensaje. */
+  /** "También agenda su visita a … el …"; null si solo sale el mensaje. Si ella la está corrigiendo, `pasaCon`. */
   pasa: string | null;
+  /** Si agenda o mueve una visita: la hora que el mensaje le confirma y qué va a pasar si ya no se la confirma. */
+  visita: { inicio: string; zona: string; siNo: string } | null;
   /** Por qué ya no se puede mandar tal cual; null si se puede. */
   impedimento: string | null;
   /** Lo que entendió la asistente: "quiere agendar una visita". */
@@ -272,6 +275,10 @@ export async function leerChats(
           texto: propuesta.contenido ?? "",
           cuando: propuesta.created_at,
           pasa: propuesta.accion ? quePasaAlEnviar(propuesta.accion, contexto(propuesta.accion)) : null,
+          visita:
+            propuesta.accion?.tipo === "crear_cita"
+              ? { inicio: propuesta.accion.inicio, zona: corredor.zona_horaria, siNo: pasaSinConfirmar(propuesta.accion, corredor.zona_horaria) }
+              : null,
           impedimento: impedimentoDe(propuesta.accion, ventana, ahora),
           entendio: ENTENDIO[loQueDijo?.intencion ?? ""] ?? null,
           vieja: despues.length > 0,

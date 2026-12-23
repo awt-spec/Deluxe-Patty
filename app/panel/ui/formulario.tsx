@@ -21,6 +21,33 @@ export interface Confirmacion {
   tono?: "peligro";
 }
 
+/** Lo más que «Deshacer» espera a la página (en un teléfono lento tarda unos segundos). */
+const ESPERA_MS = 10_000;
+
+/**
+ * Espera a que la página traiga lo recién guardado. Si «Deshacer» le ganara, para React el valor nunca habría cambiado y el campo se
+ * quedaría con lo escrito. Si el formulario ya se cerró, no espera.
+ */
+function usePaginaAlDia(pendiente: boolean) {
+  /** Los que esperan mientras viene la página; null, si no viene nada. */
+  const esperan = useRef<(() => void)[] | null>(null);
+  useEffect(() => {
+    if (!pendiente) return;
+    esperan.current = [];
+    return () => {
+      const lista = esperan.current;
+      esperan.current = null;
+      lista?.forEach((seguir) => seguir());
+    };
+  }, [pendiente]);
+  return () =>
+    new Promise<void>((seguir) => {
+      if (!esperan.current) return seguir();
+      esperan.current.push(seguir);
+      setTimeout(seguir, ESPERA_MS);
+    });
+}
+
 /** Vuelve a poner en el formulario lo que se había escrito. */
 function reponer(form: HTMLFormElement, f: FormData) {
   const van = new Map<string, number>();
@@ -70,6 +97,7 @@ export function Formulario({
   /** Con el que se mandó: su nombre y su valor también van. */
   const boton = useRef<HTMLElement | null>(null);
   const [pendiente, empezar] = useTransition();
+  const paginaAlDia = usePaginaAlDia(pendiente);
   const [datos, setDatos] = useState<FormData | null>(null);
   const [error, setError] = useState<EstadoFormularioU["error"]>(null);
   const [pregunta, setPregunta] = useState<{ c: Confirmacion; f: FormData } | null>(null);
@@ -97,7 +125,7 @@ export function Formulario({
         if (limpiar) ref.current?.reset();
         if (r?.aviso) {
           const vuelta = r.deshacer;
-          avisar({ texto: r.aviso, deshacer: vuelta && alDeshacer ? () => alDeshacer(aFormulario(vuelta)) : undefined });
+          avisar({ texto: r.aviso, deshacer: vuelta && alDeshacer ? () => paginaAlDia().then(() => alDeshacer(aFormulario(vuelta))) : undefined });
         }
         alListo?.();
         if (r?.ir) router.push(r.ir);

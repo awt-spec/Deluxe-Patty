@@ -6,6 +6,7 @@ import { Enlace, Nota, Tarjeta } from "../../ui/piezas";
 import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
 import { Correo } from "./correo";
+import { sinPuntoSuelto } from "./reglas/palabras";
 
 /** Dos fichas con el mismo nombre o el mismo correo suelen ser la misma persona escribiendo desde otro número. */
 export function QuizasRepetido({ f }: { f: Pick<Ficha, "alias"> & { repetido: NonNullable<Ficha["repetido"]> } }) {
@@ -41,7 +42,7 @@ export function QuienEs({ f }: { f: Pick<Ficha, "nombre" | "telefono" | "telefon
     { nombre: "Correo", que: f.email ? <Enlace href={`mailto:${f.email}`}><Correo correo={f.email} /></Enlace> : anotar("Anotarlo") },
     { nombre: "Llegó", que: llego.como, apoyo: <>El {llego.cuando}{llego.anuncio && <>, por el anuncio <Enlace href={`/panel/anuncios/${llego.anuncio.id}`}>{llego.anuncio.titulo}</Enlace></>}</> },
     { nombre: "Etapa", que: NOMBRE_ETAPA[f.etapa], apoyo: `Desde ${f.enEtapa}` },
-    ...(f.interes ? [{ nombre: "Interés", que: f.interes.nombre, apoyo: f.interes.razones.join(" · ") }] : []),
+    ...(f.interes ? [{ nombre: "Interés", que: f.interes.nombre, apoyo: sinPuntoSuelto(f.interes.razones.join(" · ")) }] : []),
   ];
   return (
     <Tarjeta

@@ -13,7 +13,7 @@
   display: none;
 }
 
-/* --- Con botones: cuántos días caben en un renglón depende de la tarjeta, no de la pantalla --- */
+/* --- Con botones: cuántos caben en un renglón depende de la tarjeta, no de la pantalla --- */
 .u-horario-botones {
   container: botones / inline-size;
 }
@@ -49,10 +49,27 @@
 .u-horario-grupo > legend {
   margin-bottom: 8px;
 }
+/* Si las cinco no caben en un renglón, «Todo el día» va arriba y ninguna queda suelta abajo. */
 .u-horario-partes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.u-horario-partes > :first-child {
+  grid-column: 1 / -1;
+}
+@container botones (min-width: 500px) {
+  .u-horario-partes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container botones (min-width: 600px) {
+  .u-horario-partes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .u-horario-partes > :first-child {
+    grid-column: auto;
+  }
 }
 .u-horario-fechas {
   display: flex;
@@ -153,12 +170,6 @@
 }
 
 @media (max-width: 899px) {
-  .u-horario-partes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .u-horario-partes > :first-child {
-    grid-column: 1 / -1;
-  }
   .u-horario-fechas {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

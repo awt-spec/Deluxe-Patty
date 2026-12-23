@@ -69,7 +69,7 @@ interface Props {
 
 export function ListaCasas(props: Props) {
   return (
-    <AccionesDeCasas zona={props.hoy.zona}>
+    <AccionesDeCasas casas={props.casas} zona={props.hoy.zona}>
       <Contenido {...props} />
     </AccionesDeCasas>
   );

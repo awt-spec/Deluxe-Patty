@@ -138,6 +138,18 @@
 .u-visita-antes-una:first-child {
   border-top: 0;
 }
+/* Las que tiene antes de esta y todavía no pasan. */
+.u-visita-antes-faltan > h3 {
+  padding: 12px var(--u-tarjeta-relleno) 0;
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+/* Sin ninguna vista, la tarjeta lleva relleno y la lista llega igual a los bordes. */
+.u-tarjeta-cuerpo:not([data-relleno]) > .u-visita-antes-faltan {
+  margin: 0 calc(-1 * var(--u-tarjeta-relleno)) calc(-1 * var(--u-tarjeta-relleno));
+}
 .u-visita-antes-cabeza {
   display: flex;
   flex-wrap: wrap;

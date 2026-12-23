@@ -71,7 +71,7 @@ describe("la línea de hoy", () => {
     expect(await r.json()).toEqual({
       ok: true,
       partes: [
-        { texto: "2 clientes te esperan", href: "/panel/revisar", urgente: true },
+        { texto: "2 clientes te esperan", href: "/panel/conversaciones?ver=esperan", urgente: true },
         { texto: "1 llamada", href: "/panel/clientes/c" },
       ],
     });

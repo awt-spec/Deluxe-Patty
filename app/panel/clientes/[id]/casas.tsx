@@ -117,7 +117,7 @@ function Casa({ c, f }: { c: CasaConCliente; f: DeLasCasas }) {
         </p>
         <p className="u-chico">
           <span className="u-num">{c.precio ?? "Sin precio"}</span>
-          {c.zona && ` · ${c.zona}`}
+          {c.zona && sinPuntoSuelto(` · ${c.zona}`)}
         </p>
         {c.detalle && <p className="u-suave u-chico">{sinPuntoSuelto(c.detalle)}</p>}
         {c.dijo && <p className="u-cliente-casa-dijo">{c.dijo}</p>}

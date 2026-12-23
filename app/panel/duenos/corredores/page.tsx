@@ -5,14 +5,10 @@ import { comoSeLlama, seReconocePor, type Conocido } from "@/lib/panel/duenos-co
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../aviso";
-import { BotonEnviar } from "../../boton-enviar";
 import { IconoPersonas } from "../../iconos";
-import { CampoArea } from "../../ui/campos";
-import { Formulario } from "../../ui/formulario";
 import { Cabecera, Chip, Columna, FotoRedonda, Pagina, Rejilla, Tarjeta, Vacio } from "../../ui/piezas";
 import type { ColumnaTabla, FilaTabla } from "../../ui/tabla";
-import { TarjetaPlegable } from "../../ui/tarjeta-plegable";
-import { agregarCorredores, deshacerConocido } from "./acciones";
+import { AgregarConocidos } from "./agregar";
 import { ListaConocidos } from "./lista";
 import { QuitarConocido } from "./quitar";
 import "./corredores.css";
@@ -43,19 +39,6 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
   );
   const faltan = lista.filter((c) => !seReconocePor(c)).length;
   const asistente = corredor.nombre_asistente ?? "Patty";
-  const formulario = (
-    <Formulario accion={agregarCorredores} alDeshacer={deshacerConocido} limpiar className="u-campos" etiqueta="Agregar corredores conocidos">
-      <CampoArea
-        nombre="lista"
-        etiqueta="Uno por línea, con su nombre, su teléfono o ambos"
-        renglones={5}
-        marcador={"María Solís, 8888-1234, RE/MAX\n7000-1111\nInmobiliaria del Oeste"}
-      />
-      <div className="u-campos-pie">
-        <BotonEnviar texto="Agregar" pendiente="Agregando…" tipo="primario" />
-      </div>
-    </Formulario>
-  );
 
   return (
     <Pagina className="u-duenos-conocidos">
@@ -88,13 +71,7 @@ export default async function CorredoresConocidos({ searchParams }: { searchPara
           </Tarjeta>
         )}
         <Columna>
-          {lista.length === 0 ? (
-            <Tarjeta titulo="Agregar corredores">{formulario}</Tarjeta>
-          ) : (
-            <TarjetaPlegable titulo="Agregar corredores" resumen="Con su nombre, su teléfono o ambos" className="u-duenos-conocidos-agregar">
-              {formulario}
-            </TarjetaPlegable>
-          )}
+          <AgregarConocidos primeros={lista.length === 0} />
           <Tarjeta titulo={`Cómo los reconoce ${asistente}`}>
             <ul className="u-duenos-conocidos-como">
               <li className="u-duenos-conocidos-modo">

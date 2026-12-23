@@ -25,16 +25,19 @@ const ICONO: Record<PasoEnPantalla["tipo"], Icono> = {
 
 type DeQueSigue = Pick<Ficha, "id" | "alias" | "telefono" | "chat" | "pasos" | "recomendado" | "hoy"> & { /** Tiene casas que le sirven y no conoce. */ hayCasas: boolean };
 
+/** El botón que se tocó ya no está: el foco pasa a la pregunta, que queda más arriba. */
+const enfocar = (pregunta: HTMLElement | null) => pregunta?.focus({ preventScroll: true });
+
 export function QueSigue({ f }: { f: DeQueSigue }) {
   const [listo, setListo] = useState(false);
   // Con la pregunta abierta, «ponle un próximo paso» diría lo mismo dos veces.
   const pasos = listo ? f.pasos.filter((p) => p.tipo !== "ninguno") : f.pasos;
   if (pasos.length === 0 && !listo && !f.recomendado) return null;
   return (
-    <Tarjeta titulo="Qué sigue" sinRelleno className="u-cliente-sigue">
+    <Tarjeta titulo="Qué sigue" sinRelleno>
       {listo && (
         <div className="u-cliente-ahora-que">
-          <p className="u-cliente-paso-que">
+          <p ref={enfocar} tabIndex={-1} className="u-cliente-paso-que">
             <IconoCheck tamano={18} /> Hecho. ¿Y ahora qué sigue con {f.alias}?
           </p>
           <PonerRecordatorio cliente={f.id} hoy={f.hoy} alListo={() => setListo(false)}>

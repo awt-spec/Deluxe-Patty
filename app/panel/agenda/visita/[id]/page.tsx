@@ -8,7 +8,7 @@ import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { leerVisita, type VisitaAgenda } from "@/lib/panel/agenda-datos";
-import { camino, diaDe, enlaceAgenda, estadoDeVisita, noDaTiempo, plantones, tituloDeDia } from "@/lib/panel/agenda-vista";
+import { camino, diaDe, enlaceAgenda, estadoDeVisita, plantones, tituloDeDia } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { leerPreparacion } from "@/lib/panel/preparar-visita";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -176,14 +176,16 @@ function Camino({
   const momento = momentoDe(v, ahora);
   // A la que ya pasó nadie va: el camino sobra.
   const va = parada && (momento === "confirmar" || momento === "ir") ? camino(parada, base, ahora) : null;
-  const tarde = va?.mal && parada ? noDaTiempo(parada) : null;
+  // Cuánto se retrasa ya lo dice la hora de salida: aquí va por qué.
+  const tarde = va?.mal && parada?.traslado ? `No da tiempo entre ${parada.traslado.desde} y ${parada.zona}.` : null;
   const faltas = plantones(v.antes);
   const ojo = faltas > 0 && momento === "confirmar" ? (faltas === 1 ? "A la última visita no llegó: confírmala antes de salir." : `Las últimas ${faltas} veces no llegó: confírmala antes de salir.`) : null;
   const deTelefono = [children].flat().some(Boolean);
-  if (!va && !ojo && !esAhora && !deTelefono) return null;
+  const dice = !!va || !!ojo || esAhora;
+  if (!dice && !deTelefono) return null;
   return (
-    <div className="u-visita-camino" data-tono={tarde ? "rojo" : va && !va.arreglo ? "verde" : undefined}>
-      {(va || esAhora || ojo) && (
+    <div className={dice ? "u-visita-camino" : "u-visita-camino u-solo-tel"} data-tono={tarde ? "rojo" : va && !va.arreglo ? "verde" : undefined}>
+      {dice && (
         <div className="u-visita-camino-texto">
           {tarde ? <IconoAlerta tamano={20} /> : <IconoReloj tamano={20} />}
           <div>

@@ -249,13 +249,21 @@
   .u-comparar-tabla > thead > .u-comparar-fila > :last-child {
     border-top-right-radius: var(--u-radio);
   }
-  /* Cuatro en una ventana angosta: se deslizan antes que partir las palabras. */
-  @container comparar (max-width: 677px) {
+  /* Las que no caben se deslizan antes que partir las palabras. Solo entonces: lo que se desliza no deja fijos los nombres al bajar. */
+  @container comparar (max-width: 547px) {
     .u-comparar-marco[data-varias="si"] {
       overflow-x: auto;
     }
     .u-comparar-tabla {
       min-width: calc(158px + var(--n) * 130px);
+    }
+  }
+  @container comparar (max-width: 677px) {
+    .u-comparar-partes[data-cuantas="4"] .u-comparar-marco {
+      overflow-x: auto;
+    }
+    .u-comparar-partes[data-cuantas="4"] .u-comparar-tabla {
+      min-width: 678px;
     }
   }
 }
@@ -405,15 +413,25 @@
     align-items: center;
     min-height: 44px;
   }
-  .u-comparar-quitar {
-    width: 36px;
-    height: 36px;
+  /* El dedo necesita más que el dibujo: el círculo va adentro. */
+  .u-comparar-quitar,
+  .u-comparar-quitar:hover {
+    isolation: isolate;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    background: none;
+    box-shadow: none;
   }
-  /* El dedo necesita más que el dibujo. */
-  .u-comparar-quitar::after {
+  .u-comparar-quitar::before {
     content: "";
     position: absolute;
-    inset: -5px;
+    z-index: -1;
+    inset: 5px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 94%);
+    box-shadow: 0 1px 3px rgb(17 27 33 / 22%);
   }
   .u-comparar-sugerida > svg {
     margin-right: 4px;

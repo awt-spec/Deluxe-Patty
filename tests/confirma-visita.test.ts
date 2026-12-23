@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conPunto, etiquetaHorario } from "../lib/agenda/formato";
-import { confirmaVisita, dejoDeConfirmar } from "../lib/panel/confirma-visita";
+import { confirmaVisita, dejoDeConfirmar, pasaCon } from "../lib/panel/confirma-visita";
 import { ordenarParaWhatsApp } from "../lib/whatsapp/formato";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
@@ -76,6 +76,18 @@ describe("la respuesta corregida todavía le confirma esa visita", () => {
       }
     }
     expect(fallas.slice(0, 5)).toEqual([]);
+  });
+
+  it("mientras la corrige dice qué va a pasar con lo que lleva escrito", () => {
+    const pasa = "También agenda su visita a Casa moderna el jueves 24 de diciembre, 10:00 a. m.";
+    const siNo = "Así no se agenda su visita: tu mensaje ya no le confirma el jueves 24 de diciembre, 10:00 a. m.";
+    const agenda = { texto: PROPUESTA, pasa, visita: { inicio: DIEZ.toISOString(), zona: ZONA, siNo } };
+    expect(pasaCon(agenda, PROPUESTA, AHORA)).toBe(pasa);
+    expect(pasaCon(agenda, "Con gusto, Diego: jueves a las 10.", AHORA)).toBe(pasa);
+    for (const texto of ["¿Le sirve el miércoles 30 a las 11?", "Con gusto, Diego.", ""]) expect(pasaCon(agenda, texto, AHORA), texto).toBe(siNo);
+    // Lo que no agenda nada, o cancela, no depende de lo que ella escriba.
+    expect(pasaCon({ texto: "Sí, amplio.", pasa: null, visita: null }, "Otra cosa", AHORA)).toBeNull();
+    expect(pasaCon({ texto: "Listo, cancelé su visita.", pasa: "También cancela su visita.", visita: null }, "Listo", AHORA)).toBe("También cancela su visita.");
   });
 
   it("solo dejó de confirmarla si la propuesta sí la decía", () => {

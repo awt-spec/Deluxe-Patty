@@ -70,6 +70,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* Si un correo largo baja de renglón, los enlaces no quedan pegados. */
+  row-gap: 6px;
   min-width: 0;
   margin-left: -14px;
   color: var(--u-tinta-2);
@@ -130,7 +132,15 @@ a.u-cliente-contacto-dato:hover {
 
 @media (min-width: 900px) {
   .u-cliente-migas {
+    flex-wrap: nowrap;
     margin-bottom: -14px;
+  }
+  /* Un nombre sin fin se corta aquí en vez de ensanchar la pantalla: entero está en «Quién es». */
+  .u-cliente-migas > .u-miga:first-child {
+    flex: none;
+  }
+  .u-cliente-migas > .u-miga:last-child {
+    min-width: 0;
   }
   .u-cliente-cabeza {
     position: sticky;
@@ -152,6 +162,12 @@ a.u-cliente-contacto-dato:hover {
 @media (min-width: 900px) and (max-width: 1359px) {
   .u-cliente-contacto-correo {
     display: none;
+  }
+}
+/* Con la ventana muy angosta el teléfono y las acciones no caben juntos: van uno debajo del otro. */
+@media (min-width: 900px) and (max-width: 959px) {
+  .u-cliente-apoyo {
+    flex-wrap: wrap;
   }
 }
 

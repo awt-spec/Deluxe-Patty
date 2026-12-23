@@ -775,11 +775,14 @@ body:has(.u-clientes-tarjeta[data-lleva="si"]) :is(.u-flotante-aviso, .u-mascota
   opacity: 0.5;
   pointer-events: none;
 }
+/* Dos renglones: con las columnas angostas, «+506 8800 00…» o «Diego Araya C…» no dicen quién es. */
 .u-clientes-tarjeta-nombre {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   border-radius: 4px;
   font-size: var(--u-letra);
   font-weight: 600;

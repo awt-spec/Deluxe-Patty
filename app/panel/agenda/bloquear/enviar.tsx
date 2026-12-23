@@ -4,7 +4,7 @@ import { use } from "react";
 import { ContextoFormulario } from "../../ui/formulario-contexto";
 
 /**
- * El único botón de Apartar tiempo. Dice lo que va a hacer («Apartar viernes 25 de diciembre, de 2 a 4 p. m.») y, mientras falte algo,
+ * El único botón de Apartar tiempo. Dice lo que va a hacer («Apartar el viernes 25 de diciembre, de 2 a 4 p. m.») y, mientras falte algo,
  * está apagado y al lado dice qué. En el teléfono se queda a la vista apenas hay algo escrito o elegido (`fijo`).
  */
 export function EnviarApartado({ texto, enCamino, nota, listo, fijo }: { texto: string; enCamino: string; nota: string | null; listo: boolean; fijo: boolean }) {

@@ -337,8 +337,10 @@ export const hoyEn = (ahora: Date, zona: string): Hoy => ({ zona, hoy: fechaIso(
 const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 /** "14 ago" y, si no fue este año, "14 ago 2025". */
 export const fechaChica = (dia: string, hoy: string): string => `${Number(dia.slice(8, 10))} ${MES[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
-/** La misma, dentro de una frase: «el 9» no queda en un renglón y «dic» en otro. */
-const fechaJunta = (dia: string, hoy: string): string => fechaChica(dia, hoy).replaceAll(" ", "\u00a0");
+/** Lo que no se debe partir en dos renglones: «el 9» en uno y «dic» en otro. */
+const junto = (t: string): string => t.replaceAll(" ", "\u00a0");
+/** La misma, dentro de una frase. */
+const fechaJunta = (dia: string, hoy: string): string => junto(fechaChica(dia, hoy));
 export const diaDe = (iso: string, zona: string): string => fechaIso(fechaLocal(new Date(iso), zona));
 
 const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -502,9 +504,10 @@ export function lineaDe(c: Casa, x: Hoy): LineaDeCasa {
 export function resumenCartera(t: Pick<TotalesCasas, "total" | "enOferta" | "enVenta" | "sinPrecio">, enAlquiler: number): string {
   if (t.enOferta === 0) return t.total === 0 ? "" : "Ninguna en oferta";
   const enVenta = t.enOferta - enAlquiler;
-  if (!enVenta) return [`${t.enOferta} en oferta, en alquiler`, t.sinPrecio && `${t.sinPrecio} sin precio`].filter(Boolean).join(" · ");
+  const sinPrecio = t.sinPrecio && junto(`${t.sinPrecio} sin precio`);
+  if (!enVenta) return [`${t.enOferta} en oferta, en alquiler`, sinPrecio].filter(Boolean).join("\u00a0· ");
   const suman = hayMonto(t.enVenta) ? `: ${porMoneda(t.enVenta).join(" y ")}${enAlquiler ? " en venta" : ""}` : "";
-  return [`${t.enOferta} en oferta${suman}`, enAlquiler && `${enAlquiler} en alquiler`, t.sinPrecio && `${t.sinPrecio} sin precio`].filter(Boolean).join(" · ");
+  return [`${t.enOferta} en oferta${suman}`, enAlquiler && junto(`${enAlquiler} en alquiler`), sinPrecio].filter(Boolean).join("\u00a0· ");
 }
 
 export interface SumaCasas {

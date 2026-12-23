@@ -52,8 +52,15 @@
   .u-duenos-conocidos-partes > .u-columna {
     display: contents;
   }
-  .u-duenos-conocidos-agregar {
+  .u-duenos-conocidos-agregar:not(.u-duenos-conocidos-primeros) {
     order: -1;
+  }
+  /* Con la lista vacía, o con líneas por corregir, se ve entera y no se pliega. */
+  :is(.u-duenos-conocidos-primeros, .u-duenos-conocidos-quedan) > .u-tarjeta-cuerpo {
+    display: block;
+  }
+  :is(.u-duenos-conocidos-primeros, .u-duenos-conocidos-quedan) .u-tarjeta-tel-flecha {
+    display: none;
   }
   /* «Por su teléfono» ya dice qué es. */
   .u-duenos-conocidos .u-tabla-celda[data-tel="todo"]::before {

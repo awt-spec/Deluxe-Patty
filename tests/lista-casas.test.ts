@@ -354,10 +354,10 @@ describe("la cabecera y las sumas", () => {
 
   it("cuántas y cuánto valen: cada moneda aparte y las rentas sin sumar", () => {
     const [a, b, c] = [casa(), casa({ id: "k2", codigo: "2", precio: 185_000_000, moneda: "CRC" }), casa({ id: "k3", codigo: "3", operacion: "alquiler", precio: 1_500 })];
-    expect(resumen([a, b, c])).toBe("3 en oferta: $500.000 y ₡185.000.000 en venta · 1 en alquiler");
+    expect(resumen([a, b, c])).toBe("3 en oferta: $500.000 y ₡185.000.000 en venta\u00a0· 1\u00a0en\u00a0alquiler");
     expect(resumen([a])).toBe("1 en oferta: $500.000");
     expect(resumen([c])).toBe("1 en oferta, en alquiler");
-    expect(resumen([a, casa({ id: "k4", codigo: "4", precio: null })])).toBe("2 en oferta: $500.000 · 1 sin precio");
+    expect(resumen([a, casa({ id: "k4", codigo: "4", precio: null })])).toBe("2 en oferta: $500.000\u00a0· 1\u00a0sin\u00a0precio");
     expect(resumen([casa({ estado: "vendida" })])).toBe("Ninguna en oferta");
     expect(resumen([])).toBe("");
   });

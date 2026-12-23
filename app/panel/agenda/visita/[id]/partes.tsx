@@ -1,5 +1,5 @@
-import type { VisitaAgenda, Renglon } from "@/lib/panel/agenda-datos";
-import { NOMBRE_ESTADO } from "@/lib/agenda/estado-visita";
+import type { Renglon, VisitaAgenda, VisitaAnterior } from "@/lib/panel/agenda-datos";
+import { activa, NOMBRE_ESTADO } from "@/lib/agenda/estado-visita";
 import { diaConAnio, diaLargo } from "@/lib/agenda/formato";
 import { fechaLocal } from "@/lib/agenda/tiempo";
 import type { TipoActividad } from "@/lib/crm/actividades";
@@ -148,32 +148,34 @@ export async function LoUltimo({ v, preparacion, zona, ahora }: { v: VisitaAgend
 
 // --- Lo que ya vio y lo último que pasó -----------------------------------------------------------
 
+/** Las que ya pasaron, con lo que dijo; aparte, las que tiene antes de esta y todavía no pasan. Si ninguna se hizo, no dice que las vio. */
 export function LoQueYaVio({ v, zona, ahora }: Con) {
   const quien = primerNombre(v.cliente);
-  const vistas = v.antes.filter((a) => a.estado === "realizada").length;
-  if (!v.antes.length)
+  const falta = (a: VisitaAnterior) => activa(a.estado) && Date.parse(a.inicio) > ahora.getTime();
+  const [pasadas, faltan] = [v.antes.filter((a) => !falta(a)), v.antes.filter(falta).reverse()];
+  const vistas = pasadas.filter((a) => a.estado === "realizada").length;
+  const una = (a: VisitaAnterior) => {
+    const estado = estadoDeVisita({ ...a, fin: a.inicio }, ahora);
     return (
-      <Tarjeta titulo="Lo que ya vio" className="u-visita-antes">
-        <p className="u-suave">Es la primera visita de {quien} contigo.</p>
-      </Tarjeta>
+      <li key={a.id} className="u-visita-antes-una">
+        <div className="u-visita-antes-cabeza">
+          <Enlace href={`/panel/agenda/visita/${a.id}`}>{a.casa ?? "Sin casa anotada"}</Enlace>
+          {a.estado !== "realizada" && <Chip tono={estado.tono}>{estado.texto}</Chip>}
+        </div>
+        <p className="u-suave">{dia(a.inicio, ahora, zona)}</p>
+        {a.comoFue ? <p className="u-visita-antes-dijo">{a.comoFue}</p> : a.estado === "realizada" && <p className="u-suave">No anotaste qué le pareció.</p>}
+      </li>
     );
+  };
   return (
-    <Tarjeta titulo="Lo que ya vio" numero={vistas || null} className="u-visita-antes" sinRelleno>
-      <ul className="u-visita-antes-lista">
-        {v.antes.map((a) => {
-          const estado = estadoDeVisita({ ...a, fin: a.inicio }, ahora);
-          return (
-            <li key={a.id} className="u-visita-antes-una">
-              <div className="u-visita-antes-cabeza">
-                <Enlace href={`/panel/agenda/visita/${a.id}`}>{a.casa ?? "Sin casa anotada"}</Enlace>
-                {a.estado !== "realizada" && <Chip tono={estado.tono}>{estado.texto}</Chip>}
-              </div>
-              <p className="u-suave">{dia(a.inicio, ahora, zona)}</p>
-              {a.comoFue ? <p className="u-visita-antes-dijo">{a.comoFue}</p> : a.estado === "realizada" && <p className="u-suave">No anotaste qué le pareció.</p>}
-            </li>
-          );
-        })}
-      </ul>
+    <Tarjeta titulo={pasadas.length > 0 && !vistas ? "Visitas anteriores" : "Lo que ya vio"} numero={vistas || null} className="u-visita-antes" sinRelleno={pasadas.length > 0}>
+      {pasadas.length > 0 ? <ul className="u-visita-antes-lista">{pasadas.map(una)}</ul> : <p className="u-suave">{faltan.length ? "Todavía ninguna." : `Es la primera visita de ${quien} contigo.`}</p>}
+      {faltan.length > 0 && (
+        <div className="u-visita-antes-faltan">
+          <h3>{faltan.length === 1 ? "Antes de esta tiene otra" : `Antes de esta tiene otras ${faltan.length}`}</h3>
+          <ul className="u-visita-antes-lista">{faltan.map(una)}</ul>
+        </div>
+      )}
     </Tarjeta>
   );
 }

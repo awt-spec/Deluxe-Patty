@@ -89,6 +89,13 @@ describe("la respuesta propuesta", () => {
     const [uno, dos] = [(await leer(t, 1))!, (await leer(t, 2))!];
     expect(uno.propuesta!.pasa).toBe("También mueve su visita a Villa blanca del lunes 28 de diciembre, 2:00 p. m. al jueves 24 de diciembre, 10:00 a. m.");
     expect(dos.propuesta!.pasa).toBe("También cancela su visita a Villa blanca del lunes 28 de diciembre, 2:00 p. m.");
+    // Al cancelar no hay hora que el mensaje tenga que confirmar.
+    expect(uno.propuesta!.visita).toEqual({
+      inicio: "2026-12-24T16:00:00Z",
+      zona: "America/Costa_Rica",
+      siNo: "Así no se mueve su visita: tu mensaje ya no le confirma el jueves 24 de diciembre, 10:00 a. m.",
+    });
+    expect(dos.propuesta!.visita).toBeNull();
   });
 
   it("si la hora de la visita ya pasó o se acabó el día de WhatsApp, dice por qué no se puede mandar", async () => {

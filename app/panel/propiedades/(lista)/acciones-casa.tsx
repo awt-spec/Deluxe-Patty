@@ -29,11 +29,13 @@ export function useAccionesDeCasa(): AccionesDeCasa {
   return acciones;
 }
 
-export function AccionesDeCasas({ zona, children }: { /** Para saber qué día es hoy. */ zona: string; children: React.ReactNode }) {
+export function AccionesDeCasas({ casas, zona, children }: { casas: Casa[]; /** Para saber qué día es hoy. */ zona: string; children: React.ReactNode }) {
   const [menu, setMenu] = useState<MenuAbierto | null>(null);
   // Al cerrarla la casa se queda puesta: la ventana se cierra ella sola y el foco vuelve al botón de su fila.
   const [ventana, setVentana] = useState<{ cual: Ventana; casa: Casa; abierta: boolean } | null>(null);
   const { hacer, ocupado } = useAccion();
+  // La lista se pone al día con el menú abierto (recién se hizo o se deshizo algo): que ofrezca lo de ahora y siga junto a su botón.
+  const delMenu = useMemo(() => menu && { ...menu, casa: casas.find((c) => c.id === menu.casa.id) ?? menu.casa }, [menu, casas]);
 
   const abrir = useCallback<AccionesDeCasa["abrir"]>((cual, casa) => setVentana({ cual, casa, abierta: true }), []);
   const cerrar = useCallback(() => setVentana((v) => v && { ...v, abierta: false }), []);
@@ -52,7 +54,7 @@ export function AccionesDeCasas({ zona, children }: { /** Para saber qué día e
   return (
     <Contexto value={acciones}>
       {children}
-      <MenuCasa abierto={menu} alCerrar={cerrarMenu} acciones={acciones} />
+      <MenuCasa abierto={delMenu} alCerrar={cerrarMenu} acciones={acciones} />
       {ventana && (
         <>
           <HojaVender {...laVentana("vender")} zona={zona} />

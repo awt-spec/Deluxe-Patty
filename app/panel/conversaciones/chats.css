@@ -1156,6 +1156,10 @@
   background: var(--u-morado-suave);
   color: var(--u-morado-tinta);
 }
+.u-chat-caja-pasa[data-ojo] {
+  background: var(--u-ambar-suave);
+  color: var(--u-ambar-tinta);
+}
 .u-chat-caja-pasa > svg {
   flex: none;
   margin-top: 1px;

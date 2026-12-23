@@ -12,7 +12,7 @@ import { Hoja } from "../ui/hoja";
 import { Enlace, Nota } from "../ui/piezas";
 import { Atender, type AccionesChat } from "./atender";
 import { Cola } from "./cola";
-import type { Accion } from "./envio";
+import { cerrarTeclado, type Accion } from "./envio";
 import { useGuardado } from "./guardado";
 import { Sobre } from "./sobre";
 
@@ -144,6 +144,7 @@ export function PorRevisar({
       (accion: Accion, olvida = true): Accion =>
       async (f) => {
         setTocada(id);
+        cerrarTeclado();
         try {
           const r = await accion(f);
           if (!r.ok) falla(r.error);

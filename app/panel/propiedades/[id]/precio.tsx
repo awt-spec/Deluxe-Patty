@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { cambioDePrecio, comoCifra } from "@/lib/crm/casas-ventanas";
 import { monedaDe } from "@/lib/crm/dinero";
 import type { Resultado } from "@/lib/panel/resultado";
@@ -8,6 +8,7 @@ import { precioEscrito } from "@/lib/propiedades/datos-casa";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoLapiz } from "../../iconos";
 import { Formulario } from "../../ui/formulario";
+import { ContextoFormulario } from "../../ui/formulario-contexto";
 import { cambiarPrecio as guardarPrecio, deshacerCiclo } from "../ciclo-acciones";
 import { CampoPrecio } from "../formulario-bloques";
 import { useFicha } from "./contexto";
@@ -70,6 +71,7 @@ function OtroPrecio({ alCerrar }: { alCerrar: () => void }) {
       }}
     >
       <Formulario accion={guardar} alDeshacer={deshacerCiclo} alListo={alCerrar} className="u-casa-otro-precio-forma" etiqueta="Cambiar el precio">
+        <SinCorrerLaPagina />
         <input type="hidden" name="id" value={casa.id} />
         <CampoPrecio casa={casa} />
         {cambio && (
@@ -86,4 +88,19 @@ function OtroPrecio({ alCerrar }: { alCerrar: () => void }) {
       </Formulario>
     </div>
   );
+}
+
+/**
+ * Con un error, el formulario lleva el campo a media pantalla. Este va en la cabecera, que se queda fija al bajar: no se movería el campo
+ * sino todo lo de abajo. Se queda donde estaba.
+ */
+function SinCorrerLaPagina() {
+  const { error } = use(ContextoFormulario);
+  useEffect(() => {
+    if (!error || !window.matchMedia("(min-width: 900px)").matches) return;
+    const y = window.scrollY;
+    const cuadro = requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" }));
+    return () => cancelAnimationFrame(cuadro);
+  }, [error]);
+  return null;
 }

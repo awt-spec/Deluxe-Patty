@@ -277,6 +277,10 @@ export function dudaSinConfirmar(a: AccionPendiente & { tipo: "crear_cita" }, { 
       };
 }
 
+/** Lo que se lee en vez de `quePasaAlEnviar` mientras el mensaje ya no le confirme esa hora (`pasaCon`). */
+export const pasaSinConfirmar = (a: AccionPendiente & { tipo: "crear_cita" }, zona: string): string =>
+  conPunto(`Así no se ${a.reemplaza_cita_id ? "mueve" : "agenda"} su visita: tu mensaje ya no le confirma el ${etiquetaHorario(new Date(a.inicio), zona)}`);
+
 /** Para el aviso, cuando la respuesta se deja sin mandar: "Ojo: la visita a Casa moderna del jueves… no quedó agendada." */
 export function visitaSinHacer(a: AccionPendiente | null, contexto: ContextoAccion): string | null {
   return a ? conPunto(`Ojo: ${loQueHace(a, contexto).noPaso}`) : null;

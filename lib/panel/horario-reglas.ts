@@ -177,11 +177,12 @@ export function juntarApartado(apartado: RatoApartado[], zona: string): GrupoApa
   });
 }
 
-/** Para el botón que lo guarda: "viernes 25 de diciembre, de 2 a 4 p. m." */
+/** Para el botón que lo guarda: "el viernes 25 de diciembre, de 2 a 4 p. m.", "del viernes 25 al domingo 27 de diciembre". */
 export function apartarEnUnaFrase({ cuando, horas }: Pick<GrupoApartado, "cuando" | "horas">): string {
   const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-  if (horas === ENTEROS) return minuscula(cuando);
-  return `${minuscula(cuando)}, ${/^(\d|mediodía)/.test(horas) ? "de " : ""}${minuscula(horas)}`;
+  const dia = /^(Del|Cada) /.test(cuando) ? minuscula(cuando) : `el ${minuscula(cuando)}`;
+  if (horas === ENTEROS) return dia;
+  return `${dia}, ${/^(\d|mediodía)/.test(horas) ? "de " : ""}${minuscula(horas)}`;
 }
 
 const esEntero = (b: { inicio: string; fin: string }, zona: string) => minutosLocales(new Date(b.inicio), zona) === 0 && minutosLocales(new Date(b.fin), zona) === 0;

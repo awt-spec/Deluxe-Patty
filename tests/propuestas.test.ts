@@ -249,7 +249,8 @@ describe("mensajePropuesta", () => {
     expect(t).toContain("• Venta: $250.000");
     expect(t).toContain("3 cuartos · 2 baños");
     expect(t).toContain("• Código: DP-a");
-    expect(t).toContain("¿Te mando fotos o coordinamos una visita?");
+    // Desde el panel sale con sus fotos: no se le ofrece mandárselas.
+    expect(t.split("\n").at(-1)).toBe("¿Qué te parece? Si te gusta, coordinamos una visita.");
   });
 
   it("saluda con el nombre, nunca con el trato solo; a una empresa o a quien no se sabe cómo se llama, sin nombre", () => {

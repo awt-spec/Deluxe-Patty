@@ -605,6 +605,9 @@
   line-height: 1.3;
   color: var(--u-tinta-2);
 }
+.u-agenda-cerrado[data-junto] {
+  padding-right: 32px;
+}
 .u-agenda-cerrado:hover {
   text-decoration: underline;
 }
@@ -718,10 +721,11 @@
 .u-agenda-bloque[data-alto="tira"] {
   align-items: center;
   justify-content: center;
-  padding-inline: 0;
+  padding: 0;
 }
 .u-agenda-bloque[data-alto="tira"] > .u-agenda-bloque-estado {
   max-height: 100%;
+  font-weight: 500;
   writing-mode: vertical-rl;
 }
 .u-agenda-bloque[data-alto="chico"] {

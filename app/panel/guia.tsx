@@ -281,12 +281,19 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
   );
 
   const caja = marca?.caja;
+  const orilla = marca && [marca.x > window.innerWidth - 110 && "derecha", marca.y > window.innerHeight - 56 && "abajo"].filter(Boolean).join(" ");
   const capa =
     marca || nota ? (
       <div className="u-patty-guia">
         {caja && <span className="u-patty-guia-resalte" style={{ top: caja.top - 6, left: caja.left - 6, width: caja.width + 12, height: caja.height + 12 }} />}
         {marca && (
-          <span className="u-patty-guia-cursor" data-clic={marca.clic ? "si" : undefined} style={{ transform: `translate(${marca.x}px, ${marca.y}px)` }} aria-hidden>
+          <span
+            className="u-patty-guia-cursor"
+            data-clic={marca.clic ? "si" : undefined}
+            data-orilla={orilla || undefined}
+            style={{ transform: `translate(${marca.x}px, ${marca.y}px)` }}
+            aria-hidden
+          >
             <svg width="28" height="28" viewBox="0 0 24 24">
               <path d="M4 2l16 9-7 2-3 7z" fill="#111b21" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>

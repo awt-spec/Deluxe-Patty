@@ -290,7 +290,8 @@ export function mensajePropuesta(
   const banos = casa.banos ? textoBanos(casa.banos) : null;
   const datos = [cuartos, banos].filter(Boolean).join(" · ");
   if (datos) lineas.push(`• ${datos}`);
-  lineas.push(`• Código: ${casa.codigo}`, "", "¿Te mando fotos o coordinamos una visita?");
+  // Sirve con las fotos (desde el panel) y sin ellas (con «Abrir WhatsApp»).
+  lineas.push(`• Código: ${casa.codigo}`, "", "¿Qué te parece? Si te gusta, coordinamos una visita.");
   return lineas.join("\n");
 }
 

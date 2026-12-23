@@ -43,7 +43,9 @@ const paraElChat = (texto: string) =>
   texto
     .replace(/^\*([^*\n]+)\*$/gm, "### $1")
     .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/gm, "$1**$2**")
-    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/gm, "$1$2");
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/gm, "$1$2")
+    // "(hace 6 h)": que la hora no quede sola en otro renglón.
+    .replace(/(\d) (h|min)\)/g, "$1\u00a0$2)");
 
 /** Los párrafos del plan de hoy, sin el saludo ni la pregunta del final (son para WhatsApp). Los que esperan van uno por uno. */
 function planDeHoy(contexto: string): string[] {
@@ -87,6 +89,7 @@ export function respuestaPattyDemo(contexto: string, mensaje: string): string {
     }
     if (/\bllamar|\bllamo\b|escribirle|qui[eé]n(es)? (me )?(espera|falta)/i.test(mensaje)) {
       const llamadas = plan.filter((p) => /^\*(Para hoy|Te esperan|¿Cómo salieron)/.test(p));
+      if (/espera/i.test(mensaje)) llamadas.sort((a, b) => Number(b.startsWith("*Te esperan")) - Number(a.startsWith("*Te esperan")));
       return llamadas.length
         ? `Con quién hablar hoy${deHoy}:\n\n${paraElChat(llamadas.join("\n\n"))}`
         : `Hoy${deHoy} no tienes llamadas pendientes ni clientes esperando.`;

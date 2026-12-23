@@ -10,6 +10,7 @@ import {
   escribioDespues,
   huellaDe,
   impedimentoDe,
+  pasaSinConfirmar,
   quePasaAlEnviar,
   quienContesta,
   resumenCuerpo,
@@ -241,6 +242,7 @@ describe("lo que hace la respuesta propuesta con la visita", () => {
       dice: "Tu mensaje ya no le confirma la visita el jueves 24 de diciembre, 10:00 a. m. Si lo mandas así, no se agenda; para agendarla, déjale esa hora.",
       boton: "Mandar sin agendarla",
     });
+    expect(pasaSinConfirmar(crear, ZONA)).toBe("Así no se agenda su visita: tu mensaje ya no le confirma el jueves 24 de diciembre, 10:00 a. m.");
   });
 
   it("avisa si ya no se puede mandar: pasó la hora de la visita o el día de WhatsApp", () => {

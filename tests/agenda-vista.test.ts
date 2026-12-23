@@ -347,13 +347,13 @@ describe("La semana", () => {
     // Termina justo a medianoche: del día siguiente ya no es.
     expect(trozoDelDia(visita("b", "2026-12-30T23:00", "Escazú"), "2026-12-31", CR)).toBeNull();
   });
-  const lugares = (visitas: VisitaAgenda[], libres?: { desde: number; hasta: number }[]) => ponerEnElDia(visitas, "2026-12-24", CR, libres).trozos.map((t) => [t.visita.id, t.tira ? "tira" : "bloque", `${t.carril + 1} de ${t.tira ? t.tiras : t.carriles}`]);
+  const lugares = (visitas: VisitaAgenda[], otros?: { desde: number; hasta: number }[]) => ponerEnElDia(visitas, "2026-12-24", CR, otros).trozos.map((t) => [t.visita.id, t.tira ? "tira" : "bloque", `${t.carril + 1} de ${t.tira ? t.tiras : t.carriles}`]);
   it("dos que se cruzan van lado a lado; las que no, ocupan todo el ancho", () => {
     const [a, b, c] = [visita("a", "2026-12-24T09:00", "Escazú", "no_asistio"), visita("b", "2026-12-24T09:30", "Escazú"), visita("c", "2026-12-24T11:00", "Escazú")];
     expect(ponerEnElDia([c, b, a], "2026-12-24", CR).trozos.map((t) => [t.desde, t.hasta])).toEqual([[540, 600], [570, 630], [660, 720]]);
     expect(lugares([c, b, a])).toEqual([["a", "bloque", "1 de 2"], ["b", "bloque", "2 de 2"], ["c", "bloque", "1 de 1"]]);
   });
-  it("una cancelada no le quita ancho a la que se agendó en su lugar, ni tapa el «+» de una hora libre", () => {
+  it("una cancelada no le quita ancho a la que se agendó en su lugar, ni tapa el «+» de una hora libre o lo apartado", () => {
     const cancelada = visita("cancelada", "2026-12-24T09:00", "Escazú", "cancelada");
     expect(lugares([cancelada, visita("nueva", "2026-12-24T09:00", "Escazú")])).toEqual([["nueva", "bloque", "1 de 1"], ["cancelada", "tira", "1 de 1"]]);
     expect(lugares([cancelada], [{ desde: 480, hasta: 720 }])).toEqual([["cancelada", "tira", "1 de 1"]]);

@@ -24,6 +24,12 @@ export function useUnaVez(accion: Accion): Accion {
   );
 }
 
+/** Al mandar desde el teléfono se cierra el teclado: el iPhone lo deja abierto, y con él puesto la barra de abajo no vuelve. */
+export function cerrarTeclado() {
+  const caja = document.activeElement;
+  if (document.documentElement.dataset.teclado && caja instanceof HTMLTextAreaElement) caja.blur();
+}
+
 /** Una duda se pregunta una vez, aunque al leerla corrija lo que iba a mandar (`sinPreguntarDosVeces`). */
 export function useDudaLeida(accion: Accion): Accion {
   const leida = useRef<DudaLeida | null>(null);
