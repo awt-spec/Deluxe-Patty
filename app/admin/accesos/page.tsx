@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Mensaje } from "../ui";
 import { VistaAccesos } from "../vistas/accesos";
 
+export const metadata = { title: "Accesos" };
+
 // Accesos: quién puede entrar, a qué corredor y quién es superadministrador. Todo se hace aquí, sin entrar a Supabase.
 
 export default async function Accesos({ searchParams }: { searchParams: Promise<{ m?: string; ok?: string }> }) {

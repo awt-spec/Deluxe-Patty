@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Mensaje } from "../ui";
 import { VistaCorredores } from "../vistas/corredores";
 
+export const metadata = { title: "Corredores" };
+
 export default async function Corredores({ searchParams }: { searchParams: Promise<{ m?: string; ok?: string }> }) {
   // Cada página comprueba al superadmin por su cuenta (no solo el layout): sin serlo, 404.
   await sesionSuperadmin();

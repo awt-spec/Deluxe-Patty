@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Mensaje } from "../../ui";
 import { VistaCorredor } from "../../vistas/corredor";
 
+export const metadata = { title: "Un corredor" };
+
 export default async function CorredorDetalle({
   params,
   searchParams,

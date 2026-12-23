@@ -6,7 +6,7 @@ import "./admin.css";
 // superadministrador. Cada página y cada acción vuelve a comprobarlo: el marco no es la única puerta.
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Administración", robots: { index: false } };
+export const metadata = { title: { default: "Administración", template: "%s · Administración" }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { correo } = await sesionSuperadmin();
