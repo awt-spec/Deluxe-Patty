@@ -253,7 +253,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               fecha={fechaIso(manana)}
               dia={`mañana ${["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][manana.diaSemana]} ${manana.dia}`}
               hoy={fechaIso(hoy)}
-              volverA="/panel"
             />
           </Tarjeta>
 

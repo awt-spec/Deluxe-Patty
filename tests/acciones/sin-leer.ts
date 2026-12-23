@@ -7,7 +7,7 @@ export function sinLeer(cliente: ReturnType<typeof supabaseFalso>, tabla: string
     maybeSingle: async () => falla,
     then: (bien: (r: typeof falla) => unknown) => Promise.resolve(falla).then(bien),
   };
-  for (const paso of ["eq", "in", "order", "limit"]) lectura[paso] = () => lectura;
+  for (const paso of ["eq", "in", "or", "gte", "lt", "order", "limit"]) lectura[paso] = () => lectura;
   const { from } = cliente;
   cliente.from = (t: string) => {
     const consulta = from(t);

@@ -6,6 +6,7 @@ import { reglasComoCampos } from "@/lib/agenda/leer-horario";
 import { ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import type { Corredor } from "@/lib/datos/tipos";
+import { bien } from "@/lib/panel/resultado";
 import { ejemploDeAnticipacion, ejemploDeCamino, ejemploDeDuracion, ejemploDeHorizonte, ejemploDeMargen } from "@/lib/panel/horario-reglas";
 import { CampoLista } from "../../ui/campos";
 import { CampoElegir } from "../../ui/elegir";
@@ -20,6 +21,12 @@ const enDias = (d: number) => (d % 7 === 0 && d < 29 ? `${d / 7} ${d === 7 ? "se
 /** Las opciones de siempre más la que ya tenga, en orden. */
 const opciones = (valores: number[], ahora: string, nombre: (n: number) => string) => [...new Set([...valores, Number(ahora)])].sort((a, b) => a - b).map((n) => ({ valor: String(n), nombre: nombre(n) }));
 
+/** Deshacer es guardar lo de antes, pero lo que se avisa es otra cosa. */
+const comoAntes = async (f: FormData) => {
+  const r = await guardarReglasVisitas(f);
+  return r.ok ? bien("Quedó como antes.") : r;
+};
+
 export function Reglas({ corredor, zonas, ahora }: { corredor: Pick<Corredor, "zona_base" | "duracion_visita_min" | "margen_visitas_min" | "anticipacion_min_horas" | "horizonte_agenda_dias" | "zona_horaria">; /** Las de sus casas. */ zonas: string[]; /** ISO: el mismo instante en el servidor y en el navegador. */ ahora: string }) {
   const guardado = reglasComoCampos(corredor);
   const [{ visto, puesto }, setEstado] = useState({ visto: guardado, puesto: guardado });
@@ -33,7 +40,7 @@ export function Reglas({ corredor, zonas, ahora }: { corredor: Pick<Corredor, "z
   const camino = ejemploDeCamino(puesto.zona_base ?? "", zonas);
 
   return (
-    <Formulario accion={guardarReglasVisitas} alDeshacer={guardarReglasVisitas} className="u-horario-reglas" etiqueta="Cómo se agendan tus visitas">
+    <Formulario accion={guardarReglasVisitas} alDeshacer={comoAntes} className="u-horario-reglas" etiqueta="Cómo se agendan tus visitas">
       <CampoElegir
         nombre="zona_base"
         etiqueta="De dónde sales"

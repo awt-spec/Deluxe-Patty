@@ -217,6 +217,7 @@
   order: 2;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin: auto -20px 0;
@@ -224,9 +225,9 @@
   border-top: 1px solid var(--u-borde);
   background: var(--u-superficie);
 }
+/* En su propio renglón: al lado de los botones, dos nombres lo hacen de cuatro. */
 .u-ciclo-sale {
-  flex: 1;
-  align-self: center;
+  flex: 1 0 100%;
   min-width: 0;
   color: var(--u-tinta-2);
   font-size: var(--u-letra-chica);
@@ -241,12 +242,8 @@
     padding-inline: 16px;
   }
   .u-ciclo-botones {
-    flex-wrap: wrap;
     margin-inline: -16px;
     padding-inline: 16px;
-  }
-  .u-ciclo-sale {
-    flex: 1 0 100%;
   }
   .u-ciclo-botones > .u-boton {
     flex: 1;

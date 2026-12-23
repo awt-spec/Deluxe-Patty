@@ -17,8 +17,8 @@ export const ANOTAR: { tipo: TipoActividad; nombre: string }[] = [
 /** Lo que admite la base en un renglón de la Historia. */
 export const TEXTO_MAXIMO = 500;
 
-/** Un renglón de la Historia para mostrarlo: los de antes guardaban los montos con centavos ("$1.100.000,00"). */
-export const textoDeHistoria = (texto: string) => texto.replace(/,00(?!\d)/g, "");
+/** Un renglón de la Historia para mostrarlo: sin los centavos en cero de antes ("$1.100.000,00") ni «la casa Casa en Escazú». */
+export const textoDeHistoria = (texto: string) => texto.replace(/,00(?!\d)/g, "").replace(/^Fue a ver la casa (?=[\p{Lu}\d])/u, "Fue a ver ");
 
 export async function anotar(
   db: SupabaseClient,

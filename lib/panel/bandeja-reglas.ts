@@ -97,10 +97,6 @@ export function repartirChats(chats: ChatEnLista[]): { esperan: ChatEnLista[]; r
   };
 }
 
-/** Por nombre, teléfono, casa o lo último que se dijo: para filtrar lo que ya está en la pantalla. En todo lo dicho busca `buscarChats`. */
-export const textoDelChat = (c: ChatEnLista) =>
-  paraBuscar(`${c.contacto.nombre ?? ""} ${c.contacto.telefono} ${c.casa ? `${c.casa.titulo} ${c.casa.codigo}` : ""} ${c.vista}`);
-
 // ---------- Buscar en todos los chats ----------
 
 /** El pedazo donde está lo que se buscó, para mostrarlo con lo encontrado resaltado. */

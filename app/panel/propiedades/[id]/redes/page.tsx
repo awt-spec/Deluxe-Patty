@@ -29,7 +29,7 @@ export default async function Redes({ params }: { params: Promise<{ id: string }
       : corredor.imagenes_activas === false
         ? "Las imágenes con IA están apagadas para tu cuenta."
         : !process.env.OPENAI_API_KEY
-          ? "La mejora de fotos con IA todavía no está configurada."
+          ? "Mejorar fotos con IA todavía no está activado en tu cuenta."
           : null;
 
   return (

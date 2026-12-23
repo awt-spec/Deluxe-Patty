@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const base = process.env.NEXT_PUBLIC_URL_APP ?? req.nextUrl.origin;
   const c = configGoogle(base);
   const volver = req.nextUrl.searchParams.get("volver");
-  if (!c) return NextResponse.redirect(new URL(vueltaDeGoogle(volver, "Google todavía no está configurado."), base));
+  if (!c) return NextResponse.redirect(new URL(vueltaDeGoogle(volver, "Conectar Google todavía no está activado. Habla con soporte."), base));
   const estado = estadoGoogle(randomBytes(24).toString("hex"), corredor.id, volver);
   (await cookies()).set("google_estado", estado, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 600, path: "/" });
   return NextResponse.redirect(urlConsentimiento(c, estado));

@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, armar, DIBUJO, encimados, ESCALA_MINIMA, limites, nombreCorto, nombreEntero, ramasDelMapa, RECOGIDAS, vistaInicial, VISTA_SIN_MEDIR, type Rama } from "@/lib/panel/cerebro-mapa";
+import {
+  acomodar,
+  armar,
+  COMPUTADORA,
+  DIBUJO,
+  encimados,
+  ESCALA_MINIMA,
+  limites,
+  medidaPara,
+  nombreCorto,
+  nombreEntero,
+  paso,
+  ramasDelMapa,
+  TELEFONO,
+  vistaInicial,
+  VISTA_SIN_MEDIR,
+  type Rama,
+} from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe la asistente: ramas, orden y qué se ve al abrir.
 
@@ -11,14 +28,14 @@ const ramas: Rama[] = [
   { clave: "temas", nombre: "Te los pasa", tono: "gris", hojas: hojas(4) },
 ];
 const todas = new Set(ramas.map((r) => r.clave));
+const seis: Rama[] = [...ramas, { clave: "horario", nombre: "Horario", tono: "gris", hojas: hojas(7) }, { clave: "correcciones", nombre: "Correcciones", tono: "morado", hojas: hojas(5) }];
 
 describe("En el teléfono", () => {
-  const seis: Rama[] = [...ramas, { clave: "horario", nombre: "Horario", tono: "gris", hojas: hojas(7) }, { clave: "correcciones", nombre: "Correcciones", tono: "morado", hojas: hojas(5) }];
   const de = new Set(seis.map((r) => r.clave));
 
   it("se abre con todas las fuentes a la vista y sin sus elementos", () => {
     for (const [ancho, alto] of [[390, 453], [360, 349], [430, 540]] as const) {
-      const m = armar(seis, "Patty", de, new Set(), new Map(), true);
+      const m = armar(seis, "Patty", de, new Set(), new Map(), TELEFONO);
       expect(m.nodos.map((n) => n.tipo)).toEqual(["centro", ...seis.map(() => "rama")]);
       const [l, v] = [limites(m.nodos), vistaInicial(m.nodos, ancho, alto)];
       expect([l.x0 >= v.x, l.x1 <= v.x + v.w, l.y0 >= v.y, l.y1 <= v.y + v.h]).toEqual([true, true, true, true]);
@@ -27,7 +44,7 @@ describe("En el teléfono", () => {
   });
 
   it("al abrir una salen todos sus elementos, no unos cuantos", () => {
-    const m = armar(seis, "Patty", de, new Set(["sabe"]), new Map(), true);
+    const m = armar(seis, "Patty", de, new Set(["sabe"]), new Map(), TELEFONO);
     expect(m.nodos.filter((n) => n.tipo === "hoja")).toHaveLength(13);
     expect(m.nodos.every((n) => !n.texto.startsWith("y "))).toBe(true);
   });
@@ -36,7 +53,7 @@ describe("En el teléfono", () => {
     // Con todas las fuentes y con las que tendría una cuenta que empieza.
     for (const fuentes of [seis, seis.slice(0, 5), seis.slice(0, 4), seis.slice(0, 3), seis.slice(0, 2), seis.slice(0, 1)]) {
       for (const { clave } of fuentes) {
-        const m = armar(fuentes, "Patty", de, new Set([clave]), new Map(), true);
+        const m = armar(fuentes, "Patty", de, new Set([clave]), new Map(), TELEFONO);
         expect(encimados(m.nodos)).toBe(0);
         const suyos = m.nodos.filter((n) => n.rama === clave);
         const [l, v] = [limites(suyos), vistaInicial(m.nodos, 390, 453, clave)];
@@ -101,7 +118,7 @@ describe("Armar y acomodar", () => {
     const { nodos } = armar(ramas, "Sofía", todas, new Set());
     expect(nodos[0]).toMatchObject({ tipo: "centro", texto: "Sofía" });
     const deSabe = nodos.filter((n) => n.tipo === "hoja" && n.rama === "sabe");
-    expect(deSabe).toHaveLength(RECOGIDAS + 1);
+    expect(deSabe).toHaveLength(6);
     expect(deSabe.at(-1)).toMatchObject({ texto: "y 8 más", href: undefined });
     expect(armar(ramas, "Sofía", todas, new Set(["sabe"])).nodos.filter((n) => n.tipo === "hoja" && n.rama === "sabe")).toHaveLength(13);
   });
@@ -139,13 +156,53 @@ describe("Qué se ve al abrir", () => {
   const g = armar(ramas, "Patty", todas, new Set());
   acomodar(g);
 
-  it("en una computadora toma la forma del lienzo: cabe entero, con la letra legible y casi sin textos encimados", () => {
-    for (const [ancho, alto] of [[1112, 577], [1592, 760]] as const) {
-      const m = armar(ramas, "Patty", todas, new Set());
-      acomodar(m, ancho / alto);
-      const [l, v] = [limites(m.nodos), vistaInicial(m.nodos, ancho, alto)];
-      expect(l.x0 >= v.x && l.x1 <= v.x + v.w && l.y0 >= v.y && l.y1 <= v.y + v.h).toBe(true);
-      expect(encimados(m.nodos)).toBeLessThanOrEqual(2);
+  /** El mapa como sale en un lienzo de ese tamaño. */
+  const en = (fuentes: Rama[], ancho: number, alto: number) => {
+    const medida = medidaPara(fuentes, "Patty", ancho, alto);
+    const m = armar(fuentes, "Patty", new Set(fuentes.map((r) => r.clave)), new Set(), new Map(), medida);
+    acomodar(m, ancho / alto);
+    return { ...m, medida };
+  };
+  // Lo que queda para el dibujo en pantallas de 1920, 1440, 1366, 1280 × 800, 1280 × 720, 1100 × 900 y 1024 × 768.
+  const LIENZOS = [[1592, 750], [1112, 567], [1033, 434], [947, 466], [947, 386], [767, 567], [691, 395]] as const;
+
+  it("en cualquier computadora se ve entero, con la letra legible y sin nada encima de nada", () => {
+    for (const fuentes of [seis, seis.slice(0, 5), ramas, ramas.slice(0, 3), ramas.slice(2), ramas.slice(3)])
+      for (const [ancho, alto] of LIENZOS) {
+        const m = en(fuentes, ancho, alto);
+        const [l, v] = [limites(m.nodos), vistaInicial(m.nodos, ancho, alto)];
+        expect([ancho, fuentes.length, l.x0 >= v.x, l.x1 <= v.x + v.w, l.y0 >= v.y, l.y1 <= v.y + v.h]).toEqual([ancho, fuentes.length, true, true, true, true]);
+        expect(ancho / v.w).toBeGreaterThanOrEqual(ESCALA_MINIMA.computadora - 1e-9);
+        expect(encimados(m.nodos)).toBe(0);
+      }
+  });
+
+  it("enseña todo lo que cabe: cinco de cada fuente en una pantalla grande y menos en una chica, nunca ninguno", () => {
+    const cuantas = LIENZOS.map(([ancho, alto]) => en(seis, ancho, alto).medida.recogidas);
+    expect(cuantas.slice(0, 2)).toEqual([5, 5]);
+    expect(cuantas).toEqual([...cuantas].sort((a, b) => b - a));
+    expect(cuantas.at(-1)).toBeGreaterThan(0);
+  });
+
+  it("en un lienzo donde no cabe nada más, solo las fuentes", () => {
+    expect(en(seis, 947, 200).nodos.every((n) => n.tipo !== "hoja")).toBe(true);
+  });
+
+  it("ya acomodado se queda quieto: no tiembla", () => {
+    for (const [ancho, alto] of LIENZOS)
+      for (const medida of [COMPUTADORA[0]!, medidaPara(seis, "Patty", ancho, alto)]) {
+        const m = armar(seis, "Patty", new Set(seis.map((r) => r.clave)), new Set(), new Map(), medida);
+        acomodar(m, ancho / alto);
+        for (let i = 0; i < 30; i++) paso(m.nodos, m.aristas, null, ancho / alto);
+        expect(Math.max(...m.nodos.map((n) => Math.hypot(n.vx, n.vy)))).toBeLessThan(1);
+      }
+  });
+
+  it("dos círculos nunca se tocan, aunque haya pocos elementos que los separen", () => {
+    const pocas = [seis[0]!, { ...seis[1]!, hojas: hojas(2) }, { ...seis[2]!, hojas: hojas(1) }, seis[3]!, seis[4]!];
+    for (const [ancho, alto] of LIENZOS) {
+      const circulos = en(pocas, ancho, alto).nodos.filter((n) => n.tipo !== "hoja");
+      for (const a of circulos) for (const b of circulos) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(DIBUJO.rama * 2);
     }
   });
 

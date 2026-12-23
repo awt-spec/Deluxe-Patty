@@ -16,7 +16,7 @@ describe("quién es cada persona al elegir a quién se le vendió", () => {
     );
     expect(deQuien(candidato("a", { visito: true, etapa: "negociando" }))).toBe("La visitó · Negociando");
     expect(deQuien(candidato("a", { visito: true, etapa: "visita" }))).toBe("La visitó");
-    expect(deQuien({ ...candidato("a", { etapa: "visita" }), viene: "mañana, 10:00 a. m." })).toBe("La visita mañana, 10:00 a. m.");
+    expect(deQuien({ ...candidato("a", { etapa: "visita" }), viene: "mañana, 10:00 a. m." })).toBe("La visita mañana, 10:00\u00a0a.\u00a0m.");
     expect(deQuien(candidato("a", { etapa: "visita" }))).toBe("En visitas");
     expect(deQuien(candidato("a", { etapa: "nuevo" }))).toBe("Nuevo");
   });
@@ -81,10 +81,10 @@ describe("las visitas que quedan abiertas", () => {
 
   it("dice quién y cuándo, y con muchas, cuántas más", () => {
     expect(lasVisitas([])).toBe("");
-    expect(lasVisitas([v("Ana")])).toBe("Ana (mañana, 10:00 a. m.)");
-    expect(lasVisitas([v("Ana"), v("Luis")])).toBe("Ana (mañana, 10:00 a. m.) y Luis (mañana, 10:00 a. m.)");
+    expect(lasVisitas([v("Ana")])).toBe("Ana (mañana, 10:00\u00a0a.\u00a0m.)");
+    expect(lasVisitas([v("Ana"), v("Luis")])).toBe("Ana (mañana, 10:00\u00a0a.\u00a0m.) y Luis (mañana, 10:00\u00a0a.\u00a0m.)");
     expect(lasVisitas(["Ana", "Luis", "Eva", "Leo"].map(v))).toMatch(/ y Leo \(/);
-    expect(lasVisitas(["Ana", "Luis", "Eva", "Leo", "Sol"].map(v))).toMatch(/Eva \(mañana, 10:00 a\. m\.\) y 2 más$/);
+    expect(lasVisitas(["Ana", "Luis", "Eva", "Leo", "Sol"].map(v))).toMatch(/Eva \(mañana, 10:00\sa\.\sm\.\) y 2 más$/);
   });
 
   it("a quién se le avisa: cada persona una vez aunque tenga dos visitas, y dos que se llaman igual son dos", () => {

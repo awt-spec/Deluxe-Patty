@@ -61,7 +61,7 @@ export function calendarioIcs(nombre: string, citas: CitaCalendario[], ahora = n
     const descripcion = [
       `Cliente: ${cliente}`,
       `Teléfono: ${c.cliente_telefono}`,
-      c.propiedad_titulo ? `Propiedad: ${c.propiedad_titulo}${c.propiedad_codigo ? ` (${c.propiedad_codigo})` : ""}` : null,
+      c.propiedad_titulo ? `Casa: ${c.propiedad_titulo}${c.propiedad_codigo ? ` (${c.propiedad_codigo})` : ""}` : null,
       c.notas ? `Notas: ${c.notas}` : null,
     ]
       .filter(Boolean)

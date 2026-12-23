@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cifraAmbigua, leerCifra } from "@/lib/crm/dinero";
-import { precio } from "@/lib/formato";
-import { contraLista } from "@/lib/panel/inicio-reglas";
+import { monedaDe } from "@/lib/crm/dinero";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../../boton-enviar";
 import { CampoDinero, CampoTexto } from "../../ui/campos";
@@ -12,7 +10,7 @@ import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { deshacerCambio, guardarContacto, guardarOportunidad, marcarInteres } from "../acciones";
 import type { Ficha } from "./armar";
-import { enElCampo, opcionDe, operacionDe, type DatosCierre } from "./cerrar-datos";
+import { enElCampo, opcionDe, operacionDe, pistaDeOferta, type DatosCierre } from "./cerrar-datos";
 import { Pedido } from "./pedido";
 import "./ventanas.css";
 
@@ -55,12 +53,6 @@ function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
   const elegida = d.casas.find((c) => c.id === casa) ?? null;
   const deAntes = d.oferta && casa === (d.casa ?? "") ? d.oferta : null;
   const moneda = deAntes?.moneda ?? elegida?.moneda ?? d.oferta?.moneda ?? "USD";
-  const alquiler = operacionDe(d, casa || null) === "alquiler";
-  const alMes = alquiler ? " al mes" : "";
-
-  const monto = leerCifra(escrito.monto ?? "");
-  const contra =
-    elegida?.precio && typeof monto === "number" && monto > 0 && !cifraAmbigua(escrito.monto ?? "") && (escrito.moneda ?? moneda) === elegida.moneda ? contraLista((monto - elegida.precio) / elegida.precio) : null;
   return (
     <Formulario accion={guardarOportunidad} alDeshacer={deshacerCambio} alListo={alCerrar} className="u-cliente-ventana">
       <input type="hidden" name="cliente" value={d.cliente} />
@@ -75,11 +67,11 @@ function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
         <CampoDinero
           nombre="oferta"
           nombreMoneda="oferta_moneda"
-          etiqueta={alquiler ? "Ofrece cada mes" : "Lo que ofreció"}
+          etiqueta={operacionDe(d, casa || null) === "alquiler" ? "Ofrece cada mes" : "Lo que ofreció"}
           valor={d.oferta ? enElCampo(d.oferta.monto) : ""}
           moneda={moneda}
           marcador={elegida?.precio ? enElCampo(elegida.precio) : undefined}
-          ayuda={elegida?.precio ? [`Piden ${precio(elegida.precio, elegida.moneda)}${alMes}`, contra && `ofrece ${contra}`].filter(Boolean).join(": ") : undefined}
+          ayuda={pistaDeOferta(d, casa, escrito.monto ?? "", monedaDe(escrito.moneda ?? moneda))}
         />
       </div>
       <Botones alCerrar={alCerrar} texto={d.oferta ? "Guardar la oferta" : "Anotar la oferta"} pendiente="Guardando…" />

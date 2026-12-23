@@ -56,7 +56,7 @@ export async function mejorarFotos(
 ): Promise<ResultadoFotos> {
   const editor = deps.fotos;
   if (!editor) {
-    return { mensajes: ["La mejora de fotos todavía no está configurada."], mejoradas: [], fallidas: 0 };
+    return { mensajes: ["Mejorar fotos con IA todavía no está activado en tu cuenta. Habla con soporte."], mejoradas: [], fallidas: 0 };
   }
   const propiedad = await deps.repo.propiedadPorCodigo(corredor.id, codigo);
   if (!propiedad) {

@@ -857,6 +857,13 @@
     max-width: none;
     flex: 1 1 0;
   }
+  /* Al lado del título queda poco sitio: que «Buscar» quepa entero hasta en el teléfono más angosto. */
+  .u-casas-arriba > .u-casas-buscar > .u-entrada {
+    padding-inline: 34px 4px;
+  }
+  .u-casas-arriba > .u-casas-buscar > .u-entrada:placeholder-shown::-webkit-search-cancel-button {
+    display: none;
+  }
   /* Al buscar, la caja ocupa el lugar del título. */
   .u-casas-arriba:has(.u-casas-buscar > .u-entrada:is(:focus, :not(:placeholder-shown))) > .u-cabecera-texto {
     width: 0;

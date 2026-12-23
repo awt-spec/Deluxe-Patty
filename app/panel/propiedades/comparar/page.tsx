@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { compararCasas, cuantoCumple, lasQueSeOfrecen, leerCasas, leerCliente, MAXIMO, MINIMO, sugerirCasas, textoParaWhatsapp, type CasaElegida } from "@/lib/crm/comparar-casas";
 import { nombreParaSaludar } from "@/lib/crm/como-saludar";
 import { cuantasCasas, hoyEn } from "@/lib/crm/lista-casas";
@@ -6,7 +7,8 @@ import { buscaVacia, resumenBusca } from "@/lib/crm/perfil";
 import { casasDe } from "@/lib/panel/casas-datos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { comoSeLlama, primerNombre } from "@/lib/panel/visita-reglas";
-import { Cabecera, Pagina } from "../../ui/piezas";
+import { IconoAgregar, IconoTablero } from "../../iconos";
+import { Cabecera, Pagina, Vacio } from "../../ui/piezas";
 import { clienteQueCompara, comodidadesDe } from "./datos";
 import { AgregarCasa, CopiarParaWhatsapp, ParaQuien } from "./elegir";
 import { LadoALado } from "./lado-a-lado";
@@ -16,11 +18,14 @@ import "./comparar.css";
 // en la dirección: un enlace guardado abre la misma comparación, y «Atrás» sale de aquí sin deshacer casa por casa.
 
 export const metadata: Metadata = { title: "Comparar casas" };
+const MIGAS = [{ texto: "Mis casas", href: "/panel/propiedades" }];
 
 export default async function Comparar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ supabase, corredor }, p] = await Promise.all([sesionConCorredor(), searchParams]);
   const pedidas = leerCasas(p.casas);
   const [{ casas }, comodidades, cliente] = await Promise.all([casasDe(supabase, corredor), comodidadesDe(supabase, corredor.id, pedidas), clienteQueCompara(supabase, corredor.id, leerCliente(p.cliente))]);
+
+  if (casas.length < MINIMO) return <FaltanCasas hayUna={casas.length === 1} />;
 
   const elegidas: CasaElegida[] = pedidas.flatMap((id) => {
     const casa = casas.find((c) => c.id === id);
@@ -36,7 +41,7 @@ export default async function Comparar({ searchParams }: { searchParams: Promise
     <Pagina className="u-comparar">
       <Cabecera
         titulo="Comparar casas"
-        migas={[{ texto: "Mis casas", href: "/panel/propiedades" }]}
+        migas={MIGAS}
         apoyo={[elegidas.length > 0 && cuantasCasas(elegidas.length), quien && `Para ${quien.nombre}${quien.busca ? `, que busca: ${quien.busca}` : ""}`].filter(Boolean).join(" · ") || undefined}
         acciones={seMandan >= MINIMO && <CopiarParaWhatsapp texto={textoParaWhatsapp(elegidas, cliente && nombreParaSaludar(cliente.nombre))} />}
       />
@@ -65,6 +70,29 @@ export default async function Comparar({ searchParams }: { searchParams: Promise
           <ParaQuien elegidas={ids} quien={quien} />
         </div>
       </div>
+    </Pagina>
+  );
+}
+
+/** Sin dos casas no hay qué comparar: un buscador vacío no lo dice. */
+function FaltanCasas({ hayUna }: { hayUna: boolean }) {
+  return (
+    <Pagina className="u-comparar">
+      <Cabecera titulo="Comparar casas" migas={MIGAS} />
+      <section className="u-tarjeta">
+        <Vacio
+          Icono={IconoTablero}
+          titulo={hayUna ? "Con una sola casa no hay qué comparar" : "Todavía no tienes casas para comparar"}
+          accion={
+            <Link href="/panel/propiedades/nueva" className="u-boton" data-tipo="primario">
+              <IconoAgregar tamano={18} />
+              {hayUna ? "Agregar otra casa" : "Agregar mi primera casa"}
+            </Link>
+          }
+        >
+          Aquí ves de 2 a 4 casas lado a lado: precio, medidas y lo que solo tiene cada una.
+        </Vacio>
+      </section>
     </Pagina>
   );
 }

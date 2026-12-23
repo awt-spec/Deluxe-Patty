@@ -87,7 +87,7 @@ export async function enviarAdjuntos(pedido: {
   const { corredor, conversacionId, chat } = propio;
   if (corredor.activo === false) return EN_LA_DEMO;
   const base = baseStorage();
-  if (!base) return { ok: false, motivo: "El almacenamiento de archivos no está configurado." };
+  if (!base) return { ok: false, motivo: "Todavía no se pueden mandar archivos desde aquí. Mándalos desde tu WhatsApp." };
   if (!Array.isArray(pedido.caminos) || pedido.caminos.length < 1 || pedido.caminos.length > MAX_ADJUNTOS_CHAT) {
     return { ok: false, motivo: "No llegó ningún archivo." };
   }

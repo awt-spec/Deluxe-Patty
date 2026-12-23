@@ -16,7 +16,7 @@ export interface AnuncioReporte extends AnuncioResumen {
 export function armarReporte(anuncios: AnuncioReporte[], hoy: string): string {
   const publicados = anuncios.filter((a) => a.estado !== "borrador").sort((a, b) => b.contactos_periodo - a.contactos_periodo);
   if (publicados.length === 0) {
-    return "Todavía no tengo anuncios tuyos de Encuentra24 registrados, así que no hay contactos que atribuir.";
+    return "Todavía no tengo anuncios tuyos de Encuentra24: cuando publiques uno, aquí te digo cuántos contactos te trae.";
   }
   const nombre = (a: AnuncioReporte) => a.titulo ?? a.propiedad_titulo ?? `ref. ${a.referencia}`;
   const conContactos = publicados.filter((a) => a.contactos_periodo > 0);
@@ -31,7 +31,7 @@ export function armarReporte(anuncios: AnuncioReporte[], hoy: string): string {
   const parte = (titulo: string, suyos: AnuncioReporte[], detalle: (a: AnuncioReporte) => string = () => "") => {
     if (suyos.length) l.push("", `*${titulo}*`, ...suyos.map((a) => `• ${nombre(a)}${detalle(a)}`));
   };
-  if (!conContactos.length) l.push("", "Ningún anuncio trajo contactos atribuidos en este periodo.");
+  if (!conContactos.length) l.push("", "Ningún anuncio te trajo contactos en este tiempo.");
   parte("Traen contactos", conContactos, (a) => `: ${a.contactos_periodo} ${a.contactos_periodo === 1 ? "contacto" : "contactos"}`);
   parte("Sin contactos: conviene mejorar foto principal, título o precio", sinContactos.filter((a) => !nuevo(a)));
   parte("Recién publicados, todavía sin contactos: dales dos semanas", sinContactos.filter(nuevo));

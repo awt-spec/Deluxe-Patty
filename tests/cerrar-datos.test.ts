@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cierreActual, cuentaDelCierre, datosDelCierre, enLista, operacionDe, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
+import { cierreActual, cuentaDelCierre, datosDelCierre, enLista, operacionDe, pistaDeOferta, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
 import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "@/lib/crm/cartera";
 
 const AHORA = new Date("2026-12-23T18:00:00Z");
@@ -110,6 +110,26 @@ describe("lo que lleva la ventana de cerrar la venta", () => {
     expect(datos({ seguimiento_fecha: "2026-12-26", seguimiento_nota: "Llamarla por la oferta" }).recordatorio).toBe("el sábado 26 de diciembre: Llamarla por la oferta");
     expect(datos({ seguimiento_fecha: "2026-12-23" }).recordatorio).toBe("hoy");
     expect(datos().recordatorio).toBeNull();
+  });
+});
+
+describe("debajo de lo que ofreció", () => {
+  const pista = (escrito: string, casa: string | null = "escazu", moneda: "USD" | "CRC" = "USD") => pistaDeOferta(datos(), casa, escrito, moneda);
+
+  it("dice cuánto piden y, con el monto completo, cómo queda", () => {
+    expect(pista("")).toBe("Piden $400.000");
+    expect(pista("372.000")).toBe("Piden $400.000: ofrece 7 % menos");
+    expect(pista("400.000")).toBe("Piden $400.000: ofrece lo que pide");
+    expect(pista("1.400", "belen")).toBe("Piden $1.500 al mes: ofrece 6,7 % menos");
+    expect(pista("372.000", null)).toBeUndefined();
+  });
+  it("a medio escribir, con una coma dudosa o en otra moneda no compara", () => {
+    for (const x of ["3", "37.2", "372,000"]) expect(pista(x), x).toBe("Piden $400.000");
+    expect(pista("190.000.000", "escazu", "CRC")).toBe("Piden $400.000");
+  });
+  it("con un cero de más lo pregunta, igual que al guardar", () => {
+    expect(pista("3.720.000")).toBe("Piden $400.000. ¿No sobra un cero?");
+    expect(pista("1.200.000")).toBe("Piden $400.000: ofrece 200 % más");
   });
 });
 

@@ -164,7 +164,7 @@ export async function enviarNotaDeVozComoCorredor(
   if (datos.length < 100) return { ok: false, motivo: "La nota de voz salió vacía. Vuelve a grabarla." };
   if (datos.length > MAX_NOTA_VOZ_BYTES) return { ok: false, motivo: "La nota de voz es muy larga. Graba menos de 5 minutos." };
   if (!esNotaDeVozValida(datos, mime)) return { ok: false, motivo: "No reconocí el audio. Vuelve a grabarlo." };
-  if (!deps.whatsapp.audio) return { ok: false, motivo: "WhatsApp no está configurado para mandar audios." };
+  if (!deps.whatsapp.audio) return { ok: false, motivo: "Todavía no se pueden mandar notas de voz desde aquí. Mándala desde tu WhatsApp." };
   const ahora = deps.ahora?.() ?? new Date();
   const conv = await deps.repo.conversacionConContacto(corredor.id, conversacionId);
   if (!conv) return { ok: false, motivo: "No encontré la conversación." };

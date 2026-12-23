@@ -91,6 +91,6 @@ describe('"fotos <código>"', () => {
     deps.fotos = undefined;
     await procesarMensaje(deps, dePatricia("fotos DLX-1"));
     expect(fetch).not.toHaveBeenCalled();
-    expect(whatsapp.texto.mock.calls[0][2]).toContain("no está configurada");
+    expect(whatsapp.texto.mock.calls[0][2]).toContain("no está activado");
   });
 });

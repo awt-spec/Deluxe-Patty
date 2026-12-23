@@ -39,6 +39,12 @@ export interface TurnoPatty {
 
 const uno = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
+/** Lo que trajo una consulta. Si falló, se corta: con la lista vacía Patty contestaría «no has ganado nada» o «no tienes clientes». */
+function leido<T>({ data, error }: { data: T; error: { code: string } | null }): T {
+  if (error) throw Object.assign(new Error("lectura"), { code: error.code });
+  return data;
+}
+
 /** El plan del día no trae a los que escribieron y nadie les ha contestado; los avisos sí. Si no se pueden leer, contesta sin eso. */
 async function losQueEsperan(db: SupabaseClient, corredor: Corredor, ahora: Date): Promise<string | null> {
   try {
@@ -62,7 +68,7 @@ export async function contextoPatty(
   const hoy = fechaIso(fechaLocal(ahora, zona));
   const en7 = new Date(ahora.getTime() + 7 * 24 * 60 * 60_000);
   const hace7 = new Date(ahora.getTime() - 7 * 24 * 60 * 60_000);
-  const [plan, propiedades, { data: clientes }, { data: citas }, { data: dudas }, negocio, esperan] = await Promise.all([
+  const [plan, propiedades, clientes, citas, dudas, negocio, esperan] = await Promise.all([
     datosDelPlan(deps, corredor, ahora),
     deps.repo.propiedadesActivas(corredor.id),
     db
@@ -71,7 +77,8 @@ export async function contextoPatty(
       .eq("corredor_id", corredor.id)
       .eq("es_corredor", false)
       .order("updated_at", { ascending: false })
-      .limit(80),
+      .limit(80)
+      .then(leido),
     db
       .from("citas")
       .select("inicio, estado, contactos(nombre, telefono), propiedades(titulo, zona)")
@@ -80,18 +87,20 @@ export async function contextoPatty(
       .gte("inicio", ahora.toISOString())
       .lt("inicio", en7.toISOString())
       .order("inicio")
-      .limit(40),
-    db.from("conocimiento").select("tema").eq("corredor_id", corredor.id).eq("estado", "pendiente").limit(20),
+      .limit(40)
+      .then(leido),
+    db.from("conocimiento").select("tema").eq("corredor_id", corredor.id).eq("estado", "pendiente").limit(20).then(leido),
     entradaNegocio(db, corredor, ahora, hace7),
     losQueEsperan(db, corredor, ahora),
   ]);
   // Lo último que pasó con cada cliente (para no sugerir llamar a quien ya llamó hoy).
-  const { data: actividades } = await db
+  const actividades = await db
     .from("actividades")
     .select("contacto_id, tipo, texto, created_at")
     .eq("corredor_id", corredor.id)
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(200)
+    .then(leido);
   const ultimas = new Map<string, string[]>();
   for (const a of (actividades ?? []) as { contacto_id: string; tipo: string; texto: string; created_at: string }[]) {
     const l = ultimas.get(a.contacto_id) ?? [];
@@ -180,15 +189,16 @@ async function entradaNegocio(
   ahora: Date,
   hace7: Date,
 ): Promise<Omit<EntradaNegocio, "visitasProximas" | "energia">> {
-  const [{ data: clientes }, { data: casas }, { data: hechas }, { data: duenos }, { data: uso }] = await Promise.all([
+  const [clientes, casas, hechas, duenos, uso] = await Promise.all([
     db
       .from("contactos")
       .select("etapa, oferta_monto, oferta_moneda, cierre_at, cierre_comision, cierre_moneda")
       .eq("corredor_id", corredor.id)
       .eq("es_corredor", false)
       .order("created_at", { ascending: false })
-      .limit(2000),
-    db.from("propiedades").select("estado").eq("corredor_id", corredor.id).limit(2000),
+      .limit(2000)
+      .then(leido),
+    db.from("propiedades").select("estado").eq("corredor_id", corredor.id).limit(2000).then(leido),
     db
       .from("citas")
       .select("id")
@@ -196,9 +206,10 @@ async function entradaNegocio(
       .eq("estado", "realizada")
       .gte("inicio", hace7.toISOString())
       .lt("inicio", ahora.toISOString())
-      .limit(200),
-    db.from("leads_duenos").select("id").eq("corredor_id", corredor.id).eq("es_dueno", true).gte("created_at", hace7.toISOString()).limit(500),
-    db.from("uso_mensual").select("mensajes_entrantes").eq("corredor_id", corredor.id).eq("mes", inicioDeMes(ahora, corredor.zona_horaria)).maybeSingle(),
+      .limit(200)
+      .then(leido),
+    db.from("leads_duenos").select("id").eq("corredor_id", corredor.id).eq("es_dueno", true).gte("created_at", hace7.toISOString()).limit(500).then(leido),
+    db.from("uso_mensual").select("mensajes_entrantes").eq("corredor_id", corredor.id).eq("mes", inicioDeMes(ahora, corredor.zona_horaria)).maybeSingle().then(leido),
   ]);
   const mensajes = Number((uso as { mensajes_entrantes?: number } | null)?.mensajes_entrantes);
   return {
@@ -228,10 +239,10 @@ async function loQueSigue(db: SupabaseClient, corredor: Corredor, clienteId: str
 /** Lo que se sabe de un cliente. `chat`: la conversación que está abierta; sin ella se lee la última que tuvo. */
 async function contextoCliente(db: SupabaseClient, corredor: Corredor, id: string, chat: string | null, ahora: Date): Promise<(string | null)[]> {
   const zona = corredor.zona_horaria;
-  const [{ data: c }, { data: citas }, ultima, sigue] = await Promise.all([
-    db.from("contactos").select("nombre, telefono, email, origen, etapa, busca, notas, seguimiento_fecha, seguimiento_nota, motivo_perdida, created_at").eq("corredor_id", corredor.id).eq("id", id).maybeSingle(),
-    db.from("citas").select("inicio, estado, propiedades(titulo)").eq("corredor_id", corredor.id).eq("contacto_id", id).order("inicio", { ascending: false }).limit(5),
-    chat ? null : db.from("conversaciones").select("id").eq("corredor_id", corredor.id).eq("contacto_id", id).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+  const [c, citas, ultima, sigue] = await Promise.all([
+    db.from("contactos").select("nombre, telefono, email, origen, etapa, busca, notas, seguimiento_fecha, seguimiento_nota, motivo_perdida, created_at").eq("corredor_id", corredor.id).eq("id", id).maybeSingle().then(leido),
+    db.from("citas").select("inicio, estado, propiedades(titulo)").eq("corredor_id", corredor.id).eq("contacto_id", id).order("inicio", { ascending: false }).limit(5).then(leido),
+    chat ? null : db.from("conversaciones").select("id").eq("corredor_id", corredor.id).eq("contacto_id", id).order("updated_at", { ascending: false }).limit(1).maybeSingle().then(leido),
     loQueSigue(db, corredor, id, ahora),
   ]);
   if (!c) return [];
@@ -249,9 +260,9 @@ async function contextoCliente(db: SupabaseClient, corredor: Corredor, id: strin
       })
       .join("; ") || "ninguna"}.`,
   ];
-  const conversacion = chat ?? (ultima?.data?.id as string | undefined);
+  const conversacion = chat ?? (ultima?.id as string | undefined);
   if (!conversacion) return lineas;
-  const { data: msjs } = await db
+  const msjs = await db
     .from("mensajes")
     .select("autor, contenido, estado_borrador")
     .eq("corredor_id", corredor.id)
@@ -259,7 +270,8 @@ async function contextoCliente(db: SupabaseClient, corredor: Corredor, id: strin
     // neq() dejaría afuera los mensajes sin estado (todos los del cliente).
     .or("estado_borrador.is.null,estado_borrador.neq.descartado")
     .order("created_at", { ascending: false })
-    .limit(chat ? MENSAJES.chat : MENSAJES.ficha);
+    .limit(chat ? MENSAJES.chat : MENSAJES.ficha)
+    .then(leido);
   const quien = (m: { autor: string; estado_borrador: string | null }) =>
     m.autor === "cliente" ? "Cliente" : m.autor === "corredor" ? corredor.nombre_contacto : m.estado_borrador === "pendiente" ? "Asistente (propuesta sin enviar)" : "Asistente";
   const dichos = ((msjs ?? []) as { autor: string; contenido: string | null; estado_borrador: string | null }[]).reverse().map((m) => `${quien(m)}: ${(m.contenido ?? "(archivo)").slice(0, 300)}`);
@@ -277,10 +289,10 @@ export async function contextoPantalla(db: SupabaseClient, corredor: Corredor, r
   if (id && camino.startsWith("/panel/clientes/")) {
     lineas.push(...(await contextoCliente(db, corredor, id, null, ahora)));
   } else if (id && camino.startsWith("/panel/conversaciones/")) {
-    const { data } = await db.from("conversaciones").select("contacto_id").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-    if (data?.contacto_id) lineas.push(...(await contextoCliente(db, corredor, data.contacto_id as string, id, ahora)));
+    const abierta = await db.from("conversaciones").select("contacto_id").eq("corredor_id", corredor.id).eq("id", id).maybeSingle().then(leido);
+    if (abierta?.contacto_id) lineas.push(...(await contextoCliente(db, corredor, abierta.contacto_id as string, id, ahora)));
   } else if (id && camino.startsWith("/panel/agenda/visita/")) {
-    const { data: v } = await db.from("citas").select("inicio, estado, contactos(nombre, telefono, busca), propiedades(titulo, zona)").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
+    const v = await db.from("citas").select("inicio, estado, contactos(nombre, telefono, busca), propiedades(titulo, zona)").eq("corredor_id", corredor.id).eq("id", id).maybeSingle().then(leido);
     if (v) {
       const cl = uno(v.contactos as never) as { nombre: string | null; telefono: string; busca: Busca } | null;
       const casa = uno(v.propiedades as never) as { titulo: string; zona: string | null } | null;
@@ -289,7 +301,13 @@ export async function contextoPantalla(db: SupabaseClient, corredor: Corredor, r
     lineas.push(await datosDePantalla(db, corredor, ruta, ahora));
   } else {
     if (id && camino.startsWith("/panel/propiedades/")) {
-      const { data: p } = await db.from("propiedades").select("codigo, titulo, estado, operacion, tipo, precio, moneda, zona, habitaciones, banos, descripcion").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
+      const p = await db
+        .from("propiedades")
+        .select("codigo, titulo, estado, operacion, tipo, precio, moneda, zona, habitaciones, banos, descripcion")
+        .eq("corredor_id", corredor.id)
+        .eq("id", id)
+        .maybeSingle()
+        .then(leido);
       if (p) lineas.push(`Casa: ${JSON.stringify(p).slice(0, 1500)}`);
     }
     lineas.push(await datosDePantalla(db, corredor, ruta, ahora));

@@ -138,7 +138,7 @@ function Mandar({ fotos, clientes, cliente, forma: conQue, alCerrar }: Props) {
             valor={textoPara(elegido, forma)}
             renglones={forma === "ficha" ? 3 : 8}
             maximo={forma === "ficha" ? TOPE_PIE : LIMITES.mensajeCliente}
-            ayuda={comoLlega(forma, fotos, elegido.ventana.abierta)}
+            ayuda={comoLlega(forma, fotos, elegido.ventana.abierta, f.fotos.length > 0)}
           />
         </>
       )}
@@ -214,9 +214,11 @@ function Sugeridos({ clientes, alElegir }: { clientes: ClienteParaMandar[]; alEl
   );
 }
 
-function comoLlega(forma: Forma, fotos: number, abierta: boolean): string {
+function comoLlega(forma: Forma, fotos: number, abierta: boolean, tieneFotos: boolean): string {
   if (!abierta) return forma === "ficha" ? "WhatsApp se abre con el texto puesto. La ficha la descargas aquí y la adjuntas allá." : `WhatsApp se abre con el texto puesto.${forma === "fotos" && fotos > 0 ? " Las fotos las agregas allá." : ""}`;
   if (forma === "ficha") return "Le llega la ficha en PDF, con tu marca, y este texto debajo.";
   if (forma === "enlace") return "Le llega el mensaje con el enlace del anuncio en Encuentra24.";
-  return fotos === 0 ? "Esta casa no tiene fotos: le llega el texto con botones para pedir verla." : `Le llega con ${fotos === 1 ? "su foto" : `${fotos} fotos`} y botones para pedir verla.`;
+  // Solo salen las del almacén de ella: si no hay ninguna de esas, no es que la casa no tenga.
+  if (fotos === 0) return `${tieneFotos ? "Las fotos de esta casa no se pueden mandar desde aquí" : "Esta casa no tiene fotos"}: le llega el texto con botones para pedir verla.`;
+  return `Le llega con ${fotos === 1 ? "su foto" : `${fotos} fotos`} y botones para pedir verla.`;
 }

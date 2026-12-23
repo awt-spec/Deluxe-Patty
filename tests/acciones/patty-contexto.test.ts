@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { corredorBase, repoEnMemoria } from "../dobles";
 import { ID, estado, supabaseFalso } from "./entorno";
+import { sinLeer } from "./sin-leer";
 
 // Lo que la asistente sabe de la pantalla en que está la persona (contextoPantalla) y lo que aparta en la agenda con sus palabras.
 
@@ -279,6 +280,45 @@ describe("quién espera respuesta", () => {
     expect(t).toContain("Laura Ficticia");
     expect(JSON.stringify(registro.mock.calls)).toContain("error_patty_esperan");
     expect(JSON.stringify(registro.mock.calls)).not.toContain("50688880001");
+    registro.mockRestore();
+  });
+});
+
+describe("si una lectura falla, no lo cuenta como cero ni como «no hay»", () => {
+  const repo = {
+    datosPlan: async () => ({ citasHoy: [], citasManana: 0, borradoresPendientes: 0, conversacionesEscaladas: [] }),
+    propiedadesActivas: async () => [],
+    presupuestoIA: async () => ({ gastoDia: 0, gastoMes: 0, topeDia: 10, topeMes: 150 }),
+  };
+  beforeEach(() => atencionDe.mockResolvedValue([]));
+
+  it.each(["contactos", "citas", "propiedades", "leads_duenos", "uso_mensual", "conocimiento", "actividades"])("lo que sabe del negocio (%s)", async (tabla) => {
+    sinLeer(db, tabla);
+    await expect(contextoPatty({ repo } as never, db as never, corredor, AHORA)).rejects.toThrow("lectura");
+  });
+
+  it.each([
+    ["contactos", `/panel/clientes/${ID.cliente}`],
+    ["citas", `/panel/clientes/${ID.cliente}`],
+    ["conversaciones", `/panel/clientes/${ID.cliente}`],
+    ["conversaciones", `/panel/conversaciones/${ID.conversacion}`],
+    ["mensajes", `/panel/conversaciones/${ID.conversacion}`],
+    ["citas", `/panel/agenda/visita/${ID.cita}`],
+    ["propiedades", `/panel/propiedades/${ID.casa}`],
+  ])("lo que se está viendo (%s en %s)", async (tabla, ruta) => {
+    sinLeer(db, tabla);
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(contexto(ruta)).rejects.toThrow("lectura");
+    registro.mockRestore();
+  });
+
+  it("a la persona le pide repetir, sin llamar a la IA: nada se gasta", async () => {
+    const conversarConCorredor = vi.fn();
+    sinLeer(db, "contactos");
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const deps = { repo, cerebro: { conversarConCorredor }, registrar: () => {} };
+    expect(await hablarConPatty(deps as never, db as never, corredor, [], "¿Cuánto he ganado este mes?")).toEqual({ ok: false, motivo: "No pude contestar ahora. Inténtalo de nuevo en un momento." });
+    expect(conversarConCorredor).not.toHaveBeenCalled();
     registro.mockRestore();
   });
 });

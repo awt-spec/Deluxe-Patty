@@ -18,6 +18,7 @@ export function usePestanas(alPedir: (p: Pedido) => void) {
   const direccion = useSearchParams();
   const pedida = leerVista(direccion.get("ver"));
   const [ver, setVer] = useState(pedida);
+  const [alEntrar] = useState<Vista>(direccion.has("hacer") ? "va" : pedida);
   // Un enlace de otra parte del panel (o la guía de Patty) cambió la dirección con la ficha ya abierta.
   const [antes, setAntes] = useState(pedida);
   if (antes !== pedida) {
@@ -82,13 +83,18 @@ export function usePestanas(alPedir: (p: Pedido) => void) {
         u.hash = "";
       });
     };
-    const alLlegar = requestAnimationFrame(atender);
+    const alLlegar = requestAnimationFrame(() => {
+      // «?ver=datos» lleva a los datos, no a la foto: en el teléfono las pestañas empiezan debajo de la primera pantalla. Al recargar o
+      // volver «Atrás» el navegador repone dónde estaba, y eso no se toca.
+      if (alEntrar !== "va" && !window.location.hash && window.scrollY === 0) mostrar(alEntrar);
+      else atender();
+    });
     window.addEventListener("hashchange", atender);
     return () => {
       cancelAnimationFrame(alLlegar);
       window.removeEventListener("hashchange", atender);
     };
-  }, [irA]);
+  }, [irA, mostrar, alEntrar]);
 
   /** Un enlace a otra parte de esta misma ficha no navega: abre su pestaña, su ventana o baja hasta ahí. */
   const alTocar = useCallback(

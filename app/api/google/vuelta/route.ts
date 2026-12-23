@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   const { corredor } = await sesionConCorredor();
   if (estado.split(".")[1] !== corredor.id) return ir("No se pudo conectar Google. Vuelve a intentarlo.");
   const c = configGoogle(base);
-  if (!c) return ir("Google todavía no está configurado.");
+  if (!c) return ir("Conectar Google todavía no está activado. Habla con soporte.");
   try {
     const t = await cambiarCodigo(c, codigo);
     if (!t.refresh_token) return ir("Google no dio el permiso permanente. Quita el acceso en tu cuenta de Google y vuelve a conectar.");

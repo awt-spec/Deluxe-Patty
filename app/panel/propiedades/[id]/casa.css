@@ -941,8 +941,19 @@ a.u-casa-persona-nombre:hover {
   background: var(--u-relleno);
   color: var(--u-tinta-3);
 }
-.u-casa-renglon > .u-casilla-marca {
-  margin-top: 9px;
+/* La casilla queda a la altura del primer renglón del campo; en el teléfono se toca con 44 px sin mover nada (más abajo). */
+.u-casa-casilla {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  cursor: pointer;
+}
+.u-casa-renglon-solo {
+  align-items: center;
+  cursor: pointer;
+}
+.u-casa-renglon-solo > .u-casilla-marca {
+  justify-self: center;
 }
 .u-casa-renglon-texto > .u-entrada {
   min-height: 0;
@@ -1237,6 +1248,14 @@ a.u-casa-persona-nombre:hover {
     right: 8px;
   }
 
+  .u-casa-casilla {
+    width: 44px;
+    height: 44px;
+    margin-inline: -10px;
+  }
+  .u-casa-renglon-solo {
+    min-height: 44px;
+  }
   .u-casa-mandar-quien {
     min-height: calc(min(86dvh, 720px) - 100px - env(safe-area-inset-bottom));
   }
@@ -1269,6 +1288,20 @@ a.u-casa-persona-nombre:hover {
     gap: 5px;
     min-width: 44px;
     padding-inline: 8px;
+  }
+}
+/* Teléfonos bajitos: la foto cede un poco de alto para que «Qué sigue» quepa con su botón en la primera pantalla. */
+@media (max-width: 899px) and (max-height: 760px) {
+  .u-casa-deslizar-foto {
+    aspect-ratio: 16 / 9;
+  }
+  .u-casa-sigue {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .u-casa-sigue > :first-child {
+    display: none;
   }
 }
 @media (max-width: 380px) {

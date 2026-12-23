@@ -168,7 +168,7 @@ function Informe({ casa }: { casa: string }) {
       {informe.comparacion && (
         <fieldset className="u-casa-renglones">
           <legend className="u-campo-nombre">El precio</legend>
-          <label className="u-casa-renglon">
+          <label className="u-casa-renglon u-casa-renglon-solo">
             <input type="checkbox" className="u-casilla-marca" checked={preparado.comparacion} onChange={(e) => setPreparado((p) => p && { ...p, comparacion: e.target.checked })} aria-label="Contarle cómo está de precio" />
             <span>{informe.comparacion}</span>
           </label>
@@ -220,7 +220,9 @@ function Renglones({
       {renglones.length === 0 && <p className="u-suave">{vacio}</p>}
       {renglones.map((r, i) => (
         <div key={r.id} className="u-casa-renglon" data-va={r.va ? "si" : "no"}>
-          <input type="checkbox" className="u-casilla-marca" checked={r.va} onChange={(e) => cambiar(parte, r.id, { va: e.target.checked })} aria-label={`Contarle esto: ${r.texto}`} />
+          <label className="u-casa-casilla">
+            <input type="checkbox" className="u-casilla-marca" checked={r.va} onChange={(e) => cambiar(parte, r.id, { va: e.target.checked })} aria-label={`Contarle esto: ${r.texto}`} />
+          </label>
           <div className="u-casa-renglon-texto">
             <textarea className="u-entrada" rows={Math.min(4, Math.max(1, Math.ceil(r.texto.length / 58)))} maxLength={letras} value={r.texto} onChange={(e) => cambiar(parte, r.id, { texto: e.target.value })} aria-label={`${titulo}, ${i + 1}`} />
             {r.revisar && <p className="u-casa-revisar">{r.revisar}</p>}

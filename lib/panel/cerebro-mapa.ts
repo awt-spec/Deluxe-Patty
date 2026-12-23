@@ -71,25 +71,39 @@ export function ramasDelMapa(d: {
   return ramas.filter((r) => r.hojas.length > 0);
 }
 
-/** Cuántos elementos enseña una fuente recogida en la computadora. En el teléfono ninguno: así caben todas las fuentes. */
-export const RECOGIDAS = 5;
-/** Lo que mide cada brazo del centro a una fuente. */
-const BRAZO = { computadora: 135, telefono: 120 } as const;
-/** Con cuánta fuerza se apartan dos textos encimados. */
-const EMPUJE = 6;
+/** Cómo se dibuja: cuántos elementos enseña una fuente recogida, con cuántas letras, y lo que miden los brazos. */
+export interface Medida {
+  recogidas: number;
+  letras: number;
+  /** De la asistente a cada fuente. */
+  brazo: number;
+  /** De una fuente a lo suyo, antes de sumar lo que piden sus elementos. */
+  ramita: number;
+  /** Cada cosa en su lugar fijo, sin simulación. */
+  telefono?: boolean;
+}
+/** En el teléfono una fuente recogida no enseña nada, y así caben todas. Al abrirla, lo suyo sale en columna con casi todo su nombre. */
+export const TELEFONO: Medida = { recogidas: 0, letras: 30, brazo: 120, ramita: 0, telefono: true };
+/** En la computadora, de la más amplia a la más corta: en un lienzo bajo o angosto se enseña menos, pero se lee todo. */
+const BRAZOS = [[135, 80], [115, 60], [120, 50], [108, 50]] as const;
+const CUANTAS = [[5, 24], [4, 24], [3, 24], [2, 24], [2, 16], [1, 18]] as const;
+const SOLO_FUENTES: Medida = { recogidas: 0, letras: 24, brazo: 135, ramita: 80 };
+export const COMPUTADORA: readonly Medida[] = CUANTAS.flatMap(([recogidas, letras]) => BRAZOS.map(([brazo, ramita]) => ({ recogidas, letras, brazo, ramita })));
+/** Lo que queda libre entre dos círculos, y entre un texto y lo que tenga arriba o abajo. */
+const AIRE = { circulo: 14, texto: 8 } as const;
 
 /** En el teléfono, lo de una fuente va en una columna hacia afuera de la rueda: los nombres se leen y nada se encima. */
 function enColumna(rama: { x: number; y: number }, angulo: number, j: number, cuantos: number) {
   const renglon = Math.min(Math.max(400 / cuantos, 33), 44);
   const lado = Math.cos(angulo);
-  if (Math.abs(lado) >= 0.5) return { x: Math.sign(lado) * (BRAZO.telefono + 56), y: rama.y + (j - (cuantos - 1) / 2) * renglon };
+  if (Math.abs(lado) >= 0.5) return { x: Math.sign(lado) * (TELEFONO.brazo + 56), y: rama.y + (j - (cuantos - 1) / 2) * renglon };
   // Las de arriba y abajo: al costado, subiendo o bajando desde su círculo.
   return { x: rama.x + 84, y: Math.sin(angulo) < 0 ? rama.y - (cuantos - 1 - j) * renglon : rama.y + j * renglon };
 }
 
 /**
- * Nodos y uniones a la vista según las fuentes prendidas y las abiertas. En la computadora cada nodo se queda donde estaba y la
- * simulación los acomoda; en el teléfono salen ya en su lugar.
+ * Nodos y uniones a la vista según las fuentes prendidas, las abiertas y la medida. En la computadora cada nodo se queda donde
+ * estaba y la simulación los acomoda; en el teléfono salen ya en su lugar.
  */
 export function armar(
   ramas: Rama[],
@@ -97,12 +111,10 @@ export function armar(
   activas: ReadonlySet<string>,
   abiertas: ReadonlySet<string>,
   previos: ReadonlyMap<string, Nodo> = new Map(),
-  telefono = false,
+  { recogidas, letras, brazo: largo, ramita, telefono }: Medida = COMPUTADORA[0]!,
 ): { nodos: Nodo[]; aristas: Arista[] } {
   const nodos: Nodo[] = [];
   const aristas: Arista[] = [];
-  const largo = telefono ? BRAZO.telefono : BRAZO.computadora;
-  const recogidas = telefono ? 0 : RECOGIDAS;
   const poner = (n: Omit<Nodo, "vx" | "vy">) => {
     const p = previos.get(n.id);
     nodos.push({ ...n, ...(p ? { x: p.x, y: p.y, fijo: p.fijo } : {}), vx: 0, vy: 0 });
@@ -118,11 +130,11 @@ export function armar(
     aristas.push({ de: "centro", a: id, largo });
     const hojas = abierta ? r.hojas : r.hojas.slice(0, recogidas);
     // Cuantos más elementos, más largos los brazos: así caben sin encimarse.
-    const brazo = 80 + Math.min(hojas.length, 14) * 5;
+    const brazo = ramita + Math.min(hojas.length, 14) * 5;
     const colgar = (hid: string, texto: string, j: number, href?: string) => {
       const ah = a + (j - (hojas.length - 1) / 2) * 0.28;
-      const donde = telefono ? { ...enColumna(lugar, a, j, hojas.length), letras: 30 } : { x: 300 * Math.cos(ah), y: 300 * Math.sin(ah) };
-      poner({ id: hid, tipo: "hoja", rama: r.clave, texto, href, tono: r.tono, ...donde });
+      const donde = telefono ? enColumna(lugar, a, j, hojas.length) : { x: 300 * Math.cos(ah), y: 300 * Math.sin(ah) };
+      poner({ id: hid, tipo: "hoja", rama: r.clave, texto, href, tono: r.tono, letras, ...donde });
       aristas.push({ de: id, a: hid, largo: brazo });
     };
     hojas.forEach((h, j) => colgar(`h:${r.clave}:${j}`, h.texto, j, h.href));
@@ -151,17 +163,28 @@ export function nombreEntero(texto: string, max: number): string {
 /** El texto de un elemento sale hacia afuera de su fuente, para no taparla. */
 export const haciaLaDerecha = (hoja: Nodo, rama: Nodo | undefined) => hoja.x >= (rama?.x ?? 0);
 
+interface Caja {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  /** Si es un círculo. */
+  radio?: number;
+}
+
 /** Lo que ocupa un nodo con su texto (unas 7 unidades por letra). */
-function caja(n: Nodo, rama: Nodo | undefined) {
+function caja(n: Nodo, rama: Nodo | undefined): Caja {
   if (n.tipo !== "hoja") {
-    const r = DIBUJO[n.tipo];
-    return { x0: n.x - r, x1: n.x + r, y0: n.y - r, y1: n.y + r };
+    const radio = DIBUJO[n.tipo];
+    return { x0: n.x - radio, x1: n.x + radio, y0: n.y - radio, y1: n.y + radio, radio };
   }
   const largo = 14 + 7 * Math.min(n.texto.length, n.letras ?? DIBUJO.letras);
   return haciaLaDerecha(n, rama) ? { x0: n.x - DIBUJO.hoja, x1: n.x + largo, y0: n.y - 9, y1: n.y + 9 } : { x0: n.x - largo, x1: n.x + DIBUJO.hoja, y0: n.y - 9, y1: n.y + 9 };
 }
-type Caja = ReturnType<typeof caja>;
-const seTapan = (a: Caja, b: Caja) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const seTapan = (a: Caja, b: Caja) => {
+  if (a.radio && b.radio) return Math.hypot(a.x0 + a.radio - b.x0 - b.radio, a.y0 + a.radio - b.y0 - b.radio) < a.radio + b.radio;
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+};
 
 function cajas(nodos: Nodo[]): Caja[] {
   const ramas = new Map(nodos.filter((n) => n.tipo === "rama").map((n) => [n.rama, n]));
@@ -176,8 +199,18 @@ export function encimados(nodos: Nodo[]): number {
   return n;
 }
 
+/**
+ * Con cuánta fuerza se apartan dos textos que se enciman o casi. Son anchos y bajos: con subir uno y bajar el otro ya se leen. Crece
+ * de a poco; si empujara de golpe, el mapa se quedaría temblando.
+ */
+function estorbo(a: Caja, b: Caja): number {
+  const x = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const y = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) + AIRE.texto;
+  return x > 0 && y > 0 ? Math.min(x / 24, 1) * y * 0.5 : 0;
+}
+
 /** Cuánto se aplasta hacia el centro: en un lienzo ancho, a lo alto; en uno angosto, a lo ancho. */
-const gravedad = (forma: number) => ({ x: forma < 1 ? Math.min((1 / forma - 1) * 0.003, 0.05) : 0, y: forma > 1 ? Math.min((forma - 1) * 0.003, 0.05) : 0 });
+const gravedad = (forma: number) => ({ x: forma < 1 ? Math.min((1 / forma - 1) * 0.003, 0.05) : 0, y: forma > 1 ? Math.min((forma - 1) * 0.004, 0.05) : 0 });
 
 /**
  * Un paso de la simulación: resortes en las uniones, repulsión entre nodos, textos que no se encimen y freno. `forma`: el ancho
@@ -200,16 +233,16 @@ export function paso(nodos: Nodo[], aristas: Arista[], arrastrado: string | null
         dy = i % 2 ? 0.3 : -0.3;
         d2 = 1;
       }
-      // Los elementos se empujan más entre sí para que sus textos no se encimen.
-      const f = Math.min((a.tipo === "hoja" && b.tipo === "hoja" ? 3600 : 2600) / d2, 9);
       const d = Math.sqrt(d2);
+      const [ra, rb] = [ocupan[i]!.radio, ocupan[j]!.radio];
+      // Los elementos se empujan más entre sí para que sus textos no se encimen, y dos círculos nunca se tocan.
+      const f = Math.min((a.tipo === "hoja" && b.tipo === "hoja" ? 3600 : 2600) / d2, 9) + (ra && rb ? Math.max(ra + rb + AIRE.circulo - d, 0) * 0.25 : 0);
       a.vx -= (f * dx) / d;
       a.vy -= (f * dy) / d;
       b.vx += (f * dx) / d;
       b.vy += (f * dy) / d;
-      // Los textos son anchos y bajos: con separarlos un poco hacia arriba y hacia abajo ya se leen.
-      if ((a.tipo === "hoja" || b.tipo === "hoja") && seTapan(ocupan[i]!, ocupan[j]!)) {
-        const s = dy < 0 ? -EMPUJE : EMPUJE;
+      if (a.tipo === "hoja" || b.tipo === "hoja") {
+        const s = dy < 0 ? -estorbo(ocupan[i]!, ocupan[j]!) : estorbo(ocupan[i]!, ocupan[j]!);
         a.vy -= s;
         b.vy += s;
       }
@@ -247,8 +280,11 @@ export function paso(nodos: Nodo[], aristas: Arista[], arrastrado: string | null
   return energia;
 }
 
+/** Con estas ya está quieto. */
+const VUELTAS = 240;
+
 /** El mapa ya acomodado, para que al abrir no se vea el salto. */
-export function acomodar(grafo: { nodos: Nodo[]; aristas: Arista[] }, forma = 1, vueltas = 250): void {
+export function acomodar(grafo: { nodos: Nodo[]; aristas: Arista[] }, forma = 1, vueltas = VUELTAS): void {
   for (let i = 0; i < vueltas; i++) paso(grafo.nodos, grafo.aristas, null, forma);
 }
 
@@ -267,6 +303,25 @@ const MARGEN = 16;
 
 const entre = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
 
+/** A qué escala cabe entero en un lienzo. */
+const escalaQueCabe = ({ x0, x1, y0, y1 }: Caja, ancho: number, alto: number) => Math.min(ancho / (x1 - x0 + 2 * MARGEN), alto / (y1 - y0 + 2 * MARGEN));
+
+/** La medida más amplia con la que el mapa se ve entero, se lee y nada se encima. Si no hay ninguna, solo las fuentes. */
+export function medidaPara(ramas: Rama[], centro: string, ancho: number, alto: number): Medida {
+  if (ancho < ANCHO_TELEFONO) return TELEFONO;
+  const todas = new Set(ramas.map((r) => r.clave));
+  const sirve = (m: Medida) => {
+    const grafo = armar(ramas, centro, todas, new Set(), new Map(), m);
+    const escala = (vueltas: number) => {
+      acomodar(grafo, ancho / alto, vueltas);
+      return escalaQueCabe(limites(grafo.nodos), ancho, alto);
+    };
+    // A un tercio del camino ya se sabe si no va a caber.
+    return escala(VUELTAS / 3) > ESCALA_MINIMA.computadora * 0.85 && escala((VUELTAS * 2) / 3) >= ESCALA_MINIMA.computadora && encimados(grafo.nodos) === 0;
+  };
+  return COMPUTADORA.find(sirve) ?? SOLO_FUENTES;
+}
+
 /**
  * Lo que se ve al abrir y al tocar «Centrar»: todo el mapa si cabe con la letra legible. Si no, a la escala más chica que se lee,
  * la fuente que se acaba de abrir (`abierta`) con lo suyo o, sin ella, la asistente en el medio; el resto, arrastrando. `ancho` y
@@ -274,9 +329,10 @@ const entre = (n: number, min: number, max: number) => Math.min(Math.max(n, min)
  */
 export function vistaInicial(nodos: Nodo[], ancho: number, alto: number, abierta: string | null = null): Vista {
   if (!nodos.length || ancho < 50 || alto < 50) return VISTA_SIN_MEDIR;
-  const { x0, y0, x1, y1 } = limites(nodos);
+  const todo = limites(nodos);
+  const { x0, y0, x1, y1 } = todo;
   const minima = ancho < ANCHO_TELEFONO ? ESCALA_MINIMA.telefono : ESCALA_MINIMA.computadora;
-  const cabe = Math.min(ancho / (x1 - x0 + 2 * MARGEN), alto / (y1 - y0 + 2 * MARGEN));
+  const cabe = escalaQueCabe(todo, ancho, alto);
   // Con pocos elementos no se agranda de más.
   const escala = Math.min(Math.max(cabe, minima), 1.25);
   const [w, h] = [ancho / escala, alto / escala];

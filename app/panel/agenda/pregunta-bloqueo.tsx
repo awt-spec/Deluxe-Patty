@@ -32,8 +32,6 @@ export function PreguntaBloqueo({
   dia: string;
   /** Hoy, en AAAA-MM-DD: la pregunta sale una vez por día. */
   hoy: string;
-  /** Ya no hace falta (la respuesta sale donde se está); Inicio todavía lo pasa. */
-  volverA?: string;
 }) {
   const [ver, setVer] = useState(false);
   const [abierta, setAbierta] = useState(false);

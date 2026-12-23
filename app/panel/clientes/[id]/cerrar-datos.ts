@@ -2,13 +2,14 @@ import { etiquetaHorario } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { fechaCierre, type Cliente, type FilaCasa, type FilaVisita } from "@/lib/crm/cartera";
 import { contextoDe } from "@/lib/crm/cerrar";
-import { comisionAlCorregir, validarCierre } from "@/lib/crm/cierre";
+import { comisionAlCorregir, montoAlto, PARTE_MINIMA_LISTA, validarCierre } from "@/lib/crm/cierre";
 import { liquidacionCierre, type FilaContable } from "@/lib/crm/contable";
-import { monedaDe, type Moneda } from "@/lib/crm/dinero";
+import { cifraAmbigua, leerCifra, monedaDe, type Moneda } from "@/lib/crm/dinero";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
 import { precio as textoPrecio } from "@/lib/formato";
 import { miles } from "@/lib/panel/formato-panel";
+import { contraLista } from "@/lib/panel/inicio-reglas";
 import type { OpcionElegir } from "../../ui/elegir";
 import { corto } from "./reglas/palabras";
 
@@ -155,6 +156,21 @@ export function precioPropuesto(d: DatosCierre, casa: string | null): { precio: 
 
 /** Venta o alquiler: lo dice la casa y, sin casa, lo que él busca. */
 export const operacionDe = (d: DatosCierre, casa: string | null) => d.casas.find((x) => x.id === casa)?.operacion ?? d.operacion;
+
+/**
+ * Debajo de lo que ofreció: cuánto piden y cómo queda. A medio escribir no compara («100 % menos»), y con un cero de más lo pregunta
+ * desde antes de guardar.
+ */
+export function pistaDeOferta(d: DatosCierre, casa: string | null, escrito: string, moneda: Moneda): string | undefined {
+  const c = d.casas.find((x) => x.id === casa);
+  if (!c?.precio) return undefined;
+  const operacion = operacionDe(d, casa);
+  const piden = `Piden ${textoPrecio(c.precio, c.moneda)}${operacion === "alquiler" ? " al mes" : ""}`;
+  const monto = leerCifra(escrito);
+  if (typeof monto !== "number" || cifraAmbigua(escrito)) return piden;
+  if (montoAlto(monto, moneda, { operacion, lista: c })) return `${piden}. ¿No sobra un cero?`;
+  return moneda === c.moneda && monto >= c.precio * PARTE_MINIMA_LISTA ? `${piden}: ofrece ${contraLista((monto - c.precio) / c.precio)}` : piden;
+}
 
 /** El cierre de ahora, para saber si la comisión vacía se queda igual o se vuelve a calcular. null si se está anotando. */
 export const cierreActual = (d: DatosCierre) => (d.cierre && seCorrige(d) ? { ...d.cierre, operacion: operacionDe(d, d.cierre.casa) } : null);

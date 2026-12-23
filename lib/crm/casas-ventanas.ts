@@ -13,9 +13,12 @@ import { NOMBRE_ETAPA, type Etapa } from "./perfil";
 /** Lo que ya se nota por lo que hizo: después de «La visitó», «Interesado» no agrega nada. */
 const SE_SABE: Etapa[] = ["nuevo", "interesado", "visita"];
 
+/** «…, 2:00» en un renglón y «p. m.» en otro no se lee bien. */
+const horaJunta = (cuando: string) => cuando.replace(/(\d) ([ap]\.) (m\.)/g, "$1\u00a0$2\u00a0$3");
+
 /** Para reconocer a alguien en la lista: "La reservó · Ofreció $420.000, 7 % menos que el precio". `viene`: cuándo la visita. */
 export function deQuien(c: { etapa: Etapa; reservo?: boolean; visito?: boolean; oferta: { texto: string } | null; viene?: string }): string {
-  const partes = [c.reservo && "La reservó", c.oferta && `Ofreció ${c.oferta.texto}`, c.visito && "La visitó", c.viene && `La visita ${c.viene}`].filter(Boolean);
+  const partes = [c.reservo && "La reservó", c.oferta && `Ofreció ${c.oferta.texto}`, c.visito && "La visitó", c.viene && `La visita ${horaJunta(c.viene)}`].filter(Boolean);
   if (!partes.length) return c.etapa === "visita" ? "En visitas" : NOMBRE_ETAPA[c.etapa];
   return (partes.length > 1 || SE_SABE.includes(c.etapa) ? partes : [...partes, NOMBRE_ETAPA[c.etapa]]).join(" · ");
 }
@@ -54,7 +57,7 @@ export function cuentaDeVender({ casa, comisionPct }: Pick<PreviaDeVender, "casa
 
 /** "Ana (mañana, 10:00 a. m.), Luis (el viernes 26 de diciembre, 3:00 p. m.) y 2 más". */
 export function lasVisitas(visitas: Pick<VisitaAbierta, "cliente" | "cuando">[], tope = 3): string {
-  const partes = visitas.slice(0, visitas.length > tope + 1 ? tope : visitas.length).map((v) => `${v.cliente} (${v.cuando})`);
+  const partes = visitas.slice(0, visitas.length > tope + 1 ? tope : visitas.length).map((v) => `${v.cliente} (${horaJunta(v.cuando)})`);
   if (partes.length < visitas.length) partes.push(`${visitas.length - partes.length} más`);
   return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : (partes[0] ?? "");
 }

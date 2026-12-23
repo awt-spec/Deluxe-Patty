@@ -475,15 +475,7 @@
   background: var(--u-verde-suave);
 }
 
-/* El mapa, con los botones encima. */
-.u-cerebro-mapa-caja {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  min-height: 0;
-}
-.u-cerebro-mapa-caja > * {
-  grid-area: 1 / 1;
-}
+/* El mapa: arriba, qué fuentes se ven; abajo, la indicación y los botones, que encima taparían los círculos. */
 .u-cerebro-mapa-todo {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -492,7 +484,8 @@
 }
 .u-cerebro-mapa {
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  align-items: center;
   min-height: 0;
   border: 1px solid var(--u-borde);
   border-radius: var(--u-radio);
@@ -500,22 +493,17 @@
   overflow: hidden;
 }
 .u-cerebro-mapa-filtros {
-  position: relative;
-  z-index: 1;
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--u-borde);
-  background: var(--u-superficie);
 }
 .u-cerebro-mapa-zoom {
-  position: relative;
-  z-index: 1;
+  grid-area: 3 / 2;
   display: flex;
-  place-self: start end;
   gap: 6px;
-  margin: 10px;
+  margin: 7px 14px 7px 0;
 }
 :is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo) {
   --c: var(--u-verde);
@@ -574,10 +562,11 @@
   box-shadow: inset 0 0 0 1.5px var(--u-tinta-3);
 }
 .u-cerebro-mapa-lienzo {
-  display: block;
+  grid-area: 2 / 1 / 3 / 3;
   width: 100%;
   height: 100%;
   min-height: 0;
+  border-block: 1px solid var(--u-borde);
   background: #fbfcfb;
   cursor: grab;
   touch-action: none;
@@ -642,8 +631,8 @@
   stroke-width: 5px;
 }
 .u-cerebro-mapa-pie {
-  padding: 9px 14px;
-  border-top: 1px solid var(--u-borde);
+  grid-area: 3 / 1;
+  padding: 0 14px;
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
@@ -765,33 +754,17 @@
   .u-cerebro-mapa-todo .u-cabecera-texto {
     flex-basis: 150px;
   }
-  /* Los botones van debajo, al lado de la indicación: encima taparían los círculos. */
   .u-cerebro-mapa {
-    grid-template: auto auto auto / minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-rows: auto auto auto;
     /* El círculo de la asistente sobresale de la barra de abajo: los botones quedan por encima de él. */
     margin-bottom: calc(var(--nav-saliente) + 10px);
     border-inline: 0;
     border-radius: 0;
   }
-  .u-cerebro-mapa-caja {
-    display: contents;
-  }
-  .u-cerebro-mapa-caja > .u-cerebro-mapa-lienzo {
-    grid-area: 2 / 1 / 3 / 3;
-  }
-  .u-cerebro-mapa-caja > .u-cerebro-mapa-zoom {
-    grid-area: 3 / 2;
-    place-self: center end;
-    margin: 8px 14px 8px 0;
-  }
-  .u-cerebro-mapa-pie {
-    grid-area: 3 / 1;
-    padding: 0 12px 0 14px;
-    border-top: 0;
+  .u-cerebro-mapa-zoom {
+    margin-block: 8px;
   }
   .u-cerebro-mapa-filtros {
-    grid-column: 1 / -1;
     flex-wrap: nowrap;
     padding-block: 8px;
     overflow-x: auto;
@@ -804,7 +777,6 @@
   }
   .u-cerebro-mapa-lienzo {
     height: max(330px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 270px));
-    border-bottom: 1px solid var(--u-borde);
   }
   .u-cerebro-mapa-zoom > .u-boton {
     min-width: 44px;

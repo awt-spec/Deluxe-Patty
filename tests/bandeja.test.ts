@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoDe, pasaFiltro, repartirChats, silencioDe, textoDelChat, trozoDe, vistaDe, type ChatEnLista, type UltimoMensaje } from "../lib/panel/bandeja-reglas";
-import { coincide } from "../lib/panel/formato-panel";
+import { estadoDe, pasaFiltro, repartirChats, silencioDe, trozoDe, vistaDe, type ChatEnLista, type UltimoMensaje } from "../lib/panel/bandeja-reglas";
 
 const ahora = new Date("2026-12-23T17:00:00Z");
 const hace = (min: number) => new Date(ahora.getTime() - min * 60_000).toISOString();
@@ -68,13 +67,6 @@ describe("filtros", () => {
   it("los archivados solo salen en su filtro", () => {
     expect(pasaFiltro(chat({ estado: "cerrado" }), "todos")).toBe(false);
     expect(pasaFiltro(chat({ estado: "cerrado" }), "cerrados")).toBe(true);
-  });
-  it("se busca por nombre, teléfono o lo último que se dijo", () => {
-    const t = textoDelChat(chat({}));
-    expect(coincide(t, "solis")).toBe(true);
-    expect(coincide(t, "8800 0001")).toBe(true);
-    expect(coincide(t, "piscina")).toBe(true);
-    expect(coincide(textoDelChat(chat({ casa: { titulo: "Villa blanca", codigo: "DP-01" } })), "villa")).toBe(true);
   });
   it("los que esperan van arriba, primero quien lleva más tiempo; los demás, por lo más reciente", () => {
     const lista = [

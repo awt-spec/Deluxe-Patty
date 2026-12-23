@@ -2,7 +2,7 @@ import type { Renglon, VisitaAgenda, VisitaAnterior } from "@/lib/panel/agenda-d
 import { activa, NOMBRE_ESTADO } from "@/lib/agenda/estado-visita";
 import { diaConAnio, diaLargo } from "@/lib/agenda/formato";
 import { fechaLocal } from "@/lib/agenda/tiempo";
-import type { TipoActividad } from "@/lib/crm/actividades";
+import { textoDeHistoria, type TipoActividad } from "@/lib/crm/actividades";
 import { contraElPrecio } from "@/lib/crm/casas-reglas";
 import { montoExacto } from "@/lib/crm/dinero";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
@@ -195,9 +195,10 @@ const ICONO: Record<TipoActividad, Icono> = {
 export function LoUltimoQuePaso({ v, historia, zona, ahora }: { v: VisitaAgenda; historia: Renglon[]; zona: string; ahora: Date }) {
   const [ultimo] = historia;
   if (!ultimo) return null;
+  const dice = (r: Renglon) => sinPartirHora(textoDeHistoria(r.texto));
   return (
-    <TarjetaPlegable titulo={`Lo último con ${primerNombre(v.cliente)}`} resumen={`${sinPartirHora(ultimo.texto)} · ${hace(ultimo.cuando, ahora, zona)}`} className="u-visita-historia" pie={<Enlace href={`/panel/clientes/${v.cliente.id}`}>Ver toda su historia</Enlace>}>
-      <LineaTiempo eventos={historia.map((r, i) => ({ clave: `${r.cuando}-${i}`, Icono: ICONO[r.tipo] ?? IconoMas, tono: r.tipo === "visita" ? "morado" : "gris", titulo: sinPartirHora(r.texto), cuando: hace(r.cuando, ahora, zona) }))} />
+    <TarjetaPlegable titulo={`Lo último con ${primerNombre(v.cliente)}`} resumen={`${dice(ultimo)} · ${hace(ultimo.cuando, ahora, zona)}`} className="u-visita-historia" pie={<Enlace href={`/panel/clientes/${v.cliente.id}`}>Ver toda su historia</Enlace>}>
+      <LineaTiempo eventos={historia.map((r, i) => ({ clave: `${r.cuando}-${i}`, Icono: ICONO[r.tipo] ?? IconoMas, tono: r.tipo === "visita" ? "morado" : "gris", titulo: dice(r), cuando: hace(r.cuando, ahora, zona) }))} />
     </TarjetaPlegable>
   );
 }
