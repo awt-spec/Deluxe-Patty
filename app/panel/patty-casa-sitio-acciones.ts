@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { RechazoModelo } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
 import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
@@ -112,6 +113,12 @@ export async function armarCasaDesdeTexto(p: {
       sitio: await sitioListo(s),
     };
   } catch (error) {
+    // Una respuesta rechazada también se cobró: suma al gasto (los topes frenan con lo registrado).
+    if (error instanceof RechazoModelo) {
+      await deps.repo
+        .registrarUso(corredor.id, { llamadasClaude: 1, tokensEntrada: error.consumo.tokensEntrada, tokensSalida: error.consumo.tokensSalida, costoClaudeUsd: error.consumo.costoUsd })
+        .catch((err: unknown) => console.error(JSON.stringify({ evento: "error_registrar_uso", donde: "casa_texto", corredorId: corredor.id, error: errorSeguro(err) })));
+    }
     const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde: "casa_texto" }, error);
     return { ok: false, motivo: causa === "otra" ? "No te entendí bien esta vez. ¿Me lo repites?" : mensajeFallaIA(causa, corredor.nombre_asistente) };
   }

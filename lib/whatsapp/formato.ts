@@ -15,7 +15,9 @@ const VIÑETA_YA = /^(\s*)[•◦]\s*(.*)$/;
 const NUMERADA = /^(\s*)(\d{1,3})([.)])\s+(.*)$/;
 const ENCABEZADO = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/;
 const REGLA = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
-const CERCO = /^\s*(```|~~~)/;
+// Una cerca de bloque de código es una línea que solo trae ``` o ~~~ (y quizá el lenguaje): esa línea se quita.
+const CERCO = /^\s*(```|~~~)[\w+#.-]*\s*$/;
+const INICIO_CERCO = /^(\s*)(```|~~~)/;
 
 /** Pasa el texto de un modelo a la forma de WhatsApp. Pura e idempotente: `f(f(x)) === f(x)`. */
 export function ordenarParaWhatsApp(texto: string): string {
@@ -38,7 +40,8 @@ export function ordenarParaWhatsApp(texto: string): string {
     return `${INICIO_MARCA}${urls.length - 1}${FIN_MARCA}`;
   });
 
-  t = t.replace(/`([^`\n]+)`/g, "$1");
+  // Código en línea con una, dos o tres comillas (`x`, ``x``, ```x```): queda el contenido en una sola pasada.
+  t = t.replace(/(`{1,3})([^`\n]+?)\1/g, "$2");
   t = tablas(t);
   t = t
     .split("\n")
@@ -55,11 +58,21 @@ export function ordenarParaWhatsApp(texto: string): string {
     .trim();
 }
 
-/** Bloques de código: se quitan las cercas (``` o ~~~) y queda el contenido. */
+/**
+ * Bloques de código: se quitan las cercas (``` o ~~~) y queda el contenido. Una línea que empieza con la cerca pero
+ * trae texto nunca se borra: si la cerca se cierra en la misma línea es código o tachado en línea (lo resuelven
+ * `enLinea` y el código en línea); si no, solo se quita la cerca del principio.
+ */
 function sinCercos(t: string): string {
   return t
     .split("\n")
     .filter((l) => !CERCO.test(l))
+    .map((l) => {
+      const m = INICIO_CERCO.exec(l);
+      if (!m) return l;
+      const resto = l.slice(m[0].length);
+      return resto.includes(m[2]) ? l : `${m[1]}${resto}`;
+    })
     .join("\n");
 }
 
@@ -102,10 +115,12 @@ function linea(l: string): string | null {
 function enLinea(l: string): string {
   return (
     l
+      // __x__ antes que **x**: así "*__x__*" (→ "**x**") también termina en "*x*" en la misma pasada.
+      .replace(/(^|[^\w])__([^_\n]+?)__(?=[^\w]|$)/g, (_, a: string, x: string) => (x.trim() ? `${a}*${x.trim()}*` : a))
       // ***x*** y **x** → *x* (sin espacios pegados a los asteriscos, que WhatsApp no toma como negrita)
       .replace(/\*{2,3}([^*\n]+?)\*{2,3}/g, (_, x: string) => (x.trim() ? `*${x.trim()}*` : ""))
-      .replace(/(^|[^\w])__([^_\n]+?)__(?=[^\w]|$)/g, (_, a: string, x: string) => (x.trim() ? `${a}*${x.trim()}*` : a))
-      .replace(/~~([^~\n]+?)~~/g, (_, x: string) => `~${x.trim()}~`)
+      // ~~x~~ y ~~~x~~~ → ~x~
+      .replace(/(~{2,3})([^~\n]+?)\1/g, (_, _m: string, x: string) => `~${x.trim()}~`)
   );
 }
 
@@ -184,7 +199,31 @@ const MAX_MENSAJE_AVISO = 200;
 /** Lo que dijo el cliente, en una línea y cortado: va citado en los avisos. */
 export function citaCorta(texto: string, max = MAX_MENSAJE_AVISO): string {
   const plano = texto.replace(/\s+/g, " ").trim();
-  return plano.length > max ? `${plano.slice(0, max - 1).trimEnd()}…` : plano;
+  return plano.length > max ? `${inicioSinPartir(plano, max - 1).trimEnd()}…` : plano;
+}
+
+const segmentador = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("es", { granularity: "grapheme" }) : null;
+
+/** Largo en unidades UTF-16 (lo que mide `String.length`). */
+const largoUtf16 = (s: string) => s.length;
+
+/**
+ * El comienzo de `texto` que entra en `max` (medido con `largo`, por defecto `String.length`) sin partir un carácter
+ * visible: ni un emoji (con sus pares UTF-16, banderas o unidores ZWJ) ni una letra de su tilde combinada. Si no hay
+ * segmentador de grafemas, corta por puntos de código (nunca deja medio par UTF-16).
+ */
+export function inicioSinPartir(texto: string, max: number, largo: (s: string) => number = largoUtf16): string {
+  if (largo(texto) <= max) return texto;
+  const piezas = segmentador ? Array.from(segmentador.segment(texto), (s) => s.segment) : Array.from(texto);
+  let salida = "";
+  let usado = 0;
+  for (const p of piezas) {
+    const n = largo(p);
+    if (usado + n > max) break;
+    salida += p;
+    usado += n;
+  }
+  return salida;
 }
 
 /**

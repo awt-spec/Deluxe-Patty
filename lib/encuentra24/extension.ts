@@ -1,11 +1,13 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { Cerebro } from "../asistente/cerebro";
+import type { Consumo } from "../asistente/costo";
 import { hayPresupuestoHoy } from "../asistente/limites";
 import { fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { Repositorio } from "../datos/repositorio";
 import {
   anotarPagina,
   evaluarAnuncios,
+  EvaluacionIncompleta,
   iniciarRecorrido,
   semanaDe,
   siguienteDelRecorrido,
@@ -52,7 +54,7 @@ export interface EstadoBusqueda {
    */
   cortada?: "usuario" | "tope";
   /** Al terminar: cuántos dueños salieron, o por qué no. */
-  resultado?: { resumen: Resumen } | { motivo: "sin_resultados" | "servidor" | "detenida"; mensaje?: string };
+  resultado?: { resumen: Resumen } | { motivo: "sin_resultados" | "servidor" | "detenida" | "sin_presupuesto"; mensaje?: string };
 }
 
 export interface AlmacenExtension {
@@ -294,15 +296,30 @@ export async function terminarBusqueda(d: DependenciasExtension, corredorId: str
       estado.resultado = { motivo: "detenida" };
     } else if (leidos.length === 0) {
       estado.resultado = { motivo: "sin_resultados", mensaje: sinResultados(estado.recorrido).message };
+    } else if (!(await hayPresupuestoHoy(d.repo, corredor))) {
+      // La búsqueda tarda minutos: el tope de gasto se vuelve a mirar antes de Haiku (pudo llegarse o ponerse en 0
+      // mientras tanto). Sin presupuesto no se revisa nada y la de la semana no cuenta como hecha.
+      estado.resultado = { motivo: "sin_presupuesto" };
     } else {
-      const r = await evaluarAnuncios(leidos, await parametros(d, corredor), d.cerebro);
+      const anotarUso = (llamadasClaude: number, c: Consumo) =>
+        d.repo.registrarUso(corredorId, {
+          llamadasClaude,
+          tokensEntrada: c.tokensEntrada,
+          tokensSalida: c.tokensSalida,
+          costoClaudeUsd: c.costoUsd,
+        });
+      let r: Awaited<ReturnType<typeof evaluarAnuncios>>;
+      try {
+        r = await evaluarAnuncios(leidos, await parametros(d, corredor), d.cerebro);
+      } catch (e) {
+        // Una revisión falló: lo que Haiku ya cobró suma igual y sigue el error original.
+        if (!(e instanceof EvaluacionIncompleta)) throw e;
+        await anotarUso(e.llamadasClaude, e.consumo);
+        throw e.causa;
+      }
+      // Ya se pagó: se anota antes de guardar, que puede fallar.
+      await anotarUso(r.llamadasClaude, r.consumo);
       await d.almacen.guardarLeads(corredorId, semanaDe(ahora, corredor.zona_horaria), r.leads);
-      await d.repo.registrarUso(corredorId, {
-        llamadasClaude: r.llamadasClaude,
-        tokensEntrada: r.consumo.tokensEntrada,
-        tokensSalida: r.consumo.tokensSalida,
-        costoClaudeUsd: r.consumo.costoUsd,
-      });
       estado.resultado = {
         resumen: { duenos: r.leads.length, paginas: estado.recorrido.paginas, anuncios: leidos.length, candidatos: r.candidatos },
       };
@@ -346,7 +363,7 @@ export async function detenerBusqueda(
 export type Consulta =
   | { ok: true; listo: false; paginas: number }
   | { ok: true; listo: true; resumen: Resumen }
-  | { ok: false; motivo: "no_encontrada" | "sin_resultados" | "servidor" | "detenida"; mensaje?: string };
+  | { ok: false; motivo: "no_encontrada" | "sin_resultados" | "servidor" | "detenida" | "sin_presupuesto"; mensaje?: string };
 
 /** La extensión pregunta si la búsqueda ya terminó. */
 export async function consultarBusqueda(d: DependenciasExtension, corredorId: string, id: string): Promise<Consulta> {

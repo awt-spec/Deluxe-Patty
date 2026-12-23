@@ -169,8 +169,9 @@ export async function procesarMensajeCorredor(
 
   // Las ramas que llaman a Claude u OpenAI respetan los mismos topes que el flujo de clientes y el panel:
   // tope de mensajes del mes y tope de gasto de IA del día o del mes (`presupuesto_ia()`).
+  const alTopeMensajes = uso.mensajes_total >= corredor.tope_mensajes_mes;
   const frenoIA = async (): Promise<string | null> => {
-    if (uso.mensajes_total >= corredor.tope_mensajes_mes) return CORREDOR_TOPE_MENSAJES;
+    if (alTopeMensajes) return CORREDOR_TOPE_MENSAJES;
     if (!(await hayPresupuestoHoy(repo, corredor))) return CORREDOR_SIN_PRESUPUESTO;
     return null;
   };
@@ -184,7 +185,10 @@ export async function procesarMensajeCorredor(
   // mañana…") y la foto o el PDF se analizan. Si no se puede leer, se le dice por qué.
   let adjuntos: Adjunto[] = [];
   let fallo: string | null = null;
-  if (entrante.media) {
+  if (entrante.media && alTopeMensajes) {
+    // Al tope de mensajes del mes no se baja ni se transcribe nada (OpenAI o Claude), igual que con un cliente.
+    fallo = CORREDOR_TOPE_MENSAJES;
+  } else if (entrante.media) {
     const lectura = await leerMedio(deps, corredor, entrante);
     if (lectura.ok && lectura.clase === "audio") {
       texto = lectura.texto.trim();
@@ -224,13 +228,13 @@ export async function procesarMensajeCorredor(
       return { tipo: "corredor", accion: "seguimiento" };
     }
   }
-  // Una respuesta corta al aviso ("ok", "dale") no es un pedido de análisis.
-  if ((pendiente !== null || envios.length > 0) && !/https?:\/\/|\d/.test(texto)) {
-    return { tipo: "corredor", accion: "plan_pendiente" };
-  }
+  // Si recién salió lo que esperaba la ventana, los comandos (plan, reporte, apartar, anuncio…) se atienden igual;
+  // solo lo que iría al análisis se corta más abajo.
+  const entregoPendiente = pendiente !== null || envios.length > 0;
 
   if (/^plan\b/i.test(texto)) {
-    await mandarPlan();
+    // El plan de hoy ya salió arriba: no se manda dos veces.
+    if (pendiente === null) await mandarPlan();
     return { tipo: "corredor", accion: "plan" };
   }
 
@@ -249,7 +253,10 @@ export async function procesarMensajeCorredor(
       await responder((await apartar(repo, corredor.id, entero, ahora)).texto);
       return { tipo: "corredor", accion: "bloqueo" };
     }
-    const r = await apartarPorWhatsApp(deps, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
+    // Al tope de mensajes del mes no se llama a Haiku: queda lo que entiende el código (frases simples). El tope de
+    // gasto lo revisa `entenderPedidoApartado`.
+    const depsApartar = alTopeMensajes ? { repo, cerebro: { ...deps.cerebro, entenderApartado: undefined } } : deps;
+    const r = await apartarPorWhatsApp(depsApartar, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
     await responder(r.texto);
     return { tipo: "corredor", accion: r.guardado ? "bloqueo" : "ayuda" };
   }
@@ -303,6 +310,11 @@ export async function procesarMensajeCorredor(
       await responder("No pude generar la ficha ahora. Inténtalo de nuevo en un rato.");
       return { tipo: "corredor", accion: "error" };
     }
+  }
+
+  // Una respuesta corta al aviso ("ok", "dale") no es un pedido de análisis.
+  if (entregoPendiente && !/https?:\/\/|\d/.test(texto)) {
+    return { tipo: "corredor", accion: "plan_pendiente" };
   }
 
   if (!texto) {

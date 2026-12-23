@@ -575,10 +575,15 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       }));
     },
 
-    async crearCita(cita) {
+    async crearCita({ creada, ...cita }) {
       const { data, error } = await db
         .from("citas")
-        .insert({ ...cita, inicio: cita.inicio.toISOString(), fin: cita.fin.toISOString() })
+        .insert({
+          ...cita,
+          inicio: cita.inicio.toISOString(),
+          fin: cita.fin.toISOString(),
+          ...(creada ? { created_at: creada.toISOString() } : {}),
+        })
         .select("id")
         .single();
       if (error?.code === EXCLUSION_VIOLADA) return null;
@@ -1185,7 +1190,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       const { data, error } = await db
         .from("mensajes")
         .select(
-          "id, contenido, estado_borrador, estado_entrega, accion, conversacion_id, conversaciones!inner(contacto_id, ultimo_mensaje_cliente_at, contactos!inner(telefono))",
+          "id, contenido, estado_borrador, estado_entrega, accion, conversacion_id, created_at, conversaciones!inner(contacto_id, ultimo_mensaje_cliente_at, contactos!inner(telefono))",
         )
         .eq("corredor_id", corredorId)
         .eq("id", mensajeId)
@@ -1210,6 +1215,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         contacto_id: conv.contacto_id,
         telefono: uno(conv.contactos)?.telefono ?? "",
         ultimo_mensaje_cliente_at: conv.ultimo_mensaje_cliente_at,
+        creado_at: (data.created_at as string | null) ?? null,
       };
     },
 

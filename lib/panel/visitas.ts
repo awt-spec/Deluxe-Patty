@@ -6,6 +6,7 @@ import type { Corredor } from "../datos/tipos";
 import { fechaIso, fechaLocal, sumarDias } from "../agenda/tiempo";
 import { anotar } from "../crm/actividades";
 import { escribirComoCorredor } from "./acciones";
+import { reclamarEnvio } from "./una-vez";
 
 // Visitas que el corredor maneja desde el calendario: crear una a mano, confirmarla, moverla de hora o
 // cancelarla. Las citas las escribe el backend (la acción ya comprobó con la sesión que son suyas) y
@@ -81,7 +82,7 @@ export async function crearVisita(
 async function citaPropia(db: SupabaseClient, corredor: Corredor, citaId: string) {
   const { data } = await db
     .from("citas")
-    .select("id, contacto_id, inicio, fin, estado, propiedades(titulo)")
+    .select("id, contacto_id, inicio, fin, estado, updated_at, propiedades(titulo)")
     .eq("corredor_id", corredor.id)
     .eq("id", citaId)
     .in("estado", ["agendada", "confirmada"])
@@ -93,6 +94,8 @@ async function citaPropia(db: SupabaseClient, corredor: Corredor, citaId: string
     contactoId: data.contacto_id as string,
     inicio: new Date(data.inicio as string),
     fin: new Date(data.fin as string),
+    /** Cambia con cada escritura de la cita: dos pedidos que la leyeron igual comparten la marca de "mover". */
+    version: String(data.updated_at ?? ""),
     casa: (Array.isArray(p) ? p[0] : p)?.titulo ?? null,
   };
 }
@@ -122,6 +125,10 @@ export async function moverVisita(
   if (!cita) return { ok: false, motivo: await motivoSinVisita(db, corredor, citaId, "mover") };
   // Moverla a la hora que ya tiene (un doble toque en "Mover la visita"): no hay cambio ni aviso nuevo al cliente.
   if (cita.inicio.getTime() === inicio.getTime()) return { ok: true, aviso: "La visita ya está a esa hora." };
+  // Dos pantallas que mueven la misma visita a la misma hora a la vez (cada una con su código de formulario) leen la
+  // hora vieja las dos: la marca es de la visita, de la versión leída y de la hora nueva, así solo una la mueve y avisa.
+  const turno = await reclamarEnvio(db, "mover_visita", corredor.id, cita.id, `${cita.version}\n${cita.inicio.toISOString()}\n${inicio.toISOString()}`);
+  if (!turno.primero) return { ok: true, aviso: "La visita ya está a esa hora." };
   const fin = new Date(inicio.getTime() + (cita.fin.getTime() - cita.inicio.getTime()));
   // La restricción de la base impide que quede encima de otra visita.
   const { error } = await db
@@ -129,7 +136,10 @@ export async function moverVisita(
     .update({ inicio: inicio.toISOString(), fin: fin.toISOString(), estado: "agendada", recordatorio_enviado_at: null })
     .eq("corredor_id", corredor.id)
     .eq("id", citaId);
-  if (error) return { ok: false, motivo: error.code === "23P01" ? OCUPADO : "No se pudo mover la visita." };
+  if (error) {
+    await turno.soltar();
+    return { ok: false, motivo: error.code === "23P01" ? OCUPADO : "No se pudo mover la visita." };
+  }
   const zona = corredor.zona_horaria;
   await anotar(db, corredor.id, cita.contactoId, "visita", `Visita movida del ${etiquetaHorario(cita.inicio, zona)} al ${etiquetaHorario(inicio, zona)}`);
   const extra = avisarCliente

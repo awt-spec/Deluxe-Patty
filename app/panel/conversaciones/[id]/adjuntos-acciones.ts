@@ -119,13 +119,15 @@ export async function enviarNotaDeVoz(f: FormData): Promise<{ ok: true; aviso: s
   const archivo = f.get("audio");
   if (!(archivo instanceof File) || archivo.size === 0) return { ok: false, motivo: "No llegó el audio. Vuelve a grabarlo." };
   if (archivo.size > MAX_NOTA_VOZ_BYTES) return { ok: false, motivo: "La nota de voz es muy larga. Graba menos de 5 minutos." };
-  if (!(await hayTurnoPorMinuto("chat_adjuntos", chat.corredor.id, 6))) {
-    return { ok: false, motivo: "Muchos envíos seguidos. Espera un minuto." };
-  }
   const envio = String(f.get("envio") ?? "");
   const codigo = ES_CODIGO.test(envio) ? envio : null;
+  // Se reclama antes del freno por minuto: un doble toque responde como hecho y no gasta un turno.
   const turno = await reclamarEnvio(createAdminClient(), "nota_voz", chat.corredor.id, codigo, `${chat.conversacionId}\n${archivo.size}`);
   if (!turno.primero) return { ok: true, aviso: "Nota de voz enviada." };
+  if (!(await hayTurnoPorMinuto("chat_adjuntos", chat.corredor.id, 6))) {
+    await turno.soltar();
+    return { ok: false, motivo: "Muchos envíos seguidos. Espera un minuto." };
+  }
   const mime = (archivo.type || "").split(";")[0].trim().toLowerCase();
   const r = await enviarNotaDeVozComoCorredor(
     dependenciasPara(chat.corredor),

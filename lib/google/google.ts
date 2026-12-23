@@ -43,6 +43,13 @@ export function urlConsentimiento(c: ConfigGoogle, estado: string): string {
 
 type Fetch = typeof fetch;
 
+/**
+ * Tope de cada llamada a Google (OAuth, Gmail y Calendar), como WhatsApp (20 s) o Graph (8 s): una respuesta colgada
+ * termina en error y no se come la función del cron (120 s).
+ */
+export const TIEMPO_ESPERA_GOOGLE_MS = 15_000;
+const espera = () => AbortSignal.timeout(TIEMPO_ESPERA_GOOGLE_MS);
+
 async function json<T>(r: Response, que: string): Promise<T> {
   if (!r.ok) throw new Error(`google_${que}_${r.status}`);
   return (await r.json()) as T;
@@ -50,6 +57,7 @@ async function json<T>(r: Response, que: string): Promise<T> {
 
 export async function cambiarCodigo(c: ConfigGoogle, codigo: string, f: Fetch = fetch) {
   const r = await f("https://oauth2.googleapis.com/token", {
+    signal: espera(),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -65,6 +73,7 @@ export async function cambiarCodigo(c: ConfigGoogle, codigo: string, f: Fetch = 
 
 export async function renovarAcceso(c: Pick<ConfigGoogle, "clienteId" | "secreto">, refresh: string, f: Fetch = fetch) {
   const r = await f("https://oauth2.googleapis.com/token", {
+    signal: espera(),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ refresh_token: refresh, client_id: c.clienteId, client_secret: c.secreto, grant_type: "refresh_token" }),
@@ -73,7 +82,7 @@ export async function renovarAcceso(c: Pick<ConfigGoogle, "clienteId" | "secreto
 }
 
 export async function correoDeLaCuenta(acceso: string, f: Fetch = fetch): Promise<string> {
-  const r = await f("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${acceso}` } });
+  const r = await f("https://openidconnect.googleapis.com/v1/userinfo", { headers: { authorization: `Bearer ${acceso}` }, signal: espera() });
   return (await json<{ email: string }>(r, "usuario")).email;
 }
 
@@ -105,6 +114,7 @@ function cuerpoEvento(e: EventoVisita) {
 
 export async function crearEvento(acceso: string, calendario: string, e: EventoVisita, f: Fetch = fetch): Promise<string> {
   const r = await f(`${CAL}/calendars/${encodeURIComponent(calendario)}/events?sendUpdates=all`, {
+    signal: espera(),
     method: "POST",
     headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
     body: JSON.stringify(cuerpoEvento(e)),
@@ -114,6 +124,7 @@ export async function crearEvento(acceso: string, calendario: string, e: EventoV
 
 export async function actualizarEvento(acceso: string, calendario: string, id: string, e: EventoVisita, f: Fetch = fetch) {
   const r = await f(`${CAL}/calendars/${encodeURIComponent(calendario)}/events/${encodeURIComponent(id)}?sendUpdates=all`, {
+    signal: espera(),
     method: "PATCH",
     headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
     body: JSON.stringify(cuerpoEvento(e)),
@@ -123,6 +134,7 @@ export async function actualizarEvento(acceso: string, calendario: string, id: s
 
 export async function borrarEvento(acceso: string, calendario: string, id: string, f: Fetch = fetch) {
   const r = await f(`${CAL}/calendars/${encodeURIComponent(calendario)}/events/${encodeURIComponent(id)}?sendUpdates=all`, {
+    signal: espera(),
     method: "DELETE",
     headers: { authorization: `Bearer ${acceso}` },
   });
@@ -133,6 +145,7 @@ export async function borrarEvento(acceso: string, calendario: string, id: strin
 /** Horas ocupadas en su calendario de Google (compromisos personales) entre dos fechas. */
 export async function ocupado(acceso: string, calendario: string, desde: Date, hasta: Date, f: Fetch = fetch) {
   const r = await f(`${CAL}/freeBusy`, {
+    signal: espera(),
     method: "POST",
     headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
     body: JSON.stringify({ timeMin: desde.toISOString(), timeMax: hasta.toISOString(), items: [{ id: calendario }] }),
@@ -159,7 +172,7 @@ export interface Correo {
 /** Ids de correos recibidos (no enviados por ella, ni spam ni promociones) desde una fecha. */
 export async function correosNuevos(acceso: string, desdeMs: number, f: Fetch = fetch): Promise<string[]> {
   const q = `in:inbox -from:me -category:promotions -category:social after:${Math.floor(desdeMs / 1000)}`;
-  const r = await f(`${GMAIL}/messages?maxResults=25&q=${encodeURIComponent(q)}`, { headers: { authorization: `Bearer ${acceso}` } });
+  const r = await f(`${GMAIL}/messages?maxResults=25&q=${encodeURIComponent(q)}`, { headers: { authorization: `Bearer ${acceso}` }, signal: espera() });
   const d = await json<{ messages?: { id: string }[] }>(r, "lista_correos");
   return (d.messages ?? []).map((m) => m.id);
 }
@@ -188,7 +201,7 @@ function textoDe(p: Parte): string {
 }
 
 export async function leerCorreo(acceso: string, id: string, f: Fetch = fetch): Promise<Correo> {
-  const r = await f(`${GMAIL}/messages/${id}?format=full`, { headers: { authorization: `Bearer ${acceso}` } });
+  const r = await f(`${GMAIL}/messages/${id}?format=full`, { headers: { authorization: `Bearer ${acceso}` }, signal: espera() });
   const m = await json<{ id: string; threadId: string; internalDate: string; payload: Parte }>(r, "leer_correo");
   const cab = (n: string) => m.payload.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? "";
   const de = cab("from");
@@ -223,6 +236,7 @@ export function armarCorreo(m: { para: string; asunto: string; texto: string; en
 /** Deja una respuesta como borrador en Gmail, en el mismo hilo: el corredor la revisa y la manda. */
 export async function crearBorrador(acceso: string, hilo: string, crudo: string, f: Fetch = fetch) {
   const r = await f(`${GMAIL}/drafts`, {
+    signal: espera(),
     method: "POST",
     headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
     body: JSON.stringify({ message: { raw: crudo, threadId: hilo } }),
@@ -232,6 +246,7 @@ export async function crearBorrador(acceso: string, hilo: string, crudo: string,
 
 export async function enviarCorreo(acceso: string, crudo: string, f: Fetch = fetch) {
   const r = await f(`${GMAIL}/messages/send`, {
+    signal: espera(),
     method: "POST",
     headers: { authorization: `Bearer ${acceso}`, "content-type": "application/json" },
     body: JSON.stringify({ raw: crudo }),
