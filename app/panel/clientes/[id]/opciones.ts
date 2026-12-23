@@ -10,6 +10,19 @@ export type Vista = (typeof VISTAS)[number]["id"];
 
 export const leerVista = (v: unknown): Vista => VISTAS.find((x) => x.id === v)?.id ?? "resumen";
 
+/** Qué se ve de su Historia. */
+export const FILTROS = [
+  { id: "todo", nombre: "Todo" },
+  { id: "anotado", nombre: "Lo que anoté" },
+  { id: "visitas", nombre: "Visitas" },
+  { id: "dinero", nombre: "Dinero" },
+  { id: "mensajes", nombre: "Mensajes" },
+] as const;
+export type Filtro = (typeof FILTROS)[number]["id"];
+
+/** Los de un filtro. «Todo» los lleva todos. */
+export const filtrar = <T extends { grupos: string[] }>(hechos: T[], filtro: Filtro): T[] => (filtro === "todo" ? hechos : hechos.filter((h) => h.grupos.includes(filtro)));
+
 /** Para cuándo se vuelve a hablar con alguien: las mismas en toda la ficha y en la lista. */
 export const DIAS = [
   { valor: "1", nombre: "Mañana" },

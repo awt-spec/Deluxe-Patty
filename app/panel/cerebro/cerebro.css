@@ -7,8 +7,50 @@
   gap: var(--u-hueco);
 }
 .u-cerebro-tablero {
+  container: tablero / inline-size;
   display: grid;
   gap: 12px;
+}
+.u-cerebro-resumen .u-tarjeta-cabeza > .u-enlace {
+  flex: none;
+  white-space: nowrap;
+}
+/* Las cuatro cifras en una fila o de dos en dos: nunca tres y una. */
+@media (min-width: 900px) {
+  .u-cerebro-tablero > .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @container tablero (max-width: 800px) {
+    .u-cerebro-tablero > .u-cifras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+/* Sin sitio para dos columnas de verdad: las preguntas a todo el ancho y lo demás en pares. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-cerebro-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .u-cerebro-columnas > .u-columna {
+    display: contents;
+  }
+  .u-cerebro-de-preguntas {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .u-cerebro-fue {
+    order: 2;
+  }
+  .u-cerebro-preguntan {
+    order: 3;
+  }
+  .u-cerebro-dias {
+    order: 4;
+  }
+  .u-cerebro-completa {
+    order: 5;
+  }
 }
 .u-cerebro-periodo {
   display: flex;
@@ -47,14 +89,47 @@
 .u-cerebro-voz {
   color: var(--u-tinta-3);
 }
-/* Los anchos de las columnas se respetan: un nombre larguísimo se corta, no empuja a las demás. */
+/* Los anchos de las columnas se respetan: un nombre larguísimo se corta en dos renglones, no empuja a las demás. Con poco ancho, lo
+   que tardó va debajo de cómo salió. */
+.u-cerebro-hechos {
+  container: hechos / inline-size;
+}
+.u-cerebro-tardo {
+  display: none;
+}
 @media (min-width: 900px) {
   .u-cerebro-hechos .u-tabla {
     table-layout: fixed;
-    min-width: 860px;
   }
   .u-cerebro-hechos .u-tabla-celda[data-lado="derecha"] {
     white-space: nowrap;
+  }
+  .u-cerebro-hechos .u-tabla-principal-enlace {
+    min-width: 0;
+  }
+  .u-cerebro-hechos .u-tabla-principal-enlace > .u-corto {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  @container hechos (max-width: 860px) {
+    .u-tabla {
+      --ancho-cliente: 132px;
+      --ancho-dijo: auto;
+      --ancho-cuando: 100px;
+    }
+    .u-foto-redonda,
+    :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      display: none;
+    }
+    .u-cerebro-tardo {
+      display: block;
+      margin-top: 3px;
+      font-size: var(--u-letra-mini);
+      color: var(--u-tinta-3);
+    }
   }
 }
 .u-cerebro-cuando > small {
@@ -174,6 +249,10 @@
 .u-cerebro-completa .u-lista {
   border-top: 1px solid var(--u-borde);
 }
+/* Lo que falta se lee entero: baja de renglón en vez de cortarse. */
+.u-cerebro-completa :is(.u-fila-titulo, .u-fila-detalle) {
+  white-space: normal;
+}
 .u-cerebro-accion {
   font-size: var(--u-letra-chica);
   font-weight: 600;
@@ -215,6 +294,43 @@
 .u-cerebro-cosa-pie {
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
+}
+/* Lo que no cabe en una columna va debajo del texto: en el teléfono siempre, y en la computadora según el ancho que le queda. */
+.u-cerebro-saber-tabla {
+  container: saber / inline-size;
+}
+.u-cerebro-correcciones {
+  container: correcciones / inline-size;
+}
+@media (min-width: 900px) {
+  .u-cerebro-cosa-pie,
+  .u-cerebro-cosa-dia {
+    display: none;
+  }
+}
+@container saber (max-width: 700px) {
+  .u-cerebro-cosa-pie {
+    display: inline;
+  }
+  :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(2), :nth-child(3)) {
+    display: none;
+  }
+}
+@container saber (max-width: 440px) {
+  .u-cerebro-cosa-dia {
+    display: inline;
+  }
+  :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+    display: none;
+  }
+}
+@container correcciones (max-width: 860px) {
+  .u-cerebro-cosa-pie {
+    display: inline;
+  }
+  :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+    display: none;
+  }
 }
 .u-cerebro-saber-tabla .u-tabla-celda {
   padding-block: 11px;
@@ -296,7 +412,6 @@
 @media (min-width: 900px) {
   .u-cerebro-correcciones .u-tabla {
     table-layout: fixed;
-    min-width: 860px;
   }
   .u-cerebro-correcciones .u-tabla-celda {
     padding-block: 12px;
@@ -339,6 +454,10 @@
 }
 
 /* El mapa. */
+.u-cerebro-mapa-caja {
+  position: relative;
+  min-height: 0;
+}
 .u-cerebro-mapa-todo {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -354,19 +473,20 @@
   background: var(--u-superficie);
   overflow: hidden;
 }
-.u-cerebro-mapa-barra {
+.u-cerebro-mapa-filtros {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+  gap: 6px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--u-borde);
 }
-.u-cerebro-mapa-filtros,
+/* Encima del mapa, arriba: en el teléfono, abajo está la barra. */
 .u-cerebro-mapa-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
 }
 :is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo) {
@@ -509,6 +629,9 @@
   .u-cerebro-tablero {
     order: 2;
   }
+  .u-cerebro-tablero .u-cifra-valor small {
+    font-size: 13.5px;
+  }
   .u-cerebro-de-preguntas {
     order: 1;
   }
@@ -580,29 +703,6 @@
     display: inline;
     font-size: inherit;
   }
-  .u-cerebro-pregunta-cabeza {
-    grid-template-columns: minmax(0, 1fr) 18px;
-    gap: 2px 10px;
-    padding-block: 11px;
-  }
-  .u-cerebro-pregunta-datos {
-    grid-row: 2;
-    display: flex;
-    min-width: 0;
-    font-size: var(--u-letra-chica);
-    color: var(--u-tinta-3);
-    white-space: nowrap;
-  }
-  .u-cerebro-pregunta-datos > .u-cerebro-nada {
-    display: none;
-  }
-  .u-cerebro-pregunta-datos > * + *::before {
-    content: "·";
-    margin-inline: 6px;
-  }
-  .u-cerebro-pregunta-flecha {
-    grid-area: 1 / 2 / 3;
-  }
   .u-cerebro-zona {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -634,12 +734,9 @@
     border-inline: 0;
     border-radius: 0;
   }
-  .u-cerebro-mapa-barra {
-    padding: 8px 0;
-  }
   .u-cerebro-mapa-filtros {
     flex-wrap: nowrap;
-    padding-inline: 14px;
+    padding-block: 8px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -650,13 +747,6 @@
   }
   .u-cerebro-mapa-lienzo {
     height: max(360px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 260px));
-  }
-  /* Encima del mapa, arriba: abajo está la barra. */
-  .u-cerebro-mapa-zoom {
-    position: absolute;
-    top: 70px;
-    right: 10px;
-    z-index: 1;
   }
   .u-cerebro-mapa-zoom > .u-boton {
     min-width: 44px;
@@ -674,7 +764,39 @@
     margin: 0;
   }
 }
-@media (min-width: 900px) {
+/* Con la tarjeta angosta la pregunta manda: cuántas veces, quién y desde cuándo van en un renglón debajo. */
+@media (max-width: 899px), (min-width: 1180px) and (max-width: 1399px) {
+  .u-cerebro-preguntas-titulos {
+    display: none;
+  }
+  .u-cerebro-preguntas {
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-cerebro-pregunta-cabeza {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 2px 10px;
+    padding-block: 11px;
+  }
+  .u-cerebro-pregunta-datos {
+    grid-row: 2;
+    display: flex;
+    min-width: 0;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+    white-space: nowrap;
+  }
+  .u-cerebro-pregunta-datos > .u-cerebro-nada {
+    display: none;
+  }
+  .u-cerebro-pregunta-datos > * + *::before {
+    content: "·";
+    margin-inline: 6px;
+  }
+  .u-cerebro-pregunta-flecha {
+    grid-area: 1 / 2 / 3;
+  }
+}
+@media (min-width: 900px) and (max-width: 1179px), (min-width: 1400px) {
   .u-cerebro-veces {
     position: absolute;
     width: 1px;

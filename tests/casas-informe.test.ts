@@ -51,6 +51,9 @@ describe("lo que se cuenta", () => {
     expect(cifra(i, "visitas")).toMatchObject({ valor: "0", etiqueta: "Visitas hechas", detalle: null });
     // Vencido: los días que dice el panel ya no son días publicada.
     expect(cifra(informe({ anuncios: [anuncio({ estado: "vencido", publicado_en: dia(41), vence_en: dia(3) })] }), "dias")).toBeUndefined();
+    // Si nadie la está ofreciendo, los ceros no dicen nada; lo que sí hay, se cuenta.
+    expect(informe({ casas: [casa({ estado: "inactiva" })] }).cifras.map((c) => c.id)).toEqual(["visitas"]);
+    expect(informe({ ...COMPLETA, casas: [casa({ estado: "inactiva" })] }).cifras.map((c) => c.id)).toEqual(expect.arrayContaining(["visitas", "vienen", "interesados"]));
     // En un alquiler casi nunca hay ofertas: un cero ahí no dice nada.
     expect(cifra(informe({ casas: [casa({ operacion: "alquiler", precio: 1_500 })] }), "ofertas")).toBeUndefined();
   });
@@ -142,7 +145,7 @@ describe("lo que sigue", () => {
     expect(informe({ clientes: [SIN_OFERTA], visitas }).sigue.at(-1)).toBe("La han visto 5 veces y todavía no hay ofertas: le propongo que revisemos juntos el precio.");
     expect(informe({ casas: [casa({ operacion: "alquiler", precio: 1_500 })], clientes: [SIN_OFERTA], visitas }).sigue.at(-1)).toBe("La han visto 5 veces y nadie se ha decidido: le propongo que revisemos juntos el precio.");
     expect(informe({}).sigue).toEqual(["En los últimos 30 días nadie la ha visitado: le propongo que revisemos juntos la foto principal, el título y el precio."]);
-    expect(informe({ clientes: [SIN_OFERTA], visitas: visitas.slice(0, 1) }).sigue.at(-1)).toBe("Lleva más de 3 meses y todavía no hay ofertas: le propongo que conversemos del precio.");
+    expect(informe({ clientes: [SIN_OFERTA], visitas: visitas.slice(0, 1) }).sigue.at(-1)).toBe("Llevamos más de 3 meses ofreciéndola y todavía no hay ofertas: le propongo que conversemos del precio.");
     expect(informe({ casas: [casa({ created_at: hace(5) })] }).sigue).toEqual(["Seguimos ofreciéndola y le aviso apenas haya novedades."]);
   });
 
@@ -225,7 +228,7 @@ describe("el texto para WhatsApp", () => {
     expect(hola("don Luis Fernando Mora")).toBe("Hola, don Luis.");
     expect(hola("Sra. Rojas")).toBe("Hola, Sra. Rojas.");
     expect(hola("Familia Rojas Mora")).toBe("Hola, familia Rojas.");
-    expect(hola("Dora Castro")).toBe("Hola, Dora.");
+    expect(hola("DORA CASTRO")).toBe("Hola, Dora.");
     expect(hola("María de los Ángeles")).toBe("Hola, María.");
     // Con el trato solo, o con el nombre de una empresa, mejor sin nombre.
     expect(hola("Doña")).toBe("Hola.");

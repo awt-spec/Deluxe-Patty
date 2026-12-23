@@ -4,7 +4,7 @@ import { montoContable, porcentaje } from "@/lib/crm/contable";
 import { montoExacto, type Moneda } from "@/lib/crm/dinero";
 import type { FilaCierre, Resultados } from "@/lib/crm/resultados";
 import { paraBuscar } from "@/lib/panel/formato-panel";
-import { contraLoQuePide, cuantos, diaCorto, enlaceLista, fraseCierres, fraseMeses, mayuscula, monedasCon, nombreDe, NOMBRE_MONEDA, nombreOrigen, totalesDeCierres, type Base } from "@/lib/panel/resultados-reglas";
+import { contraLoQuePide, cuantos, detalleDelTotal, diaCorto, enlaceLista, fraseCierres, fraseMeses, mayuscula, monedasCon, nombreDe, NOMBRE_MONEDA, nombreOrigen, periodoConCierres, totalesDeCierres, type Base } from "@/lib/panel/resultados-reglas";
 import { IconoCheck, IconoResumen } from "../iconos";
 import { BotonEnlace, Enlace, Tarjeta, Vacio } from "../ui/piezas";
 import { CeldaPrincipal, Tabla, type ColumnaTabla, type FilaTabla } from "../ui/tabla";
@@ -40,7 +40,7 @@ export function ComisionesPorMes({ base: { r, tipo, zona } }: { base: Base }) {
   const deQue = tipo === "ventas" ? " por ventas" : tipo === "alquileres" ? " por alquileres" : "";
 
   return (
-    <Tarjeta titulo="Comisiones por mes" apoyo={`Lo que ganaste${deQue} en los últimos 12 meses. Toca un mes para ver sus cierres.`} className="u-resultados-por-mes" id="meses" dataPatty="resultados-meses">
+    <Tarjeta titulo="Comisiones por mes" apoyo={`Lo que ganaste${deQue} en los últimos 12 meses.${monedas.length ? " Toca un mes para ver sus cierres." : ""}`} className="u-resultados-por-mes" id="meses" dataPatty="resultados-meses">
       {monedas.length ? (
         <>
           <GraficaMeses meses={todos ? meses.map((m) => ({ ...m, elegido: false })) : meses} monedas={monedas} />
@@ -181,15 +181,17 @@ function fila(f: FilaCierre, ahora: Date, zona: string): FilaTabla {
 /** En el teléfono, los últimos tres; los demás, en su lista. */
 const EN_TELEFONO = 3;
 
-export function Cierres({ base: { r, ahora, zona, tipo } }: { base: Base }) {
+export function Cierres({ base }: { base: Base }) {
+  const { r, ahora, zona, tipo } = base;
   const { filas } = r.cierres;
+  const otro = filas.length ? null : periodoConCierres(base);
   return (
     <Tarjeta
       titulo="Tus cierres"
       className="u-resultados-cierres"
       id="cierres"
       numero={filas.length || null}
-      apoyo="Toca uno para abrir su ficha y corregirlo."
+      apoyo={filas.length ? "Toca uno para abrir su ficha y corregirlo." : undefined}
       sinRelleno
       pie={filas.length ? <PieCierres r={r} /> : undefined}
       dataPatty="resultados-cierres-lista"
@@ -218,25 +220,12 @@ export function Cierres({ base: { r, ahora, zona, tipo } }: { base: Base }) {
         <Vacio
           Icono={IconoCheck}
           titulo={tipo === "alquileres" ? "Ningún alquiler cerrado en este periodo" : tipo === "ventas" ? "Ninguna venta cerrada en este periodo" : "Ningún cierre en este periodo"}
-          accion={<OtroPeriodo r={r} tipo={tipo} />}
+          accion={otro && <BotonEnlace href={enlaceResultados(otro, tipo)}>{otro === "anio" ? "Ver los de este año" : "Ver todos"}</BotonEnlace>}
         >
           Cuando un cliente compre o alquile, márcalo como «Cerró» en su ficha y sale aquí.
         </Vacio>
       )}
     </Tarjeta>
-  );
-}
-
-/** Si el periodo está vacío, lleva a uno que tenga algo. */
-function OtroPeriodo({ r, tipo }: { r: Resultados; tipo: Base["tipo"] }) {
-  const { periodo } = r.rango;
-  if (periodo === "todo") return null;
-  const esteAnio = r.meses.at(-1)!.clave.slice(0, 4);
-  const hayEsteAnio = r.meses.some((m) => m.cierres > 0 && m.clave.startsWith(esteAnio));
-  return hayEsteAnio && periodo !== "anio" ? (
-    <BotonEnlace href={enlaceResultados("anio", tipo)}>Ver los de este año</BotonEnlace>
-  ) : (
-    <BotonEnlace href={enlaceResultados("todo", tipo)}>Ver todos</BotonEnlace>
   );
 }
 
@@ -253,18 +242,15 @@ function PieCierres({ r }: { r: Resultados }) {
                 En {NOMBRE_MONEDA[t.moneda]}
               </th>
               <td className="u-resultados-totales-dato">
-                <strong>{montoExacto(t.comision, t.moneda)}</strong> en comisiones
+                {t.comision > 0 ? (
+                  <>
+                    <strong>{montoExacto(t.comision, t.moneda)}</strong> en comisiones
+                  </>
+                ) : (
+                  "Falta tu comisión"
+                )}
               </td>
-              <td className="u-resultados-totales-dato">
-                {[
-                  cuantos(t.cierres, "cierre", "cierres"),
-                  t.vendido > 0 && `${montoExacto(t.vendido, t.moneda)} vendidos`,
-                  t.rentas > 0 && `${montoExacto(t.rentas, t.moneda)} al mes en alquileres`,
-                  t.sinComision > 0 && `${t.sinComision} sin comisión anotada`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </td>
+              <td className="u-resultados-totales-dato">{detalleDelTotal(t).join(" · ")}</td>
             </tr>
           ))}
         </tbody>

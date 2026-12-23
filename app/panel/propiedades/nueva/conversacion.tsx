@@ -19,6 +19,8 @@ export interface Charla {
   /** Por qué no llegó la última contestación. */
   falla: string | null;
   como: ComoSeEntendio | null;
+  /** Lo que se pegó también dice si lo leyó la IA o el código. */
+  alEntender: (como: ComoSeEntendio) => void;
   enviar: (texto: string) => void;
   elegir: (o: Opcion) => void;
   reintentar: () => void;
@@ -51,6 +53,7 @@ export function useCharla(corredorId: string, cambiar: CambiarAlta): Charla {
     pensando,
     falla,
     como,
+    alEntender: setComo,
     enviar: (texto) => {
       const ahora = alDia(leerAlta(corredorId));
       const lista = contestar(ahora, texto);

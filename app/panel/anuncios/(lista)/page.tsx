@@ -30,20 +30,20 @@ const CON_BUSQUEDA = 8;
 const TAREAS_A_LA_VISTA = 4;
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
 
-/** Qué hace el botón de cada pendiente y de qué color va su motivo. */
-const PENDIENTE: Record<PendienteAnuncio["tipo"], { accion: AccionAnuncio; tono?: "rojo" | "ambar" }> = {
+/** Qué hace el botón de cada pendiente (`corto`: lo que dice en el teléfono) y de qué color va su motivo. */
+const PENDIENTE: Record<PendienteAnuncio["tipo"], { accion: AccionAnuncio; corto?: string; tono?: "rojo" | "ambar" }> = {
   vencido: { accion: "renovar", tono: "rojo" },
   por_vencer: { accion: "renovar", tono: "ambar" },
-  por_publicar: { accion: "publicar" },
+  por_publicar: { accion: "publicar", corto: "Publicarlo" },
   quitar: { accion: "quitar", tono: "rojo" },
   casa_pausada: { accion: "pausar", tono: "ambar" },
   pausado: { accion: "reactivar" },
-  sin_anuncio: { accion: "preparar" },
+  sin_anuncio: { accion: "preparar", corto: "Preparar" },
 };
 
 const DE_LA_CIFRA: Record<ListaCifra, { titulo: string; paso: string }> = {
   escribieron: { titulo: "Escribieron", paso: "Escribió" },
-  visitas: { titulo: "Con visita a la casa", paso: "Visita" },
+  visitas: { titulo: "Con visita", paso: "Visita" },
   cierres: { titulo: "Cerraron", paso: "Cerró" },
 };
 
@@ -52,7 +52,7 @@ const COLUMNAS: ColumnaTabla[] = [
   { clave: "anuncio", titulo: "Anuncio" },
   { clave: "casa", titulo: "Casa y precio", tel: "no" },
   { clave: "escribieron", titulo: "Escribieron", lado: "derecha", orden: "desc", tel: "no" },
-  { clave: "visitas", titulo: "Visitaron", lado: "derecha", orden: "desc", tel: "no" },
+  { clave: "visitas", titulo: "Con visita", lado: "derecha", orden: "desc", tel: "no" },
   { clave: "negociando", titulo: "Negociando", lado: "derecha", orden: "desc", tel: "no" },
   { clave: "cerraron", titulo: "Cerraron", lado: "derecha", orden: "desc", tel: "no" },
   { clave: "vence", titulo: "Vence", orden: "asc", tel: "no" },
@@ -133,7 +133,10 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
   const personas = lista ? await personasDeCifra(supabase, corredor, datos, lista, ahora) : [];
   const vista = leerVista(p.estado);
   const asistente = corredor.nombre_asistente?.trim() || "Patty";
-  const hechos = resumenAnuncios(anuncios).join(" · ");
+  // Cada hecho entero en su renglón: que «1 por publicar» no se parta.
+  const hechos = resumenAnuncios(anuncios)
+    .map((x) => x.replaceAll(" ", "\u00a0"))
+    .join(" · ");
   const ninguno = !anuncios.length && !quitados.length;
 
   const deCasa = new Map(casas.map((c) => [c.id, c]));
@@ -141,8 +144,10 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
   // Por uno solo no vale la pena esconder nada.
   const corte = queHacer.length <= TAREAS_A_LA_VISTA + 1 ? queHacer.length : TAREAS_A_LA_VISTA;
   const tarea = (x: PendienteAnuncio) => {
-    const { accion, tono } = PENDIENTE[x.tipo];
+    const { accion, corto, tono } = PENDIENTE[x.tipo];
     const a = deAnuncio.get(x.anuncioId ?? "");
+    // «Venció el 8 de diciembre: nadie lo ve hasta que lo renueves»: en el teléfono, solo lo primero.
+    const [hecho, ...resto] = x.motivo.split(": ");
     return (
       <li key={`${x.tipo}-${x.anuncioId ?? x.casaId}`} className="u-anuncios-tarea">
         <FotoCasa foto={deCasa.get(x.casaId ?? "")?.portada ?? null} />
@@ -151,13 +156,15 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
             <span className="u-corto">{x.nombre}</span>
           </EnlaceRapido>
           <span className="u-anuncios-motivo" data-tono={tono}>
-            {x.motivo}
+            {hecho}
+            {resto.length > 0 && <span className="u-solo-pc">: {resto.join(": ")}</span>}
           </span>
         </span>
         <BotonAnuncio
           accion={accion}
           anuncio={a ? paraAbrir(a) : { id: "", nombre: x.nombre, url: null, vence_en: null, casa: x.casaId }}
           texto={x.boton}
+          corto={corto}
           tipo="suave"
           chico
           dataPatty={x.tipo === "por_publicar" ? "anuncios-publicar-pasos" : undefined}
@@ -189,7 +196,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
           }
           acciones={
             <>
-              <BotonPreparar />
+              {!ninguno && <BotonPreparar />}
               <MenuAyuda />
             </>
           }
@@ -198,7 +205,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
 
         {ninguno && (
           <Tarjeta>
-            <Vacio Icono={IconoAnuncio} titulo="Todavía no tienes anuncios" accion={<BotonPreparar tipo="suave" texto="Preparar el primero" />}>
+            <Vacio Icono={IconoAnuncio} titulo="Todavía no tienes anuncios" accion={<BotonPreparar texto="Preparar el primero" />}>
               {asistente} escribe el título y la descripción de una casa, y tú la publicas en Encuentra24.
             </Vacio>
           </Tarjeta>
@@ -235,7 +242,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
                     href={cifras.escribieron ? "/panel/anuncios?lista=escribieron" : undefined}
                   />
                   <Cifra
-                    etiqueta="Con visita a la casa"
+                    etiqueta="Con visita"
                     Icono={IconoAgenda}
                     valor={cifras.conVisita}
                     nota={cifras.conVisita ? "Hecha o agendada" : "Ninguna todavía"}
@@ -278,6 +285,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
             id="cada-anuncio"
             className={`u-anuncios-tabla${anuncios.length > CON_BUSQUEDA ? "" : " u-anuncios-pocos"}`}
             titulo="Cómo va cada anuncio"
+            apoyo={deEstaVista.length > 0 && <span className="u-solo-pc">«Escribieron» es de los últimos {DIAS_REPORTE} días; lo demás, desde que lo publicaste</span>}
             sinRelleno
             accion={
               anuncios.length > 0 && (

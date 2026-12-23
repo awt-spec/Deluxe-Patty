@@ -3,6 +3,7 @@ import { telefonoE164 } from "../whatsapp/telefono";
 import { ordenarFotos } from "../panel/formularios";
 import type { Foto } from "../datos/tipos";
 import type { BotonRespuesta } from "../whatsapp/interactivo";
+import { nombreParaSaludar } from "./como-saludar";
 import { buscaVacia, encaja, type Busca } from "./perfil";
 
 // Match proactivo: casas nuevas que le sirven a un cliente, listas para que la corredora se las proponga.
@@ -246,8 +247,6 @@ export function casasParaCliente(entrada: {
   return lista.sort((a, b) => grupo(a) - grupo(b) || puntajeEncaje(busca, b.casa) - puntajeEncaje(busca, a.casa) || Date.parse(b.casa.created_at) - Date.parse(a.casa.created_at));
 }
 
-const primerNombre = (nombre: string | null | undefined) => nombre?.trim().split(/\s+/)[0] ?? "";
-
 /** Cómo presentarle la casa, para no decirle algo que no es. */
 export interface ComoVa {
   /** Escribió hoy: se le sigue la conversación, sin presentarse otra vez. */
@@ -270,9 +269,9 @@ export function mensajePropuesta(
   corredor: { nombre_contacto?: string | null },
   { yaHablan = false, entro = true, calza = true, conocida = false }: ComoVa = {},
 ): string {
-  const cliente1 = primerNombre(cliente.nombre);
-  const yo = primerNombre(corredor.nombre_contacto);
-  const hola = `Hola${cliente1 ? ` ${cliente1}` : ""}`;
+  const suNombre = nombreParaSaludar(cliente.nombre);
+  const yo = nombreParaSaludar(corredor.nombre_contacto);
+  const hola = `Hola${suNombre ? ` ${suNombre}` : ""}`;
   // Un lote o un local no es "una casa".
   const cosa = !casa.tipo || casa.tipo === "casa" ? "casa" : "propiedad";
   const entrada = conocida

@@ -566,7 +566,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="video"
-          sugerencias={sugerenciasDe("video", d.casa)}
+          sugerencias={sugerenciasDe("video", d.casa, d.demo ? { fotos: reales.length } : undefined)}
           ayuda="Dime qué cambiar con tus palabras: «pon la fachada de primera», «quita la escena 3», «hazlo de 20 segundos». Puedes nombrar las fotos o usar el número de la escena. El precio y los datos los pone la ficha; la música se elige con su botón."
           pedir={alChat}
           deshacer={ultimo}

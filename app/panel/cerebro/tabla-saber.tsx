@@ -74,8 +74,9 @@ export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
                   </button>
                 )}
                 <span className="u-cerebro-dos">{c.respuesta}</span>
-                <span className="u-solo-tel u-cerebro-cosa-pie">
-                  {c.grupo} · {ORIGEN[c.origen]} · {c.dia}
+                <span className="u-cerebro-cosa-pie">
+                  {c.grupo} · {ORIGEN[c.origen]}
+                  <span className="u-cerebro-cosa-dia"> · {c.dia}</span>
                 </span>
               </span>
             ),

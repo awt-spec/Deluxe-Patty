@@ -198,16 +198,16 @@ export function datosDeCasa(casa: { codigo: string; precio: number | null; moned
   return [
     zonaDeCasa(casa),
     casa.codigo,
-    // Al pasar de renglón, «3 cuartos» no se parte.
-    ...[
-      casa.precio === null ? null : `${precio(casa.precio, casa.moneda)}${casa.operacion === "alquiler" ? " al mes" : ""}`,
-      casa.habitaciones ? cuantas(casa.habitaciones, "cuarto", "cuartos") : null,
-      casa.banos ? textoBanos(casa.banos) : null,
-    ].map((dato) => dato?.replaceAll(" ", "\u00a0")),
+    casa.precio === null ? null : `${precio(casa.precio, casa.moneda)}${casa.operacion === "alquiler" ? "\u00a0al\u00a0mes" : ""}`,
+    casa.habitaciones ? sinPartir(cuantas(casa.habitaciones, "cuarto", "cuartos")) : null,
+    casa.banos ? sinPartir(textoBanos(casa.banos)) : null,
   ]
     .filter(Boolean)
     .join(" · ");
 }
+
+/** «3 cuartos» y «hasta $1.150.000» no se parten al pasar de renglón. */
+export const sinPartir = (texto: string) => texto.replace(/([\d½]|hasta) (?=cuarto|baño|[$₡])/g, "$1\u00a0");
 
 export const nombreDe = (c: { nombre: string | null; telefono: string }) => c.nombre ?? telefonoBonito(c.telefono);
 
@@ -255,6 +255,8 @@ export function hechosDelDia(ruta: RutaAgenda, ahora: Date, zona: string): strin
   const noLlegaron = noLlegaronEn(ruta, zona);
   const total = visitasDe(ruta, zona);
   if (!total) return ["Sin visitas"];
+  // La que viene de la noche anterior ya se contó ese día.
+  const deEseDia = (v: VisitaAgenda) => diaDe(v.inicio, zona) === ruta.fecha;
   const hechos = [cuantas(total, "visita", "visitas")];
   if (ruta.fecha < diaDe(ahora, zona)) {
     const hechas = ruta.paradas.filter((p) => p.visita.estado === "realizada" && !p.vieneDeAyer).length;
@@ -264,9 +266,11 @@ export function hechosDelDia(ruta: RutaAgenda, ahora: Date, zona: string): strin
     // La hora es la de la frase de Inicio y del plan de la mañana (`salida`): aquí solo se escribe más corta.
     const salir = ruta.siguiente?.salida ? ruta.siguiente.traslado?.salir : null;
     if (salir) hechos.push(`sal a ${horaConArticulo(salir, zona)}`);
-    if (ruta.sinConfirmar.length) hechos.push(`${ruta.sinConfirmar.length} sin confirmar`);
+    const sinConfirmar = ruta.sinConfirmar.filter(deEseDia).length;
+    if (sinConfirmar) hechos.push(`${sinConfirmar} sin confirmar`);
   }
-  if (ruta.sinAnotar.length) hechos.push(`${ruta.sinAnotar.length} sin anotar`);
+  const sinAnotar = ruta.sinAnotar.filter(deEseDia).length;
+  if (sinAnotar) hechos.push(`${sinAnotar} sin anotar`);
   if (ruta.vuelta && ruta.vuelta.hora > ahora) hechos.push(`vuelves cerca de ${horaConArticulo(ruta.vuelta.hora, zona)}`);
   return hechos;
 }
@@ -352,10 +356,9 @@ export function cuantoLibre(huecos: Hueco[]): string | null {
   return horas ? cuantas(horas, "hora libre", "horas libres") : `${minutos} min libres`;
 }
 
-/** Por qué ese día no tiene ratos libres, para no dejar el lugar en blanco. */
+/** Por qué ese día (hoy o uno que viene) no tiene ratos libres, para no dejar el lugar en blanco. */
 export function sinRatosLibres({ fecha, hoy, horarios, asistente }: { fecha: string; hoy: string; horarios: Franja[]; asistente: string }): string {
   if (!horarios.length) return `No tienes días marcados: ${asistente} no ofrece visitas.`;
-  if (fecha < hoy) return "Ese día ya pasó.";
   if (!horarios.some((h) => h.dia_semana === f(fecha).diaSemana)) return `Ese día no recibes visitas: ${asistente} no las ofrece.`;
   return fecha === hoy ? "Hoy ya no queda tiempo para otra visita." : "Ese día ya está lleno.";
 }

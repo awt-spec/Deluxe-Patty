@@ -61,7 +61,13 @@ async function LoProximo({ corredor, asistente, ahora }: { corredor: Corredor; a
             {dias.map((d) => (
               <div key={d.fecha} className="u-horario-proximo-dia">
                 <dt>{mayuscula(d.dia)}</dt>
-                <dd className="u-num">{d.horas.map((h) => h.texto).join(" · ")}</dd>
+                <dd>
+                  {d.horas.map((h) => (
+                    <span key={h.hora} className="u-num">
+                      {h.texto}
+                    </span>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>

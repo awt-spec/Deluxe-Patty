@@ -293,6 +293,17 @@ describe("Mandar la respuesta que propone la asistente", () => {
   });
 });
 
+it("a doña Cecilia no le dice «Doña», y al empezar la frase va con mayúscula", async () => {
+  const p = propuesta(20);
+  conChat(t, 1, [msj(30), p, msj(10, { contenido: "¿Y aceptan mascotas?" })], { cliente: { nombre: "Doña Cecilia Mora" } });
+  const dice = async (r: Promise<Resultado>) => ((x) => (x.ok ? x.aviso : x.error))(await r);
+  const deEse = () => formulario({ mensaje: p.id as string });
+  expect(await dice(chats.aprobar(deEse()))).toBe("Doña Cecilia escribió después de esta respuesta: «¿Y aceptan mascotas?»");
+  expect(await dice(chats.archivar(formulario({ conversacion: id(3, 1) })))).toBe("Doña Cecilia espera respuesta: la que te dejó Patty no se ha mandado.");
+  expect(await dice(chats.descartar(deEse()))).toBe("No se envió. Doña Cecilia sigue sin respuesta.");
+  expect(await dice(chats.escribir(formulario({ conversacion: id(3, 1), texto: "Sí, aceptan", envio: ENVIO })))).toBe("Enviado a doña Cecilia.");
+});
+
 describe("No mandarla", () => {
   const conPropuesta = (x: Parameters<typeof propuesta>[1] = {}, chatX = {}) => {
     const p = propuesta(20, { contenido: "La de Patty", ...x });

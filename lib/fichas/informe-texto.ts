@@ -1,8 +1,9 @@
 import { conPunto, diaLargo, horaConArticulo } from "../agenda/formato";
 import { fechaIso, fechaLocal } from "../agenda/tiempo";
 import { montoPorMetro, tusOtras, type Casa } from "../crm/casas";
-import type { DetalleCasa } from "../crm/casas-detalle";
+import { visitasQueVienen, type DetalleCasa } from "../crm/casas-detalle";
 import { fechaConAnio } from "../crm/casas-historia";
+import { nombreParaSaludar } from "../crm/como-saludar";
 import { fechaCorta } from "../formato";
 import { enLista } from "../panel/ajustes-reglas";
 import { MIN_FOTOS_BUENAS } from "../panel/herramientas-patty";
@@ -110,7 +111,8 @@ function cifrasDe(d: DetalleCasa, x: Contexto): CifraInforme[] {
   if (casa.contactos.texto) lista.push(cifra("contactos", cuantosEn(d.llegaron, x.tramo, (l) => l.cuando), "Contacto desde el anuncio", "Contactos desde el anuncio", d.llegaron.length, casa.publicada.desde));
   // En número y nunca en monto: con una o dos, el monto ya dice quién fue.
   if (!fin && (casa.operacion === "venta" || casa.ofertas.length > 0)) lista.push(cifra("ofertas", casa.ofertas.length, "Oferta en conversación", "Ofertas en conversación"));
-  return lista;
+  // En pausa o ya vendida, un cero no le dice nada.
+  return lista.filter((c) => casa.enOferta || c.valor !== "0" || c.id === "visitas");
 }
 
 function comentariosDe(x: Contexto, compradores: string[]): ComentarioInforme[] {
@@ -170,15 +172,15 @@ function paraConversar(d: DetalleCasa, x: Contexto): string | null {
     return `${huboOferta ? "Hubo una oferta que no llegó a cerrarse" : `La han visto ${x.hechas.length} veces y ${sinSuerte}`}: le propongo que revisemos juntos el precio.`;
   if (casa.ritmo === "fria") return `En los últimos ${DIAS_FRIA} días nadie la ha visitado: le propongo que revisemos juntos la foto principal, el título y el precio.`;
   const dias = Math.max(casa.publicada.dias, casa.enPanel.dias);
-  // "Más de": puede que el dueño la tuviera en venta desde antes.
-  return dias >= DIAS_SIN_OFERTA && !huboOferta ? `Lleva más de ${Math.floor(dias / 30)} meses y ${sinSuerte}: le propongo que conversemos del precio.` : null;
+  // "Más de": pudo tenerla desde antes de anotarla en el panel.
+  return dias >= DIAS_SIN_OFERTA && !huboOferta ? `Llevamos más de ${Math.floor(dias / 30)} meses ofreciéndola y ${sinSuerte}: le propongo que conversemos del precio.` : null;
 }
 
 function loQueSigue(d: DetalleCasa, x: Contexto): string[] {
   const { casa, vienen } = x;
   if (cerrada(casa)) return [];
   const lineas: string[] = [];
-  const cuando = [...vienen].reverse().map(({ inicio }) => `${diaLargo(new Date(inicio), x.zona)} a ${horaConArticulo(new Date(inicio), x.zona)}`);
+  const cuando = vienen.map(({ inicio }) => `${diaLargo(new Date(inicio), x.zona)} a ${horaConArticulo(new Date(inicio), x.zona)}`);
   if (cuando.length > VISITAS_POR_NOMBRAR) lineas.push(conPunto(`Vienen ${cuando.length} visitas; la próxima, ${cuando[0]}`));
   else if (cuando.length > 0) lineas.push(conPunto(`${cuando.length === 1 ? "Viene una visita" : `Vienen ${cuando.length} visitas`}: ${enLista(cuando)}`));
   if (casa.estado === "reservada") {
@@ -227,7 +229,7 @@ export function informeDueno(d: DetalleCasa, periodo: Tramo, e: { ahora: Date; z
     zona: e.zona,
     anio: fechaLocal(e.ahora, e.zona).anio,
     hechas: d.visitas.filter((v) => v.situacion === "hecha"),
-    vienen: d.visitas.filter((v) => v.situacion === "por_venir"),
+    vienen: visitasQueVienen(d.visitas, e.ahora),
   };
   return {
     casa: { id: casa.id, codigo: casa.codigo, titulo: casa.titulo, zona: casa.zona },
@@ -281,13 +283,13 @@ export function revisarElegido(v: unknown, compradores: string[]): { elegido: El
 
 /** El mensaje para el WhatsApp del dueño. Es un punto de partida: ella lo lee, lo cambia y lo manda. */
 export function textoInforme(i: InformeDueno, elegido: ElegidoInforme, dueno: string | null): string {
-  const nombre = dueno?.trim().split(/\s+/)[0]?.replace(/[^\p{L}'’-]/gu, "") ?? "";
+  const nombre = nombreParaSaludar(dueno);
   const lista = (titulo: string, lineas: string[]) => {
     const conTexto = lineas.map((l) => l.trim()).filter(Boolean);
     return conTexto.length ? [`*${titulo}*\n${conTexto.map((l) => `• ${l}`).join("\n")}`] : [];
   };
   return [
-    `${nombre.length > 1 ? `Hola, ${nombre}.` : "Hola."} Le cuento cómo va *${i.casa.titulo.trim()}*.\n${i.periodo}`,
+    `${nombre ? `Hola, ${nombre}.` : "Hola."} Le cuento cómo va *${i.casa.titulo.trim()}*.\n${i.periodo}`,
     i.cifras.map((c) => `• ${c.valor} ${minuscula(c.etiqueta)}${c.detalle ? ` (${c.detalle})` : ""}`).join("\n"),
     ...lista("Qué dijeron quienes la vieron", elegido.comentarios),
     ...lista("Lo que hicimos", elegido.hecho),

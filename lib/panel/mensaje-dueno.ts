@@ -4,6 +4,8 @@
 // zona y precio del anuncio, y el nombre y la empresa del corredor), la versión armada por código (demo o respaldo)
 // y la revisión de lo que devuelve la IA (ninguna cifra que no esté en esos datos).
 
+import { nombreParaSaludar } from "../crm/como-saludar";
+
 export const CANALES_MENSAJE = [
   { clave: "whatsapp", titulo: "Por WhatsApp", ayuda: "Corto y cercano, para el primer saludo." },
   { clave: "formulario", titulo: "Formulario de Encuentra24", ayuda: "Para el botón «Contactar» del anuncio." },
@@ -30,7 +32,7 @@ export interface DatosMensajeDueno {
   corredor: string;
   /** Su empresa o marca ("Deluxe Properties"), si es distinta. */
   empresa: string | null;
-  /** Primer nombre del anunciante, si parece de persona. */
+  /** Con qué nombre se le saluda ("Cecilia", "doña Cecilia", "Sra. Rojas"), si parece de persona. */
   nombreDueno: string | null;
 }
 
@@ -41,9 +43,9 @@ export function datosParaMensaje(
   lead: { titulo: string | null; zona: string | null; precio: string | null; nombre_anunciante: string | null },
   corredor: { nombre: string; nombre_contacto: string | null },
 ): DatosMensajeDueno {
-  const primer = (lead.nombre_anunciante ?? "").trim().split(/\s+/)[0]?.replace(/[^\p{L}'-]/gu, "") ?? "";
-  // Un nombre de empresa ("Inversiones", "Bienes") no se usa para saludar.
-  const nombreDueno = primer.length > 1 && primer.length <= 20 && !/^(inversiones|bienes|grupo|inmobiliaria|propiedades|realty)$/i.test(primer) ? primer : null;
+  // Algo muy largo no es un nombre ("vendodirectosinintermediarios"): no se usa para saludar.
+  const conQue = nombreParaSaludar(lead.nombre_anunciante);
+  const nombreDueno = conQue && conQue.length <= 30 ? conQue : null;
   const quien = limpio(corredor.nombre_contacto, 60) ?? limpio(corredor.nombre, 60) ?? "su corredora";
   const empresa = limpio(corredor.nombre, 80);
   return {

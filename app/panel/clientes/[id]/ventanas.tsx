@@ -80,7 +80,7 @@ function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
           valor={d.oferta ? enElCampo(d.oferta.monto) : ""}
           moneda={moneda}
           marcador={elegida?.precio ? enElCampo(elegida.precio) : undefined}
-          ayuda={elegida?.precio ? [`Pides ${precio(elegida.precio, elegida.moneda)}${alMes}`, contra && `ofrece ${contra}`].filter(Boolean).join(": ") : undefined}
+          ayuda={elegida?.precio ? [`Piden ${precio(elegida.precio, elegida.moneda)}${alMes}`, contra && `ofrece ${contra}`].filter(Boolean).join(": ") : undefined}
         />
       </div>
       <Botones alCerrar={alCerrar} texto={d.oferta ? "Guardar la oferta" : "Anotar la oferta"} pendiente="Guardando…" />

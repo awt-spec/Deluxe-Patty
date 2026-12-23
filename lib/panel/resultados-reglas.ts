@@ -8,14 +8,15 @@ import { filasDeCierre, NOMBRE_ORIGEN, type FilaCierre, type Resultados, type Ti
 import { compacto, miles } from "./formato-panel";
 import { contraLista } from "./inicio-reglas";
 import type { CeldaExcel } from "./lista-excel";
-import { cambioEntre, enTramo, nombreMes, tramoCorto, type CambioEntre, type Rango, type Tramo } from "./periodos";
+import { cambioEntre, enTramo, nombreMes, tramoCorto, type CambioEntre, type Periodo, type Rango, type Tramo } from "./periodos";
 import { MINIMO_REVISADAS } from "./puesta";
 
 // "Resultados" en palabras y en listas: el periodo dicho en una frase, quiénes forman cada cifra, la conclusión de cada bloque y lo
 // que hizo la asistente. Las cuentas salen de lib/crm/resultados.ts; aquí ninguna cifra se calcula de otra manera, y las pruebas
 // revisan que cada lista tenga justo a los que cuenta su cifra. Puro. Dólares y colones nunca se suman.
 
-export const cuantos = (n: number, uno: string, varios: string) => `${miles(n)} ${n === 1 ? uno : varios}`;
+/** "1 cierre", "4 cierres". `ninguno`: cómo se dice el cero donde "0 cerraron" suena a máquina. */
+export const cuantos = (n: number, uno: string, varios: string, ninguno?: string) => (n === 0 && ninguno ? ninguno : `${miles(n)} ${n === 1 ? uno : varios}`);
 /** "a, b y c". */
 export const enLista = (partes: string[]) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)!}`);
 export const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -141,11 +142,25 @@ export interface Base {
   primero: string | null;
 }
 
+/** "De 11 que llegaron, ninguno ha cerrado": con la tarjeta plegada no puede sonar a que en el periodo no hubo cierres. */
+export function llegaronYCerraron(llegaron: number, cerraron: number): string {
+  if (llegaron === 0) return "Nadie llegó en este periodo";
+  if (llegaron === 1) return cerraron ? "Llegó 1 y cerró" : "Llegó 1 y no ha cerrado";
+  return `De ${miles(llegaron)} que llegaron, ${cerraron === 0 ? "ninguno ha cerrado" : cerraron === 1 ? "cerró 1" : `cerraron ${miles(cerraron)}`}`;
+}
+
 /** Los que entran en las cuentas de ese tipo: quien cerró, por la casa que cerró; los demás, por lo que buscan. */
 export function delTipo(clientes: Cliente[], casas: Map<string, FilaCasa>, tipo: Tipo, zona: string): Cliente[] {
   if (tipo === "todos") return clientes;
   const cerro = new Map(filasDeCierre(clientes, casas, zona).map((f) => [f.cliente.id, f.operacion]));
   return clientes.filter((c) => ((cerro.get(c.id) ?? c.operacion) === "alquiler") === (tipo === "alquileres"));
+}
+
+/** De un periodo sin cierres, a cuál ir para ver alguno: este año o todo. Si todavía no ha cerrado nada, a ninguno. */
+export function periodoConCierres({ r, clientes, casas, tipo, ahora, zona }: Base): Periodo | null {
+  const anios = filasDeCierre(delTipo(clientes, casas, tipo, zona), casas, zona).map((f) => fechaLocal(new Date(f.fecha), zona).anio);
+  if (!anios.length || r.rango.periodo === "todo") return null;
+  return r.rango.periodo !== "anio" && anios.includes(fechaLocal(ahora, zona).anio) ? "anio" : "todo";
 }
 
 const fichaDe = (c: Cliente) => `/panel/clientes/${c.id}`;
@@ -310,9 +325,13 @@ export function cambioDeCierres(b: Base): CambioEntre | null {
   return antes === null || (!antes && !filas.length) || !seCompara(b) ? null : cambioEntre(filas.length, antes, { contra: contraQue(b.r.rango, b.zona) });
 }
 /** De qué depende lo que puede entrar. Cuenta negocios, no clientes: si dos quieren la misma casa es uno solo. */
-export function siCierran({ tratos: { length: n }, casaCerrada }: Resultados["puedeEntrar"]): string {
-  if (n) return n === 1 ? "Si cierra el único negocio abierto" : `Si cierran los ${n} negocios abiertos`;
-  return casaCerrada.length ? "Lo que negocian ya se vendió o se alquiló" : "Nadie está negociando hoy";
+export function siCierran({ tratos, casaCerrada }: Resultados["puedeEntrar"]): string {
+  const n = tratos.length;
+  if (!n) return casaCerrada.length ? "Lo que negocian ya se vendió o se alquiló" : "Nadie está negociando hoy";
+  // Sin precio no hay comisión que sumar: si no se dice, la cifra promete menos de lo que es.
+  const sinPrecio = tratos.filter((t) => t.cliente.comision.monto <= 0).length;
+  if (sinPrecio === n) return n === 1 ? "Al único negocio abierto le falta el precio" : `A los ${n} negocios abiertos les falta el precio`;
+  return `${n === 1 ? "Si cierra el único negocio abierto" : `Si cierran los ${n} negocios abiertos`}${sinPrecio ? ` (${sinPrecio} sin precio)` : ""}`;
 }
 export function sePerdieron({ cerraron, de }: { cerraron: number; de: number }): string {
   return de === cerraron ? "Ninguno se perdió" : cuantos(de - cerraron, "se perdió", "se perdieron");
@@ -673,8 +692,16 @@ export function cierresParaExcel(filas: FilaCierre[], zona: string): { titulos: 
 
 export const nombreOrigen = (c: Pick<Cliente, "origen">) => NOMBRE_ORIGEN[c.origen ?? "otro"] ?? NOMBRE_ORIGEN.otro!;
 
+interface TotalDeCierres {
+  moneda: Moneda;
+  cierres: number;
+  vendido: number;
+  rentas: number;
+  comision: number;
+  sinComision: number;
+}
 /** Cuántos renglones de cada moneda y cuánto suman, para el pie de los cierres. */
-export function totalesDeCierres(filas: FilaCierre[]): { moneda: Moneda; cierres: number; vendido: number; rentas: number; comision: number; sinComision: number }[] {
+export function totalesDeCierres(filas: FilaCierre[]): TotalDeCierres[] {
   return MONEDAS.flatMap((moneda) => {
     const suyas = filas.filter((f) => f.moneda === moneda);
     if (!suyas.length) return [];
@@ -682,6 +709,15 @@ export function totalesDeCierres(filas: FilaCierre[]): { moneda: Moneda; cierres
     return [{ moneda, cierres: suyas.length, vendido: suma("venta"), rentas: suma("alquiler"), comision: suyas.reduce((n, f) => n + (f.comision ?? 0), 0), sinComision: suyas.filter((f) => f.comision === null).length }];
   });
 }
+
+/** Lo que va después de la comisión: "3 cierres", "$620.000 vendidos", "$3.400 al mes en alquileres". */
+export const detalleDelTotal = (t: TotalDeCierres): string[] =>
+  [
+    cuantos(t.cierres, "cierre", "cierres"),
+    t.vendido > 0 && `${montoExacto(t.vendido, t.moneda)} vendidos`,
+    t.rentas > 0 && `${montoExacto(t.rentas, t.moneda)} al mes en alquileres`,
+    t.comision > 0 && t.sinComision > 0 && `${t.sinComision} sin comisión anotada`,
+  ].filter((x): x is string => !!x);
 
 /** El primer cliente o el primer cierre, para decir desde cuándo hay datos. */
 export const loMasViejo = (clientes: Cliente[]): string | null =>

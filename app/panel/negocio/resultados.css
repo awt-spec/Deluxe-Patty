@@ -125,6 +125,11 @@
   padding-top: 14px;
   border-top: 1px solid var(--u-borde);
 }
+.u-resultados-sin-casa-quienes {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
 .u-resultados-sin-casa-quienes .u-enlace {
   color: inherit;
   text-decoration: underline;
@@ -162,6 +167,9 @@
   font-weight: 400;
   vertical-align: top;
 }
+.u-resultados-cuenta-que > .u-leyenda-serie::before {
+  flex: none;
+}
 .u-resultados-cuenta-que > small {
   display: block;
   padding-left: 16px;
@@ -198,7 +206,15 @@
 }
 .u-resultados-mes {
   position: relative;
+  /* Encima del fondo del mes elegido: si no, tapa el monto del vecino, que en el teléfono se sale de su columna. */
+  z-index: 1;
   container-type: inline-size;
+}
+.u-resultados-mes[data-elegido] {
+  z-index: 0;
+}
+.u-resultados-mes:is(:hover, :focus-within) {
+  z-index: 2;
 }
 .u-resultados-mes-zona {
   display: grid;
@@ -242,6 +258,12 @@ a.u-resultados-mes-zona:hover {
     display: inline;
   }
   .u-resultados-mes-corto {
+    display: none;
+  }
+}
+/* Aún más angosto, sin el signo: dos montos seguidos se tocaban. La moneda está escrita arriba. */
+@container (max-width: 60px) {
+  .u-resultados-mes-signo {
     display: none;
   }
 }
@@ -339,9 +361,11 @@ a.u-resultados-mes-zona:hover {
 
 /* ---- Tus cierres ---- */
 /* Sin buscador, el encabezado de la tabla quedaba pegado al texto de arriba. */
-.u-resultados-cierres .u-tabla-caja:first-child,
-.u-resultados-origenes {
-  margin-top: 10px;
+@media (min-width: 900px) {
+  .u-resultados-cierres .u-tabla-caja:first-child,
+  .u-resultados-origenes {
+    margin-top: 10px;
+  }
 }
 .u-resultados-doble {
   display: grid;
@@ -599,20 +623,26 @@ a.u-resultados-mes-zona:hover {
   .u-resultados-trato-pie {
     margin-top: 5px;
   }
-  /* Los enlaces miden 44 sin separar los renglones. */
+  /* Los enlaces miden 44 sin separar los renglones. Con relleno y no con alto: un nombre de varios renglones no tapa al de abajo. */
   .u-resultados-trato-quien > .u-enlace,
   .u-resultados-paso .u-enlace,
-  .u-resultados-motivo-que > .u-enlace {
+  .u-resultados-motivo-que > .u-enlace,
+  .u-resultados .u-dato .u-enlace {
     min-width: 44px;
-    min-height: 44px;
+    padding-block: 12px;
     margin-block: -10px;
   }
   .u-resultados-paso-cuantos > .u-enlace {
     justify-content: flex-end;
   }
-  .u-resultados .u-dato .u-enlace {
-    min-width: 44px;
-    margin-block: -10px;
+
+  /* Con las dos monedas, el nombre de cada parte necesita el sitio. */
+  .u-resultados-cuenta-moneda,
+  .u-resultados-cuenta-monto {
+    padding-left: 8px;
+  }
+  .u-resultados-cuenta-monto {
+    font-size: 14px;
   }
 
   /* Los seis meses más nuevos, con su propia altura. */

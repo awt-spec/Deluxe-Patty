@@ -99,6 +99,7 @@ export function TarjetaEstado({
   conexion,
   demo,
   enOtro = false,
+  aMano = false,
   version,
   semanal = null,
   vista = false,
@@ -110,6 +111,8 @@ export function TarjetaEstado({
   demo: boolean;
   /** Se mira desde un teléfono o un navegador donde no se instala. */
   enOtro?: boolean;
+  /** Dijo que ya la tenía: va a actualizarla aunque aquí no se vea. */
+  aMano?: boolean;
   version: string;
   /** Si busca sola cada semana (null: este navegador no lo sabe). */
   semanal?: boolean | null;
@@ -119,7 +122,7 @@ export function TarjetaEstado({
   accion?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const t = textoEstado(estado, conexion, demo, enOtro);
+  const t = aMano ? { tono: "ambar" as const, titulo: "Actualízala en tres pasos", detalle: "No pierdes nada: sigue conectada y con tus búsquedas." } : textoEstado(estado, conexion, demo, enOtro);
   const conPuntos = !demo && !enOtro && (instalada(estado) || estado.tipo === "vieja");
   return (
     <section className="u-tarjeta u-duenos-ext-estado" aria-label="Cómo está la extensión" data-patty="extension-estado">
@@ -516,10 +519,7 @@ function PasoConectar(p: PropsAsistente) {
     cuerpo = (
       <>
         <Nota tono="verde" Icono={IconoCheck} rol="status">
-          <strong>
-            {corredor ? `Conectada a ${corredor}` : "Conectada"}
-            {demo ? " (de muestra)" : ""}
-          </strong>
+          <strong>{corredor && !demo ? `Conectada a ${corredor}` : demo ? "Conectada, de muestra" : "Conectada"}</strong>
         </Nota>
         <p className="pap-instruccion">Ya puede buscar dueños por ti. Falta ver qué hace y cómo tenerla a mano.</p>
       </>

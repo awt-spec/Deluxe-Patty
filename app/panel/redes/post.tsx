@@ -152,8 +152,14 @@ function Post({ casa, corredorId, zona }: { casa: CasaElegida | null; corredorId
 
 function Resultado({ post, corregido, aviso, children }: { post: PostGuardado; corregido: string[]; aviso: string | null; children: React.ReactNode }) {
   const puede = usePuedeCompartir("texto");
+  const conEnlace = post.versiones.every((v) => v.texto.includes("wa.me/"));
   return (
-    <Tarjeta titulo="Versiones listas" numero={post.versiones.length} dataPatty="estratega-post-resultado" pie="Léelas antes de publicar: el enlace a tu WhatsApp ya va puesto.">
+    <Tarjeta
+      titulo="Versiones listas"
+      numero={post.versiones.length}
+      dataPatty="estratega-post-resultado"
+      pie={conEnlace ? "Léelas antes de publicar: el enlace a tu WhatsApp ya va puesto." : "Léelas antes de publicar."}
+    >
       {children}
       {post.demo && (
         <Nota tono="azul" Icono={IconoInfo}>

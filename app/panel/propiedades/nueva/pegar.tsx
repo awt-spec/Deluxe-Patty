@@ -16,7 +16,7 @@ const MODOS = [
 ];
 
 /** Pegar el texto de un anuncio, un mensaje o un correo: de ahí salen los datos y la descripción, y se sigue en la conversación. */
-export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: string; cambiar: CambiarAlta; demo: boolean; /** Ya está en la ficha: se sigue contando lo que falte. */ alLeer: (como: ComoSeEntendio | null) => void }) {
+export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: string; cambiar: CambiarAlta; demo: boolean; /** Ya está en la ficha: se sigue contando lo que falte. `como`: quién lo leyó, si había algo que leer. */ alLeer: (como?: ComoSeEntendio) => void }) {
   const [texto, setTexto] = useState("");
   const [modo, setModo] = useState("mejorar");
   const [leyendo, setLeyendo] = useState(false);
@@ -87,7 +87,7 @@ export function Pegar({ corredorId, cambiar, demo, alLeer }: { corredorId: strin
                   onClick={() => {
                     cambiar((a) => corregir(a, { url_e24: enlace }));
                     setTexto("");
-                    alLeer(null);
+                    alLeer();
                   }}
                 >
                   Guardar el enlace y contarla

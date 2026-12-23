@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { cabeEnLoPedido, codigoLoEntiende, interpretarApartadoDemo, operacionDeCodigo, pideApartarLibre, revisarOperaciones, type OperacionApartarCruda } from "../lib/agenda/apartar-ia";
+import { cabeEnLoPedido, interpretarApartadoDemo, operacionDeCodigo, pideApartarLibre, revisarOperaciones, type OperacionApartarCruda } from "../lib/agenda/apartar-ia";
 import { describirBloqueo, describirQuitar, entenderBloqueo, leerPedido, pideBloqueo } from "../lib/agenda/bloquear";
 import { rangoBloqueo } from "../lib/agenda/formato";
+import { loQueAparta } from "./lo-que-aparta";
 
 vi.mock("server-only", () => ({}));
 
@@ -19,7 +20,7 @@ const sinTildes = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "");
 const variantes = (t: string) => [...new Set([t, sinTildes(t), t.toUpperCase(), sinTildes(t).toUpperCase()])];
 const esDeAgenda = (t: string) => pideBloqueo(t) || pideApartarLibre(t);
 const aparta = (t: string, ahora = AHORA) => {
-  const p = codigoLoEntiende(t, ahora, CR);
+  const p = loQueAparta(t, ahora, CR);
   return p ? describirBloqueo(p) : null;
 };
 const lee = (t: string, ahora = AHORA) => {
@@ -119,8 +120,8 @@ describe("apartar: un compromiso con su hora o su rato", () => {
   });
 
   it("el compromiso queda como motivo, con sus tildes", () => {
-    expect(codigoLoEntiende("mañana tengo cita médica a las 10", AHORA, CR)?.motivo).toBe("cita médica");
-    expect(codigoLoEntiende("no puedo mañana porque tengo médico", AHORA, CR)?.motivo).toBe("médico");
+    expect(loQueAparta("mañana tengo cita médica a las 10", AHORA, CR)?.motivo).toBe("cita médica");
+    expect(loQueAparta("no puedo mañana porque tengo médico", AHORA, CR)?.motivo).toBe("médico");
   });
 
   it("sin hora no se adivina el rato: se pregunta", () => {
@@ -203,7 +204,7 @@ describe("apartar: cómo lo pide", () => {
 
   it("el motivo no se come el día ni las horas", () => {
     const leer = (t: string) => {
-      const p = codigoLoEntiende(t, AHORA, CR);
+      const p = loQueAparta(t, AHORA, CR);
       return p && [describirBloqueo(p), p.motivo];
     };
     expect(leer("apartar mañana por una cita médica")).toEqual(["el jueves 24 de diciembre todo el día", "una cita médica"]);
@@ -228,7 +229,7 @@ describe("las horas quedan en la mitad del día que dijo", () => {
     ["apartar mañana a las 11 de la noche", "de 11 p. m. a 12 a. m.", undefined],
   ])("«%s» → %s", (frase, horas, supuesta) => {
     for (const t of variantes(frase)) {
-      const p = codigoLoEntiende(t, AHORA, CR);
+      const p = loQueAparta(t, AHORA, CR);
       expect(p && describirBloqueo(p), t).toBe(`el jueves 24 de diciembre, ${horas}`);
       expect(p?.horaSupuesta, t).toBe(supuesta);
     }
@@ -236,7 +237,7 @@ describe("las horas quedan en la mitad del día que dijo", () => {
 
   it("en la tarjeta, «de 2 a 4 pm» no pregunta si era de la mañana", () => {
     const t = "apartar mañana de 2 a 4 pm";
-    expect(revisarOperaciones([operacionDeCodigo(codigoLoEntiende(t, AHORA, CR)!)], { ahora: AHORA, zona: CR, texto: t }).apartados[0].hora_supuesta).toBeUndefined();
+    expect(revisarOperaciones([operacionDeCodigo(loQueAparta(t, AHORA, CR)!)], { ahora: AHORA, zona: CR, texto: t }).apartados[0].hora_supuesta).toBeUndefined();
     // Igual si las horas vienen de la IA.
     const ia: OperacionApartarCruda = { tipo: "apartar", desde: "2026-12-24", rato: "horas", hora_inicio: "14:00", hora_fin: "16:00" };
     expect(revisarOperaciones([ia], { ahora: AHORA, zona: CR, texto: "mañana de 2 a 4 pm voy donde mi mamá" }).apartados[0].hora_supuesta).toBeUndefined();
@@ -268,7 +269,7 @@ describe("quitar: nunca aparta", () => {
   it.each(casos)("«%s» → %s", (frase, esperado) => {
     for (const t of variantes(frase)) {
       expect(esDeAgenda(t), t).toBe(true);
-      expect(codigoLoEntiende(t, AHORA, CR), t).toBeNull();
+      expect(loQueAparta(t, AHORA, CR), t).toBeNull();
       expect(lee(t), t).toBe(`quita ${esperado}`);
     }
   });
@@ -295,7 +296,7 @@ describe("quitar: nunca aparta", () => {
   ])("«%s» → %s", (frase, esperado) => {
     for (const t of variantes(frase)) {
       expect(esDeAgenda(t), t).toBe(true);
-      expect(codigoLoEntiende(t, AHORA, CR), t).toBeNull();
+      expect(loQueAparta(t, AHORA, CR), t).toBeNull();
       expect(lee(t), t).toBe(esperado);
     }
   });
@@ -515,7 +516,7 @@ describe("se reconoce, pero el código no lo da por entendido", () => {
   ])("«%s»", (frase) => {
     for (const t of variantes(frase)) {
       expect(esDeAgenda(t), t).toBe(true);
-      expect(codigoLoEntiende(t, AHORA, CR), t).toBeNull();
+      expect(loQueAparta(t, AHORA, CR), t).toBeNull();
       expect(leerPedido(t, AHORA, CR), t).toBeNull();
     }
   });
@@ -555,7 +556,7 @@ describe("con más de un día posible, el código pregunta", () => {
   ] as [string, Date, RegExp, string[]][])("«%s»", (frase, ahora, pregunta, opciones) => {
     for (const t of variantes(frase)) {
       expect(esDeAgenda(t), t).toBe(true);
-      expect(codigoLoEntiende(t, ahora, CR), t).toBeNull();
+      expect(loQueAparta(t, ahora, CR), t).toBeNull();
       const l = leerPedido(t, ahora, CR);
       if (l?.accion !== "duda") throw new Error(`«${t}» no dio una duda: ${JSON.stringify(l)}`);
       expect(l.pregunta).toMatch(pregunta);
@@ -591,10 +592,10 @@ describe("lo que el código escribe, el código lo lee", () => {
   it("la confirmación de un bloqueo y su resumen se pueden volver a escribir tal cual", () => {
     const frases = ["apartar mañana", "apartar mañana en la noche", "apartar mañana a las 10:30", "apartar del 28 de diciembre al 3 de enero", "apartar el viernes de 11 a 2", "apartar mañana a las 11 de la noche"];
     for (const f of frases) {
-      const p = codigoLoEntiende(f, AHORA, CR)!;
+      const p = loQueAparta(f, AHORA, CR)!;
       expect(aparta(`apartar ${describirBloqueo(p)}`), f).toBe(describirBloqueo(p));
       if (p.hastaDia || p.horas?.hasta === 24 * 60) continue; // esos los escribe con dos fechas
-      const deNuevo = codigoLoEntiende(`apartar ${rangoBloqueo({ inicio: p.inicio.toISOString(), fin: p.fin.toISOString() }, CR)}`, AHORA, CR)!;
+      const deNuevo = loQueAparta(`apartar ${rangoBloqueo({ inicio: p.inicio.toISOString(), fin: p.fin.toISOString() }, CR)}`, AHORA, CR)!;
       expect([deNuevo.inicio, deNuevo.fin], f).toEqual([p.inicio, p.fin]);
     }
   });
@@ -602,7 +603,7 @@ describe("lo que el código escribe, el código lo lee", () => {
   it("un rango que cruza de año, y uno que ya empezó, no saltan al año siguiente", () => {
     expect(aparta("apartar del 28 al 3 de enero")).toBe("del lunes 28 de diciembre al domingo 3 de enero, días enteros");
     expect(aparta("apartar del 20 al 27 de diciembre")).toBe("del miércoles 23 al domingo 27 de diciembre, días enteros");
-    expect(codigoLoEntiende("apartar del 28 al 3 de enero", AHORA, CR)!.inicio.toISOString()).toBe("2026-12-28T06:00:00.000Z");
+    expect(loQueAparta("apartar del 28 al 3 de enero", AHORA, CR)!.inicio.toISOString()).toBe("2026-12-28T06:00:00.000Z");
     // Para quitar valen las fechas de verdad: el bloqueo pudo empezar antes de hoy.
     expect(lee("quita lo del 20 al 27 de diciembre")).toBe("quita del domingo 20 al domingo 27 de diciembre");
   });
@@ -663,7 +664,7 @@ describe("la IA no puede dar vuelta el pedido ni cambiar de día", () => {
     ["quita lo de hoy en la tarde", "hoy todo el día", false],
     ["quita lo del 24 al 28 de diciembre", "del 24 al 28 de diciembre", true],
   ])("«%s», con %s apartado: %s", (frase, apartado, se_quita) => {
-    const p = codigoLoEntiende(`apartar ${apartado}`, AHORA, CR)!;
+    const p = loQueAparta(`apartar ${apartado}`, AHORA, CR)!;
     const r = revisar(frase, []);
     expect(r.quitar).toHaveLength(1);
     expect(cabeEnLoPedido({ inicio: p.inicio.toISOString(), fin: p.fin.toISOString() }, r.quitar[0], AHORA)).toBe(se_quita);

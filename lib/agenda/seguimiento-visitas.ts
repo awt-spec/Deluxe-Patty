@@ -1,5 +1,6 @@
 import type { Dependencias } from "../asistente/contexto";
 import { conversacionDelCorredor, enviarAlCorredor } from "../asistente/corredor";
+import { nombreParaSaludar } from "../crm/como-saludar";
 import type { CitaTerminada } from "../datos/repositorio";
 import type { Corredor, DatosPlan, EstadoCita } from "../datos/tipos";
 import { errorSeguro } from "../monitoreo/errores";
@@ -32,9 +33,15 @@ const UNA_VEZ_MIN = 365 * 24 * 60;
 
 export const claveSeguimiento = (citaId: string) => `seguimiento_visita:${citaId}`;
 
-function primerNombre(nombre: string | null): string | null {
-  const n = nombre?.trim().split(/\s+/)[0];
-  return n ? n : null;
+/** "Robert", "doña Cecilia", "Sra. Rojas"; lo que no parece nombre de persona, como está guardado. */
+const comoSeLlama = (cliente: string | null): string | null => nombreParaSaludar(cliente) ?? (cliente?.trim() || null);
+
+/** "de Robert", "de doña Cecilia", "de la Sra. Rojas", "del Sr. Mora" */
+function deCliente(cliente: string | null): string {
+  const quien = comoSeLlama(cliente);
+  if (!quien) return "del cliente";
+  if (/^(señora|señorita|familia|sra|srta|dra|licda)\b/i.test(quien)) return `de la ${quien}`;
+  return `${/^(señor|sr|dr)\b/i.test(quien) ? "del" : "de"} ${quien}`;
 }
 
 /** "de las 3:00 p. m.", "de la 1:00 p. m." */
@@ -186,22 +193,26 @@ const PALABRAS_MINIMAS = 6;
 /** Palabras del título de una casa que no la distinguen. */
 const GENERICAS = new Set("casa casas apartamento apartamentos lote lotes condominio terreno finca venta alquiler oficina local bodega quinta en de del la el los las con".split(" "));
 
+/** Lo que va delante del nombre, sin tildes. */
+const TRATOS = new Set("don dona senor senora senorita familia sr sra srta dr dra lic licda ing arq".split(" "));
+
 const normal = (t: string) => sinTildes(t);
 const palabrasDe = (t: string) => normal(t).split(/[^a-z0-9ñ]+/).filter(Boolean);
 const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const contiene = (texto: string, palabra: string) => new RegExp(`(^|[^a-z0-9ñ])${escapar(palabra)}($|[^a-z0-9ñ])`).test(texto);
 
-/** Lo que sirve para reconocer de qué visita habla: primer nombre del cliente y lo que distingue a la casa. */
+/** Lo que sirve para reconocer de qué visita habla: el nombre del cliente y lo que distingue a la casa. */
 interface Pistas {
   nombres?: string[];
   casas?: string[];
   asistente?: string | null;
 }
 
-function nombreNormal(cliente: string | null): string | null {
-  const n = primerNombre(cliente);
-  return n ? normal(n) : null;
-}
+/**
+ * Con qué palabra lo va a nombrar: "cecilia" en «Doña Cecilia Mora», "rojas" en «Sra. Rojas». El trato no sirve: con «doña», lo que
+ * cuente de cualquier otra señora se le anotaría a ella.
+ */
+const nombreNormal = (cliente: string | null): string | null => palabrasDe(cliente ?? "").find((p) => p.length >= 2 && !TRATOS.has(p) && !GENERICAS.has(p)) ?? null;
 
 function nombraCasa(texto: string, casa: string | null): boolean {
   if (!casa) return false;
@@ -210,10 +221,17 @@ function nombraCasa(texto: string, casa: string | null): boolean {
   return palabrasDe(casa).some((p) => p.length >= 5 && !GENERICAS.has(p) && contiene(texto, p));
 }
 
-/** ¿El texto nombra esta visita (primer nombre del cliente o la casa)? */
+/** ¿El texto nombra esta visita (al cliente o la casa)? */
 function nombraVisita(texto: string, cita: CitaTerminada): boolean {
   const n = nombreNormal(cita.cliente);
-  return (!!n && n.length >= 2 && contiene(texto, n)) || nombraCasa(texto, cita.propiedad);
+  return (!!n && contiene(texto, n)) || nombraCasa(texto, cita.propiedad);
+}
+
+/** De cuáles habla. Si el nombre es de varias (el mismo cliente vio dos casas), la que diga por su casa. */
+function lasQueNombra(texto: string, citas: CitaTerminada[]): CitaTerminada[] {
+  const porCasa = citas.filter((c) => nombraCasa(texto, c.propiedad));
+  const suCasa = new Set(porCasa.map((c) => nombreNormal(c.cliente)));
+  return citas.filter((c) => porCasa.includes(c) || (nombraVisita(texto, c) && !suCasa.has(nombreNormal(c.cliente))));
 }
 
 /**
@@ -274,14 +292,15 @@ export function resultadoDeVisita(texto: string): Extract<EstadoCita, "realizada
 /** Separa "Robert salió bien, le encantó. Ana no vino" por frase: cada visita con lo suyo. null si no se puede limpio. */
 function repartirPorNombre(texto: string, nombradas: CitaTerminada[]): Map<CitaTerminada, string> | null {
   const frases = texto
-    .split(/[.!;\n]+/)
+    // «Sra. Rojas» es un nombre, no el final de una frase.
+    .split(/(?<!\b(?:sra?|srta|dra?|lic|licda|ing|arq))\.+|[!;\n]+/i)
     .map((f) => f.trim())
     .filter(Boolean);
   const partes = new Map<CitaTerminada, string[]>();
   let actual: CitaTerminada | null = null;
   for (const frase of frases) {
     const n = normal(frase);
-    const en = nombradas.filter((c) => nombraVisita(n, c));
+    const en = lasQueNombra(n, nombradas);
     if (en.length > 1) return null;
     if (en.length === 1) actual = en[0];
     if (!actual) return null;
@@ -295,10 +314,13 @@ function repartirPorNombre(texto: string, nombradas: CitaTerminada[]): Map<CitaT
 function preguntaCual(pendientes: CitaTerminada[], zona: string, varias: boolean): string {
   const lineas = [...pendientes]
     .sort((a, b) => a.inicio.getTime() - b.inicio.getTime())
-    .map((c) => `• ${horaCorta(c.inicio, zona)} · ${primerNombre(c.cliente) ?? "Cliente sin nombre"}${c.propiedad ? ` (${c.propiedad})` : ""}`);
+    .map((c) => `• ${horaCorta(c.inicio, zona)} · ${comoSeLlama(c.cliente) ?? "Cliente sin nombre"}${c.propiedad ? ` (${c.propiedad})` : ""}`);
+  // Con dos visitas del mismo cliente, el nombre solo volvería a hacer esta pregunta.
+  const repetido = new Set(pendientes.map((c) => nombreNormal(c.cliente))).size < pendientes.length;
+  const conQue = `empezando por el nombre del cliente${repetido ? " y la casa" : ""}`;
   const intro = varias
-    ? "Me cuentas de varias visitas y no supe separar qué fue de cada una. Escríbeme una por una, empezando por el nombre del cliente:"
-    : "¿De cuál visita me cuentas? Escríbeme empezando por el nombre del cliente y lo anoto:";
+    ? `Me cuentas de varias visitas y no supe separar qué fue de cada una. Escríbeme una por una, ${conQue}:`
+    : `¿De cuál visita me cuentas? Escríbeme ${conQue} y lo anoto:`;
   return [intro, ...lineas].join("\n");
 }
 
@@ -334,8 +356,7 @@ async function anotarUna(
 }
 
 function confirmacion(cita: CitaTerminada, estado: Resultado, zona: string, conHora: boolean): string {
-  const quien = primerNombre(cita.cliente);
-  const deQuien = quien ? `de ${quien}` : "del cliente";
+  const deQuien = deCliente(cita.cliente);
   const deLaCasa = cita.propiedad ? ` a ${cita.propiedad}` : "";
   const cual = conHora ? ` (visita ${deLaHora(cita.inicio, zona)}${deLaCasa})` : "";
   return {
@@ -375,7 +396,7 @@ export async function anotarSeguimiento(
     reparto = new Map([[pendientes[0], texto]]);
   } else {
     const n = normal(texto);
-    const nombradas = pendientes.filter((c) => nombraVisita(n, c));
+    const nombradas = lasQueNombra(n, pendientes);
     if (nombradas.length === 0) return preguntaCual(pendientes, zona, false);
     if (nombradas.length === 1) reparto = new Map([[nombradas[0], texto]]);
     else {

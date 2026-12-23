@@ -207,14 +207,15 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
 
   return (
     <div className="u-cerebro-mapa">
-      <div className="u-cerebro-mapa-barra">
-        <div className="u-cerebro-mapa-filtros" role="group" aria-label="Qué se ve en el mapa">
-          {ramas.map((r) => (
-            <button key={r.clave} type="button" className="u-cerebro-mapa-filtro" data-tono={r.tono} aria-pressed={!apagadas.has(r.clave)} onClick={() => setApagadas((s) => con(s, r.clave))}>
-              {r.nombre} <span className="u-num">{r.hojas.length}</span>
-            </button>
-          ))}
-        </div>
+      <div className="u-cerebro-mapa-filtros" role="group" aria-label="Qué se ve en el mapa">
+        {ramas.map((r) => (
+          <button key={r.clave} type="button" className="u-cerebro-mapa-filtro" data-tono={r.tono} aria-pressed={!apagadas.has(r.clave)} onClick={() => setApagadas((s) => con(s, r.clave))}>
+            {r.nombre} <span className="u-num">{r.hojas.length}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="u-cerebro-mapa-caja">
         <div className="u-cerebro-mapa-zoom" role="group" aria-label="Acercar el mapa">
           <button type="button" className="u-boton" data-tamano="chico" onClick={() => zoom(1 / 1.25)} aria-label="Acercar">
             +
@@ -226,92 +227,91 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
             Centrar
           </button>
         </div>
-      </div>
-
-      <svg
-        ref={svg}
-        className="u-cerebro-mapa-lienzo"
-        viewBox={`${vista.x} ${vista.y} ${vista.w} ${vista.h}`}
-        data-medido={medido ? "si" : "no"}
-        role="group"
-        aria-label={`Mapa de lo que sabe ${asistente}`}
-        onPointerDown={(e) => alPresionar(e, null)}
-        onPointerMove={alMover}
-        onPointerUp={(e) => alSoltar(e)}
-        onPointerCancel={(e) => alSoltar(e)}
-      >
-        {aristas.map((e) => {
-          const a = porId.get(e.de)!;
-          const b = porId.get(e.a)!;
-          return (
-            <line
-              key={`${e.de}-${e.a}`}
-              x1={r1(a.x)}
-              y1={r1(a.y)}
-              x2={r1(b.x)}
-              y2={r1(b.y)}
-              className="u-cerebro-mapa-union"
-              data-tono={b.tono}
-              data-fuerte={a.tipo === "centro" ? "si" : undefined}
-              data-apagada={enFoco(b.id) ? undefined : "si"}
-            />
-          );
-        })}
-        {nodos.map((n) => {
-          const lado = haciaLaDerecha(n, porId.get(`r:${n.rama}`)) ? 1 : -1;
-          const accion = n.tipo !== "centro";
-          return (
-            <g
-              key={n.id}
-              className="u-cerebro-mapa-nodo"
-              data-tipo={n.tipo}
-              data-tono={n.tono}
-              data-apagada={enFoco(n.id) ? undefined : "si"}
-              transform={`translate(${r1(n.x)} ${r1(n.y)})`}
-              onPointerDown={(e) => alPresionar(e, n.id)}
-              onPointerUp={(e) => alSoltar(e, n)}
-              onPointerEnter={() => setFoco(n.id)}
-              onPointerLeave={() => setFoco(null)}
-              onFocus={(e) => alEnfocar(e, n)}
-              onBlur={() => setFoco(null)}
-              {...(accion && {
-                tabIndex: 0,
-                role: n.href ? "link" : "button",
-                "aria-expanded": n.href ? undefined : abiertas.has(n.rama!),
-                "aria-label": n.tipo === "rama" ? `${n.texto}: ${n.total}` : n.texto,
-                onKeyDown: (e: React.KeyboardEvent) => {
-                  if (e.key !== "Enter" && (e.key !== " " || n.href)) return;
-                  e.preventDefault();
-                  abrir(n);
-                },
-              })}
-            >
-              {n.tipo === "hoja" ? (
-                <>
-                  {/* El dedo no tiene que atinarle al punto. */}
-                  <circle r={22} className="u-cerebro-mapa-toque" />
-                  <circle r={DIBUJO.hoja} />
-                  <text aria-hidden x={14 * lado} y={5} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
-                    {corto(n.texto, foco === n.id ? 80 : DIBUJO.letras)}
-                  </text>
-                </>
-              ) : (
-                <>
-                  <circle r={DIBUJO[n.tipo]} />
-                  {n.tipo === "rama" && (
-                    <text aria-hidden textAnchor="middle" y={-1} fontSize={20} fontWeight={700}>
-                      {n.total}
+        <svg
+          ref={svg}
+          className="u-cerebro-mapa-lienzo"
+          viewBox={`${vista.x} ${vista.y} ${vista.w} ${vista.h}`}
+          data-medido={medido ? "si" : "no"}
+          role="group"
+          aria-label={`Mapa de lo que sabe ${asistente}`}
+          onPointerDown={(e) => alPresionar(e, null)}
+          onPointerMove={alMover}
+          onPointerUp={(e) => alSoltar(e)}
+          onPointerCancel={(e) => alSoltar(e)}
+        >
+          {aristas.map((e) => {
+            const a = porId.get(e.de)!;
+            const b = porId.get(e.a)!;
+            return (
+              <line
+                key={`${e.de}-${e.a}`}
+                x1={r1(a.x)}
+                y1={r1(a.y)}
+                x2={r1(b.x)}
+                y2={r1(b.y)}
+                className="u-cerebro-mapa-union"
+                data-tono={b.tono}
+                data-fuerte={a.tipo === "centro" ? "si" : undefined}
+                data-apagada={enFoco(b.id) ? undefined : "si"}
+              />
+            );
+          })}
+          {nodos.map((n) => {
+            const lado = haciaLaDerecha(n, porId.get(`r:${n.rama}`)) ? 1 : -1;
+            const accion = n.tipo !== "centro";
+            return (
+              <g
+                key={n.id}
+                className="u-cerebro-mapa-nodo"
+                data-tipo={n.tipo}
+                data-tono={n.tono}
+                data-apagada={enFoco(n.id) ? undefined : "si"}
+                transform={`translate(${r1(n.x)} ${r1(n.y)})`}
+                onPointerDown={(e) => alPresionar(e, n.id)}
+                onPointerUp={(e) => alSoltar(e, n)}
+                onPointerEnter={() => setFoco(n.id)}
+                onPointerLeave={() => setFoco(null)}
+                onFocus={(e) => alEnfocar(e, n)}
+                onBlur={() => setFoco(null)}
+                {...(accion && {
+                  tabIndex: 0,
+                  role: n.href ? "link" : "button",
+                  "aria-expanded": n.href ? undefined : abiertas.has(n.rama!),
+                  "aria-label": n.tipo === "rama" ? `${n.total} ${n.texto}` : n.texto,
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key !== "Enter" && (e.key !== " " || n.href)) return;
+                    e.preventDefault();
+                    abrir(n);
+                  },
+                })}
+              >
+                {n.tipo === "hoja" ? (
+                  <>
+                    {/* El dedo no tiene que atinarle al punto. */}
+                    <circle r={22} className="u-cerebro-mapa-toque" />
+                    <circle r={DIBUJO.hoja} />
+                    <text aria-hidden x={14 * lado} y={5} textAnchor={lado > 0 ? "start" : "end"} fontSize={DIBUJO.letra}>
+                      {corto(n.texto, foco === n.id ? 80 : DIBUJO.letras)}
                     </text>
-                  )}
-                  <text aria-hidden textAnchor="middle" y={n.tipo === "rama" ? 17 : 6} fontSize={n.tipo === "rama" ? 12.5 : 17} fontWeight={n.tipo === "rama" ? 600 : 700}>
-                    {corto(n.texto, n.tipo === "rama" ? 13 : 10)}
-                  </text>
-                </>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+                  </>
+                ) : (
+                  <>
+                    <circle r={DIBUJO[n.tipo]} />
+                    {n.tipo === "rama" && (
+                      <text aria-hidden textAnchor="middle" y={-1} fontSize={20} fontWeight={700}>
+                        {`${n.total} `}
+                      </text>
+                    )}
+                    <text aria-hidden textAnchor="middle" y={n.tipo === "rama" ? 17 : 6} fontSize={n.tipo === "rama" ? 12.5 : 17} fontWeight={n.tipo === "rama" ? 600 : 700}>
+                      {corto(n.texto, n.tipo === "rama" ? 13 : 10)}
+                    </text>
+                  </>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <p className="u-cerebro-mapa-pie">Arrastra para mover y acerca con la rueda o con dos dedos. Toca una fuente para abrirla, o un tema para ir a él.</p>
     </div>
   );

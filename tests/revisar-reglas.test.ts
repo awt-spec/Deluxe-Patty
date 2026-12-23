@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
 import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
 import type { Chat } from "@/lib/panel/chat";
-import { abrirEnFila, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, resumenRevisar, resumenSobre, siguienteDe, textosPorChat, vistaDe, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, altoDeCaja, casasDeRevisar, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, textosPorChat, vistaDe, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -157,6 +157,7 @@ describe("la línea de arriba", () => {
     expect(resumenRevisar({ esperan: 5, sinContestar: 3, casas: [] })[1]!.href).toBe(direccionDeLista("esperan"));
   });
   it("sin nadie", () => expect(dice({ esperan: 0, sinContestar: 0, casas: [] })).toBe("Nadie te espera"));
+  it("dice cuál es de las casas: en el teléfono ya está en su pestaña", () => expect(resumenRevisar({ esperan: 2, sinContestar: 0, casas }).map((x) => !!x.deCasas)).toEqual([false, true]));
 });
 
 describe("lo que pesa para contestarle", () => {
@@ -186,6 +187,28 @@ describe("desde qué mensaje se muestra", () => {
     expect(desdeCual(m("12:00", "12:05"), "2026-12-22T12:00:00Z")).toBe(0);
     expect(desdeCual(m("10:00", "11:00"), "2026-12-23T15:00:00Z")).toBe(1);
     expect(desdeCual([], "2026-12-23T15:00:00Z")).toBe(0);
+  });
+});
+
+describe("cuánto ocupa la caja en un teléfono", () => {
+  const lista = { texto: "Qué gusto, Laura. En la mañana Patricia tiene libre el lunes 28 a las 9:00 a. m. ¿Le sirve?", pasa: null, vieja: false, anterior: null, impedimento: null };
+  it("si la escribe ella, o la respuesta es corta, siempre cabe con los botones", () => {
+    expect(altoDeCaja(null)).toBeUndefined();
+    expect(altoDeCaja(lista)).toBeUndefined();
+    expect(altoDeCaja({ ...lista, texto: "" })).toBeUndefined();
+  });
+  it("una mediana, o la que además agenda, ya no cabe en un teléfono chico", () => {
+    expect(altoDeCaja({ ...lista, texto: "a".repeat(200) })).toBe("algo");
+    expect(altoDeCaja({ ...lista, texto: "Hola\n\nLe cuento:\n• Uno\n• Dos" })).toBe("algo");
+    expect(altoDeCaja({ ...lista, pasa: "También agenda su visita." })).toBe("algo");
+    expect(altoDeCaja(null, RENGLONES_DE_AVISO)).toBe("algo");
+  });
+  it("una larga, o con algo que leer antes, en ninguno", () => {
+    expect(altoDeCaja({ ...lista, texto: "a".repeat(300) })).toBe("mucho");
+    expect(altoDeCaja({ ...lista, pasa: "También agenda su visita." }, RENGLONES_DE_AVISO)).toBe("mucho");
+    expect(altoDeCaja({ ...lista, vieja: true })).toBe("mucho");
+    expect(altoDeCaja({ ...lista, impedimento: "Esa hora ya pasó." })).toBe("mucho");
+    expect(altoDeCaja({ ...lista, anterior: { mensaje: "m1", texto: "Sí", pasa: "Agendaba su visita." } })).toBe("mucho");
   });
 });
 

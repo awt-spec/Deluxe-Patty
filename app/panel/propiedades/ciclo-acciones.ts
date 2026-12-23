@@ -15,6 +15,7 @@ import {
   quienes,
   type PreviaDeVender,
 } from "@/lib/crm/casas-ciclo";
+import { visitasQueVienen } from "@/lib/crm/casas-detalle";
 import { textoSePauso } from "@/lib/crm/casas-historia";
 import { MOTIVOS_PAUSA, textoPausa } from "@/lib/crm/casas-marcas";
 import { planearCierre, type PlanCierre } from "@/lib/crm/cerrar";
@@ -61,11 +62,9 @@ const ASI_ES = "Sí, guardarlo así";
 
 /** Lo vendido o reservado aquí no cambia el sitio web: hay que hacerlo también allá. */
 const alla = (c: CasoCasa) => !!c.vuelta.estado && esCodigoDelSitio(c.casa.codigo) && "Si en tu sitio sigue publicada, cámbiala también allá.";
-/** De la más cercana a la más lejana. */
-const porVenir = (c: CasoCasa) => c.detalle.visitas.filter((v) => v.situacion === "por_venir").reverse();
 /** Las visitas de otros que siguen en la agenda. */
 const siguenVisitas = (c: CasoCasa, menos: string | null = null) =>
-  avisoDeVisitas({ canceladas: [], fallaron: [], quedan: porVenir(c).filter((v) => v.clienteId !== menos).map((v) => ({ cliente: v.cliente, porGoogle: false })), suyas: [] });
+  avisoDeVisitas({ canceladas: [], fallaron: [], quedan: visitasQueVienen(c.detalle.visitas, c.ahora).filter((v) => v.clienteId !== menos).map((v) => ({ cliente: v.cliente, porGoogle: false })), suyas: [] });
 
 // --- Vender o alquilar --------------------------------------------------------------------------------------------------
 
@@ -254,7 +253,7 @@ export async function pausarCasa(f: FormData): Promise<Resultado> {
     const marca = `pausa.${motivo.id}` as const;
     const yaPausada = casa.estado === "inactiva";
     if (yaPausada && antes?.marca === marca) return bien("Ya estaba pausada por eso.");
-    const vienen = porVenir(c);
+    const vienen = visitasQueVienen(detalle.visitas, c.ahora);
     if (!yaPausada && vienen.length && !esSeguro(f)) {
       const cuantas = vienen.length === 1 ? `una visita por venir, la de ${vienen[0]!.cliente}` : `${vienen.length} visitas por venir: ${quienes(vienen.map((v) => v.cliente))}`;
       return mal(`Tiene ${cuantas}. Pausarla no las cancela.`, undefined, { seguir: "Pausarla igual" });

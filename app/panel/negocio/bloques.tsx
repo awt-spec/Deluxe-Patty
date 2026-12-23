@@ -10,6 +10,7 @@ import {
   frasePasos,
   frasePerdidos,
   fraseVisitas,
+  llegaronYCerraron,
   nombreDe,
   type OrigenAnuncio,
 } from "@/lib/panel/resultados-reglas";
@@ -34,7 +35,7 @@ export function HastaDonde({ r, sinAnotar }: { r: Resultados; sinAnotar: number 
       id="pasos"
       dataPatty="resultados-pasos"
       apoyo="Los clientes que llegaron en este periodo"
-      resumen={llegaron ? `${cuantos(llegaron, "llegó", "llegaron")}, ${cuantos(cerraron, "cerró", "cerraron")}` : "Nadie llegó en este periodo"}
+      resumen={llegaronYCerraron(llegaron, cerraron)}
       pie={<Preguntar pregunta="¿Qué puedo hacer para cerrar más?" />}
     >
       {llegaron ? (
@@ -179,7 +180,9 @@ export function PorQueSePierden({ perdidos }: { perdidos: Resultados["perdidos"]
           ))}
         </ul>
       ) : (
-        <p className="u-suave">Nadie se perdió en este periodo.</p>
+        <Vacio Icono={IconoPersonas} titulo="Nadie se perdió en este periodo">
+          Cuando des a alguien por perdido, aquí sale el motivo que le anotes.
+        </Vacio>
       )}
       <Conclusion>{frasePerdidos(perdidos)}</Conclusion>
     </TarjetaPlegable>

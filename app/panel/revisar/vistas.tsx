@@ -1,8 +1,8 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { ANCLA_CASAS, vistaDe } from "@/lib/panel/revisar-reglas";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { ANCLA_CASAS, vistaDe, type HechoDeArriba } from "@/lib/panel/revisar-reglas";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Cabecera, Pagina, Pestanas } from "../ui/piezas";
 
@@ -18,7 +18,25 @@ const oirAncla = (f: () => void) => {
   };
 };
 
-export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { resumen: { texto: string; href?: string }[]; esperan: number; casas: number; porRevisar: ReactNode; paraClientes: ReactNode }) {
+/**
+ * Next vuelve al principio de la página cuando contesta una acción si la dirección cambió aquí mismo (`?ver=`, `?chat=`). Al llegar la
+ * lista nueva se mira dónde estaba y, si la subió, antes de pintar se vuelve ahí.
+ */
+function useSinSaltar(lista: unknown) {
+  const vista = useRef(lista);
+  useLayoutEffect(() => {
+    if (vista.current === lista) return;
+    vista.current = lista;
+    const lugar = window.scrollY;
+    if (lugar === 0) return;
+    requestAnimationFrame(() => {
+      if (window.scrollY === 0) window.scrollTo({ top: lugar, behavior: "instant" });
+    });
+  }, [lista]);
+}
+
+export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { resumen: HechoDeArriba[]; esperan: number; casas: number; porRevisar: ReactNode; paraClientes: ReactNode }) {
+  useSinSaltar(resumen);
   const q = useSearchParams();
   const ancla = useSyncExternalStore(
     oirAncla,
@@ -42,8 +60,8 @@ export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { 
 
   const hechos = (
     <span className="u-revisar-resumen">
-      {resumen.map(({ texto, href }) => (
-        <span key={texto}>
+      {resumen.map(({ texto, href, deCasas }) => (
+        <span key={texto} data-casas={deCasas && esperan > 0 ? "si" : undefined}>
           {href ? (
             <EnlaceRapido href={href} className="u-revisar-resumen-enlace">
               {texto}

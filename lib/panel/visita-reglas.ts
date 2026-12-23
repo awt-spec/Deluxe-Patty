@@ -1,6 +1,7 @@
 import { activa } from "../agenda/estado-visita";
 import type { QueDecir } from "../agenda/mensaje-visita";
 import type { Moneda } from "../crm/dinero";
+import { nombreParaSaludar } from "../crm/como-saludar";
 import { montoClaro } from "../crm/contable";
 import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import { puntajeEncaje, type CasaPropuesta } from "../crm/propuestas";
@@ -44,11 +45,14 @@ export const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.sl
 /** Como se le dice en la pantalla: su nombre o, si no lo ha dado, su teléfono. */
 export const comoSeLlama = (c: { nombre: string | null; telefono: string }): string => c.nombre?.trim() || telefonoBonito(c.telefono);
 
-/** Solo el primer nombre, para las frases ("Le sirven a Laura"). */
+/**
+ * Cómo se le nombra dentro de una frase: "Le sirven a Laura", "Lo último con doña Cecilia". De una empresa, su nombre completo; sin
+ * nombre, su teléfono. Al empezar una frase va con `mayuscula`.
+ */
 export function primerNombre(c: { nombre: string | null; telefono: string }): string {
-  const nombre = c.nombre?.trim().split(/\s+/)[0] ?? "";
+  const nombre = nombreParaSaludar(c.nombre) ?? c.nombre?.trim();
   if (!nombre) return telefonoBonito(c.telefono);
-  return nombre.length > 24 ? `${nombre.slice(0, 24)}…` : nombre;
+  return nombre.length > 24 ? `${nombre.slice(0, 24).trimEnd()}…` : nombre;
 }
 
 export const yaTermino = (e: Etapa): boolean => e === "cerrado" || e === "perdido";
@@ -131,8 +135,8 @@ export type ComoAvisar =
 /** Lo mismo que va a pasar al guardar (lib/panel/visitas.ts): sin chat, o pasadas 24 horas de su último mensaje, no sale. */
 export function comoAvisar(c: { nombre: string; chat: string | null; escribio: string | null } | null, ahora: Date): ComoAvisar {
   if (!c) return { puede: false, porque: "Todavía no tiene chat de WhatsApp por aquí." };
-  if (!c.chat || !c.escribio) return { puede: false, porque: `${c.nombre} no te ha escrito por aquí, y WhatsApp no deja escribirle primero.` };
-  if (!sePuedeEscribir(c.escribio, ahora)) return { puede: false, porque: `${c.nombre} te escribió hace más de un día, y WhatsApp ya no deja escribirle desde aquí.` };
+  if (!c.chat || !c.escribio) return { puede: false, porque: `${mayuscula(c.nombre)} no te ha escrito por aquí, y WhatsApp no deja escribirle primero.` };
+  if (!sePuedeEscribir(c.escribio, ahora)) return { puede: false, porque: `${mayuscula(c.nombre)} te escribió hace más de un día, y WhatsApp ya no deja escribirle desde aquí.` };
   return { puede: true };
 }
 

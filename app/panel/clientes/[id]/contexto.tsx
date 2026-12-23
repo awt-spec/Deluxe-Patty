@@ -14,12 +14,12 @@ import { Anotar } from "./anotar";
 import type { Ficha } from "./armar";
 import { CerrarVenta } from "./cerrar";
 import { CompararCasas } from "./comparar";
+import type { Vista } from "./opciones";
 import type { ParaMandar } from "./para-mandar/route";
 import { PerderCliente } from "./perder";
-import { usePestanas } from "./pestanas";
 import { UnirClientes } from "./unir";
+import { usePestanas } from "./usar-pestanas";
 import { AnotarOferta, CorregirDatos, ElegirCasa } from "./ventanas";
-import type { Vista } from "./opciones";
 
 // Lo que se puede hacer con el cliente desde cualquier parte de su ficha: abrir una ventana, moverlo de etapa, una acción suelta o ir a
 // otra parte. Las ventanas se dibujan una sola vez, aquí.

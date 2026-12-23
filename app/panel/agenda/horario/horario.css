@@ -12,13 +12,14 @@
 }
 .u-horario-semana {
   display: grid;
+  container-type: inline-size;
 }
 .u-horario-dia + .u-horario-dia {
   border-top: 1px solid var(--u-borde);
 }
 .u-horario-dia-fila {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) minmax(120px, 190px) 84px;
+  grid-template-columns: 44px minmax(0, 1fr) 118px 84px;
   align-items: center;
   gap: 4px 14px;
   min-height: 60px;
@@ -34,9 +35,18 @@
 }
 .u-horario-dia-texto {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
   align-items: baseline;
   gap: 0 12px;
+}
+/* Las horas mandan: si no caben con la barra al lado, la barra se quita. */
+@container (max-width: 600px) {
+  .u-horario-dia-fila {
+    grid-template-columns: 44px minmax(0, 1fr) 84px;
+  }
+  .u-horario-barra {
+    display: none;
+  }
 }
 .u-horario-dia:not([data-abre]) .u-horario-dia-texto > strong {
   color: var(--u-tinta-3);
@@ -125,10 +135,66 @@
 .u-horario-bloque {
   display: grid;
   gap: 14px;
+  align-content: start;
   justify-items: start;
+  min-width: 0;
 }
-.u-horario-suelto {
-  justify-self: start;
+.u-horario-bloque[data-ancho="todo"] {
+  gap: 20px;
+  justify-items: stretch;
+}
+.u-horario-juntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Una opción con forma de botón: su nombre y, abajo, un detalle. */
+.u-horario-opcion {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 4px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 10px;
+  background: var(--u-superficie);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.u-horario-opcion:hover {
+  background: var(--u-pasar);
+}
+.u-horario-opcion > small {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+}
+.u-horario-opcion > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.u-horario-opcion[aria-pressed="true"],
+.u-horario-opcion:has(:checked) {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+}
+.u-horario-opcion[aria-pressed="true"] > small,
+.u-horario-opcion:has(:checked) > small {
+  color: var(--u-verde-fuerte);
+}
+.u-horario-opcion:has(:focus-visible) {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
 }
 
 /* --- Cómo agenda: cada dato con su ejemplo --- */
@@ -155,6 +221,69 @@
 }
 .u-horario-proximo-dia > dt {
   font-weight: 600;
+}
+.u-horario-proximo-dia > dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+}
+
+/* --- En mi calendario --- */
+.u-horario-aparatos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.u-horario-como {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 24px;
+}
+.u-horario-pasos {
+  display: grid;
+  gap: 12px;
+  counter-reset: paso;
+}
+.u-horario-pasos > li {
+  position: relative;
+  padding: 2px 0 0 38px;
+  counter-increment: paso;
+}
+.u-horario-pasos > li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-weight: 650;
+  line-height: 26px;
+  text-align: center;
+  content: counter(paso);
+}
+.u-horario-abre {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--u-control);
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+  cursor: pointer;
+}
+.u-horario-dibujo {
+  align-self: start;
+  padding: 10px;
+  border-radius: var(--u-radio);
+  background: var(--u-relleno);
+}
+.u-horario-dibujo > .ilus {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.u-horario-correo {
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 899px) {
@@ -191,7 +320,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
     gap: 8px;
   }
-  .u-horario-proximo-dia {
+  .u-horario-proximo-dia,
+  .u-horario-como {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .u-horario-aparatos > .u-horario-opcion:last-child {
+    grid-column: 1 / -1;
+  }
+  .u-horario-aparatos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-horario-juntos > .u-boton {
+    flex: 1 1 auto;
   }
 }

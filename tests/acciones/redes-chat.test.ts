@@ -109,6 +109,15 @@ describe("Chat del video", () => {
     expect(chatRedes).not.toHaveBeenCalled();
   });
 
+  it("en la demo «usa la foto 3» es la foto 3 que se ve, aunque la 2 tenga versiones", async () => {
+    const conVersiones = { ...casa, fotos: [casa.fotos[0], { ...casa.fotos[1], mejorada_url: fotoPropia(20), variantes: [{ url: fotoPropia(21), tipo: "amueblada" }] }, casa.fotos[2]] };
+    estado.sesion = { ...estado.sesion!, corredor: { ...corredor, activo: false }, supabase: supabaseFalso({ propiedades: [conVersiones] }) };
+    const r = await acciones.pedirImagenRedes(ID.casa, fotoPropia(1), "Usa la foto 3", []);
+    expect(r).toMatchObject({ ok: true, ops: [{ op: "elegir_foto", url: fotoPropia(3), nombre: "Foto 3" }] });
+    expect(chatRedes).not.toHaveBeenCalled();
+    expect(registrarUso).not.toHaveBeenCalled();
+  });
+
   it("en la demo lo entiende el código, sin gasto", async () => {
     estado.sesion!.corredor.activo = false;
     estado.sesion!.supabase = supabaseFalso({ propiedades: [{ ...casa, fotos: [{ url: "https://images.unsplash.com/a", orden: 1 }] }] });
@@ -186,6 +195,10 @@ describe("Chat del texto", () => {
     expect((await acciones.pedirTextoRedes(ID.casaAjena, textoBase, "más corto", [])).ok).toBe(false);
     estado.sesion!.corredor.activo = false;
     expect(await acciones.pedirTextoRedes(ID.casa, textoBase, "más corto", [])).toMatchObject({ ok: true, respuesta: expect.stringContaining("Demostración") });
+    // Lo que el código sí sabe hacer, lo hace: acortarlo deja menos renglones.
+    const largo = `${textoBase.split("\n")[0]}\nCasa en venta\n🏠 4 hab. · 3 baños\n✨ Piscina\nUn párrafo más.\n${textoBase.split("\n").slice(1).join("\n")}`;
+    const corto = await acciones.pedirTextoRedes(ID.casa, largo, "Hazlo más corto", []);
+    expect(corto.ok && corto.texto.length < largo.length && corto.texto.includes("wa.me/50688887777")).toBe(true);
     expect(textoRedesPedido).not.toHaveBeenCalled();
     expect(registrarUso).not.toHaveBeenCalled();
   });

@@ -96,7 +96,7 @@ function CasaYDinero({ chat, cliente }: { chat: Chat; cliente: Cliente | null })
           ) : (
             oferta && <Dato nombre="Ofreció">{montoClaro(oferta.monto, monedaDe(oferta.moneda))}</Dato>
           )}
-          {comision && <Dato nombre={cerro ? "Tu comisión" : "Tu comisión, más o menos"}>{montoClaro(comision.monto, comision.moneda)}</Dato>}
+          {comision && <Dato nombre={cerro ? "Tu comisión" : "Tu comisión sería"}>{montoClaro(comision.monto, comision.moneda)}</Dato>}
         </Datos>
       )}
     </>

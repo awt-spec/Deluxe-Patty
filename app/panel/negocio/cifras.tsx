@@ -61,7 +61,9 @@ export function CifrasResultados({ base }: { base: Base }) {
         href={cierres.filas.length ? enlaceLista("vendido") : undefined}
         cambio={cambioDeCierres(base)}
         nota={
-          cierres.filas.length > 0 && (
+          cierres.filas.length === 0 ? (
+            "Ninguno en este periodo"
+          ) : (
             <span className="u-resultados-notas">
               {monedasCon(cierres.vendido).map((k, i) => (
                 <span key={k}>

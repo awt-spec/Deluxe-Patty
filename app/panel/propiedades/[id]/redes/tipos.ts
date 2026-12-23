@@ -39,4 +39,6 @@ export interface DatosEstudio {
   sinMejorar: string | null;
   /** Nombre de la asistente (corredores.nombre_asistente). */
   asistente: string;
+  /** Cuenta de demostración: el chat lo entiende el código, sin IA. */
+  demo: boolean;
 }

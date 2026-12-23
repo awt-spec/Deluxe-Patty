@@ -148,6 +148,9 @@ export function Agendar({
             />
             <CampoFichas nombre="minutos" etiqueta="Cuánto dura" opciones={duraciones} valor={String(inicial.minutos)} alCambiar={(v) => setMinutos(Number(v))} dataPatty="agenda-duracion" />
           </Tarjeta>
+          <Tarjeta titulo="Para no olvidar" className="u-visita-armar-nota">
+            <CampoArea nombre="notas" etiqueta="Nota de la visita" sinEtiqueta renglones={2} maximo={LIMITES.nota} marcador="Llevar el plano. Pide ver el cuarto de pilas." ayuda="Solo la ves tú." />
+          </Tarjeta>
         </Columna>
         <Columna className="u-visita-armar-lado">
           <ComoQueda dia={dia_} quien={quien ?? "Esta visita"} />
@@ -161,9 +164,6 @@ export function Agendar({
             dijoQueSi={dijoQueSi}
             alDecirQueSi={setDijoQueSi}
           />
-          <Tarjeta titulo="Para no olvidar" className="u-visita-armar-nota">
-            <CampoArea nombre="notas" etiqueta="Nota de la visita" sinEtiqueta renglones={2} maximo={LIMITES.nota} marcador="Llevar el plano. Pide ver el cuarto de pilas." ayuda="Solo la ves tú." />
-          </Tarjeta>
           <div className="u-solo-pc">
             <BotonEnviar texto={boton} pendiente="Agendando…" tipo="primario" ancho="todo" />
           </div>

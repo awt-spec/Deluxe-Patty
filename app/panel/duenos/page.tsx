@@ -12,7 +12,7 @@ import { datosPantalla } from "./datos-pantalla";
 import { estadoDelServidor } from "./estado-servidor";
 import type { MarcaTarjeta } from "./fotos";
 import { PantallaDuenos } from "./pantalla";
-import "./duenos-nuevo.css";
+import "./duenos.css";
 
 export const metadata: Metadata = { title: "Dueños directos" };
 

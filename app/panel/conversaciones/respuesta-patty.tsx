@@ -5,6 +5,7 @@ import type { PropuestaChat } from "@/lib/panel/chat";
 import { aQuien, citar, resumenCuerpo, type Persona, type VentanaChat } from "@/lib/panel/chat-reglas";
 import { miles } from "@/lib/panel/formato-panel";
 import { LIMITES } from "@/lib/panel/texto-libre";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAgenda, IconoAlerta, IconoInfo } from "../iconos";
 import { Formulario } from "../ui/formulario";
@@ -64,7 +65,7 @@ export function CajaRespuesta({
         <Nota tono="ambar" Icono={IconoAlerta}>
           <span className="u-chat-caja-nota">
             <span className="u-chat-caja-nota-titulo">
-              {persona} escribió {despues.length === 1 ? "algo más" : `${despues.length} mensajes más`} y {asistente} no lo tomó en cuenta:
+              {mayuscula(persona)} escribió {despues.length === 1 ? "algo más" : `${despues.length} mensajes más`} y {asistente} no lo tomó en cuenta:
             </span>
             {despues.slice(-3).map((m) => (
               <span key={m.id} className="u-chat-caja-cita">

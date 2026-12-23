@@ -9,6 +9,7 @@ import type { Dependencias } from "@/lib/asistente/procesar";
 import { TEXTO_MAXIMO, type TipoActividad } from "@/lib/crm/actividades";
 import { nombreCliente, type Casa } from "@/lib/crm/casas";
 import { notaOfrecerOtra, previaDe, type AvisoAlCliente, type PreviaDeVender, type VisitaAbierta } from "@/lib/crm/casas-ciclo";
+import { visitasQueVienen } from "@/lib/crm/casas-detalle";
 import { textoSinReserva } from "@/lib/crm/casas-historia";
 import type { MarcaCasa, MarcaDeCasa } from "@/lib/crm/casas-marcas";
 import { leerNombre } from "@/lib/crm/datos-cliente";
@@ -141,7 +142,7 @@ export function listo(c: CasoCasa, aviso: string): Resultado {
 
 /** Qué va a pasar si se vende, y el chat de cada quien. Solo lee. */
 export async function leerPrevia(c: Pick<CasoCasa, "supabase" | "corredor" | "detalle" | "ahora">): Promise<{ previa: PreviaDeVender; chats: Map<string, { id: string; escribio: string | null }> }> {
-  const vienen = c.detalle.visitas.filter((v) => v.situacion === "por_venir");
+  const vienen = visitasQueVienen(c.detalle.visitas, c.ahora);
   const chats = new Map<string, { id: string; escribio: string | null }>();
   const porGoogle = new Set<string>();
   if (vienen.length) {

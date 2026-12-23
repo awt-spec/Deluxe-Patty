@@ -1,5 +1,10 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { separarPasos } from "../app/panel/guia";
+import { VISTAS } from "../lib/panel/agenda-vista";
+import { VISTAS_AJUSTES } from "../lib/panel/ajustes-secciones";
+import { PARTES_REDES } from "../lib/redes/rutas";
 
 describe("Patty guía en pantalla", () => {
   it("separa los pasos del texto que se lee", () => {
@@ -16,5 +21,75 @@ describe("Patty guía en pantalla", () => {
     const r = separarPasos("<<ir https://otro.sitio/robar>>\n<<ir /api/google/conectar>>\n<<tocar a[href]>>\n<<tocar nav-agenda>>");
     expect(r.pasos).toEqual([{ tipo: "tocar", lugar: "nav-agenda" }]);
     expect(r.texto).toBe("");
+  });
+});
+
+// --- Lo que la guía conoce del panel -------------------------------------------------------------------------------------------
+// La asistente solo sabe de las pantallas y los lugares que trae prompts/patty.md. Si una pantalla cambia de dirección o un
+// `data-patty` cambia de nombre, el cursor sale a buscar algo que no existe: aquí se compara lo escrito con lo que hay.
+
+const RAIZ = join(__dirname, "..");
+const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf8");
+const archivos = (carpeta: string): string[] =>
+  readdirSync(join(RAIZ, carpeta), { withFileTypes: true }).flatMap((e) => {
+    const ruta = `${carpeta}/${e.name}`;
+    // La página de muestra del kit repite nombres: no es una pantalla.
+    if (e.isDirectory()) return e.name === "muestra" ? [] : archivos(ruta);
+    return /\.tsx?$/.test(e.name) ? [ruta] : [];
+  });
+const CODIGO = [...archivos("app/panel"), ...archivos("lib/panel")].map((ruta) => ({ ruta, texto: leer(ruta) }));
+
+/** Los `data-patty` escritos tal cual: como atributo, como propiedad de una pieza del kit o en la lista de las secciones. */
+const ESCRITOS = new Set(
+  CODIGO.flatMap(({ texto }) => [...texto.matchAll(/(?<![\w-])(?:data-patty|dataPatty|buscarPatty|patty|lugar)\s*(?:=\s*(?:"[^"]*"|\{[^}]*\})|:[^,\n}]*)/g)])
+    .flatMap(([atributo]) => [...atributo.matchAll(/"([a-z]+(?:-[a-z0-9]+)+)"/g)].map((m) => m[1]!)),
+);
+
+/** Los que se arman con una lista: dónde está el molde y con qué se llena. El molde tiene que seguir en su archivo. */
+const secciones = [...leer("app/panel/ui/secciones.tsx").matchAll(/ruta: "(\/panel[^"]*)"/g)].map((m) => m[1]!.split("/").pop()!);
+const ARMADOS: [archivo: string, molde: string, valores: readonly string[]][] = [
+  ["app/panel/agenda/(vista)/pantalla.tsx", "agenda-vista-${v.id}", VISTAS.map((v) => v.id)],
+  ["app/panel/agenda/calendario/guia.tsx", "calendario-${a}", ["iphone", "android", "computadora"]],
+  ["app/panel/ajustes/indice.tsx", "ajustes-ver-${v}", VISTAS_AJUSTES],
+  ...["respuesta-automatica", "tono", "tono-ejemplo", "temas"].map((campo): [string, string, readonly string[]] => ["app/panel/ajustes/asistente-campos.tsx", `\${lugar}-${campo}`, ["ajustes", "empezar", "cerebro"]]),
+  ["app/panel/anuncios/copiar.tsx", "anuncio-${lugar}", ["espanol", "ingles", "copiar-titulo", "copiar-descripcion", "copiar-fotos"]],
+  ["app/panel/duenos/buscador.tsx", "duenos-${orden}", ["pausar", "seguir", "detener"]],
+  ["app/panel/mas/page.tsx", 'mas-${s.ruta.split("/").pop()}', secciones],
+  ["app/panel/propiedades/[id]/redes/pestanas-estudio.tsx", "redes-pestana-${p.id}", ["imagen", "video", "texto"]],
+  ["app/panel/propiedades/[id]/redes/subir/guia.tsx", "subir-${d}", ["reels", "historias", "estado", "tiktok"]],
+  ["app/panel/redes/page.tsx", "estratega-pestana-${p.id}", PARTES_REDES.map((p) => p.id)],
+];
+
+const PROMPT = leer("prompts/patty.md");
+
+describe("lo que la asistente sabe del panel (prompts/patty.md)", () => {
+  it("cada lugar del catálogo existe en alguna pantalla", () => {
+    const catalogo = PROMPT.slice(PROMPT.indexOf("Lugares que existen:"), PROMPT.indexOf("Ejemplo, si pregunta dónde"));
+    const lugares = new Set([...catalogo.replace(/\/panel[\w\-/<>?=&.…]*/g, " ").matchAll(/(?<![\w>/<-])[a-z]+(?:-[a-z0-9]+)+/g)].map((m) => m[0]));
+    // Que de verdad haya leído la lista, y no un pedazo vacío porque cambió el título.
+    expect(lugares.size).toBeGreaterThan(150);
+
+    for (const [archivo, molde] of ARMADOS) expect(leer(archivo), `${archivo} ya no arma ${molde}`).toContain(`\`${molde}\``);
+    const armados = new Set(ARMADOS.flatMap(([, molde, valores]) => valores.map((v) => molde.replace(/\$\{[^}]*\}/, v))));
+
+    expect([...lugares].filter((l) => !ESCRITOS.has(l) && !armados.has(l))).toEqual([]);
+  });
+
+  it("cada pantalla que menciona existe", () => {
+    // "app/panel/clientes/(lista)/page.tsx" es /panel/clientes, y un [id] se escribe <id> en la guía.
+    const pantallas = new Set(
+      CODIGO.filter(({ ruta }) => ruta.endsWith("/page.tsx")).map(({ ruta }) => ruta.replace(/^app|\/page\.tsx$|\/\([^)]+\)/g, "").replace(/\[(\w+)\]/g, "<$1>")),
+    );
+    const rutas = new Set([...PROMPT.matchAll(/\/panel(?:\/(?:[\w-]+|<id>))*/g)].map((m) => m[0]));
+    expect(rutas.size).toBeGreaterThan(20);
+    // "/panel/ruta" es el ejemplo de cómo se escribe un enlace.
+    expect([...rutas].filter((r) => r !== "/panel/ruta" && !pantallas.has(r))).toEqual([]);
+  });
+
+  it("las secciones de Ajustes, de Redes y del Cerebro a las que manda existen", () => {
+    const pedidos = (pantalla: string) => [...PROMPT.matchAll(new RegExp(`/panel/${pantalla}\\?ver=([a-z]+)`, "g"))].map((m) => m[1]!);
+    expect(pedidos("ajustes").filter((v) => !(VISTAS_AJUSTES as readonly string[]).includes(v))).toEqual([]);
+    expect(pedidos("redes").filter((v) => !PARTES_REDES.some((p) => p.id === v))).toEqual([]);
+    expect(pedidos("cerebro").filter((v) => !["necesita", "sabe", "contesta", "mapa"].includes(v))).toEqual([]);
   });
 });

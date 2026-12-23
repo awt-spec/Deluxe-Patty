@@ -540,15 +540,6 @@ export function pideApartarLibre(texto: string): boolean {
   return false;
 }
 
-/**
- * Lo que el código da por entendido para apartar, sin la IA: un solo día o un rango, con su rato. null si pide quitar, si
- * le falta un dato o si trae algo que no sabe leer (`leerPedido` dice cuál de las tres).
- */
-export function codigoLoEntiende(texto: string, ahora: Date, zona: string): PedidoBloqueo | null {
-  const l = leerPedido(texto, ahora, zona);
-  return l?.accion === "apartar" ? l.pedido : null;
-}
-
 // --- Choques con visitas -----------------------------------------------------------------------------------------
 
 export interface VisitaAgenda {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Chat, MensajeChat } from "@/lib/panel/chat";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoAsistente } from "../iconos";
 import { Nota } from "../ui/piezas";
 import type { Adjuntos } from "./adjuntos";
@@ -97,7 +98,7 @@ export function Abajo({ chat, asistente, adjuntos, alProvisional, alFinal, abrir
         <>
           {deAntes !== undefined && (
             <Nota tono="azul">
-              {persona} escribió otra vez y {asistente} cambió la respuesta. Aquí sigue lo que llevabas escrito.{" "}
+              {mayuscula(persona)} escribió otra vez y {asistente} cambió la respuesta. Aquí sigue lo que llevabas escrito.{" "}
               <button type="button" className="u-enlace" onClick={() => setCorregida(null)}>
                 Ver la nueva
               </button>

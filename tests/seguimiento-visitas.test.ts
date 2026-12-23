@@ -275,6 +275,108 @@ describe("seguimiento de visitas", () => {
     });
   });
 
+  describe("con dos visitas del mismo cliente (vio dos casas)", () => {
+    let escazu: string;
+    beforeEach(async () => {
+      db.propiedades.push({ ...db.propiedades[0]!, id: "p2", codigo: "DP-02", titulo: "Apartamento en Escazú" });
+      escazu = (await db.repo.crearCita({
+        corredor_id: "c1", contacto_id: "rob", conversacion_id: null, propiedad_id: "p2",
+        inicio: new Date("2026-10-20T19:00:00Z"), fin: new Date("2026-10-20T20:00:00Z"), // 1:00 p. m.
+      }))!;
+      await abrirVentana();
+      expect((await preguntarPorVisitas(deps)).preguntadas).toBe(2);
+    });
+    const estados = () => ({ lindora: cita().estado, escazu: db.citas.find((c) => c.id === escazu)!.estado });
+
+    it("decide la casa que menciona", async () => {
+      await dePatricia("Robert muy bien, le encantó la de Escazú");
+      expect(estados()).toEqual({ lindora: "agendada", escazu: "realizada" });
+      expect(textos().at(-1)).toContain("(visita de la 1:00 p. m. a Apartamento en Escazú)");
+    });
+
+    it("cuenta de las dos en un mensaje: cada casa con lo suyo", async () => {
+      await dePatricia("Robert: la de Lindora se canceló. La de Escazú le encantó");
+      expect(estados()).toEqual({ lindora: "cancelada", escazu: "realizada" });
+    });
+
+    it("si solo dice el nombre, le pide también la casa, y con eso ya lo anota", async () => {
+      await dePatricia("Robert quiere hacer una oferta");
+      expect(estados()).toEqual({ lindora: "agendada", escazu: "agendada" });
+      expect(textos().at(-1)).toBe(
+        "Me cuentas de varias visitas y no supe separar qué fue de cada una. Escríbeme una por una, empezando por el nombre del cliente y la casa:\n" +
+          "• 1:00 p. m. · Robert (Apartamento en Escazú)\n• 3:00 p. m. · Robert (Casa Lindora)",
+      );
+      await dePatricia("Robert, Casa Lindora: quiere hacer una oferta");
+      expect(estados()).toEqual({ lindora: "realizada", escazu: "agendada" });
+    });
+  });
+
+  describe("con «Doña» o «Sra.» en el nombre", () => {
+    let rojas: string;
+    beforeEach(async () => {
+      db.contactos.find((c) => c.id === "rob")!.nombre = "Doña Cecilia Mora";
+      db.contactos.push({ id: "rojas", corredor_id: "c1", telefono: "+50688882222", nombre: "Sra. Rojas" });
+      rojas = (await db.repo.crearCita({
+        corredor_id: "c1", contacto_id: "rojas", conversacion_id: null, propiedad_id: null,
+        inicio: new Date("2026-10-20T19:00:00Z"), fin: new Date("2026-10-20T20:00:00Z"), // 1:00 p. m.
+      }))!;
+      await abrirVentana();
+      expect((await preguntarPorVisitas(deps)).preguntadas).toBe(2);
+    });
+    const estados = () => [cita().estado, db.citas.find((c) => c.id === rojas)!.estado];
+
+    it.each(["Con Cecília muy bien, quiere hacer una oferta", "Doña Cecilia quiere ofertar", "cecilia: le gustó mucho la cocina"])("la reconoce por su nombre: «%s»", async (dice) => {
+      await dePatricia(dice);
+      expect(estados()).toEqual(["realizada", "agendada"]);
+      expect(textos().at(-1)).toMatch(/^Listo, lo anoté en la historia de doña Cecilia \(visita de las 3:00 p\. m\. a Casa Lindora\)\. /);
+    });
+
+    it("lo que cuenta de otra señora no se le anota a doña Cecilia: pregunta de cuál habla", async () => {
+      await dePatricia("Doña Marta no vino");
+      expect(estados()).toEqual(["agendada", "agendada"]);
+      expect(db.actividades).toEqual([]);
+      expect(textos().at(-1)).toContain("• 1:00 p. m. · Sra. Rojas\n• 3:00 p. m. · doña Cecilia (Casa Lindora)");
+    });
+
+    it.each(["La señora Rojas no vino. Cecilia salió encantada", "Sra. Rojas no vino. Doña Cecilia salió encantada"])("a cada una lo suyo, con su trato: «%s»", async (dice) => {
+      await dePatricia(dice);
+      expect(estados()).toEqual(["realizada", "no_asistio"]);
+      expect(textos().at(-1)).toContain("Lo dejé en la historia de la Sra. Rojas.");
+      expect(textos().at(-1)).toContain("lo anoté en la historia de doña Cecilia");
+    });
+  });
+
+  it.each(["El Roble S.A.", "Doña", "Sra. De la O"])("ni el trato ni un artículo sirven para reconocer a «%s»", async (nombre) => {
+    db.contactos.find((c) => c.id === "rob")!.nombre = nombre;
+    db.contactos.push({ id: "ana", corredor_id: "c1", telefono: "+50688882222", nombre: "Ana Soto" });
+    await db.repo.crearCita({ corredor_id: "c1", contacto_id: "ana", conversacion_id: null, propiedad_id: null, inicio: new Date("2026-10-20T19:00:00Z"), fin: new Date("2026-10-20T20:00:00Z") });
+    await abrirVentana();
+    await preguntarPorVisitas(deps);
+    await dePatricia("La sra. Doña Rita y el esposo de ella no vinieron");
+    expect(cita().estado).toBe("agendada");
+    expect(db.actividades).toEqual([]);
+    expect(textos().at(-1)).toContain("¿De cuál visita me cuentas?");
+  });
+
+  it.each([
+    ["Inversiones El Roble", "Inversiones quiere hacer una oferta", "de Inversiones El Roble"],
+    ["🌸 Laura", "Con Laura muy bien, le encantó", "de 🌸 Laura"],
+    ["J. Mora", "Mora quiere hacer una oferta", "de J. Mora"],
+    ["Sr. Mora", "Con Mora muy bien, le encantó", "del Sr. Mora"],
+    [null, "Le encantó, quiere hacer una oferta", "del cliente"],
+  ])("se le nombra como corresponde: %s", async (nombre, dice, de) => {
+    db.contactos.find((c) => c.id === "rob")!.nombre = nombre;
+    if (nombre) {
+      db.contactos.push({ id: "ana", corredor_id: "c1", telefono: "+50688882222", nombre: "Ana Soto" });
+      await db.repo.crearCita({ corredor_id: "c1", contacto_id: "ana", conversacion_id: null, propiedad_id: null, inicio: new Date("2026-10-20T19:00:00Z"), fin: new Date("2026-10-20T20:00:00Z") });
+    }
+    await abrirVentana();
+    await preguntarPorVisitas(deps);
+    await dePatricia(dice);
+    expect(cita().estado).toBe("realizada");
+    expect(textos().at(-1)).toContain(`Listo, lo anoté en la historia ${de}`);
+  });
+
   it("un saludo o acuse con el plan pendiente no se toma como resultado de la visita", async () => {
     await preguntarPorVisitas(deps); // ventana cerrada: plantilla
     reloj("2026-10-21T13:00:00Z"); // 7:00 a. m.

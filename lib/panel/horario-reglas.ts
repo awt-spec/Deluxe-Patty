@@ -215,8 +215,8 @@ export function ejemploDeAnticipacion(horas: number, ahora: Date, zona: string):
   if (!horas) return "Puede ofrecer una visita para dentro de un rato.";
   const desde = new Date(ahora.getTime() + horas * 3_600_000);
   const dias = diasEntreFechas(fechaIso(fechaLocal(ahora, zona)), fechaIso(fechaLocal(desde, zona)));
-  const dia = dias === 0 ? "hoy" : dias === 1 ? "mañana" : `el ${sinMes(diaLargo(desde, zona))}`;
-  return conPunto(`A quien escriba ahora le ofrece visitas desde ${dia} a ${horaConArticulo(desde, zona)}`);
+  const dia = dias === 0 ? "de hoy" : dias === 1 ? "de mañana" : `del ${sinMes(diaLargo(desde, zona))}`;
+  return conPunto(`A quien escriba ahora no le ofrece nada antes ${dia} a ${horaConArticulo(desde, zona)}`);
 }
 
 export const ejemploDeHorizonte = (dias: number, ahora: Date, zona: string): string => `Hoy ofrece visitas hasta el ${diaLargo(new Date(ahora.getTime() + dias * 86_400_000), zona)}.`;

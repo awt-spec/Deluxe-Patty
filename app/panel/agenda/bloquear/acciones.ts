@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { choquesConVisitas, desempacarPropuesta, operacionEnManana, resumenGuardado, revisarOperaciones, textoEco, textoLimpio, type Apartado, type Duda } from "@/lib/agenda/apartar-ia";
+import { cabeEnLoPedido, choquesConVisitas, desempacarPropuesta, operacionEnManana, resumenGuardado, revisarOperaciones, textoEco, textoLimpio, type Apartado, type Duda } from "@/lib/agenda/apartar-ia";
 import { entenderPedidoApartado, type FuenteApartado } from "@/lib/agenda/entender-apartado";
 import { conPunto, horaCorta, rangoBloqueo } from "@/lib/agenda/formato";
 import { guardarBloqueos } from "@/lib/agenda/guardar-bloqueos";
@@ -66,6 +66,7 @@ async function completar(s: Sesion, revisado: ReturnType<typeof revisarOperacion
     }));
   }
   const quitar: Propuesta["quitar"] = [];
+  const largos = new Map<string, string>();
   for (const q of revisado.quitar) {
     const { data } = await supabase
       .from("bloqueos_agenda")
@@ -76,11 +77,16 @@ async function completar(s: Sesion, revisado: ReturnType<typeof revisarOperacion
       .order("inicio")
       .limit(40);
     for (const b of (data ?? []) as { id: string; inicio: string; fin: string; motivo: string | null }[]) {
-      if (!quitar.some((x) => x.id === b.id)) quitar.push({ ...b, texto: capitalizar(rangoBloqueo(b, zona)) + (b.motivo ? ` · ${b.motivo}` : "") });
+      const texto = capitalizar(rangoBloqueo(b, zona)) + (b.motivo ? ` · ${b.motivo}` : "");
+      if (!cabeEnLoPedido(b, q, new Date())) largos.set(b.id, texto);
+      else if (!quitar.some((x) => x.id === b.id)) quitar.push({ ...b, texto });
     }
   }
   const notas = [...revisado.notas];
-  if (revisado.quitar.length && !quitar.length) notas.push(`No tienes nada apartado ${revisado.quitar.map((q) => `el ${q.texto.toLowerCase()}`).join(" ni ")}.`);
+  // Unas vacaciones que tocan ese día no se van por «quita lo de mañana»: ahí le caería una visita.
+  const siguen = [...largos].filter(([id]) => !quitar.some((x) => x.id === id)).map(([, texto]) => texto);
+  if (siguen.length) notas.push(`Esto dura más que lo que me dijiste y sigue apartado: ${conPunto(siguen.join("; "))} Si ya no lo necesitas, quítalo de la lista de lo apartado.`);
+  if (revisado.quitar.length && !quitar.length && !siguen.length) notas.push(`No tienes nada apartado ${revisado.quitar.map((q) => `el ${q.texto.toLowerCase()}`).join(" ni ")}.`);
   return { apartados, quitar, notas };
 }
 
@@ -113,7 +119,7 @@ export async function entenderApartadoPanel(textoCrudo: unknown, p?: unknown): P
     return { ok: true, propuesta: { texto: base.texto, fuente: base.fuente, aviso: base.aviso, apartados, quitar, dudas: base.revisado.dudas, notas } };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_entender_apartado", corredorId: corredor.id, error: errorSeguro(e) }));
-    return { ok: false, motivo: "No pude entenderlo ahora. Inténtalo de nuevo o usa los botones de abajo." };
+    return { ok: false, motivo: "No pude entenderlo ahora. Inténtalo de nuevo o borra el texto y elígelo con los botones." };
   }
 }
 
@@ -198,7 +204,7 @@ export async function deshacerApartadosPanel(idsCrudos: unknown, restaurarCrudos
   try {
     if (ids.length) {
       const { error } = await supabase.from("bloqueos_agenda").delete().eq("corredor_id", corredor.id).in("id", ids);
-      if (error) return { ok: false, motivo: "No pude deshacerlo. Quítalo abajo, en Tiempo apartado." };
+      if (error) return { ok: false, motivo: "No pude deshacerlo. Quítalo de la lista de lo apartado." };
     }
     if (restaurar.length) await guardarBloqueos(supabase, corredor.id, restaurar);
     revalidatePath("/panel/agenda");
@@ -206,6 +212,6 @@ export async function deshacerApartadosPanel(idsCrudos: unknown, restaurarCrudos
     return { ok: true, texto: "Listo, lo dejé como estaba." };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_deshacer_apartado", corredorId: corredor.id, error: errorSeguro(e) }));
-    return { ok: false, motivo: "No pude deshacerlo. Quítalo abajo, en Tiempo apartado." };
+    return { ok: false, motivo: "No pude deshacerlo. Quítalo de la lista de lo apartado." };
   }
 }

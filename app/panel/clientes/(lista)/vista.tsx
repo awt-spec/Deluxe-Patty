@@ -256,7 +256,8 @@ function Contenido({ filas, repetidos, guardada }: Omit<Props, "hoy">) {
       </header>
 
       <div className="u-clientes-cuerpo" data-vista={enTablero ? "tablero" : "tabla"}>
-        <div className="u-clientes-filtros tira-desliza">
+        {/* `tiras.tsx` le pone hacia dónde hay más apenas carga, a veces antes que React: por eso no se avisa la diferencia. */}
+        <div className="u-clientes-filtros tira-desliza" suppressHydrationWarning>
           {llamar >= 2 && (
             <Link href="/panel/clientes/llamadas" className="u-clientes-llamar u-solo-tel" data-patty="clientes-llamar">
               <IconoTelefono tamano={17} />

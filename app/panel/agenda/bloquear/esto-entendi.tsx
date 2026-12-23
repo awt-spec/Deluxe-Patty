@@ -41,6 +41,8 @@ export function EstoEntendi({
   const hayAlgo = apartados.length + quitar.length > 0;
   const conDudas = propuesta.dudas.length > 0;
   const listo = hayAlgo && !conDudas;
+  // Con una pregunta que se contesta tocando, el botón de abajo es la salida, no lo principal.
+  const seContesta = propuesta.dudas.some((d) => d.opciones.length > 0);
 
   const guardar = async () => {
     const r = await guardarApartadosPanel(
@@ -117,16 +119,16 @@ export function EstoEntendi({
       ))}
 
       {propuesta.notas.map((n) => (
-        <p key={n} className="u-suave">
+        <p key={n} className={hayAlgo ? "u-suave" : undefined}>
           {n}
         </p>
       ))}
-      {!hayAlgo && !conDudas && <p>No entendí qué día ni a qué hora. Dímelo de otra forma, por ejemplo «el martes de 2 a 4».</p>}
+      {!hayAlgo && !conDudas && !propuesta.notas.length && <p>No entendí qué día ni a qué hora. Dímelo de otra forma, por ejemplo «el martes de 2 a 4».</p>}
 
       <div className="u-horario-enviar">
         {listo && <BotonEnviar texto={!quitar.length ? "Sí, apartarlo" : apartados.length ? "Sí, guardarlo" : "Sí, quitarlo"} pendiente="Guardando…" tipo="primario" dataPatty="apartar-ia-confirmar" />}
-        <button type="button" className="u-boton" data-tipo={listo ? undefined : "primario"} onClick={alCambiar} data-patty="apartar-ia-cambiar">
-          Cambiar algo
+        <button type="button" className="u-boton" data-tipo={listo || seContesta ? undefined : "primario"} onClick={alCambiar} data-patty="apartar-ia-cambiar">
+          {hayAlgo ? "Cambiar algo" : "Decirlo de otra forma"}
         </button>
       </div>
     </Formulario>

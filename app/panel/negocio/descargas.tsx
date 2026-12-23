@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
 import type { Tipo } from "@/lib/crm/resultados";
 import type { Periodo } from "@/lib/panel/periodos";
+import { cuantos } from "@/lib/panel/resultados-reglas";
 import { IconoDesplegar, IconoDocumento, IconoMas, IconoResumen } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { Menu, OpcionMenu } from "../ui/menu";
@@ -41,7 +42,7 @@ export function Descargas({ periodo, tipo, filtro, cierres }: { periodo: Periodo
       <IconoResumen tamano={19} />
       <span className="u-menu-texto">
         Descargar los cierres
-        <small>{cierres === 1 ? "1 cierre" : `${cierres} cierres`}, para Excel o tu contador</small>
+        <small>{cuantos(cierres, "cierre", "cierres")}, para Excel o tu contador</small>
       </span>
     </a>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { desdeLaFicha, hayAlgo } from "@/lib/propiedades/contar-casa";
 import { enPalabras, esencialesQueFaltan, progresoDe, type Escrito } from "@/lib/propiedades/datos-casa";
@@ -11,16 +10,14 @@ import { Rejilla, Tarjeta } from "../../ui/piezas";
 import { bien } from "@/lib/panel/resultado";
 import { Conversacion, useCharla } from "./conversacion";
 import { guardarAlta, leerEnCurso, olvidarAlta, useAlta, type EnCurso } from "./en-curso";
+import { pasarA, useModo } from "./entradas";
 import { LaFicha } from "./ficha-viva";
 import { LlenarFicha } from "./llenar";
 import { Pegar } from "./pegar";
 
-export type ModoAlta = "contar" | "pegar" | "llenar";
-export const RUTA_CONTAR = "/panel/propiedades/nueva";
-
 /** Agregar una casa: contarla, pegar su texto o llenar la ficha. Las tres llenan la misma casa, que se recuerda en este navegador. */
-export function Alta({ corredorId, asistente, codigo, zonas, modo, envio, demo }: { corredorId: string; asistente: string; codigo: string; zonas: string[]; modo: ModoAlta; envio: string; demo: boolean }) {
-  const router = useRouter();
+export function Alta({ corredorId, asistente, codigo, zonas, envio, demo }: { corredorId: string; asistente: string; codigo: string; zonas: string[]; envio: string; demo: boolean }) {
+  const modo = useModo();
   const { enCurso, cambiar } = useAlta(corredorId);
   // Ya se guardó: mientras abre lo que sigue se queda como estaba, y lo escrito se olvida (la próxima casa empieza en blanco).
   const [guardada, setGuardada] = useState<EnCurso | null>(null);
@@ -78,7 +75,10 @@ export function Alta({ corredorId, asistente, codigo, zonas, modo, envio, demo }
             corredorId={corredorId}
             cambiar={cambiar}
             demo={demo}
-            alLeer={() => router.push(RUTA_CONTAR, { scroll: false })}
+            alLeer={(como) => {
+              if (como) charla.alEntender(como);
+              pasarA("contar");
+            }}
           />
         )}
         <aside className="u-casanueva-lado u-solo-pc" aria-label="Así va la ficha">

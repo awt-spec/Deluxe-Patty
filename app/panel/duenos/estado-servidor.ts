@@ -1,5 +1,7 @@
 import "server-only";
 import { crearAlmacenExtension } from "@/lib/encuentra24/datos";
+import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
+import { reportarFalla } from "@/lib/monitoreo/fallas";
 import type { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -19,13 +21,16 @@ export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise
   asistente: string;
 }> {
   const demo = corredor.activo === false;
-  const { data: conexiones } = await supabase
+  // Si algo no se pudo leer, la pantalla sigue sin ese dato, pero la falla queda anotada y le llega a soporte.
+  const anotar = (e: unknown) => reportarFalla("error_estado_extension", { corredorId: corredor.id, error: errorSeguro(e) });
+  const { data: conexiones, error } = await supabase
     .from("extension_conexiones")
     .select("conectada_at")
     .eq("corredor_id", corredor.id)
     .not("conectada_at", "is", null)
     .is("revocada_at", null)
     .limit(1);
+  if (error) anotar(new ErrorDatos("conexión de la extensión", error.code, error.message));
   const conectada = !demo && (conexiones?.length ?? 0) > 0;
   let ultimaBusquedaDias: number | null = null;
   let ultimaBusqueda: string | null = null;
@@ -33,7 +38,10 @@ export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise
     // La última búsqueda vive en alertas (solo el backend la lee): se consulta filtrando por el corredor de la sesión.
     const ultima = await crearAlmacenExtension(createAdminClient())
       .ultimaBusqueda(corredor.id)
-      .catch(() => null);
+      .catch((e: unknown) => {
+        anotar(e);
+        return null;
+      });
     if (ultima) {
       ultimaBusquedaDias = Math.max(0, Math.floor((Date.now() - ultima.getTime()) / DIA));
       ultimaBusqueda = ultima.toISOString();

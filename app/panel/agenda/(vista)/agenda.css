@@ -136,12 +136,12 @@
   font-weight: 500;
   color: var(--u-tinta-2);
 }
-.u-agenda-hechos > strong {
+.u-agenda-hechos > span {
+  display: inline-block;
+}
+.u-agenda-hechos strong {
   font-weight: 700;
   color: var(--u-tinta);
-}
-.u-agenda-hechos > * {
-  display: inline-block;
 }
 .u-agenda-visitas {
   position: relative;
@@ -341,10 +341,11 @@
   opacity: 0.6;
 }
 .u-agenda-visita[data-elegida] {
-  background: var(--u-verde-suave);
+  background: #f1f8f5;
+  box-shadow: inset 3px 0 0 var(--u-verde);
 }
 .u-agenda-visita[data-elegida]::after {
-  border-color: var(--u-verde-suave);
+  border-color: #f1f8f5;
 }
 .u-agenda-camino {
   align-items: center;
@@ -381,6 +382,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--u-hueco);
+}
+.u-agenda-libres .u-fila-detalle {
+  white-space: normal;
 }
 .u-agenda-anotar {
   gap: 2px;
@@ -544,6 +548,7 @@
   min-width: 0;
 }
 .u-agenda-columna {
+  isolation: isolate;
   border-left: 1px solid var(--u-borde);
   background: var(--u-relleno);
 }
@@ -622,7 +627,6 @@
   outline-offset: -2px;
 }
 .u-agenda-puesta {
-  z-index: 1;
   left: calc(100% / var(--carriles) * var(--carril));
   right: auto;
   width: calc(100% / var(--carriles));
@@ -631,6 +635,7 @@
 }
 .u-agenda-trayecto {
   position: absolute;
+  z-index: 2;
   left: 4px;
   bottom: 100%;
   display: flex;
@@ -695,6 +700,7 @@
   border-color: transparent;
 }
 .u-agenda-ahora {
+  z-index: 1;
   border-top: 2px solid var(--u-tinta);
   pointer-events: none;
 }
@@ -785,6 +791,9 @@
 }
 .u-agenda-del-dia .u-agenda-renglon {
   border-top: 1px solid var(--u-borde);
+}
+.u-agenda-renglon > .u-fila-hora {
+  min-width: 86px;
 }
 .u-agenda-renglon > svg {
   flex: none;

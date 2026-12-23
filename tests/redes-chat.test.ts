@@ -10,6 +10,7 @@ import {
   normalizarVideo,
   repartirDuracion,
   resumenVideo,
+  sugerenciasDe,
   vetoImagen,
   type EstadoVideo,
 } from "@/lib/redes/chat";
@@ -120,6 +121,77 @@ describe("Video: operaciones", () => {
   it("la demo entiende pedidos simples sin IA", () => {
     const d = interpretarDemo("video", "Hazlo de 15 segundos, estilo limpio y cuadrado", { escenas: nuevo().escenas });
     expect(d.operaciones.map((o) => o.op)).toEqual(["duracion_total", "estilo", "formato"]);
+  });
+});
+
+// La casa con la foto 2 mejorada y amueblada: los ids cortos (F1…F5) ya no coinciden con el número que se ve en pantalla.
+describe("Demo: el número de la foto es el que se ve en pantalla", () => {
+  const version = (n: number, tipo: "mejorada" | "amueblada"): OpcionFoto => ({
+    url: `https://b/${n}-${tipo}.jpg`,
+    ilustrativa: tipo !== "mejorada",
+    nombre: `Foto ${n} ${tipo}`,
+    tipo,
+    original: `https://b/${n}.jpg`,
+  });
+  const conVersiones = fotosParaChat([op(1), version(2, "mejorada"), op(2), version(2, "amueblada"), op(3)]);
+  const pedirImagen = (pedido: string) => {
+    const d = interpretarDemo("imagen", pedido, { fotos: conVersiones });
+    return { d, n: normalizarImagen(d.operaciones, conVersiones, null, pedido) };
+  };
+
+  it("«usa la foto 3» elige la Foto 3, no la tercera de la lista", () => {
+    expect(pedirImagen("Usa la foto 3").n.ops).toEqual([{ op: "elegir_foto", url: "https://b/3.jpg", nombre: "Foto 3" }]);
+  });
+
+  it("con versiones, la misma que se elige al tocarla (la mejorada), o la que se nombra", () => {
+    expect(pedirImagen("usa la foto 2").n.ops[0]).toMatchObject({ nombre: "Foto 2 mejorada" });
+    expect(pedirImagen("usa la foto 2 original").n.ops[0]).toMatchObject({ nombre: "Foto 2" });
+    expect(pedirImagen("usa la foto 2 amueblada").n.ops[0]).toMatchObject({ nombre: "Foto 2 amueblada" });
+  });
+
+  it("mejorar, quitar y amueblar salen de la foto que se nombró", () => {
+    expect(pedirImagen("mejora la foto 3").n.ops).toEqual([{ op: "mejorar_foto", url: "https://b/3.jpg", nombre: "Foto 3" }]);
+    expect(pedirImagen("amuebla la foto 3 estilo tropical").n.ops[0]).toMatchObject({ op: "amueblar", url: "https://b/3.jpg", estilo: "tropical" });
+  });
+
+  it("si esa foto no existe lo dice, y no cambia nada", () => {
+    const { d, n } = pedirImagen("usa la foto 40");
+    expect(n.ops).toEqual([]);
+    expect(d.respuesta).toMatch(/no hay foto 40/i);
+  });
+
+  it("en el video, «pon la foto 3 de primera», «quita la foto 3» y «agrega la foto 3» hablan de esa foto", () => {
+    const reales = [conVersiones[0], conVersiones[1], conVersiones[4]].map((f) => ({ url: f.url, ilustrativa: false }));
+    const escenas = guionPorDefecto(reales, { titulo: "Casa" });
+    const pedir = (pedido: string, lista = escenas) => {
+      const estado: EstadoVideo = { escenas: lista, estilo: "elegante", formato: "vertical" };
+      const d = interpretarDemo("video", pedido, { escenas: lista, fotos: conVersiones });
+      return aplicarVideo(estado, normalizarVideo(d.operaciones, estado, conVersiones, permitidas).ops, { porDefecto: () => escenas }).estado.escenas;
+    };
+    expect(pedir("Pon la foto 3 de primera")[0].foto?.url).toBe("https://b/3.jpg");
+    const sinLa3 = pedir("quita la foto 3");
+    expect(sinLa3.map((e) => e.foto?.url ?? e.tipo)).toEqual(["https://b/1.jpg", "https://b/2-mejorada.jpg", "datos", "cierre"]);
+    expect(pedir("agrega la foto 3", sinLa3).filter((e) => e.foto?.url === "https://b/3.jpg")).toHaveLength(1);
+    // El video usa la mejorada: «la foto 2» es esa, sin tener que decirlo.
+    expect(pedir("quita la foto 2").some((e) => e.foto?.url === "https://b/2-mejorada.jpg")).toBe(false);
+    // Y nombrar la original no es pedir que el video vuelva a como estaba.
+    expect(pedir("quita la foto 2 original").map((e) => e.foto?.url ?? e.tipo)).toEqual(["https://b/1.jpg", "https://b/3.jpg", "datos", "cierre"]);
+    // La escena se sigue nombrando por su número.
+    expect(pedir("quita la escena 2").some((e) => e.foto?.url === "https://b/2-mejorada.jpg")).toBe(false);
+  });
+
+  it("cada idea que se ofrece para tocar la entiende (sin IA no se sabe cuál foto es la de la piscina)", () => {
+    const casa = { tipo: "casa", titulo: "Casa con piscina", amenidades: ["piscina"] };
+    const escenas = guionPorDefecto([1, 2, 3].map((n) => ({ url: `https://b/${n}.jpg`, ilustrativa: false })), { titulo: "Casa" });
+    for (const pestana of ["imagen", "video"] as const) {
+      const ideas = sugerenciasDe(pestana, casa, { fotos: 3 });
+      expect(ideas).toHaveLength(4);
+      for (const idea of ideas) expect(interpretarDemo(pestana, idea, { escenas, fotos: conVersiones }).operaciones, idea).not.toEqual([]);
+    }
+    // Con una sola foto no se ofrece «la foto 2».
+    expect(sugerenciasDe("imagen", casa, { fotos: 1 }).join(" ")).not.toMatch(/foto 2/);
+    // Con la cuenta de verdad se sigue pidiendo por lo que se ve.
+    expect(sugerenciasDe("imagen", casa)[0]).toBe("Usa la foto de la piscina");
   });
 });
 

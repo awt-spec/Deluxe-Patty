@@ -51,18 +51,20 @@ export function HojaPersonas({ titulo, personas }: { titulo: string; personas: P
   return (
     <Hoja abierta={abierta} alCerrar={cerrar} titulo={titulo}>
       {personas.length ? (
-        <Lista etiqueta={titulo}>
-          {personas.map((p) => (
-            <Fila
-              key={p.id}
-              href={`/panel/clientes/${p.id}`}
-              izquierda={<FotoRedonda nombre={p.nombre} telefono={p.telefono} />}
-              titulo={p.nombre}
-              detalle={p.detalle}
-              derecha={<ChipEtapa etapa={p.etapa} />}
-            />
-          ))}
-        </Lista>
+        <div className="u-anuncios-personas">
+          <Lista etiqueta={titulo}>
+            {personas.map((p) => (
+              <Fila
+                key={p.id}
+                href={`/panel/clientes/${p.id}`}
+                izquierda={<FotoRedonda nombre={p.nombre} telefono={p.telefono} />}
+                titulo={p.nombre}
+                detalle={p.detalle}
+                derecha={<ChipEtapa etapa={p.etapa} />}
+              />
+            ))}
+          </Lista>
+        </div>
       ) : (
         <p className="u-anuncios-hoja u-suave">Nadie en estos 30 días.</p>
       )}

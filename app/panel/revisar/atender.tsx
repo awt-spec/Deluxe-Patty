@@ -5,8 +5,9 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { haceRato } from "@/lib/panel/atencion-reglas";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
 import type { Tarjeta as Espera } from "@/lib/panel/pendientes";
-import { desdeCual, hechosDe } from "@/lib/panel/revisar-reglas";
+import { altoDeCaja, desdeCual, hechosDe, RENGLONES_DE_AVISO } from "@/lib/panel/revisar-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
 import { BotonEnviar } from "../boton-enviar";
 import { BotonAccion } from "../conversaciones/boton-accion";
@@ -93,8 +94,20 @@ export function Atender({
   // Lo último que se le dijo, si va delante de lo que escribió: donde hay poco sitio también se guarda (revisar.css).
   const previo = !todo && dichos.length > desde + 1 && Date.parse(dichos[desde]!.cuando) < Date.parse(t.desde);
   const hechos = hechosDe(t, zona);
-  // La caja va pegada abajo con los botones y se ve entera; si antes hay algo que leer, no cabe: solo se pegan los botones.
-  const junta = lista?.vieja || lista?.anterior || lista?.impedimento ? undefined : lista?.pasa ? "pasa" : "si";
+  // Lo que conviene saber antes de escribirle.
+  const aviso =
+    deAntes !== undefined && lista ? (
+      <Nota tono="azul">
+        {mayuscula(corto)} escribió otra vez y {asistente} cambió la respuesta. Aquí sigue lo que llevabas escrito.{" "}
+        <button type="button" className="u-enlace" onClick={() => setAlAbrir(clave)}>
+          Ver la nueva
+        </button>
+      </Nota>
+    ) : !lista && (propuesta?.impedimento || !ventana.abierta) ? (
+      <Nota tono="ambar" Icono={IconoAlerta}>
+        {ventana.abierta ? propuesta?.impedimento : ventana.dice}
+      </Nota>
+    ) : null;
   const llamar = telefonoE164(cliente.telefono);
   const chat = `/panel/conversaciones/${t.id}`;
   // Después del toque: si el enlace desaparece antes, algún navegador no lo abre.
@@ -173,52 +186,41 @@ export function Atender({
           <Mensajes mensajes={dichos.slice(desde)} cliente={cliente} asistente={asistente} zona={zona} ahora={ahora.toISOString()} compacta />
         </div>
 
-        {deAntes !== undefined && lista && (
-          <Nota tono="azul" className="u-revisar-aviso">
-            {corto} escribió otra vez y {asistente} cambió la respuesta. Aquí sigue lo que llevabas escrito.{" "}
-            <button type="button" className="u-enlace" onClick={() => setAlAbrir(clave)}>
-              Ver la nueva
-            </button>
-          </Nota>
-        )}
-        {!lista && (propuesta?.impedimento || !ventana.abierta) && (
-          <Nota tono="ambar" Icono={IconoAlerta} className="u-revisar-aviso">
-            {ventana.abierta ? propuesta?.impedimento : ventana.dice}
-          </Nota>
-        )}
-        {sugerida?.pasa && (
-          <div className="u-revisar-aviso u-revisar-sugerida">
-            <p className="u-revisar-sugerida-texto">
-              {asistente} le quería decir: {citar(sugerida.texto, 260)} {sugerida.pasa}
-            </p>
-            {ventana.abierta && <BotonEnviar tipo="suave" chico name="que" value="sugerida" texto={`Mandar la de ${asistente}`} pendiente="Mandando…" />}
-          </div>
-        )}
-
-        <div className="u-revisar-pie" data-junta={junta}>
-          <div className="u-revisar-responder">
-            {lista ? (
-              <CajaRespuesta propuesta={lista} cliente={cliente} asistente={asistente} texto={texto} alEscribir={ponerTexto} />
-            ) : (
-              <div
-                className="u-revisar-escribir"
-                onInput={(e) => e.target instanceof HTMLTextAreaElement && ponerTexto(e.target.value)}
-                // Enter baja de renglón; con Ctrl o ⌘ se manda, igual que en la respuesta ya lista.
-                onKeyDown={(e) => {
-                  if (!ventana.abierta || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || !(e.target instanceof HTMLTextAreaElement)) return;
-                  e.preventDefault();
-                  e.target.form?.requestSubmit();
-                }}
-              >
-                <CampoArea nombre="texto" etiqueta={`Escríbele a ${corto}`} valor={texto} renglones={4} maximo={LIMITES.mensajeCliente} />
-                {sugerida && !sugerida.pasa && !texto.trim() && (
-                  <button type="button" className="u-enlace u-revisar-usar" onClick={() => ponerTexto(sugerida.texto)}>
-                    Usar la de {asistente}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+        <div className="u-revisar-pie" data-alto={salio ? undefined : altoDeCaja(lista, sugerida?.pasa ? 9 : aviso ? RENGLONES_DE_AVISO : 0)}>
+          {!salio && (
+            <div className="u-revisar-responder">
+              {aviso}
+              {sugerida?.pasa && (
+                <div className="u-revisar-sugerida">
+                  <p className="u-revisar-sugerida-texto">
+                    {asistente} le quería decir: {citar(sugerida.texto, 260)} {sugerida.pasa}
+                  </p>
+                  {ventana.abierta && <BotonEnviar tipo="suave" chico name="que" value="sugerida" texto={`Mandar la de ${asistente}`} pendiente="Mandando…" />}
+                </div>
+              )}
+              {lista ? (
+                <CajaRespuesta propuesta={lista} cliente={cliente} asistente={asistente} texto={texto} alEscribir={ponerTexto} />
+              ) : (
+                <div
+                  className="u-revisar-escribir"
+                  onInput={(e) => e.target instanceof HTMLTextAreaElement && ponerTexto(e.target.value)}
+                  // Enter baja de renglón; con Ctrl o ⌘ se manda, igual que en la respuesta ya lista.
+                  onKeyDown={(e) => {
+                    if (!ventana.abierta || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || !(e.target instanceof HTMLTextAreaElement)) return;
+                    e.preventDefault();
+                    e.target.form?.requestSubmit();
+                  }}
+                >
+                  <CampoArea nombre="texto" etiqueta={`Escríbele a ${corto}`} valor={texto} renglones={4} maximo={LIMITES.mensajeCliente} />
+                  {sugerida && !sugerida.pasa && !texto.trim() && (
+                    <button type="button" className="u-enlace u-revisar-usar" onClick={() => ponerTexto(sugerida.texto)}>
+                      Usar la de {asistente}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="u-acciones-fijas u-revisar-acciones" role="group" aria-label={`Qué hacer con ${nombre}`} ref={barra} tabIndex={-1} data-pregunta={salio ? "si" : undefined}>
             {salio ? (

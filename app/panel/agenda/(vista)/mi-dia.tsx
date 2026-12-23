@@ -21,9 +21,12 @@ export async function VistaMiDia(props: PropsVista) {
     supabase.from("google_conexiones").select("corredor_id").eq("corredor_id", corredor.id).maybeSingle(),
   ]);
   if (google.error) throw new ErrorDatos("agenda (Google)", google.error.code, "");
-  const elegida = enOrden(dia.ruta).find((d) => d.visita.id === pedido.visita)?.visita;
+  const visitas = enOrden(dia.ruta);
+  const elegida = visitas.find((d) => d.visita.id === pedido.visita)?.visita;
   const manana = sumarDias(fechaLocal(ahora, zona), 1);
   const desde = pedido.fecha < hoy ? hoy : pedido.fecha;
+  // Un día sin visitas es para llenarlo: sus ratos libres van en el lugar de la ruta.
+  const libres = pedido.fecha >= hoy && <RatosLibres corredor={corredor} ruta={dia.ruta} horarios={dia.horarios} hoy={hoy} conGoogle={!!google.data} />;
   return (
     <>
       <nav className="u-agenda-tira" aria-label="Días de esta semana">
@@ -57,6 +60,7 @@ export async function VistaMiDia(props: PropsVista) {
       <Rejilla columnas="ancha" className="u-agenda-dia">
         <Columna>
           <Ruta {...props} dia={dia} />
+          {!visitas.length && libres}
         </Columna>
         <Columna className="u-agenda-lado">
           {elegida && (
@@ -66,7 +70,7 @@ export async function VistaMiDia(props: PropsVista) {
           )}
           <div className={elegida ? "u-agenda-lados u-solo-tel" : "u-agenda-lados"}>
             <PorAnotar visitas={dia.porAnotar} zona={zona} />
-            <RatosLibres corredor={corredor} ruta={dia.ruta} horarios={dia.horarios} hoy={hoy} conGoogle={!!google.data} />
+            {visitas.length > 0 && libres}
             <TiempoApartado apartado={dia.apartado} zona={zona} fecha={desde} />
             <div className="u-tarjeta u-agenda-pregunta">
               <PreguntaBloqueo nombre={asistenteDe(corredor)} fecha={fechaIso(manana)} dia={`mañana ${DIA[manana.diaSemana]} ${manana.dia}`} hoy={hoy} />

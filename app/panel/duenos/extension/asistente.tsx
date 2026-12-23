@@ -170,7 +170,7 @@ function Pantalla({ servidor, version, demo, corredor, asistente, entorno }: Pro
 
   return (
     <div className="u-columna" ref={raiz}>
-      <TarjetaEstado estado={estado} conexion={conexion} demo={demo} version={version} semanal={semanal} vista={vista} accion={accion}>
+      <TarjetaEstado estado={estado} conexion={conexion} demo={demo} aMano={actualizar && aMano} version={version} semanal={semanal} vista={vista} accion={accion}>
         {actualizar && (
           <Novedades
             instalada={versionInstalada}

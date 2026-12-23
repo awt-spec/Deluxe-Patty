@@ -161,11 +161,17 @@
   display: grid;
 }
 .u-ajustes-renglon {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 56px;
   padding: 9px 12px;
+}
+/* Lo que la guía señala mientras la sección está cerrada: el renglón entero, sin ocupar lugar. */
+.u-ajustes-lugar {
+  position: absolute;
+  inset: 0;
 }
 .u-ajustes-renglon-icono {
   flex: none;
@@ -430,6 +436,9 @@
 .u-ajustes-zonas {
   display: grid;
   gap: 7px;
+}
+.u-ajustes-zonas > legend {
+  margin-bottom: 6px;
 }
 .u-ajustes-zonas .u-ficha-texto {
   border-radius: 22px;

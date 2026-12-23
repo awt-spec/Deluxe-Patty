@@ -250,7 +250,7 @@ export function PanelImagen({
           casaId={d.casa.id}
           asistente={d.asistente}
           pestana="imagen"
-          sugerencias={sugerenciasDe("imagen", d.casa)}
+          sugerencias={sugerenciasDe("imagen", d.casa, d.demo ? { fotos: grupos.length } : undefined)}
           ayuda="Dime qué foto usar («la de la entrada») o qué hacerle. Con IA solo quito cosas sueltas (carros, basureros, personas) o pongo muebles: nunca cambio la casa ni tapo daños. Antes de gastar te pregunto."
           pedir={alChat}
           deshacer={ultimo}

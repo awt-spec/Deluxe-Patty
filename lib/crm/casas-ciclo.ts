@@ -3,7 +3,7 @@ import { diasEntreFechas, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tie
 import { enLista } from "../panel/ajustes-reglas";
 import { esCodigoDelSitio, type EstadoCasa } from "../sitio/casa-del-sitio";
 import type { AnuncioDeCasa } from "./casas";
-import type { DetalleCasa } from "./casas-detalle";
+import { visitasQueVienen, type DetalleCasa } from "./casas-detalle";
 import { textoReserva } from "./casas-historia";
 import { cuandoEs } from "./casas-reglas";
 import { montoAlto } from "./cierre";
@@ -108,23 +108,22 @@ export function previaDe({ casa, interesados, tambien, visitas }: DetalleCasa, x
     quedaComo: alCerrar(casa.operacion),
     candidatos,
     comisionPct: x.comisionPct,
-    visitas: visitas
-      .flatMap((v): VisitaAbierta[] => {
-        if (v.situacion !== "por_venir" || !v.id || Date.parse(v.inicio) <= x.ahora.getTime()) return [];
-        return [
-          {
-            id: v.id,
-            clienteId: v.clienteId,
-            cliente: v.cliente,
-            inicio: v.inicio,
-            cuando: cuandoEs(v, { zona: x.zona, hoy }).texto,
-            mensaje: mensajeYaNoEsta({ inicio: new Date(v.inicio), casa: casa.titulo, zona: x.zona }),
-            noSeLeEscribe: ventanaDelCliente(x.chats.get(v.clienteId)?.escribio ?? null, x.ahora).razon,
-            porGoogle: x.porGoogle.has(v.id),
-          },
-        ];
-      })
-      .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio)),
+    visitas: visitasQueVienen(visitas, x.ahora).flatMap((v): VisitaAbierta[] =>
+      v.id
+        ? [
+            {
+              id: v.id,
+              clienteId: v.clienteId,
+              cliente: v.cliente,
+              inicio: v.inicio,
+              cuando: cuandoEs(v, { zona: x.zona, hoy }).texto,
+              mensaje: mensajeYaNoEsta({ inicio: new Date(v.inicio), casa: casa.titulo, zona: x.zona }),
+              noSeLeEscribe: ventanaDelCliente(x.chats.get(v.clienteId)?.escribio ?? null, x.ahora).razon,
+              porGoogle: x.porGoogle.has(v.id),
+            },
+          ]
+        : [],
+    ),
     anuncio: SIGUE_PUESTO.includes(anuncio.situacion) ? { id: anuncio.id, url: anuncio.url, texto: anuncio.texto } : null,
     otros: interesados.map((c) => ({ id: c.id, nombre: c.nombre, conRecordatorio: c.recordatorio !== null })),
     enElSitio: esCodigoDelSitio(casa.codigo) ? "Tu sitio no cambia solo: si sigue publicada, cámbiala también allá." : null,

@@ -42,6 +42,7 @@ export function BotonAnuncio({
   accion,
   anuncio,
   texto = OPCION[accion].texto,
+  corto,
   tipo,
   chico = false,
   className,
@@ -50,6 +51,8 @@ export function BotonAnuncio({
   accion: AccionAnuncio;
   anuncio: AnuncioAbierto;
   texto?: string;
+  /** Cómo empieza `texto`, para el teléfono: "Publicarlo". */
+  corto?: string;
   tipo?: "primario" | "suave" | "liso";
   chico?: boolean;
   className?: string;
@@ -57,11 +60,19 @@ export function BotonAnuncio({
 }) {
   const { ocupado, tocar } = useHacer(anuncio, false);
   const etiqueta = `${texto}: ${anuncio.nombre}`;
+  const visible = corto && texto.startsWith(corto) ? (
+    <span>
+      {corto}
+      <span className="u-solo-pc">{texto.slice(corto.length)}</span>
+    </span>
+  ) : (
+    texto
+  );
   if (accion === "publicar" || accion === "abrir") {
     const href = accion === "publicar" ? `/panel/anuncios/${anuncio.id}/publicar` : anuncio.url;
     return href ? (
       <BotonEnlace href={href} fuera={accion === "abrir"} tipo={tipo} chico={chico} className={className} etiqueta={etiqueta} dataPatty={dataPatty}>
-        {texto}
+        {visible}
       </BotonEnlace>
     ) : null;
   }
@@ -77,7 +88,7 @@ export function BotonAnuncio({
       disabled={ocupado}
       onClick={() => tocar(accion)}
     >
-      {ocupado ? "Guardando…" : texto}
+      {ocupado ? "Guardando…" : visible}
     </button>
   );
 }
@@ -168,7 +179,7 @@ export function BotonVolver({ anuncio, estado }: { anuncio: AnuncioAbierto; esta
       className="u-boton"
       disabled={ocupado}
       aria-busy={ocupado}
-      onClick={() => hacer(deshacerAnuncio, { id: anuncio.id, desde: "eliminado", desde_vence: vence, estado, vence_en: vence, enlace: anuncio.url ? "si" : "" })}
+      onClick={() => hacer(deshacerAnuncio, { id: anuncio.id, desde: "eliminado", desde_vence: vence, estado, vence_en: vence, enlace: estado === "borrador" ? "" : "si" })}
     >
       {ocupado ? "Guardando…" : "Volver a ponerlo"}
     </button>

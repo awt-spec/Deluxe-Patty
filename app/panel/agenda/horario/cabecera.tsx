@@ -1,3 +1,4 @@
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { juntarApartado, semanaEnUnaFrase } from "@/lib/panel/horario-reglas";
 import type { MiHorario } from "@/lib/panel/horario-datos";
 import type { Corredor } from "@/lib/datos/tipos";
@@ -12,7 +13,7 @@ export type Parte = "dias" | "apartar" | "calendario";
 export function CabeceraHorario({ parte, horario, corredor }: { parte: Parte; horario: Pick<MiHorario, "franjas" | "apartado">; corredor: Pick<Corredor, "zona_horaria" | "zona_base"> }) {
   const apartados = horario.apartado && juntarApartado(horario.apartado, corredor.zona_horaria).length;
   const hechos = [
-    horario.franjas && semanaEnUnaFrase(horario.franjas),
+    horario.franjas && sinPartirHora(semanaEnUnaFrase(horario.franjas)),
     apartados ? `${apartados} ${apartados === 1 ? "rato apartado" : "ratos apartados"}` : null,
     corredor.zona_base ? `Sales de ${corredor.zona_base}` : "Falta decir de dónde sales",
   ];

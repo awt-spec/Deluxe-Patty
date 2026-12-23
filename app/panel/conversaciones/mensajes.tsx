@@ -6,6 +6,7 @@ import type { TipoActividad } from "@/lib/crm/actividades";
 import type { MensajeChat } from "@/lib/panel/chat";
 import { aQuien, type Autor, type Cuerpo, type Entrega, type Persona } from "@/lib/panel/chat-reglas";
 import { hora } from "@/lib/panel/formato-panel";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoAgenda, IconoAlerta, IconoAsistente, IconoCamara, IconoCheck, IconoDobleCheck, IconoDocumento, IconoEstrella, IconoFlecha, IconoMicrofono, IconoReloj } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { EnlaceRapido } from "../ui/enlace-rapido";
@@ -156,7 +157,7 @@ function Mensaje({ pieza, persona, asistente, zona, siFalla, resaltado }: { piez
   const m = todos[0]!;
   const ultimo = todos.at(-1)!;
   const de = DE[m.autor];
-  const nombre = de === "cliente" ? persona : de === "patty" ? asistente : de === "tu" ? "Tú" : "Aviso automático";
+  const nombre = de === "cliente" ? mayuscula(persona) : de === "patty" ? asistente : de === "tu" ? "Tú" : "Aviso automático";
   const conFotos = pieza.tipo === "fotos" || (m.cuerpo.tipo === "foto" && !!m.cuerpo.url);
 
   if (m.descartado)

@@ -454,13 +454,13 @@
 }
 @media (min-width: 900px) {
   .u-chat-reposo {
+    position: relative;
     display: grid;
     flex: 1;
-    align-content: safe center;
+    align-content: start;
     justify-items: center;
-    position: relative;
     min-width: 0;
-    padding: 28px;
+    padding: clamp(28px, 9dvh, 96px) 28px 28px;
     overflow-y: auto;
     background: var(--u-fondo);
   }
@@ -659,15 +659,17 @@
     display: none;
   }
 }
+@container chat (min-width: 510px) {
+  .u-chat-cabeza-telefono {
+    display: block;
+  }
+}
 @container chat (min-width: 640px) {
   .u-chat-desde-640 {
     display: inline-grid;
   }
   .u-chat-hasta-640 {
     display: none;
-  }
-  .u-chat-cabeza-telefono {
-    display: block;
   }
 }
 @container chat (min-width: 860px) {

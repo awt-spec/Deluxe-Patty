@@ -252,6 +252,14 @@ describe("mensajePropuesta", () => {
     expect(t).toContain("¿Te mando fotos o coordinamos una visita?");
   });
 
+  it("saluda con el nombre, nunca con el trato solo; a una empresa o a quien no se sabe cómo se llama, sin nombre", () => {
+    const hola = (nombre: string | null, yaHablan = false) => mensajePropuesta({ nombre }, casa("a"), { nombre_contacto: "Patricia Vargas" }, { yaHablan }).split("\n")[0];
+    expect(hola("Doña Cecilia Mora")).toBe("Hola doña Cecilia, te escribe Patricia.");
+    expect(hola("Sr. Rojas")).toBe("Hola Sr. Rojas, te escribe Patricia.");
+    expect(hola("Doña Cecilia Mora", true)).toMatch(/^Hola doña Cecilia, acaba de entrar una casa/);
+    for (const nadie of [null, "  ", "Doña", "Inversiones del Sol S.A."]) expect(hola(nadie)).toBe("Hola, te escribe Patricia.");
+  });
+
   it("en colones y alquiler, con su moneda", () => {
     const t = mensajePropuesta({ nombre: "Luis" }, casa("b", { operacion: "alquiler", precio: 450000, moneda: "CRC" }), { nombre_contacto: "Patricia" });
     expect(t).toContain("• Alquiler: ₡450.000");

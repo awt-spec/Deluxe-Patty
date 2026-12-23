@@ -26,7 +26,7 @@ export async function Indice({ sesion: { corredor, usuario }, datos, abierta, en
   const revisarBuscador = buscador.tono === "ambar";
   const [buzon, servidor] = (usuario.email ?? "").split("@");
   const renglones: Record<VistaAjustes, Renglon> = {
-    resumen: { Icono: IconoTablero, valor: d.porRevisar ? `${d.porRevisar} ${d.porRevisar === 1 ? "cosa por revisar" : "cosas por revisar"}` : "Nada por revisar", revisar: d.porRevisar > 0, lugares: ["google"] },
+    resumen: { Icono: IconoTablero, valor: d.porRevisar ? `${d.porRevisar} ${d.porRevisar === 1 ? "cosa" : "cosas"} por arreglar` : "Sin fallas", revisar: d.porRevisar > 0, lugares: ["google"] },
     asistente: { Icono: IconoAsistente, valor: d.conexiones.modo.estado, revisar: d.conexiones.modo.tono === "ambar", lugares: ["nombre", "respuesta-automatica", "ir-sola", "tono", "temas"] },
     negocio: { Icono: IconoResumen, valor: `Comisión del ${comisionTexto(Number(corredor.comision_pct ?? 5))} %`, lugares: ["comision"] },
     agenda: { Icono: IconoAgenda, valor: `Plan a las ${horaPlanTexto(horaEnQueLlega(corredor.hora_plan_dia))}`, lugares: ["hora-plan"] },
@@ -73,7 +73,7 @@ export async function Indice({ sesion: { corredor, usuario }, datos, abierta, en
                     {r.valor}
                   </span>
                   {/* En el teléfono, sin sección abierta, el resumen no está a la vista. */}
-                  {v !== abierta && r.lugares.map((l) => <span key={l} className={v === enPantalla ? "u-solo-tel" : undefined} data-patty={`ajustes-${l}`} />)}
+                  {v !== abierta && r.lugares.map((l) => <span key={l} className={v === enPantalla ? "u-ajustes-lugar u-solo-tel" : "u-ajustes-lugar"} data-patty={`ajustes-${l}`} />)}
                 </span>
                 <span className="u-solo-tel" aria-hidden>
                   <IconoFlecha tamano={18} />

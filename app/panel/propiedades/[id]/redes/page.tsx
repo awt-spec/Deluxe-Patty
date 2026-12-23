@@ -52,6 +52,7 @@ export default async function Redes({ params }: { params: Promise<{ id: string }
           conMarca: !!marca,
           sinMejorar,
           asistente: corredor.nombre_asistente ?? "Patty",
+          demo: corredor.activo === false,
         }}
       />
       <MasDeEstaCasa casa={casa} />

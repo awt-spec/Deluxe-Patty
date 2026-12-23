@@ -107,6 +107,12 @@
   color: var(--u-tinta);
 }
 
+/* Mientras se atiende a alguien, el aviso de «Enviado» sale arriba: abajo taparía la caja y los botones de la persona que sigue. */
+.marco.tema:has(.u-revisar-vista:not([hidden]) .u-revisar-atender) > .u-flotante {
+  top: calc(var(--u-barra-alto) + 14px);
+  bottom: auto;
+}
+
 /* La persona: quién es, lo que dijo, la respuesta y qué hacer. */
 .u-revisar-persona {
   display: flex;
@@ -122,8 +128,9 @@
 }
 .u-revisar-persona-renglon {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 0 10px;
   min-width: 0;
 }
 .u-revisar-persona-cuando {
@@ -180,16 +187,30 @@
   justify-self: center;
   min-height: 32px;
 }
+.u-revisar-antes[data-corta] {
+  display: none;
+}
+/* La caja y los botones, juntos y pegados abajo: se ven enteros por larga que sea la conversación, que pasa por detrás. */
+.u-revisar-pie {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--u-borde);
+  border-radius: 0 0 var(--u-radio) var(--u-radio);
+  background: var(--u-superficie);
+}
 .u-revisar-responder {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  padding: 14px var(--u-tarjeta-relleno) 12px;
+  padding: 12px var(--u-tarjeta-relleno) 0;
 }
-.u-revisar-escribir {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+/* Con un nombre larguísimo, la etiqueta de la caja sigue en un renglón. */
+.u-revisar-responder .u-campo-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .u-revisar-sugerida {
   display: flex;
@@ -202,17 +223,34 @@
   min-width: 0;
   color: var(--u-tinta-2);
 }
-.u-revisar-ventana {
-  margin-top: -4px;
-  font-size: var(--u-letra-chica);
-  color: var(--u-tinta-3);
+.u-revisar-escribir {
+  position: relative;
+}
+.u-revisar-usar {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  min-height: 32px;
+}
+.u-revisar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--u-tarjeta-relleno);
+}
+/* Crece con lo escrito mientras deje leer lo que dijo el cliente; después se desplaza por dentro. */
+.u-revisar-pie textarea {
+  min-height: calc(var(--u-revisar-menos, 3) * 1.4em + 22px);
+  max-height: calc(var(--u-revisar-mas, 12) * 1.4em + 22px);
+  overflow-y: auto;
+  field-sizing: content;
 }
 .u-revisar-acciones:focus {
   outline: none;
 }
-.u-revisar-acciones[data-pregunta] {
-  flex-wrap: wrap;
-  align-items: center;
+.u-revisar-acciones-pregunta {
+  margin-right: 4px;
 }
 .u-revisar-atendido {
   display: grid;
@@ -315,16 +353,23 @@
   .u-revisar-pestanas .u-pestana + .u-pestana {
     margin-left: 6px;
   }
-  .u-revisar-hecho {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* Solo lo más importante; lo demás está abajo, en «Sobre…». */
+  .u-revisar-hecho + .u-revisar-hecho {
+    display: none;
+  }
+  .u-revisar-persona {
+    padding-block: 12px;
+  }
+  .u-revisar-dicho {
+    gap: 8px;
+    padding-block: 12px;
   }
   /* Lo de las casas ya lo dice su pestaña. */
-  .u-revisar-resumen > :nth-child(3) {
+  .u-revisar-resumen > [data-casas] {
     display: none;
   }
   .u-revisar-persona-renglon {
+    flex-wrap: nowrap;
     justify-content: space-between;
   }
   /* El nombre se toca con el dedo sin que la tarjeta crezca. */
@@ -359,12 +404,39 @@
     min-height: 44px;
     margin-block: -8px -6px;
   }
+  /* Hasta el borde de la barra de abajo, para que nada asome entre las dos; el círculo del centro sobresale sobre este relleno. */
+  .u-revisar-pie {
+    z-index: 26;
+    bottom: var(--nav-alto);
+    box-shadow: 0 -8px 18px rgb(11 20 26 / 7%);
+  }
+  .u-revisar-responder {
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .u-revisar-responder .u-chat-caja {
+    gap: 8px;
+  }
   .u-revisar-acciones {
-    margin: 0 8px 8px;
+    position: static;
+    padding: 8px var(--u-tarjeta-relleno) calc(var(--nav-saliente) + 8px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .u-revisar-acciones[data-pregunta] {
+    flex-wrap: wrap;
   }
   .u-revisar-acciones-pregunta {
     flex: 1 0 100%;
-    padding: 4px 6px 0;
+    margin-right: 0;
+  }
+  .u-revisar-usar {
+    top: -13px;
+    min-height: 44px;
+  }
+  .u-revisar-responder .u-chat-caja-entendio {
+    display: none;
   }
   /* El menú de la barra de abajo abre hacia arriba. */
   .u-revisar-acciones .u-menu-caja {
@@ -375,22 +447,68 @@
     width: 48px;
     padding: 0;
   }
-  /* El aviso de «Enviado» sale por encima de los botones de la persona que sigue, no sobre ellos. */
-  .marco.tema:has(.u-revisar-acciones) .u-flotante {
-    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 84px + env(safe-area-inset-bottom));
-  }
 }
 
-/* Con poco alto se empieza por lo que dijo el cliente: lo que se le había dicho antes, y de qué día es, está en «Ver lo anterior». */
+/* Con poco sitio se empieza por lo que dijo el cliente: lo que se le había dicho antes, y de qué día es, está en «Ver lo anterior». */
 @media (max-width: 899px), (max-height: 800px) {
+  .u-revisar-hecho {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-revisar-antes {
+    order: 1;
+  }
+  .u-revisar-antes[data-corta] {
+    display: inline-flex;
+  }
   .u-revisar-dicho[data-previo] .u-chat-dia:first-child:not(:has(.u-chat-mensaje + .u-chat-mensaje)),
   .u-revisar-dicho[data-previo] .u-chat-dia:first-child:not(:has(.u-chat-mensaje + .u-chat-mensaje)) + .u-chat-dia > .u-chat-dia-nombre,
   .u-revisar-dicho[data-previo] .u-chat-dia:first-child:has(.u-chat-mensaje + .u-chat-mensaje) :is(.u-chat-dia-nombre, .u-chat-mensaje:first-child) {
     display: none;
   }
+  .u-revisar-dicho .u-chat-dia:only-child > .u-chat-dia-nombre {
+    display: none;
+  }
+  .u-revisar-dicho[data-previo] .u-chat-mensaje:first-child + .u-chat-mensaje {
+    margin-top: 0;
+  }
+  .u-revisar-pie {
+    --u-revisar-mas: 8;
+  }
+  .u-revisar-pie[data-alto="mucho"] {
+    position: static;
+    --u-revisar-mas: 12;
+    box-shadow: none;
+  }
+}
+/* En un teléfono chico la caja solo se pega si es corta; si no, se desplaza con lo demás: primero se lee lo que dijo. */
+@media (max-width: 899px) and (max-height: 779px) {
+  .u-revisar-hechos {
+    display: none;
+  }
+  .u-revisar-pie {
+    --u-revisar-menos: 2;
+  }
+  .u-revisar-pie[data-alto] {
+    position: static;
+    --u-revisar-mas: 12;
+    box-shadow: none;
+  }
+}
+@media (max-width: 899px) and (max-height: 699px) {
+  .u-revisar-pie:not(:has([data-pregunta])) {
+    position: static;
+    --u-revisar-mas: 12;
+    box-shadow: none;
+  }
 }
 
 @media (min-width: 900px) {
+  /* El ⋯ es del teléfono. */
+  .u-revisar-acciones > .u-menu {
+    display: none;
+  }
   .u-revisar-respuestas:not([data-sola]) {
     grid-template-columns: 290px minmax(0, 1fr);
   }
@@ -402,28 +520,14 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  /* Pegada abajo mientras la tarjeta no cabe entera: Mandar siempre está a la vista. A la izquierda, lejos de la asistente que flota. */
-  .u-revisar-acciones {
-    position: sticky;
-    z-index: 5;
-    bottom: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 12px var(--u-tarjeta-relleno);
-    border-top: 1px solid var(--u-borde);
-    border-radius: 0 0 var(--u-radio) var(--u-radio);
-    background: var(--u-superficie);
-  }
-  .u-revisar-acciones-pregunta {
-    margin-right: 4px;
-  }
 }
 /* Con sitio de sobra, lo que hay que saber va al lado y no se repite arriba. */
 @container (min-width: 760px) {
   .u-revisar-dos {
     grid-template-columns: minmax(0, 1fr) 264px;
+  }
+  .u-revisar-acciones .u-boton {
+    padding-inline: 12px;
   }
   .u-revisar-hechos {
     display: none;
@@ -523,7 +627,11 @@
   color: var(--u-tinta-3);
 }
 .u-revisar-casa-cuantos {
+  max-width: 100%;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--u-verde-fuerte);
 }
 .u-revisar-casa-flecha::after {

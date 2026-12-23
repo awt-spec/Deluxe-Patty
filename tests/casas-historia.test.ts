@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerDeCasa, loQueAnoto, textoReserva, textoSinReserva, tituloDeOferta, tituloDeVisita } from "../lib/crm/casas-historia";
+import { leerDeCasa, loQueAnoto, montoDeOferta, textoReserva, textoSinReserva, tituloDeOferta, tituloDeVisita } from "../lib/crm/casas-historia";
 import { textoHistoria } from "../lib/crm/propuestas";
 
 const casa = { titulo: "Casa Los Laureles (con piscina)", codigo: "DP-AB12CD" };
@@ -22,9 +22,11 @@ describe("lo que queda de una casa en la Historia del cliente", () => {
     expect(leerDeCasa("Reservó Casa Uno (P-001) hasta el 31 de febrero de 2027")).toMatchObject({ que: "reservo", hasta: null });
   });
 
-  it("saca el título de una oferta", () => {
-    expect(tituloDeOferta("Oferta de $1.100.000,00 por Casa por estrenar en Escazú")).toBe("Casa por estrenar en Escazú");
-    expect(tituloDeOferta("Oferta de $1.100.000,00")).toBeNull();
+  // Las de antes se guardaron con centavos.
+  it.each(["$1.100.000", "$1.100.000,00"])("saca el título y el monto de una oferta de %s", (monto) => {
+    expect(tituloDeOferta(`Oferta de ${monto} por Casa por estrenar en Escazú`)).toBe("Casa por estrenar en Escazú");
+    expect(tituloDeOferta(`Oferta de ${monto}`)).toBeNull();
+    expect(montoDeOferta(`Oferta de ${monto} por Casa por estrenar en Escazú`)).toBe("$1.100.000");
   });
 });
 

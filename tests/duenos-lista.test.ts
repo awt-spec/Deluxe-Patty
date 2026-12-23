@@ -8,6 +8,7 @@ import {
   listaPedida,
   medidasDueno,
   nombreLista,
+  ordenDeLista,
   otrasEtapas,
   porMetro,
   precioDueno,
@@ -183,5 +184,10 @@ describe("qué sigue", () => {
     ]);
     expect(otrasEtapas("respondio").map((e) => e.clave)).toEqual(["nuevo", "contactado", "visitada", "captado", "publicada"]);
     expect(otrasEtapas("descartado")).toHaveLength(6);
+  });
+
+  it("donde se espera algo del dueño sale primero el que más lleva; en lo demás, lo último que se movió", () => {
+    expect((["contactado", "respondio", "visitada", "conversando", "captado"] as const).map(ordenDeLista)).toEqual(Array(5).fill("asc"));
+    expect((["todos", "nuevo", "mes", "publicada", "descartado", "cayeron"] as const).map(ordenDeLista)).toEqual(Array(6).fill("desc"));
   });
 });

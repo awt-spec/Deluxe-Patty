@@ -14,7 +14,7 @@ const A_LA_VISTA = 8;
 export function LoApartado({ apartado, visitas, zona }: { apartado: RatoApartado[]; visitas: VisitaEnPie[]; zona: string }) {
   const grupos = juntarApartado(apartado, zona);
   const lista = (los: GrupoApartado[]) => (
-    <ul>
+    <ul className="u-horario-apartados">
       {los.map((g) => (
         <li key={g.ids[0]} className="u-horario-apartado">
           <Formulario accion={quitarBloqueoAgenda} alDeshacer={restaurarBloqueo} className="u-horario-apartado-fila">

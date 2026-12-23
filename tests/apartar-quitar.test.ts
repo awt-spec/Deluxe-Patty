@@ -262,8 +262,18 @@ describe("cuando hace falta la IA, tampoco se hace lo contrario", () => {
 
   it("si la entiende bien, quita los dos y nada más", async () => {
     const p = preparar([rato("25"), rato("26"), rato("28")], [{ tipo: "quitar", desde: "2026-12-25" }, { tipo: "quitar", desde: "2026-12-28" }]);
-    expect((await porWhatsApp(p, VARIOS)).accion).toBe("bloqueo");
+    const r = await porWhatsApp(p, VARIOS);
+    expect(r.accion).toBe("bloqueo");
     expect(p.filas.map((f) => f.id)).toEqual(["r2"]);
+    // Le cuenta cuáles eran, para que lo note si no era eso.
+    expect(r.texto).toMatch(/Quité 2 ratos apartados\.[^]*• Viernes 25[^]*• Lunes 28[^]*Ya se pueden agendar visitas ahí[^]*«apartar»/);
+  });
+
+  it("más de diez de una vez se quitan en el panel, viéndolos", async () => {
+    const p = preparar(Array.from({ length: 11 }, (_, i) => rato(`25 ${i + 8}-${i + 9}`)), [{ tipo: "quitar", desde: "2026-12-25" }, { tipo: "quitar", desde: "2026-12-28" }]);
+    const r = await porWhatsApp(p, VARIOS);
+    expect(r).toEqual({ accion: "ayuda", texto: "Son 11 ratos: para no quitar de más, revísalos en el panel, en Agenda → Apartar tiempo." });
+    expect(p.filas).toHaveLength(11);
   });
 
   it("lo que se repite: quita esos días y no los que están en medio", async () => {
@@ -303,20 +313,35 @@ describe("cuando hace falta la IA, tampoco se hace lo contrario", () => {
 
   it("lo que ya estaba apartado y no se quita, no se repite", async () => {
     const p = preparar([rato("25"), rato("29", "Paseo")], [{ tipo: "apartar", desde: "2026-12-29", rato: "todo" }, { tipo: "quitar", desde: "2026-12-25" }]);
-    await porWhatsApp(p, "el martes no puedo y quita lo del viernes");
+    const r = await porWhatsApp(p, "el martes no puedo y quita lo del viernes");
     expect(p.propias()).toEqual([dicho(rato("29"))]);
+    expect(r.texto).toMatch(/^Listo\. Quité 1 rato apartado\.[^]*Esto ya estaba apartado:\n• Martes 29/);
     const solo = preparar([rato("28"), rato("29")], [{ tipo: "apartar", desde: "2026-12-28", rato: "todo" }, { tipo: "apartar", desde: "2026-12-29", rato: "todo" }]);
     expect((await porWhatsApp(solo, "no puedo el lunes ni el martes")).texto).toBe("Eso ya estaba apartado.");
     expect(solo.filas).toHaveLength(2);
   });
 
-  it("si se cae al quitar, el rato nuevo no se pierde", async () => {
+  it("si se cae al quitar, lo dice, no pierde nada, y al repetirlo termina", async () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
     const p = preparar([rato("24")], [{ tipo: "quitar", desde: "2026-12-24" }, { tipo: "apartar", desde: "2026-12-24", rato: "horas", hora_inicio: "14:00", hora_fin: "16:00" }]);
+    const quitar = p.db.repo.quitarBloqueos!;
     p.db.repo.quitarBloqueos = async () => Promise.reject(new Error("caída"));
-    expect((await porWhatsApp(p, "mañana ya puedo, menos de 2 a 4")).accion).toBe("ayuda");
-    expect(p.propias()).toContain(dicho(rato("24")));
+    const r = await porWhatsApp(p, "mañana ya puedo, menos de 2 a 4");
+    expect(r.texto).toMatch(/Aparté 1 rato\.[^]*No pude terminar lo demás/);
+    expect(p.propias()).toEqual([dicho(rato("24")), dicho(rato("24 14-16"))]);
     expect(registro).toHaveBeenCalled();
+    p.db.repo.quitarBloqueos = quitar;
+    expect((await porWhatsApp(p, "mañana ya puedo, menos de 2 a 4")).texto).toMatch(/Quité 1 rato apartado\.[^]*Esto ya estaba apartado:\n• Jueves 24[^\n]*2:00 a 4:00/);
+    expect(p.propias()).toEqual([dicho(rato("24 14-16"))]);
+  });
+
+  it("si se cae antes de hacer nada, no dice que lo hizo", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const p = preparar([rato("25"), rato("28")], [{ tipo: "quitar", desde: "2026-12-25" }, { tipo: "quitar", desde: "2026-12-28" }]);
+    p.db.repo.quitarBloqueos = async () => Promise.reject(new Error("caída"));
+    const r = await porWhatsApp(p, VARIOS);
+    expect(r).toEqual({ accion: "ayuda", texto: "No pude quitarlo ahora. Inténtalo de nuevo o hazlo en el panel, en Agenda → Apartar tiempo." });
+    expect(p.filas).toHaveLength(2);
   });
 
   it.each([

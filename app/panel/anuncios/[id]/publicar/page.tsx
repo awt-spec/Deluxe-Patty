@@ -11,13 +11,12 @@ import { clavePasos } from "@/lib/panel/pasos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../../aviso";
 import { IconoAlerta } from "../../../iconos";
-import { Miniatura } from "../../../miniatura";
 import { AsistentePasos, type PasoGuia } from "../../../pasos/asistente-pasos";
-import { IlusCopiarCampos, IlusFormularioE24, IlusLeerAnuncio } from "../../../pasos/ilustraciones";
+import { IlusFormularioE24, IlusLeerAnuncio } from "../../../pasos/ilustraciones";
 import { BotonEnlace, Cabecera, Enlace, Nota, Pagina, Tarjeta } from "../../../ui/piezas";
 import { BotonAnuncio } from "../../botones";
 import { CopiarAnuncio } from "../../copiar";
-import { Vence } from "../../piezas";
+import { OrdenDeFotos, Vence } from "../../piezas";
 import { VentanasAnuncios } from "../../ventanas";
 import { Comprobar } from "./piezas";
 import "../../anuncios.css";
@@ -69,7 +68,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
 
   const cabecera = (
     <>
-      <Cabecera titulo="Publicar en Encuentra24" apoyo={nombre} migas={[{ texto: "Anuncios", href: "/panel/anuncios" }, { texto: nombre, href: ruta }, { texto: "Publicarlo" }]} />
+      <Cabecera titulo="Publicar en Encuentra24" apoyo={nombre} migas={[{ texto: "Anuncios", href: "/panel/anuncios" }, { texto: "El anuncio", href: ruta }, { texto: "Publicarlo" }]} />
       <Aviso texto={aviso} />
     </>
   );
@@ -101,23 +100,11 @@ export default async function Publicar({ params, searchParams }: { params: Promi
     {
       id: "copiar",
       nombre: "Copiar",
-      titulo: "Copia cada parte",
-      ilustracion: <IlusCopiarCampos />,
+      titulo: "Copia cada parte y pégala en Encuentra24",
       contenido: es && (
         <>
-          <p className="pap-instruccion">Toca Copiar y pégalo en Encuentra24, una parte a la vez.</p>
           <CopiarAnuncio es={es} en={en} fotos={fotos.map((o, i) => `${i + 1}. Foto ${o.numero}: ${o.muestra}`).join("\n")} guia />
-          {fotos.length > 0 && (
-            <ol className="pap-fotos" aria-label="Orden de las fotos">
-              {fotos.map((o, i) => (
-                <li key={`${o.numero}-${i}`}>
-                  {o.url && <Miniatura src={o.url} ancho={240} loading="lazy" />}
-                  <b>{i + 1}</b>
-                  {o.muestra}
-                </li>
-              ))}
-            </ol>
-          )}
+          {fotos.length > 0 && <OrdenDeFotos fotos={fotos} />}
         </>
       ),
     },
@@ -236,7 +223,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
                 {x.texto} {x.href && <Enlace href={x.href}>{x.boton}</Enlace>}
               </p>
             ))}
-            <p>Copiar los textos sirve también en el teléfono. Para el último paso, «Leer este anuncio», hace falta tu computadora con la extensión de Chrome.</p>
+            <p>Los textos los puedes copiar desde el teléfono. El último paso se hace en tu computadora, con la extensión de Chrome.</p>
           </Nota>
         )}
         <AsistentePasos

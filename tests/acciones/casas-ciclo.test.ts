@@ -114,7 +114,7 @@ describe("vender a un interesado", () => {
     const r = await sale(mandar(venderCasa, A_MARCO));
     expect(db.casa(CASA).estado).toBe("vendida");
     expect(db.de("contactos", MARCO)).toMatchObject({ etapa: "cerrado", cierre_propiedad_id: CASA, cierre_precio: 480_000, cierre_comision: 24_000, cierre_moneda: "USD", seguimiento_fecha: null });
-    expect(db.historia(MARCO)).toEqual(["Cerró Casa en Escazú en $480.000,00 · comisión $24.000,00"]);
+    expect(db.historia(MARCO)).toEqual(["Cerró Casa en Escazú en $480.000 · comisión $24.000"]);
     expect(r.aviso).toMatch(/quedó en \$480\.000 y tu comisión es de \$24\.000/);
     // No pidió nada más: las visitas y el anuncio siguen y se dice.
     expect(r.aviso).toMatch(/Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano/);
@@ -511,7 +511,8 @@ describe("pausar y volver a ofrecer", () => {
   it("la visita que está pasando ahora ya no cuenta entre las que vienen", async () => {
     vi.setSystemTime(new Date(Date.parse(String(db.de("citas", VISITA.marco)!.inicio)) + 10 * 60_000));
     expect((await falla(mandar(pausarCasa, { id: CASA, motivo: "arreglos" }))).error).toBe("Tiene 2 visitas por venir: Ana Mora y Luis Solano. Pausarla no las cancela.");
-    expect((await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: ANA }))).aviso).toMatch(/Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano\./);
+    // Ni la de quien se la reserva.
+    expect((await sale(mandar(reservarCasa, { id: CASA, quien: "cliente", cliente: ANA }))).aviso).toBe("Reservada por Ana Mora. Sigue en la agenda la visita de Luis Solano.");
   });
 
   it("pausada otra vez: el mismo motivo no hace nada y otro lo cambia", async () => {

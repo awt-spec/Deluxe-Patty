@@ -14,7 +14,7 @@ import { useAcciones } from "./acciones-cliente";
 
 export type Cuales = "activos" | "cerrados" | "perdidos";
 
-/** Los anchos van en clientes.css: cambian con el espacio que haya. */
+/** Los anchos van en clientes.css: cambian con el espacio que haya. «Más» y «Reabrir» se leen en voz alta pero no se ven. */
 const COLUMNAS: Record<Cuales, ColumnaTabla[]> = {
   activos: [
     { clave: "cliente", titulo: "Cliente", orden: "asc" },
@@ -25,7 +25,7 @@ const COLUMNAS: Record<Cuales, ColumnaTabla[]> = {
     { clave: "valor", titulo: "Valor", orden: "desc", lado: "derecha", tel: "no" },
     { clave: "contacto", titulo: "Último contacto", orden: "desc", tel: "no" },
     { clave: "paso", titulo: "Próximo paso", orden: "asc", tel: "no" },
-    { clave: "mas", titulo: "", tel: "no" },
+    { clave: "mas", titulo: "Más", tel: "no" },
   ],
   cerrados: [
     { clave: "cliente", titulo: "Cliente", orden: "asc" },
@@ -34,7 +34,7 @@ const COLUMNAS: Record<Cuales, ColumnaTabla[]> = {
     { clave: "comision", titulo: "Tu comisión", orden: "desc", lado: "derecha", tel: "no" },
     { clave: "fecha", titulo: "Cerró", orden: "desc", tel: "no" },
     { clave: "tardo", titulo: "Tardó", orden: "asc", tel: "no" },
-    { clave: "mas", titulo: "", tel: "no" },
+    { clave: "mas", titulo: "Más", tel: "no" },
   ],
   perdidos: [
     { clave: "cliente", titulo: "Cliente", orden: "asc" },
@@ -42,8 +42,8 @@ const COLUMNAS: Record<Cuales, ColumnaTabla[]> = {
     { clave: "cuando", titulo: "Cuándo", orden: "desc", tel: "no" },
     { clave: "busca", titulo: "Qué buscaba", tel: "no" },
     { clave: "sirven", titulo: "Le sirven hoy", orden: "desc", tel: "no" },
-    { clave: "reabrir", titulo: "", tel: "no" },
-    { clave: "mas", titulo: "", tel: "no" },
+    { clave: "reabrir", titulo: "Reabrir", tel: "no" },
+    { clave: "mas", titulo: "Más", tel: "no" },
   ],
 };
 
@@ -250,7 +250,7 @@ function Casa({ f }: { f: FilaLista }) {
       ) : (
         (ofrecio || detalle) && (
           <small className="u-corto" title={otros.length ? `También la quiere${otros.length === 1 ? "" : "n"}: ${otros.join(", ")}` : undefined}>
-            {/* En una laptop no caben los dos: el monto en negrita ya dice que ofreció. */}
+            {/* Con menos espacio no caben los dos: el monto en negrita ya dice que ofreció. */}
             {ofrecio && <span className={detalle ? "u-clientes-ofrecio" : undefined}>{detalle ? `${ofrecio} · ` : ofrecio}</span>}
             {detalle}
           </small>

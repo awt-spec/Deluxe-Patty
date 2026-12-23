@@ -1,5 +1,6 @@
 import { conPunto, etiquetaHorario, horaCorta } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
+import { nombreParaSaludar } from "../crm/como-saludar";
 import { telefonoBonito } from "../crm/perfil";
 import type { AccionPendiente } from "../datos/tipos";
 import { leerContenidoAdjunto, leerMedioCliente, leerNotaDeVoz } from "./adjuntos-chat";
@@ -283,8 +284,15 @@ export function escribioDespues<M extends Pick<FilaMensaje, "direccion" | "creat
 
 export type Persona = { nombre: string | null; telefono: string };
 
-/** "Laura" o, si no se sabe el nombre, "+506 8800 0004". */
-export const aQuien = (c: Persona): string => c.nombre?.trim().split(/\s+/)[0] || telefonoBonito(c.telefono);
+/**
+ * Cómo se le nombra dentro de una frase: "Laura", "doña Cecilia"; de una empresa, su nombre completo; sin nombre, "+506 8800 0004". Al
+ * empezar una frase va con `mayuscula`.
+ */
+export function aQuien(c: Persona): string {
+  const nombre = nombreParaSaludar(c.nombre) ?? c.nombre?.trim();
+  if (!nombre) return telefonoBonito(c.telefono);
+  return nombre.length > 24 ? `${nombre.slice(0, 24).trimEnd()}…` : nombre;
+}
 
 /** "Enviado a Laura." Sin saber a quién (no debería pasar), "Enviado." */
 export const enviadoA = (c: Persona | null | undefined): string => (c ? `Enviado a ${aQuien(c)}.` : "Enviado.");

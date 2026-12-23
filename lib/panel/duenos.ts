@@ -1,4 +1,5 @@
 import { diasEntreFechas } from "../agenda/tiempo";
+import { nombreParaSaludar } from "../crm/como-saludar";
 import { sumar, type Montos } from "../crm/dinero";
 import { mesLocal } from "../crm/ganado";
 import { diaEn, fechaCorta } from "../formato";
@@ -209,8 +210,8 @@ export function haceCuanto(iso: string | null, ahora: number, zona?: string): st
 
 /** El primer mensaje, amable y corto, que el corredor le manda él mismo al dueño. Sin cifras ni promesas. */
 export function mensajeParaDueno({ nombre, titulo, zona, corredor }: { nombre?: string | null; titulo?: string | null; zona?: string | null; corredor?: string | null }): string {
-  const primerNombre = (nombre ?? "").trim().split(/\s+/)[0]?.replace(/[^\p{L}'-]/gu, "") ?? "";
-  const saludo = primerNombre && primerNombre.length > 1 ? `Hola, ${primerNombre}, buenas.` : "Hola, buenas.";
+  const conQue = nombreParaSaludar(nombre);
+  const saludo = conQue ? `Hola, ${conQue}, buenas.` : "Hola, buenas.";
   const quien = (corredor ?? "").trim() ? ` Le escribo de ${(corredor ?? "").trim()}, corredores de bienes raíces.` : " Soy corredora de bienes raíces.";
   const casa = (titulo ?? "").trim() ? `su anuncio «${(titulo ?? "").trim().slice(0, 80)}»` : "su anuncio";
   const donde = (zona ?? "").trim() ? ` en ${(zona ?? "").trim()}` : "";

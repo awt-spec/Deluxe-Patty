@@ -70,7 +70,7 @@ describe("resumen acumulado", () => {
     const plan = acumularPlan(duda, { ...NADA, irAAjustes: true });
     expect(plan.duda).toBe("¿tiene piscina?");
     expect(plan.irAAjustes).toBe(true);
-    expect(enlacesCerebro([plan]).map((e) => e.texto)).toEqual(["Ver sus preguntas"]);
+    expect(enlacesCerebro([plan]).map((e) => e.texto)).toEqual(["Sus preguntas"]);
   });
   it("acumula los tres tipos y no repite enlaces", () => {
     const a = acumularPlan(undefined, { ...NADA, correccion: { original: "a", corregido: "b" } });

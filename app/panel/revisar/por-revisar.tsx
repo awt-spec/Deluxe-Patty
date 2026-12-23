@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
 import { abrirEnFila, listaDeCodigos, nombresRepetidos, textosPorChat } from "@/lib/panel/revisar-reglas";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoDesplegar, IconoFlecha } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { Hoja } from "../ui/hoja";
@@ -89,14 +90,17 @@ export function PorRevisar({
     if (!aqui?.offsetParent) return;
     window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
     if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
-    if (aqui.getBoundingClientRect().top < 0) aqui.scrollIntoView({ block: "start" });
+    // Un momento después: primero la pantalla se queda donde estaba (vistas.tsx).
+    requestAnimationFrame(() => {
+      if (aqui.getBoundingClientRect().top < 0) aqui.scrollIntoView({ block: "start" });
+    });
   }, [abierta]);
 
   const accionesDe = ({ id, cliente, propuesta }: Espera): AccionesChat => {
     const cajas = [id, propuesta?.mensaje];
     /** Si ya pasó a otra persona, el motivo no tiene dónde salir: va en el aviso de abajo, con su nombre. */
     const falla = (motivo: string) => {
-      if (!document.getElementById(`atender-${id}`)) avisar({ texto: `${aQuien(cliente)}: ${motivo}`, tono: "mal" });
+      if (!document.getElementById(`atender-${id}`)) avisar({ texto: `${mayuscula(aQuien(cliente))}: ${motivo}`, tono: "mal" });
     };
     const suya =
       (accion: Accion, olvida = true): Accion =>
@@ -143,7 +147,7 @@ export function PorRevisar({
       <div className="u-revisar-detalle" ref={caja}>
         {fila.seFue && (
           <Nota>
-            {aQuien(fila.seFue)} ya no espera nada. <Enlace href={`/panel/conversaciones/${fila.seFue.id}`}>Ver su chat</Enlace>
+            {mayuscula(aQuien(fila.seFue))} ya no espera nada. <Enlace href={`/panel/conversaciones/${fila.seFue.id}`}>Ver su chat</Enlace>
           </Nota>
         )}
         {t && tarjetas.length > 1 && (

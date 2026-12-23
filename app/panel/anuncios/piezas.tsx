@@ -1,7 +1,8 @@
+import type { TextoDeAnuncio } from "@/lib/anuncios/datos";
 import { cuandoVence, direccionDe } from "@/lib/anuncios/pantalla";
 import type { RendimientoAnuncio } from "@/lib/anuncios/rendimiento";
 import { montoExacto, type Montos } from "@/lib/crm/dinero";
-import { IconoCasa } from "../iconos";
+import { IconoCamara, IconoCasa } from "../iconos";
 import { Miniatura } from "../miniatura";
 import type { AnuncioAbierto } from "./ventanas";
 
@@ -10,11 +11,28 @@ import type { AnuncioAbierto } from "./ventanas";
 /** Lo que necesitan los botones y las ventanas de un anuncio. */
 export const paraAbrir = (a: RendimientoAnuncio): AnuncioAbierto => ({ id: a.id, nombre: a.nombre, url: direccionDe(a), vence_en: a.vence_en, casa: a.casa?.id ?? null });
 
-export function FotoCasa({ foto }: { foto: string | null }) {
+export function FotoCasa({ foto, ancho = 120 }: { foto: string | null; ancho?: 120 | 240 }) {
   return (
     <span className="u-anuncios-foto" aria-hidden>
-      {foto ? <Miniatura src={foto} ancho={120} loading="lazy" /> : <IconoCasa tamano={20} />}
+      {foto ? <Miniatura src={foto} ancho={ancho} loading="lazy" /> : <IconoCasa tamano={20} />}
     </span>
+  );
+}
+
+/** Las fotos numeradas como van en Encuentra24. */
+export function OrdenDeFotos({ fotos }: { fotos: TextoDeAnuncio["fotos"] }) {
+  return (
+    <ol className="u-anuncios-fotos" aria-label="Orden de las fotos">
+      {fotos.map((f, i) => (
+        <li key={`${f.numero}-${i}`} className="u-anuncios-foto-orden">
+          <span className="u-anuncios-foto-caja">
+            {f.url ? <Miniatura src={f.url} ancho={240} loading="lazy" /> : <IconoCamara tamano={20} />}
+            <b className="u-anuncios-numero">{i + 1}</b>
+          </span>
+          {f.url ? f.muestra : `${f.muestra} (esa foto ya no está)`}
+        </li>
+      ))}
+    </ol>
   );
 }
 

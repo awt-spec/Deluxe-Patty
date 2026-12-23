@@ -5,6 +5,7 @@ import { todas } from "@/lib/datos/todas";
 import type { Corredor } from "@/lib/datos/tipos";
 import { leerSenales } from "@/lib/encuentra24/senales";
 import { errorSeguro } from "@/lib/monitoreo/errores";
+import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { esEtapaDueno, etapaDeCaida, razonesDueno, type CifrasDuenos, type PasoEmbudo } from "@/lib/panel/duenos";
 import { duenosDe, type Dueno } from "@/lib/panel/duenos-datos";
 import { detallePedido, loQuePiden, tituloPedido, zonasDe, type CasaActiva, type ClientePide } from "@/lib/panel/duenos-demanda";
@@ -106,7 +107,7 @@ async function leerDemanda(supabase: SupabaseClient, corredorId: string): Promis
     // Sin nombre, su teléfono: es como sale en Clientes.
     return { clientes: clientes.map(({ telefono, ...c }) => ({ ...c, nombre: c.nombre?.trim() || telefonoBonito(telefono) })), casas };
   } catch (e) {
-    console.error(JSON.stringify({ evento: "error_lo_que_piden", corredorId, error: errorSeguro(e) }));
+    reportarFalla("error_lo_que_piden", { corredorId, error: errorSeguro(e) });
     return null;
   }
 }

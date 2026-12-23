@@ -1,8 +1,7 @@
-import type { Dependencias } from "../asistente/contexto";
 import type { Repositorio } from "../datos/repositorio";
 import type { Corredor } from "../datos/tipos";
 import { errorSeguro } from "../monitoreo/errores";
-import { cabeEnLoPedido, empacarPropuesta, operacionDeLectura, resumenGuardado } from "./apartar-ia";
+import { cabeEnLoPedido, empacarPropuesta, operacionDeLectura, resumenGuardado, type RangoQuitar } from "./apartar-ia";
 import { describirQuitar, type Lectura, type PedidoQuitar } from "./bloquear";
 import { conPunto, rangoBloqueo } from "./formato";
 import { aUtc, fechaIso, fechaLocal, minutosLocales } from "./tiempo";
@@ -12,7 +11,7 @@ import { aUtc, fechaIso, fechaLocal, minutosLocales } from "./tiempo";
 // quitar de más abre un rato en que el corredor no puede, y ahí le cae una visita. Por WhatsApp se quita de una vez y se
 // le cuenta qué era; en el chat de Patty queda como propuesta y se confirma en Apartar tiempo.
 
-interface Rato {
+export interface Rato {
   id: string;
   inicio: Date;
   fin: Date;
@@ -23,7 +22,7 @@ type Quitar = Extract<Lectura, { accion: "quitar" }>;
 type Duda = Extract<Lectura, { accion: "duda" }>;
 
 /** Más que esto de un solo mensaje se quita en el panel, viéndolo. */
-const MAX_DE_UNA_VEZ = 10;
+export const MAX_DE_UNA_VEZ = 10;
 const MAX_EN_LISTA = 6;
 /** Sin día («quita lo que aparté») se le muestran los próximos. */
 const DIAS_SIN_FECHA = 90;
@@ -71,10 +70,21 @@ async function buscar(leer: NonNullable<Repositorio["bloqueosEntre"]>, corredor:
   return { ratos, largos, falta: ratos.length > MAX_DE_UNA_VEZ ? "muchos" : null };
 }
 
+/**
+ * De lo apartado que toca esos días (ya revisados), lo que se va porque cabe entero en alguno y lo que dura más, que se
+ * queda. Se pregunta antes de apartar lo nuevo del mismo mensaje: así «mañana ya puedo, menos de 2 a 4» no se lo lleva.
+ */
+export async function repartirApartado(leer: NonNullable<Repositorio["bloqueosEntre"]>, corredorId: string, dias: RangoQuitar[], ahora: Date): Promise<{ suyos: Rato[]; largos: Rato[] }> {
+  const tocan = (await Promise.all(dias.map((q) => leer(corredorId, new Date(q.inicio), new Date(q.fin))))).flat();
+  const vigentes = [...new Map(tocan.filter((b) => b.fin > ahora).map((b) => [b.id, b])).values()].sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
+  const cabe = (b: Rato) => dias.some((q) => cabeEnLoPedido(b, q, ahora));
+  return { suyos: vigentes.filter(cabe), largos: vigentes.filter((b) => !cabe(b)) };
+}
+
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Los textos, armados por el código: `v` es la viñeta (• en WhatsApp, - en el chat del panel). */
-function textos(corredor: Corredor, v: "•" | "-") {
+export function textos(corredor: Corredor, v: "•" | "-") {
   const zona = corredor.zona_horaria;
   const lista = (ratos: Rato[]) =>
     [
@@ -98,7 +108,7 @@ function textos(corredor: Corredor, v: "•" | "-") {
 type Textos = ReturnType<typeof textos>;
 
 /** Lo que toca ese día sin caber en lo que pidió: se queda, y se le dice cómo quitarlo. */
-const sigueApartado = (largos: Rato[], t: Textos) =>
+export const sigueApartado = (largos: Rato[], t: Textos) =>
   largos.length ? `Esto no es justo lo que me dijiste y sigue apartado:\n${t.lista(largos)}\n\nPara quitarlo escríbeme ${t.frase(largos)}.` : null;
 
 /** Lo que se contesta cuando no se quita nada: qué hay ahí y cómo decírselo para que quede claro. */
@@ -173,64 +183,4 @@ export async function contestarConPatty(
     console.error(JSON.stringify({ evento: "error_patty_quitar", corredorId: corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No pude leer lo que tienes apartado. Inténtalo de nuevo o hazlo en Apartar tiempo." };
   }
-}
-
-/**
- * Para el camino con IA por WhatsApp («el martes dentista y quita lo del viernes»). whatsapp-apartar.ts primero aparta y
- * después quita todo lo que toque el rango; así «mañana ya puedo, menos de 2 a 4» se quedaba sin el rato de 2 a 4. Aquí se
- * le entrega para quitar solo lo que cabe entero y no es de este mismo mensaje, y al final se cuenta lo que quedó igual.
- */
-export function quitandoSoloLoQueCabe(
-  deps: Pick<Dependencias, "repo" | "cerebro">,
-  corredor: Corredor,
-  ahora: Date,
-): { deps: Pick<Dependencias, "repo" | "cerebro">; quedaron: () => string | null } {
-  const { repo, cerebro } = deps;
-  const { bloqueosEntre: leer, quitarBloqueos: borrar } = repo;
-  const entender = cerebro.entenderApartado;
-  if (!leer || !borrar || !entender) return { deps, quedaron: () => null };
-  const largos = new Map<string, Rato>();
-  const nuevos = new Set<string>();
-  const clave = (inicio: Date, fin: Date) => `${inicio.getTime()}-${fin.getTime()}`;
-  /** Ratos nuevos que ya estaban dentro de otro: solo hace falta crearlos si ese otro se quita. */
-  const cubiertos: { inicio: Date; fin: Date; motivo: string | null; por: string[] }[] = [];
-  let tambienQuita = false;
-  return {
-    deps: {
-      cerebro: {
-        ...cerebro,
-        entenderApartado: async (...x) => {
-          const r = await entender(...x);
-          tambienQuita = r.operaciones.some((o) => o?.tipo === "quitar");
-          return r;
-        },
-      },
-      repo: {
-        ...repo,
-        datosAgenda: async (...x) => {
-          const datos = await repo.datosAgenda(...x);
-          // «Ya estaba apartado» no vale si lo que lo cubre se va: eso lo resuelve crearBloqueo.
-          return tambienQuita ? { ...datos, bloqueos: [] } : datos;
-        },
-        crearBloqueo: async (corredorId, inicio, fin, motivo) => {
-          const por = tambienQuita ? (await leer(corredorId, inicio, fin)).filter((b) => b.inicio <= inicio && b.fin >= fin).map((b) => b.id) : [];
-          if (por.length) return void cubiertos.push({ inicio, fin, motivo, por });
-          await repo.crearBloqueo(corredorId, inicio, fin, motivo);
-          nuevos.add(clave(inicio, fin));
-        },
-        bloqueosEntre: async (corredorId, desde, hasta) => {
-          const tocan = (await leer(corredorId, desde, hasta)).filter((b) => b.fin > ahora && !nuevos.has(clave(b.inicio, b.fin)));
-          const cabe = (b: Rato) => cabeEnLoPedido(b, { inicio: desde, fin: hasta }, ahora);
-          for (const b of tocan) if (!cabe(b)) largos.set(b.id, b);
-          return tocan.filter(cabe);
-        },
-        quitarBloqueos: async (corredorId, ids) => {
-          // Antes de quitar, para que ese rato no quede libre ni un momento.
-          for (const c of cubiertos) if (c.por.every((id) => ids.includes(id))) await repo.crearBloqueo(corredorId, c.inicio, c.fin, c.motivo);
-          await borrar(corredorId, ids);
-        },
-      },
-    },
-    quedaron: () => sigueApartado([...largos.values()], textos(corredor, "•")),
-  };
 }

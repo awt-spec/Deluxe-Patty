@@ -11,7 +11,7 @@ import { anotarActividad, cumplirSeguimiento, deshacerCambio, guardarSeguimiento
 import type { useAcciones } from "./acciones-cliente";
 
 // El «⋯» de cada cliente. Es una sola ventana para toda la lista: se pone junto al botón que se tocó (arriba si abajo no cabe) y en el
-// teléfono sube desde abajo. Se recorre con las flechas y se cierra con Escape, al tocar fuera o al deslizar la página.
+// teléfono sube desde abajo. Se recorre con las flechas y se cierra con Escape, al tocar fuera o si su botón sale de la vista.
 
 export type PaginaMenu = "todo" | "etapa" | "recordar";
 export interface MenuAbierto {
@@ -52,11 +52,12 @@ export function MenuCliente({
     colocar(d, abierto.boton);
     // De una página del menú a otra, el foco va a su primera opción: la que se tocó ya no está.
     if (cambio) d.querySelector<HTMLElement>(".u-menu-opcion")?.focus();
-    const deslizar = (e: Event) => {
-      if (e.target instanceof Node && !d.contains(e.target)) alCerrar();
+    // La página puede venir deslizándose todavía cuando se toca el botón: el menú se va con él en vez de cerrarse solo.
+    const seguir = (e: Event) => {
+      if (e.target instanceof Node && !d.contains(e.target) && !colocar(d, abierto.boton)) alCerrar();
     };
-    document.addEventListener("scroll", deslizar, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", deslizar, { capture: true });
+    document.addEventListener("scroll", seguir, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", seguir, { capture: true });
   }, [abierto, alCerrar]);
 
   const flechas = (e: React.KeyboardEvent) => {
@@ -104,14 +105,15 @@ export function MenuCliente({
   );
 }
 
-/** Debajo del botón y pegado a su derecha; si no cabe, arriba. En el teléfono manda el CSS. */
-function colocar(d: HTMLDialogElement, boton: HTMLElement) {
+/** Debajo del botón y pegado a su derecha; si no cabe, arriba. En el teléfono manda el CSS. Dice si el botón sigue a la vista. */
+function colocar(d: HTMLDialogElement, boton: HTMLElement): boolean {
   if (window.matchMedia("(max-width: 899px)").matches) {
     d.style.removeProperty("left");
     d.style.removeProperty("top");
-    return;
+    return true;
   }
   const b = boton.getBoundingClientRect();
+  if (!boton.isConnected || b.bottom < 0 || b.top > window.innerHeight) return false;
   const { width, height } = d.getBoundingClientRect();
   const margen = 8;
   const abajo = b.bottom + 6;
@@ -119,6 +121,7 @@ function colocar(d: HTMLDialogElement, boton: HTMLElement) {
   const y = abajo + height <= window.innerHeight - margen ? abajo : arriba >= margen ? arriba : window.innerHeight - margen - height;
   d.style.left = `${Math.max(margen, Math.min(b.right - width, window.innerWidth - margen - width))}px`;
   d.style.top = `${Math.max(margen, y)}px`;
+  return true;
 }
 
 type Icono = (p: { tamano?: number }) => React.ReactNode;

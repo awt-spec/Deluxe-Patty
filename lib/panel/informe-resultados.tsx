@@ -16,6 +16,7 @@ import {
   cambiosDeGanado,
   contraLoQuePide,
   cuantos,
+  detalleDelTotal,
   diaCorto,
   diasHastaCerrar,
   dineroEnFrase,
@@ -322,15 +323,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
           {totalesDeCierres(cierres.filas).map((t) => (
             <Texto key={t.moneda} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
               <Texto style={{ fontWeight: 600 }}>En {NOMBRE_MONEDA[t.moneda]}: </Texto>
-              {[
-                `${montoExacto(t.comision, t.moneda)} en comisiones`,
-                cuantos(t.cierres, "cierre", "cierres"),
-                t.vendido > 0 && `${montoExacto(t.vendido, t.moneda)} vendidos`,
-                t.rentas > 0 && `${montoExacto(t.rentas, t.moneda)} al mes en alquileres`,
-                t.sinComision > 0 && `${t.sinComision} sin comisión anotada`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              {[t.comision > 0 ? `${montoExacto(t.comision, t.moneda)} en comisiones` : "Falta tu comisión", ...detalleDelTotal(t)].join(" · ")}
             </Texto>
           ))}
           <Frase tema={tema}>{fraseCierres(cierres.filas)}</Frase>

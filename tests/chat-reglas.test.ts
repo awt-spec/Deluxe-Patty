@@ -258,6 +258,14 @@ describe("a quién", () => {
     expect(enviadoA(null)).toBe("Enviado.");
     expect(aQuien({ nombre: null, telefono: "+50688000004" })).toBe("+506 8800 0004");
   });
+  it("«Doña» o «Sr.» van con el nombre que sigue; una empresa, con el suyo completo", () => {
+    const a = (nombre: string) => aQuien({ nombre, telefono: "+50688000004" });
+    expect(["Doña Cecilia Mora", "Sr. Rojas", "LAURA MÉNDEZ"].map(a)).toEqual(["doña Cecilia", "Sr. Rojas", "Laura"]);
+    expect(enviadoA({ nombre: "Doña Cecilia Mora", telefono: "+50688000004" })).toBe("Enviado a doña Cecilia.");
+    expect(a("Inversiones del Sol")).toBe("Inversiones del Sol");
+    expect(a("Doña")).toBe("Doña");
+    expect(a("Grupo Inmobiliario del Pacífico Central Sociedad Anónima")).toBe("Grupo Inmobiliario del P…");
+  });
   it("cita lo que dijo en una línea y sin alargarse", () => {
     expect(citar("Mejor\nel *viernes*")).toBe("«Mejor el viernes»");
     expect(citar("a".repeat(200), 10)).toBe(`«${"a".repeat(10)}…»`);

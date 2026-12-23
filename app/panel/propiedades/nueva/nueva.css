@@ -54,6 +54,7 @@
 }
 .u-casanueva-lugar-titulo::after {
   content: "Cambiar";
+  flex: none;
   font-weight: 600;
   color: var(--u-verde-fuerte);
 }
@@ -162,7 +163,8 @@
 }
 /* Con lupa del 200 % en una computadora chica tampoco caben los detalles de tres en fila. */
 @media (min-width: 900px) and (max-width: 1099px) {
-  .u-casanueva-forma-detalle {
+  .u-casanueva-forma-detalle,
+  .u-casanueva-pieza-nombre > svg {
     display: none;
   }
 }
@@ -601,11 +603,6 @@
   .u-casanueva-seccion-cabeza {
     padding: 14px var(--u-tarjeta-relleno) 0;
   }
-  .u-casanueva-llenar .u-casanueva-seccion[data-bloque="precio"] .u-casanueva-campos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    column-gap: 20px;
-  }
   .u-casanueva-llenar .u-casanueva-dos,
   .u-casanueva-quedo .u-casanueva-dos {
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -617,6 +614,13 @@
     bottom: 16px;
     margin-top: var(--u-hueco);
     box-shadow: var(--u-sombra-alta);
+  }
+}
+@media (min-width: 1180px) {
+  .u-casanueva-llenar .u-casanueva-seccion[data-bloque="precio"] .u-casanueva-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 20px;
   }
 }
 @media (max-width: 899px) {

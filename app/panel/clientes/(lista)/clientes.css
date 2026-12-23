@@ -431,6 +431,11 @@
     padding-left: 0;
     text-align: right;
   }
+  /* Columnas de botones: su título es solo para quien oye la pantalla. */
+  .u-clientes-tabla .u-tabla-titulo:last-child,
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(6) {
+    font-size: 0;
+  }
   /* Un nombre larguísimo se corta en su columna. */
   .u-clientes-tabla .u-fila-texto {
     grid-template-columns: minmax(0, 1fr);
@@ -499,6 +504,9 @@
     .u-clientes-busca-aqui {
       display: grid;
     }
+    .u-clientes-ofrecio {
+      display: none;
+    }
   }
   @container clientes (max-width: 999px) {
     [data-cuales="activos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(7) {
@@ -515,8 +523,7 @@
       white-space: normal;
       text-wrap: balance;
     }
-    .u-clientes-datos:not(:last-child),
-    .u-clientes-ofrecio {
+    .u-clientes-datos:not(:last-child) {
       display: none;
     }
   }

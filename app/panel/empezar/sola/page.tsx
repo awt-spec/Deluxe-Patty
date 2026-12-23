@@ -50,7 +50,7 @@ export default async function ContestarSola({ searchParams }: { searchParams: Pr
       <div className="u-ajustes-contenido" data-patty="sola-guia">
         <div className="u-ajustes-columnas">
           <Columna>
-            <Tarjeta titulo="Cómo le ha ido" apoyo="Sus respuestas de los últimos 30 días." dataPatty="sola-paso-como">
+            <Tarjeta titulo="Cómo le ha ido" apoyo="Sus respuestas de los últimos 30 días" dataPatty="sola-paso-como">
               {!barras && <Nota tono="ambar">No se pudo leer cómo le ha ido. Vuelve a abrir esta pantalla en un momento.</Nota>}
               {barras && respuestas > 0 && (
                 <div data-patty="sola-cifras">

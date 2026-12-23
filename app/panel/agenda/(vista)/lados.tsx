@@ -1,5 +1,6 @@
 import type { Franja } from "@/lib/agenda/disponibilidad";
 import { etiquetaCorta, rangoBloqueo } from "@/lib/agenda/formato";
+import { zonaDeCasa } from "@/lib/agenda/ruta";
 import type { Corredor } from "@/lib/datos/tipos";
 import type { Apartado, MiDia } from "@/lib/panel/agenda-datos";
 import { cuantoLibre, enlaceAgenda, mayuscula, nombreDe, ratosLibres, sinRatosLibres } from "@/lib/panel/agenda-vista";
@@ -39,7 +40,7 @@ export function PorAnotar({ visitas, zona }: { visitas: MiDia["porAnotar"]; zona
                   <span className="u-fila-titulo">{nombre}</span>
                   <span className="u-fila-detalle">
                     {etiquetaCorta(new Date(v.inicio), zona)}
-                    {v.casa && ` · ${v.casa.titulo}`}
+                    {v.casa && ` · ${zonaDeCasa(v.casa) ?? v.casa.titulo}`}
                   </span>
                 </span>
                 <span className="u-fila-derecha u-agenda-anotar">

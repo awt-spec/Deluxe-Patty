@@ -40,7 +40,7 @@ export function SeccionCuenta({ sesion: { corredor, corredores, usuario }, ahora
           </div>
         </Tarjeta>
         {corredores.length > 1 && (
-          <Tarjeta titulo="Ver la cuenta de otro corredor" apoyo="Solo soporte.">
+          <Tarjeta titulo="Ver la cuenta de otro corredor" apoyo="Solo soporte">
             <form action={elegirCorredor} className="u-ajustes-agregar">
               <CampoLista nombre="corredor" etiqueta="Corredor" valor={corredor.id} opciones={corredores.map((c) => ({ valor: c.id, nombre: c.nombre }))} />
               <BotonEnviar tipo="normal" texto="Ver" pendiente="Abriendo…" />

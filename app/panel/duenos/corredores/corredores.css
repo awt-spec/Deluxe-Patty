@@ -9,9 +9,43 @@
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
+.u-duenos-conocido-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
 .u-duenos-conocido-cuando {
   display: grid;
   gap: 1px;
+}
+.u-duenos-conocidos-como {
+  display: grid;
+  gap: 10px;
+}
+.u-duenos-conocidos-modo {
+  font-size: var(--u-letra);
+  line-height: 1.5;
+  color: var(--u-tinta-2);
+}
+@media (min-width: 900px) {
+  /* El nombre se queda con lo que sobra. */
+  .u-duenos-conocidos .u-tabla {
+    table-layout: fixed;
+  }
+  .u-duenos-conocidos .u-tabla-titulo:nth-child(2) {
+    width: 214px;
+  }
+  .u-duenos-conocidos .u-tabla-titulo:nth-child(3) {
+    width: 142px;
+  }
+  .u-duenos-conocidos .u-tabla-titulo:nth-child(4) {
+    width: 100px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1399px) {
+  .u-duenos-conocidos :is(.u-tabla-titulo, .u-tabla-celda):nth-child(3) {
+    display: none;
+  }
 }
 @media (max-width: 899px) {
   /* Agregar va arriba, plegado; la lista, enseguida. */

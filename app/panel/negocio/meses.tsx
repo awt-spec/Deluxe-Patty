@@ -53,7 +53,8 @@ function UnaMoneda({ meses, moneda, varias, aqui }: { meses: MesDibujado[]; mone
   const [enPc, enTel] = [mayor(meses), mayor(meses.slice(-EN_TELEFONO))];
   return (
     <figure className={aqui ? "u-resultados-moneda-una" : "u-resultados-moneda-una u-solo-pc"}>
-      {varias && <figcaption className="u-resultados-moneda-titulo u-solo-pc">En {NOMBRE_MONEDA[moneda]}</figcaption>}
+      {/* En el teléfono lo dice el botón elegido; si hay una sola moneda, este renglón, porque ahí los montos van sin su signo. */}
+      <figcaption className={`u-resultados-moneda-titulo ${varias ? "u-solo-pc" : "u-solo-tel"}`}>En {NOMBRE_MONEDA[moneda]}</figcaption>
       <ol className="u-resultados-columnas" aria-label={`Comisiones por mes en ${NOMBRE_MONEDA[moneda]}`}>
         {meses.map((m) => (
           <UnMes key={m.clave} m={m} moneda={moneda} alto={{ "--alto": m.ganado[moneda] / enPc, "--alto-tel": m.ganado[moneda] / enTel } as CSSProperties} />
@@ -74,7 +75,10 @@ function UnMes({ m, moneda, alto }: { m: MesDibujado; moneda: Moneda; alto: CSSP
           <>
             <span className="u-resultados-mes-monto">
               <span className="u-resultados-mes-exacto">{montoExacto(monto, moneda)}</span>
-              <span className="u-resultados-mes-corto">{montoCorto(monto, moneda)}</span>
+              <span className="u-resultados-mes-corto">
+                <span className="u-resultados-mes-signo">{SIGNO[moneda]}</span>
+                {montoCorto(monto, moneda).slice(1)}
+              </span>
             </span>
             <span className="u-resultados-mes-barra" />
           </>

@@ -121,6 +121,7 @@ describe("Entender lo que dijo, y no lo contrario", () => {
     expect(p.dudas).toEqual([]);
     expect(p.quitar.map((q) => [q.id, q.texto])).toEqual([[BL_PROPIO, "Viernes 20 de noviembre, todo el día"]]);
     expect(estado.sesion!.supabase.escrituras).toEqual([]);
+    expect(entenderApartado).not.toHaveBeenCalled();
   });
 
   it("si ese día no hay nada propio, lo dice", async () => {
@@ -233,3 +234,42 @@ describe("«¿Era de la mañana?» (cambiarAMananaPanel)", () => {
   });
 });
 
+
+const VACACIONES = "70000000-0000-4000-8000-000000000003";
+/** Vacaciones del 18 al 25 de noviembre: tocan el viernes 20, pero son mucho más que ese día. */
+const vacaciones = { id: VACACIONES, corredor_id: ID.deluxe, inicio: "2026-11-18T06:00:00Z", fin: "2026-11-26T06:00:00Z", motivo: "vacaciones" };
+const pide = async (texto: string, p?: string) => {
+  const r = await acciones.entenderApartadoPanel(texto, p);
+  if (!r.ok) throw new Error(r.motivo);
+  return r.propuesta;
+};
+
+describe("la pantalla solo propone quitar lo que cabe en lo que dijo", () => {
+  it("lo del viernes sí; las vacaciones que lo tocan se quedan, y lo dice", async () => {
+    estado.sesion!.supabase.tablas.bloqueos_agenda.push({ ...vacaciones });
+    const p = await pide("quita lo del viernes 20 de noviembre");
+    expect(p.quitar.map((q) => q.id)).toEqual([BL_PROPIO]);
+    expect(p.notas).toEqual([expect.stringContaining("sigue apartado: Miércoles 18 de noviembre al miércoles 25 de noviembre · vacaciones.")]);
+  });
+  it("si solo están las vacaciones no propone nada, y no dice que ese día esté libre", async () => {
+    estado.sesion!.supabase.tablas.bloqueos_agenda = [{ ...vacaciones }];
+    const p = await pide("borra el bloqueo del viernes 20 de noviembre");
+    expect(p.quitar).toEqual([]);
+    expect(p.notas.join(" ")).toContain("sigue apartado");
+    expect(p.notas.join(" ")).not.toContain("No tienes nada apartado");
+  });
+  it("dichas enteras, sí se proponen", async () => {
+    estado.sesion!.supabase.tablas.bloqueos_agenda = [{ ...vacaciones }];
+    expect((await pide("quita lo del 18 al 25 de noviembre")).quitar.map((q) => q.id)).toEqual([VACACIONES]);
+  });
+  it("lo mismo al abrir el enlace de Patty", async () => {
+    estado.sesion!.supabase.tablas.bloqueos_agenda.push({ ...vacaciones });
+    const p = await pide("", empacarPropuesta("quita lo del viernes", [{ tipo: "quitar", desde: "2026-11-20", hasta: "2026-11-20", leida: true }]));
+    expect(p.quitar.map((q) => q.id)).toEqual([BL_PROPIO]);
+  });
+  it("«lo de las 2» es lo que empieza a las 2, dure lo que dure", async () => {
+    estado.sesion!.supabase.tablas.bloqueos_agenda = [{ id: BL_PROPIO, corredor_id: ID.deluxe, inicio: "2026-11-20T20:00:00Z", fin: "2026-11-20T23:00:00Z", motivo: null }];
+    expect((await pide("quita lo del viernes 20 de noviembre a las 2")).quitar.map((q) => q.id)).toEqual([BL_PROPIO]);
+    expect((await pide("quita lo del viernes 20 de noviembre a las 3")).quitar).toEqual([]);
+  });
+});

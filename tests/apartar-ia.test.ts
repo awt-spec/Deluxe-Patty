@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   choquesConVisitas,
-  codigoLoEntiende,
   contextoFechas,
   desempacarPropuesta,
   empacarPropuesta,
@@ -12,6 +11,7 @@ import {
 } from "../lib/agenda/apartar-ia";
 import { RechazoModelo } from "../lib/asistente/cerebro";
 import { esRutaDelPanel } from "../lib/panel/markdown";
+import { loQueAparta } from "./lo-que-aparta";
 
 vi.mock("server-only", () => ({}));
 
@@ -201,7 +201,7 @@ describe("¿es un pedido de la agenda propia?", () => {
 describe("¿lo entiende entero el código?", () => {
   it.each(["apartar mañana en la tarde", "apartar el viernes de 2 a 4 por una cita médica", "bloquear del 20 al 25 por vacaciones", "no puedo el viernes", "apartar hoy todo el día"])(
     "sí: %s",
-    (t) => expect(codigoLoEntiende(t, AHORA, CR)).not.toBeNull(),
+    (t) => expect(loQueAparta(t, AHORA, CR)).not.toBeNull(),
   );
   it.each([
     "apartar el martes de 2 a 4 y el viernes todo el día",
@@ -212,7 +212,7 @@ describe("¿lo entiende entero el código?", () => {
     "apartar mañana o el lunes",
     "apartar el martes de 2 y media a 4",
     "apartar algún día",
-  ])("no: %s", (t) => expect(codigoLoEntiende(t, AHORA, CR)).toBeNull());
+  ])("no: %s", (t) => expect(loQueAparta(t, AHORA, CR)).toBeNull());
 });
 
 describe("choques, demo y enlace", () => {
@@ -273,6 +273,18 @@ describe("entender: código, demo, tope e IA", () => {
     const r = await entenderPedidoApartado(deps, corredor, "apartar el viernes de 2 a 4", AHORA);
     expect(r).toMatchObject({ ok: true, fuente: "codigo" });
     expect(r.ok && r.revisado.apartados[0].texto).toBe("Viernes 20 de noviembre · 2:00 a 4:00 p. m.");
+    expect(entenderApartado).not.toHaveBeenCalled();
+    expect(db.costoDia.usd).toBe(0);
+  });
+
+  it.each([
+    ["quita lo del viernes", { quitar: [{ desde: "2026-11-20", hasta: "2026-11-20" }], apartados: [], dudas: [] }],
+    ["tengo médico mañana", { quitar: [], apartados: [], dudas: [{ pregunta: "¿A qué hora es lo del sábado 14 de noviembre?", opciones: ["En la mañana", "En la tarde", "Todo el día"] }] }],
+    ["apartar el viernes 21", { quitar: [], apartados: [], dudas: [{ pregunta: expect.stringContaining("El 21 de noviembre es sábado") }] }],
+  ])("quitar, o preguntar el dato que falta, tampoco gasta IA: «%s»", async (texto, esperado) => {
+    const { entenderPedidoApartado } = await import("../lib/agenda/entender-apartado");
+    const { corredor, db, entenderApartado, deps } = await preparar();
+    expect(await entenderPedidoApartado(deps, corredor, texto, AHORA)).toMatchObject({ ok: true, fuente: "codigo", aviso: null, revisado: esperado });
     expect(entenderApartado).not.toHaveBeenCalled();
     expect(db.costoDia.usd).toBe(0);
   });
@@ -425,5 +437,19 @@ describe("en el chat de Patty", () => {
     expect(db.bloqueos).toHaveLength(0);
     expect(conversar).not.toHaveBeenCalled();
     expect(rpc).toHaveBeenCalledWith("reclamar_alerta", expect.objectContaining({ p_clave: `apartar_ia:${corredor.id}:0` }));
+  });
+
+  it.each([
+    ["solo quitar", [{ tipo: "quitar", desde: "2026-11-20" }, { tipo: "quitar", desde: "2026-11-24" }], "Todavía no lo quité", "Revisar y quitar"],
+    ["quitar y apartar", [{ tipo: "quitar", desde: "2026-11-20" }, apartar({ desde: "2026-11-24" })], "Todavía no cambié nada", "Revisar y guardar"],
+    ["con una duda", [{ tipo: "duda", pregunta: "¿Cuál viernes?" }], "Antes de seguir: ¿Cuál viernes?", "Contestar en Apartar tiempo"],
+  ] as [string, OperacionApartarCruda[], string, string][])("%s: dice lo que falta con sus palabras", async (_caso, ops, frase, boton) => {
+    const { apartarConPatty } = await import("../lib/agenda/patty-apartar");
+    const { corredor, db, deps } = await preparar(ops);
+    const r = await apartarConPatty(deps as never, { rpc: async () => ({ data: true, error: null }) } as never, corredor, "el martes no puedo y ya no necesito lo del viernes", AHORA);
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.texto).toContain(frase);
+    expect(r.texto).toMatch(new RegExp(`\\[${boton}\\]\\(/panel/agenda/bloquear\\?p=`));
+    expect(db.bloqueos).toHaveLength(0);
   });
 });

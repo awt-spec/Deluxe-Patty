@@ -257,7 +257,7 @@ function Calendario({
       titulo="Calendario de 2 semanas"
       accion={
         <label className="u-redes-inicio">
-          <span className="u-suave u-chico">Empieza el</span>
+          <span className="u-suave u-chico">Desde</span>
           <input className="u-entrada" type="date" value={inicio} onChange={(e) => e.target.value && empezarEl(e.target.value)} />
         </label>
       }

@@ -2,7 +2,7 @@
 
 import { Fragment, use, useEffect, useRef, useState } from "react";
 import { DIAS_SEMANA, type Franja } from "@/lib/panel/formularios";
-import { DE_SIEMPRE, horasDelDia, horasUsuales, MAX_RATOS, ratosDelDia, SEMANA, type Rato } from "@/lib/panel/horario-reglas";
+import { DE_SIEMPRE, horasUsuales, MAX_RATOS, ratoBreve, ratosDelDia, SEMANA, type Rato } from "@/lib/panel/horario-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoAgregar, IconoCerrar } from "../../iconos";
 import { CampoFichas, CampoTexto } from "../../ui/campos";
@@ -38,7 +38,16 @@ export function Semana({ franjas }: { franjas: Franja[] }) {
                 <Llave prendida={abre} etiqueta={`Enseñar casas el ${nombre.toLowerCase()}`} />
                 <p className="u-horario-dia-texto">
                   <strong>{nombre}</strong>
-                  <span className="u-suave">{abre ? horasDelDia(ratos) : "Sin visitas"}</span>
+                  <span className="u-suave">
+                    {abre
+                      ? ratos.map((r, i) => (
+                          <Fragment key={r.desde}>
+                            {i > 0 && (i < ratos.length - 1 ? ", " : " y ")}
+                            <span className="u-num">{ratoBreve(r)}</span>
+                          </Fragment>
+                        ))
+                      : "Sin visitas"}
+                  </span>
                 </p>
                 <Barra ratos={ratos} />
                 {abre && (

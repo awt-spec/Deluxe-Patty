@@ -15,6 +15,7 @@ import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { textoLibre } from "@/lib/panel/texto-libre";
 import { leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
+import { mayuscula } from "@/lib/panel/visita-reglas";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Lo que se hace en un chat: mandar o no la respuesta propuesta, escribirle, decir quién le contesta y archivarlo. Antes de actuar con el
@@ -141,7 +142,7 @@ async function loDeDespues(supabase: SupabaseClient, corredorId: string, r: Resp
 
 /** Por qué conviene mirarla otra vez antes de mandarla: el cliente siguió escribiendo o ya no era la que valía. */
 async function dudaAlMandar(supabase: SupabaseClient, corredor: Corredor, chat: ChatPropio, r: Respuesta): Promise<Resultado | null> {
-  const quien = aQuien(chat.cliente);
+  const quien = mayuscula(aQuien(chat.cliente));
   if (r.estado_borrador === "descartado") {
     const otra = chat.porMandar[0];
     if (!otra) return mal("Esta respuesta ya se había quitado.", undefined, { seguir: "Mandarla igual" });
@@ -205,7 +206,7 @@ export async function descartar(f: FormData): Promise<Resultado> {
   const r = await descartarBorrador(dependenciasPara(corredor), corredor, respuesta.id);
   if (!r.ok) return mal(r.motivo);
   refrescar();
-  const quien = aQuien(chat.cliente);
+  const quien = mayuscula(aQuien(chat.cliente));
   return bien(
     frases(
       "No se envió.",
@@ -315,12 +316,12 @@ export async function archivar(f: FormData): Promise<Resultado> {
     const visita = conVisita(chat, new Date());
     const contexto = await contextosDe(supabase, corredor, [visita?.accion ?? null]);
     const espera = frases(
-      chat.estado === "escalada" && `${quien} quiere hablar contigo y sigue esperando.`,
+      chat.estado === "escalada" && `${mayuscula(quien)} quiere hablar contigo y sigue esperando.`,
       visita && dudaPorVisita(visita.accion, contexto(visita.accion), ella(corredor), "lo archivas"),
-      !visita && chat.estado !== "escalada" && chat.porMandar.length > 0 && `${quien} espera respuesta: la que te dejó ${ella(corredor)} no se ha mandado.`,
+      !visita && chat.estado !== "escalada" && chat.porMandar.length > 0 && `${mayuscula(quien)} espera respuesta: la que te dejó ${ella(corredor)} no se ha mandado.`,
     );
     if (espera) return mal(espera, undefined, { seguir: "Archivar igual" });
-    if ((await sinContestarPorChat(supabase, corredor.id, [chat.id])).has(chat.id)) return mal(`${quien} espera respuesta: lo último que escribió está sin contestar.`, undefined, { seguir: "Archivar igual" });
+    if ((await sinContestarPorChat(supabase, corredor.id, [chat.id])).has(chat.id)) return mal(`${mayuscula(quien)} espera respuesta: lo último que escribió está sin contestar.`, undefined, { seguir: "Archivar igual" });
   }
   const deps = dependenciasPara(corredor);
   await retirar(deps, corredor.id, chat.porMandar);
@@ -354,7 +355,7 @@ export async function deshacerChat(f: FormData): Promise<Resultado> {
       await deps.repo.actualizarConversacion(corredor.id, chat.id, { ...(estado && { estado }), ...(control && { control }) });
     } catch (error) {
       // Al unir dos clientes la base archiva uno de los chats: ese no puede volver mientras el otro esté abierto.
-      if (error instanceof ErrorDatos && error.codigo === "23505") return mal(`${quien} ya tiene otro chat abierto.`);
+      if (error instanceof ErrorDatos && error.codigo === "23505") return mal(`${mayuscula(quien)} ya tiene otro chat abierto.`);
       throw error;
     }
   }

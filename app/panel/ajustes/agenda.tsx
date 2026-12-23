@@ -28,7 +28,7 @@ export async function SeccionAgenda({ sesion: { supabase, corredor }, datos, aho
   return (
     <div className="u-ajustes-columnas">
       <Columna>
-        <Tarjeta titulo="Plan del día" apoyo="Tus visitas con la hora de salida, a quién llamar y lo que espera tu respuesta.">
+        <Tarjeta titulo="Plan del día" apoyo="Tus visitas con la hora de salida, a quién llamar y lo que espera tu respuesta">
           <FormularioHoraPlan hora={corredor.hora_plan_dia} />
           {sinPlan && <Nota tono="ambar">No se pudo leer el último plan. Vuelve a abrir esta pantalla en un momento.</Nota>}
           {plan && delPlan ? (

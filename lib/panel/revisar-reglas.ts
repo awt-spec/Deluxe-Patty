@@ -6,7 +6,7 @@ import type { CasaPropuesta, ClientePropuesta } from "../crm/propuestas";
 import { precio, textoBanos } from "../formato";
 import { esObjeto } from "./almacen";
 import { haceDias } from "./atencion-reglas";
-import type { Chat, MensajeChat } from "./chat";
+import type { Chat, MensajeChat, PropuestaChat } from "./chat";
 import { enUnaLinea } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
 
@@ -123,14 +123,21 @@ export function casasDeRevisar(grupos: GrupoDeCasa[], ahora: Date, zona: string)
 
 const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
+/** `deCasas`: el que en el teléfono sobra, porque ya lo dice la pestaña. */
+export interface HechoDeArriba {
+  texto: string;
+  href?: string;
+  deCasas?: true;
+}
+
 /** La línea debajo del título, con hechos: "5 por revisar", "3 sin contestar" (están en Chats), "3 casas para 7 clientes". */
-export function resumenRevisar(d: { esperan: number; sinContestar: number; casas: CasaDeRevisar[] }): { texto: string; href?: string }[] {
+export function resumenRevisar(d: { esperan: number; sinContestar: number; casas: CasaDeRevisar[] }): HechoDeArriba[] {
   const personas = new Set(d.casas.flatMap((c) => c.clientes.map((x) => x.id))).size;
-  const hechos: { texto: string; href?: string }[] = [];
+  const hechos: HechoDeArriba[] = [];
   if (d.esperan) hechos.push({ texto: d.sinContestar ? `${d.esperan} por revisar` : cuantos(d.esperan, "cliente te espera", "clientes te esperan") });
   if (d.sinContestar) hechos.push({ texto: d.esperan ? `${d.sinContestar} sin contestar` : cuantos(d.sinContestar, "cliente sin contestar", "clientes sin contestar"), href: CHATS_QUE_ESPERAN });
   if (hechos.length === 0) hechos.push({ texto: "Nadie te espera" });
-  if (d.casas.length) hechos.push({ texto: `${cuantos(d.casas.length, "casa", "casas")} para ${cuantos(personas, "cliente", "clientes")}` });
+  if (d.casas.length) hechos.push({ texto: `${cuantos(d.casas.length, "casa", "casas")} para ${cuantos(personas, "cliente", "clientes")}`, deCasas: true });
   return hechos;
 }
 
@@ -167,6 +174,21 @@ export function resumenSobre(t: Pick<Chat, "recordatorio" | "casa" | "oferta" | 
 export function desdeCual(mensajes: Pick<MensajeChat, "cuando">[], espera: string): number {
   const primero = mensajes.findIndex((m) => Date.parse(m.cuando) >= Date.parse(espera));
   return Math.max(0, (primero < 0 ? mensajes.length : primero) - 1);
+}
+
+/** Las letras que caben en un renglón de la caja en un teléfono de 360 px. */
+const LETRAS_POR_RENGLON = 34;
+/** Lo que miden, en renglones, un aviso o lo que además pasa con la visita. */
+export const RENGLONES_DE_AVISO = 4;
+/**
+ * Cuánto ocupa la caja en un teléfono, con lo que va junto (`demas`, en renglones). Va pegada abajo con los botones, y si es alta taparía
+ * lo que dijo el cliente: con "algo" ya no se pega en uno chico y con "mucho", en ninguno (revisar.css). Se decide con la respuesta como
+ * llegó, no con lo que se va escribiendo.
+ */
+export function altoDeCaja(p: Pick<PropuestaChat, "texto" | "pasa" | "vieja" | "anterior" | "impedimento"> | null, demas = 0): "algo" | "mucho" | undefined {
+  if (p && (p.vieja || p.anterior || p.impedimento)) return "mucho";
+  const suya = p ? p.texto.split("\n").reduce((n, r) => n + Math.max(1, Math.ceil(r.length / LETRAS_POR_RENGLON)), p.pasa ? RENGLONES_DE_AVISO : 0) : 2;
+  return suya + demas > 8 ? "mucho" : suya + demas > 4 ? "algo" : undefined;
 }
 
 // ---------- Lo que queda guardado en la pestaña ----------

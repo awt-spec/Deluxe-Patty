@@ -7,7 +7,7 @@ import { zonaDeCasa } from "@/lib/agenda/ruta";
 import { resumenBusca } from "@/lib/crm/perfil";
 import { enlaceWhatsApp } from "@/lib/crm/propuestas";
 import type { MiDia, VisitaAgenda } from "@/lib/panel/agenda-datos";
-import { camino, datosDeCasa, enlaceAgenda, enlaceMover, estadoDeVisita, hechosDelDia, noDaTiempo, nombreDe, plantones, rato, rutaEnMaps, tituloDeDia, yaVino } from "@/lib/panel/agenda-vista";
+import { camino, datosDeCasa, diaDe, enlaceAgenda, enlaceMover, estadoDeVisita, hechosDelDia, noDaTiempo, nombreDe, plantones, rato, rutaEnMaps, sinPartir, tituloDeDia, yaVino } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { IconoAgenda, IconoAgregar, IconoAlerta, IconoCasa, IconoFlecha } from "../../iconos";
@@ -34,7 +34,7 @@ export function enOrden(ruta: MiDia["ruta"]): DelDia[] {
 export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: MiDia }) {
   const zona = corredor.zona_horaria;
   const { ruta } = dia;
-  const [cuantas, ...hechos] = hechosDelDia(ruta, ahora, zona);
+  const hechos = hechosDelDia(ruta, ahora, zona);
   const visitas = enOrden(ruta);
   const mapa = rutaEnMaps(ruta.paradas, corredor.zona_base ?? null, ahora);
   const vuelta = ruta.vuelta && ruta.vuelta.hora > ahora ? ruta.vuelta : null;
@@ -45,15 +45,11 @@ export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: 
       titulo={
         <span className="u-agenda-hechos">
           {/* El punto se queda con lo de antes: ningún renglón empieza por él. */}
-          <strong>
-            {cuantas}
-            {hechos.length > 0 && " ·"}
-          </strong>
           {hechos.map((h, i) => (
             <Fragment key={h}>
-              {" "}
+              {i > 0 && " "}
               <span>
-                {h}
+                {i === 0 ? <strong>{h}</strong> : h}
                 {i < hechos.length - 1 && " ·"}
               </span>
             </Fragment>
@@ -125,7 +121,7 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
     <li className="u-agenda-visita" data-tono={estadoDeVisita(v, ahora).tono} data-paso={viene ? undefined : "si"} data-elegida={elegida ? "si" : undefined}>
       <div className="u-agenda-cuando">
         <span className="u-agenda-hora">{hora(v.inicio, zona)}</span>
-        <span className="u-agenda-dura">{parada?.vieneDeAyer ? "Desde ayer" : rato(Math.round((Date.parse(v.fin) - Date.parse(v.inicio)) / 60_000))}</span>
+        <span className="u-agenda-dura">{parada?.vieneDeAyer ? `Desde el ${Number(diaDe(v.inicio, zona).slice(8))}` : rato(Math.round((Date.parse(v.fin) - Date.parse(v.inicio)) / 60_000))}</span>
         <span className="u-agenda-como-va u-solo-tel">
           <ChipVisita v={v} ahora={ahora} />
         </span>
@@ -164,7 +160,7 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
 
         {busca && viene && (
           <p className="u-agenda-dato u-solo-pc">
-            <b>Busca</b> {busca}
+            <b>Busca</b> {sinPartir(busca)}
           </p>
         )}
         {ya && <p className="u-agenda-dato u-solo-pc">{ya}</p>}
@@ -232,7 +228,7 @@ function SinVisitas({ fecha, hoy, zona, semana }: { fecha: string; hoy: string; 
         <>
           {!paso && (
             <BotonEnlace href={`/panel/agenda/nueva?fecha=${fecha}`} chico Icono={IconoAgregar}>
-              Agendar ese día
+              {fecha === hoy ? "Agendar hoy" : "Agendar ese día"}
             </BotonEnlace>
           )}
           {sigue && (

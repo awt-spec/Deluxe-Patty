@@ -7,7 +7,7 @@ import { haceDias } from "@/lib/panel/atencion-reglas";
 import { casasDe } from "@/lib/panel/casas-datos";
 import { duenosDe } from "@/lib/panel/duenos-datos";
 import { asistenteDe, type DatosAsistente } from "@/lib/panel/resultados-datos";
-import { cuantos, duracion, enlaceLista, fraseAsistente, loQuePasaCon, movidasYQuietas, nombreDe, periodoEnPalabras, type Base, type ListaDe } from "@/lib/panel/resultados-reglas";
+import { cuantos, duracion, enlaceLista, fraseAsistente, loQuePasaCon, mayuscula, movidasYQuietas, nombreDe, periodoEnPalabras, type Base, type ListaDe } from "@/lib/panel/resultados-reglas";
 import { IconoCasa, IconoChats, IconoLlave } from "../iconos";
 import { Barras, Dato, Datos, Enlace, Fila, Lista, Nota, Tarjeta, Vacio } from "../ui/piezas";
 import { TarjetaPlegable } from "../ui/tarjeta-plegable";
@@ -115,7 +115,7 @@ export async function LoQueHizo({ supabase, corredor, base }: Pedido) {
 }
 
 const comoTermino = ({ corregidas, descartadas, esperando }: DatosAsistente["cuentas"]) =>
-  [corregidas > 0 && `Corregiste ${corregidas}`, descartadas > 0 && `no enviaste ${descartadas}`, esperando > 0 && `${esperando === 1 ? "espera" : "esperan"} ${esperando}`].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase());
+  mayuscula([corregidas > 0 && `corregiste ${corregidas}`, descartadas > 0 && `no enviaste ${descartadas}`, esperando > 0 && `${esperando === 1 ? "espera" : "esperan"} ${esperando}`].filter(Boolean).join(", "));
 
 function listaSinRespuesta(ids: string[], { clientes }: Base): ListaDe | null {
   const cuales = new Set(ids);
@@ -147,16 +147,16 @@ export async function CasasQueSeMueven({ supabase, corredor, base }: Pedido) {
       id="casas"
       dataPatty="resultados-casas"
       apoyo="Los últimos 30 días, sin importar el periodo"
-      resumen={enOferta ? `${cuantos(movidas.length, "se mueve", "se mueven")} y ${cuantos(quietas.length, "está quieta", "están quietas")}` : "Ninguna casa a la venta ni en alquiler"}
+      resumen={enOferta ? `${mayuscula(cuantos(movidas.length, "se mueve", "se mueven", "ninguna se mueve"))} y ${cuantos(quietas.length, "está quieta", "están quietas", "ninguna está quieta")}` : "Ninguna casa a la venta ni en alquiler"}
       accion={<Enlace href="/panel/propiedades">Ver tus casas</Enlace>}
       sinRelleno
     >
       {movidas.length + quietas.length ? (
         <>
-          <Grupo titulo="Las que más se mueven" vacio="Ninguna tuvo visitas ni ofertas en 30 días.">
+          <Grupo titulo="Las que más se mueven" total={movidas.length} vacio="Ninguna tuvo visitas ni ofertas en 30 días.">
             {movidas.slice(0, CASAS).map((c) => fila(c, loQuePasaCon(c)))}
           </Grupo>
-          <Grupo titulo="Las que llevan más tiempo quietas" vacio="Ninguna: todas tuvieron movimiento en 30 días.">
+          <Grupo titulo="Las que llevan más tiempo quietas" total={quietas.length} vacio="Ninguna: todas tuvieron movimiento en 30 días.">
             {quietas.slice(0, CASAS).map((c) => fila(c, `Lo último fue ${haceDias(c.movimiento.dias)}`))}
           </Grupo>
         </>
@@ -167,10 +167,13 @@ export async function CasasQueSeMueven({ supabase, corredor, base }: Pedido) {
   );
 }
 
-function Grupo({ titulo, vacio, children }: { titulo: string; vacio: string; children: ReactNode[] }) {
+function Grupo({ titulo, total, vacio, children }: { titulo: string; total: number; vacio: string; children: ReactNode[] }) {
   return (
     <section className="u-resultados-grupo" aria-label={titulo}>
-      <h3 className="u-resultados-grupo-titulo">{titulo}</h3>
+      <h3 className="u-resultados-grupo-titulo">
+        {titulo}
+        {total > children.length && ` · ${children.length} de ${total}`}
+      </h3>
       {children.length ? <Lista etiqueta={titulo}>{children}</Lista> : <p className="u-suave u-resultados-con-margen">{vacio}</p>}
     </section>
   );
@@ -192,7 +195,7 @@ export async function CasasConDuenos({ supabase, corredor }: Omit<Pedido, "base"
       id="duenos"
       dataPatty="resultados-duenos"
       apoyo="Desde que empezaste a buscar dueños"
-      resumen={encontrados ? `${cuantos(encontrados, "dueño encontrado", "dueños encontrados")}, ${cuantos(conseguidas, "firmó", "firmaron")}` : "Todavía no has buscado dueños"}
+      resumen={encontrados ? `${cuantos(encontrados, "dueño encontrado", "dueños encontrados")}, ${cuantos(conseguidas, "firmó", "firmaron", "ninguno ha firmado")}` : "Todavía no has buscado dueños"}
       accion={<Enlace href="/panel/duenos">Ver dueños</Enlace>}
     >
       {encontrados ? (

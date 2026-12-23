@@ -111,7 +111,8 @@ export function Apartar({
       )}
       <Formulario
         accion={async (f) => {
-          if (escrito) return entender(escrito);
+          const dicho = String(f.get("texto") ?? "").trim();
+          if (dicho) return entender(dicho);
           const r = await bloquearDesdeAgenda(f);
           if (r.ok) {
             setElegido(NADA_ELEGIDO);

@@ -9,7 +9,7 @@ import { fechaCortaEn } from "@/lib/formato";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import type { VisitaAgenda } from "@/lib/panel/agenda-datos";
-import { datosDeCasa, enlaceAgenda, enlaceMover, nombreDe, rato } from "@/lib/panel/agenda-vista";
+import { datosDeCasa, enlaceAgenda, enlaceMover, nombreDe, rato, sinPartir } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
@@ -49,10 +49,12 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
               Buscar otra hora
             </BotonEnlace>
           )}
-          <BotonEnlace href={`/panel/agenda/visita/${v.id}`} chico>
-            Ver la visita
-          </BotonEnlace>
-          <MenuVisita v={opcionesDe(v, ahora, zona)} ver={false} />
+          {!faltaConfirmar(v, ahora) && (
+            <BotonEnlace href={`/panel/agenda/visita/${v.id}`} chico>
+              Ver la visita
+            </BotonEnlace>
+          )}
+          <MenuVisita v={opcionesDe(v, ahora, zona)} ver={faltaConfirmar(v, ahora)} />
         </div>
       }
     >
@@ -107,7 +109,7 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
       </div>
 
       <dl className="u-agenda-prepara">
-        <Renglon nombre="Busca">{resumenBusca(cliente.busca) || <span className="u-suave">Todavía no ha dicho qué busca.</span>}</Renglon>
+        <Renglon nombre="Busca">{sinPartir(resumenBusca(cliente.busca)) || <span className="u-suave">Todavía no ha dicho qué busca.</span>}</Renglon>
         {cliente.oferta_monto !== null && <Renglon nombre="Ofreció">{montoExacto(cliente.oferta_monto, cliente.oferta_moneda)}</Renglon>}
         {v.notas && <Renglon nombre="Nota de la visita">{v.notas}</Renglon>}
         {cliente.notas && <Renglon nombre="Lo que anotaste del cliente">{cliente.notas}</Renglon>}
@@ -118,7 +120,7 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
               {v.antes.slice(0, 5).map((a) => (
                 <li key={a.id}>
                   {fechaCortaEn(a.inicio, zona)}: {a.casa ?? "una casa"}
-                  <span className="u-suave">{a.comoFue ? ` ${a.comoFue}` : ` ${NOMBRE_ESTADO[a.estado]}`}</span>
+                  <span className="u-suave"> · {a.comoFue ?? NOMBRE_ESTADO[a.estado].replaceAll(" ", "\u00a0")}</span>
                 </li>
               ))}
             </ul>

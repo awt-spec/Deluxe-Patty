@@ -34,13 +34,12 @@ import { ETIQUETA_ESTADO } from "@/lib/panel/formularios";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../aviso";
-import { IconoAgenda, IconoAlerta, IconoCamara, IconoChats, IconoCheck, IconoPersonas, IconoResumen } from "../../iconos";
-import { Miniatura } from "../../miniatura";
+import { IconoAgenda, IconoAlerta, IconoChats, IconoCheck, IconoPersonas, IconoResumen } from "../../iconos";
 import { Columnas } from "../../ui/graficos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, ChipEtapa, Cifra, Cifras, Columna, Enlace, Fila, FotoRedonda, Lista, Nota, Pagina, Rejilla, Tarjeta, Vacio } from "../../ui/piezas";
 import { BotonAnuncio, BotonPreparar, BotonVolver, MenuAnuncio } from "../botones";
 import { CopiarAnuncio } from "../copiar";
-import { Comision, FotoCasa, paraAbrir, Vence } from "../piezas";
+import { Comision, FotoCasa, OrdenDeFotos, paraAbrir, Vence } from "../piezas";
 import { VentanasAnuncios } from "../ventanas";
 import "../anuncios.css";
 
@@ -50,7 +49,7 @@ export const metadata: Metadata = { title: "Anuncio" };
 
 const CLIENTES_A_LA_VISTA = 8;
 const NOTA = { verde: "verde", ambar: "ambar", rojo: "rojo", gris: undefined } as const;
-const VER: Record<VerClientes, string> = { visitas: "Con visita a la casa", negociando: "Negociando", cerraron: "Cerraron" };
+const VER: Record<VerClientes, string> = { visitas: "Con visita", negociando: "Negociando", cerraron: "Cerraron" };
 
 /** Lo que falta para publicarlo y, en corto, los tres pasos de la guía. */
 function ParaPublicarlo({ falta, casa, asistente }: { falta: TextoDeAnuncio["falta"]; casa: string | null; asistente: string }) {
@@ -86,7 +85,7 @@ function LaCasa({ casa }: { casa: CasaDeAnuncio }) {
   return (
     <Tarjeta titulo="La casa" accion={<Enlace href={`/panel/propiedades/${casa.id}`}>Ver la casa</Enlace>}>
       <div className="u-anuncios-ficha">
-        <FotoCasa foto={casa.portada} />
+        <FotoCasa foto={casa.portada} ancho={240} />
         <div className="u-anuncios-ficha-texto">
           <strong>{casa.titulo}</strong>
           <span>{precioDe(casa) ?? "Sin precio"}</span>
@@ -99,22 +98,6 @@ function LaCasa({ casa }: { casa: CasaDeAnuncio }) {
         </div>
       </div>
     </Tarjeta>
-  );
-}
-
-function OrdenDeFotos({ fotos }: { fotos: TextoDeAnuncio["fotos"] }) {
-  return (
-    <ol className="u-anuncios-fotos" aria-label="Orden de las fotos">
-      {fotos.map((f, i) => (
-        <li key={`${f.numero}-${i}`} className="u-anuncios-foto-orden">
-          <span className="u-anuncios-foto-caja">
-            {f.url ? <Miniatura src={f.url} ancho={240} loading="lazy" /> : <IconoCamara tamano={20} />}
-            <b className="u-anuncios-numero">{i + 1}</b>
-          </span>
-          {f.url ? f.muestra : `${f.muestra} (esa foto ya no está)`}
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -146,15 +129,15 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
   const principal = paso === "publicar" && texto.falta.some((x) => x.bloquea) ? null : paso;
   const acciones = accionesDe(a);
   const anuncio = paraAbrir(a);
-  const botones = quitado ? (
-    !cerrada && <BotonVolver anuncio={anuncio} estado={publicado ? (conSuFecha("activo", a.vence_en, hoy) as "activo" | "vencido") : "borrador"} />
-  ) : (
-    <>
-      {principal && <BotonAnuncio accion={principal} anuncio={anuncio} tipo="primario" />}
-      {url && <BotonAnuncio accion="abrir" anuncio={anuncio} />}
-      <MenuAnuncio acciones={acciones.filter((x) => x !== principal && x !== "abrir")} anuncio={anuncio} />
-    </>
-  );
+  const botones = quitado
+    ? !cerrada && <BotonVolver anuncio={anuncio} estado={publicado ? (conSuFecha("activo", a.vence_en, hoy) as "activo" | "vencido") : "borrador"} />
+    : (principal || url) && (
+        <>
+          {principal && <BotonAnuncio accion={principal} anuncio={anuncio} tipo="primario" />}
+          {url && <BotonAnuncio accion="abrir" anuncio={anuncio} />}
+        </>
+      );
+  const menu = <MenuAnuncio acciones={acciones.filter((x) => x !== principal && x !== "abrir")} anuncio={anuncio} />;
   const hechos: React.ReactNode[] = quitado
     ? [publicado ? "Lo quitaste de tus anuncios" : "Lo descartaste sin publicarlo"]
     : borrador
@@ -204,8 +187,15 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
             </Fragment>
           ))}
           migas={[{ texto: "Anuncios", href: "/panel/anuncios" }, { texto: a.casa?.codigo ?? a.referencia }]}
-          acciones={<span className="u-solo-pc u-cabecera-acciones">{botones}</span>}
-        />
+          acciones={
+            <span className="u-solo-pc u-cabecera-acciones">
+              {botones}
+              {menu}
+            </span>
+          }
+        >
+          <span className="u-solo-tel u-anuncios-menu-arriba">{menu}</span>
+        </Cabecera>
         <Aviso texto={typeof p.aviso === "string" ? p.aviso : undefined} />
 
         {!quitado && tipo !== "por_publicar" && (
@@ -239,7 +229,7 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
                 accion={ver && <Enlace href={`${ruta}#clientes`}>Ver a todos</Enlace>}
               >
                 {filas.length > 0 ? (
-                  <>
+                  <div className="u-anuncios-personas">
                     <Lista etiqueta="Clientes que trajo este anuncio">{filas.slice(0, corte).map(cliente)}</Lista>
                     {corte < filas.length && (
                       <details className="u-tareas-mas">
@@ -247,7 +237,7 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
                         <Lista etiqueta="Los demás clientes que trajo este anuncio">{filas.slice(corte).map(cliente)}</Lista>
                       </details>
                     )}
-                  </>
+                  </div>
                 ) : (
                   <Vacio Icono={IconoPersonas} titulo={ver ? "Ninguno por ahora" : quitado ? "No trajo clientes" : "Todavía no escribe nadie"}>
                     {!ver && "Cuenta quien escribe por el enlace de WhatsApp de la descripción. Quien llama o usa el formulario de Encuentra24 no se puede contar."}
@@ -260,7 +250,13 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
                 <Columnas
                   etiqueta="Cuántos escribieron por semana"
                   series={[{ nombre: "Escribieron" }]}
-                  datos={escribieronPorSemana(a, llegadas, ahora, zona).map((s) => ({ clave: s.clave, nombre: s.corta, titulo: s.larga.charAt(0).toUpperCase() + s.larga.slice(1), valores: [s.valor] }))}
+                  // Doce fechas seguidas no caben en el teléfono: una sí y una no, hasta la de esta semana.
+                  datos={escribieronPorSemana(a, llegadas, ahora, zona).map((s, i, todas) => ({
+                    clave: s.clave,
+                    nombre: (todas.length - i) % 2 ? s.corta : "",
+                    titulo: s.larga.charAt(0).toUpperCase() + s.larga.slice(1),
+                    valores: [s.valor],
+                  }))}
                 />
               </Tarjeta>
             )}
@@ -307,8 +303,8 @@ function CifrasDelAnuncio({ a, ruta }: { a: RendimientoAnuncio; ruta: string }) 
   const de = (n: number, ver?: VerClientes) => (n > 0 ? `${ruta}${ver ? `?ver=${ver}` : ""}#clientes` : undefined);
   return (
     <Cifras etiqueta="Cómo va este anuncio">
-      <Cifra etiqueta="Escribieron" Icono={IconoChats} valor={a.escribieron} nota={`${a.escribieron30 || "Nadie"} en los últimos ${DIAS_REPORTE} días`} href={de(a.escribieron)} />
-      <Cifra etiqueta="Con visita a la casa" Icono={IconoAgenda} valor={a.conVisita} nota={a.conVisita ? "Hecha o agendada" : "Ninguna todavía"} href={de(a.conVisita, "visitas")} />
+      <Cifra etiqueta="Escribieron" Icono={IconoChats} valor={a.escribieron} nota={`${a.escribieron30 || "Nadie"} en los últimos ${DIAS_REPORTE}\u00a0días`} href={de(a.escribieron)} />
+      <Cifra etiqueta="Con visita" Icono={IconoAgenda} valor={a.conVisita} nota={a.conVisita ? "Hecha o agendada" : "Ninguna todavía"} href={de(a.conVisita, "visitas")} />
       <Cifra etiqueta="Negociando" Icono={IconoResumen} valor={a.negociando} nota={a.negociando ? "Ahora" : "Ninguno ahora"} href={de(a.negociando, "negociando")} />
       <Cifra
         etiqueta="Cerraron"

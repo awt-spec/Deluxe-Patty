@@ -1,7 +1,7 @@
 import { apartar } from "../agenda/apartar";
 import { pideApartarLibre } from "../agenda/apartar-ia";
 import { leerPedido, pideBloqueo } from "../agenda/bloquear";
-import { contestarPorWhatsApp, quitandoSoloLoQueCabe } from "../agenda/quitar";
+import { contestarPorWhatsApp } from "../agenda/quitar";
 import { apartarPorWhatsApp } from "../agenda/whatsapp-apartar";
 import { anotarSeguimiento, marcarPreguntadasEnPlan } from "../agenda/seguimiento-visitas";
 import { prepararAnuncio } from "../anuncios/preparar";
@@ -262,9 +262,8 @@ export async function procesarMensajeCorredor(
     // Al tope de mensajes del mes no se llama a la IA: queda lo que entiende el código (frases simples). El tope de
     // gasto lo revisa `entenderPedidoApartado`.
     const cerebro = alTopeMensajes ? { ...deps.cerebro, entenderApartado: undefined } : deps.cerebro;
-    const enteros = quitandoSoloLoQueCabe({ repo, cerebro }, corredor, ahora);
-    const r = await apartarPorWhatsApp(enteros.deps, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
-    await responder([r.texto, enteros.quedaron()].filter(Boolean).join("\n\n"));
+    const r = await apartarPorWhatsApp({ repo, cerebro }, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
+    await responder(r.texto);
     return { tipo: "corredor", accion: r.guardado ? "bloqueo" : "ayuda" };
   }
 

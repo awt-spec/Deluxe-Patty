@@ -56,7 +56,7 @@ export function Reglas({ corredor, zonas, ahora }: { corredor: Pick<Corredor, "z
       />
       <CampoLista
         nombre="anticipacion"
-        etiqueta="Con cuánto tiempo te avisan"
+        etiqueta="Con cuánta anticipación"
         valor={guardado.anticipacion}
         opciones={opciones([0, 2, 4, 12, 24, 48], guardado.anticipacion!, enHoras)}
         alCambiar={poner("anticipacion")}

@@ -75,6 +75,10 @@ export interface VisitaDeCasa {
   tambienVio: string[];
 }
 
+/** Las que todavía no empiezan, de la más cercana a la más lejana. La que está pasando ahora ya no se cancela ni se anuncia. */
+export const visitasQueVienen = (visitas: VisitaDeCasa[], ahora: Date): VisitaDeCasa[] =>
+  visitas.filter((v) => v.situacion === "por_venir" && Date.parse(v.inicio) > ahora.getTime()).sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
+
 export interface PropuestaDeCasa {
   clienteId: string;
   cliente: string;

@@ -238,11 +238,11 @@ async function interpretar(
   historial: unknown,
   escenas?: Escena[],
 ): Promise<{ ok: true; i: Interpretado } | { ok: false; motivo: string }> {
-  if (r.corredor.activo === false) return { ok: true, i: interpretarDemo(pestana, pedido, { escenas }) };
+  const fotos = fotosParaChat(r.opciones);
+  if (r.corredor.activo === false) return { ok: true, i: interpretarDemo(pestana, pedido, { escenas, fotos }) };
   const deps = dependenciasPara(r.corredor);
   if (!deps.cerebro.chatRedes) return { ok: false, motivo: "Esto todavía no está disponible." };
   if (!(await hayPresupuestoHoy(deps.repo, r.corredor))) return { ok: false, motivo: SIN_PRESUPUESTO };
-  const fotos = fotosParaChat(r.opciones);
   const i = await deps.cerebro
     .chatRedes(
       r.corredor,
@@ -396,7 +396,13 @@ export async function pedirTextoRedes(
   const { texto: anterior, aviso: puestoAlDia } = textoAlDia(escrito, r.casa);
 
   if (r.corredor.activo === false) {
-    return { ok: true, respuesta: "(Demostración) Aquí la IA reescribiría el texto como me pediste.", texto: textoDemo("mejorar", anterior) };
+    // Acortarlo lo hace el código; lo demás necesita IA de verdad, y se dice.
+    const corto = /\bm[aá]s cort|\bac[oó]rt/i.test(pedido);
+    return {
+      ok: true,
+      respuesta: corto ? "(Demostración) Lo dejé más corto." : "(Demostración) Aquí la IA reescribiría el texto como me pediste.",
+      texto: textoDemo(corto ? "corto" : "mejorar", anterior),
+    };
   }
   const deps = dependenciasPara(r.corredor);
   if (!deps.cerebro.textoRedesPedido) return { ok: false, motivo: "Esto todavía no está disponible." };

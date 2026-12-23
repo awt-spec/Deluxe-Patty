@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { armarLista, paraLlamar, porQueLlamar } from "@/lib/crm/lista-clientes";
 import type { Etapa } from "@/lib/crm/perfil";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -31,7 +32,6 @@ export default async function RondaDeLlamadas() {
       telefono: f.telefono,
       marcar: f.c.telefono,
       etapa: f.c.etapa as Etapa,
-      enEtapa: f.enEtapa,
       interes: f.c.interes && { nivel: f.c.interes.nivel, razones: f.c.interes.razones },
       porQue: porQueLlamar(f.c, ahora, corredor.zona_horaria),
       busca: f.pide,
@@ -44,7 +44,7 @@ export default async function RondaDeLlamadas() {
   );
   return (
     <Pagina className="u-clientes-ronda">
-      <Ronda llamadas={llamadas} />
+      <Ronda llamadas={llamadas} hoy={fechaIso(fechaLocal(ahora, corredor.zona_horaria))} />
     </Pagina>
   );
 }

@@ -16,7 +16,13 @@ export function HablarHoy({ hoy }: { hoy: ParaHablarHoy[] }) {
     return d ? [{ ...h, d }] : [];
   });
   return (
-    <Tarjeta titulo="A quién hablarle hoy" numero={filas.length || null} className="u-duenos-hoy" sinRelleno>
+    <Tarjeta
+      titulo="A quién hablarle hoy"
+      numero={filas.length || null}
+      apoyo={filas.length > 0 && <span className="u-solo-pc">Primero los que ya te contestaron.</span>}
+      className="u-duenos-hoy"
+      sinRelleno
+    >
       {filas.length === 0 ? (
         <Vacio Icono={IconoCheck} titulo="Hoy no hay nadie pendiente">
           Aquí salen los que te contestaron, los nuevos que más convienen y los que llevan días sin responder.

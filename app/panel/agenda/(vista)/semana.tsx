@@ -1,12 +1,13 @@
 import type { CSSProperties } from "react";
 import { activa, faltaAnotar } from "@/lib/agenda/estado-visita";
-import { rangoBloqueo } from "@/lib/agenda/formato";
+import { horaConArticulo, rangoBloqueo } from "@/lib/agenda/formato";
 import { rutaDelDia, zonaDeCasa, type RutaDelDia } from "@/lib/agenda/ruta";
 import { fechaDeIso, minutosDe, minutosLocales, semanaDe } from "@/lib/agenda/tiempo";
 import { leerAgenda, type Agenda, type VisitaAgenda } from "@/lib/panel/agenda-datos";
 import {
   cuantoLibre,
   diaCorto,
+  diaDe,
   encabezadoDelDia,
   enlaceAgenda,
   enlaceNueva,
@@ -127,7 +128,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
           {dias.map((d) => (
             <div key={d.fecha} className="u-agenda-aparte">
               {d.aparte.map((v) => (
-                <Bloque key={v.id} v={v} ahora={ahora} zona={zona} alto="chico" />
+                <Bloque key={v.id} v={v} ahora={ahora} zona={zona} alto="medio" deAnoche={diaDe(v.inicio, zona) < d.fecha} />
               ))}
             </div>
           ))}
@@ -200,7 +201,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
 const altoDe = (min: number) => (min < 35 ? "chico" : min < 55 ? "medio" : "entero");
 
 /** Una visita en la semana: el color es su estado; la zona va escrita. Lo que no cabe a la vista lo dice al lector de pantalla. */
-function Bloque({ v, ahora, zona, alto, tarde = 0 }: { v: VisitaAgenda; ahora: Date; zona: string; alto: "chico" | "medio" | "entero"; tarde?: number }) {
+function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: VisitaAgenda; ahora: Date; zona: string; alto: "chico" | "medio" | "entero"; tarde?: number; /** Empezó el día anterior. */ deAnoche?: boolean }) {
   const { tono, texto } = estadoDeVisita(v, ahora);
   const nombre = nombreDe(v.cliente);
   const donde = v.casa ? (zonaDeCasa(v.casa) ?? "Falta la zona") : "Sin casa todavía";
@@ -213,10 +214,10 @@ function Bloque({ v, ahora, zona, alto, tarde = 0 }: { v: VisitaAgenda; ahora: D
       data-paso={!activa(v.estado) || faltaAnotar(v, ahora) ? "si" : undefined}
       title={`${hora(v.inicio, zona)} · ${nombre} · ${donde} · ${texto}`}
     >
-      <span className="u-agenda-bloque-hora">{hora(v.inicio, zona)}</span>
+      <span className="u-agenda-bloque-hora">{deAnoche ? `Hasta ${horaConArticulo(new Date(v.fin), zona)}` : hora(v.inicio, zona)}</span>
       <span className="u-agenda-bloque-nombre">{nombre}</span>
       <span className={alto === "entero" ? "u-agenda-bloque-dato" : "u-oculto"}>{donde}</span>
-      <span className={alto === "entero" ? "u-agenda-bloque-estado" : "u-oculto"}>{tarde > 0 ? `Llegarías ${tarde} min tarde` : texto}</span>
+      <span className={alto === "entero" ? "u-agenda-bloque-estado" : "u-oculto"}>{tarde > 0 ? `${tarde} min tarde` : texto}</span>
     </EnlaceRapido>
   );
 }

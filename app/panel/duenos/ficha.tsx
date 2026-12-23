@@ -84,17 +84,7 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
       </Seccion>
 
       <Seccion titulo="Sus datos">
-        <Formulario accion={guardarDueno} alDeshacer={guardarDueno} className="u-campos" etiqueta="Datos del dueño">
-          <input type="hidden" name="lead" value={d.id} />
-          <div className="u-campos" data-columnas="2">
-            <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" maximo={40} valor={d.telefono ? telefonoBonito(d.telefono) : ""} marcador="8888-1234" />
-            <CampoTexto nombre="nombre" etiqueta="Nombre" maximo={120} valor={d.nombre ?? ""} marcador="Ana Mora" />
-          </div>
-          <CampoArea nombre="notas" etiqueta="Notas" renglones={3} maximo={MAX_NOTAS_DUENO} valor={d.notas ?? ""} marcador="Lo que te dijo, cuándo lo puedes llamar, qué comisión acepta…" />
-          <div className="u-duenos-mensajes-pie">
-            <BotonEnviar texto="Guardar" pendiente="Guardando…" tipo="normal" />
-          </div>
-        </Formulario>
+        <SusDatos d={d} />
       </Seccion>
 
       <Seccion titulo="Por qué creemos que es el dueño">
@@ -149,6 +139,58 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         <BotonDueno d={d} accion={segunda} corto="telefono" />
         <MenuDueno d={d} enFicha />
       </div>
+    </div>
+  );
+}
+
+type DatosDueno = Record<"telefono" | "nombre" | "notas", string>;
+/** Lo escrito y sin guardar: cerrar la ficha no lo pierde. Solo en memoria, mientras no se recargue la página. */
+const SIN_GUARDAR = new Map<string, DatosDueno>();
+
+function SusDatos({ d }: { d: DuenoVista }) {
+  const guardados: DatosDueno = { telefono: d.telefono ? telefonoBonito(d.telefono) : "", nombre: d.nombre ?? "", notas: d.notas ?? "" };
+  const [escritos, setEscritos] = useState(() => SIN_GUARDAR.get(d.id) ?? null);
+  const [falta, setFalta] = useState(escritos !== null);
+  // Al guardar o deshacer cambian los datos del dueño: desde ahí manda lo guardado.
+  const version = JSON.stringify(guardados);
+  const [vista, setVista] = useState(version);
+  if (vista !== version) {
+    setVista(version);
+    setEscritos(null);
+    setFalta(false);
+  }
+  const valores = escritos ?? guardados;
+
+  const alEscribir = (e: React.FormEvent<HTMLDivElement>) => {
+    const form = e.currentTarget.querySelector("form");
+    if (!form) return;
+    const f = new FormData(form);
+    const texto = (campo: keyof DatosDueno) => String(f.get(campo) ?? "");
+    const ahora: DatosDueno = { telefono: texto("telefono"), nombre: texto("nombre"), notas: texto("notas") };
+    const cambio = (Object.keys(guardados) as (keyof DatosDueno)[]).some((campo) => ahora[campo].trim() !== guardados[campo].trim());
+    if (cambio) SIN_GUARDAR.set(d.id, ahora);
+    else SIN_GUARDAR.delete(d.id);
+    setFalta(cambio);
+  };
+  const alListo = () => {
+    SIN_GUARDAR.delete(d.id);
+    setFalta(false);
+  };
+
+  return (
+    <div onInput={alEscribir}>
+      <Formulario accion={guardarDueno} alDeshacer={guardarDueno} alListo={alListo} className="u-campos" etiqueta="Datos del dueño">
+        <input type="hidden" name="lead" value={d.id} />
+        <div className="u-campos" data-columnas="2">
+          <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" maximo={40} valor={valores.telefono} marcador="8888-1234" />
+          <CampoTexto nombre="nombre" etiqueta="Nombre" maximo={120} valor={valores.nombre} marcador="Ana Mora" />
+        </div>
+        <CampoArea nombre="notas" etiqueta="Notas" renglones={3} maximo={MAX_NOTAS_DUENO} valor={valores.notas} marcador="Lo que te dijo, cuándo lo puedes llamar, qué comisión acepta…" />
+        <div className="u-duenos-mensajes-pie">
+          <BotonEnviar texto="Guardar" pendiente="Guardando…" tipo="normal" />
+          {falta && <span className="u-suave u-chico">Tienes cambios sin guardar</span>}
+        </div>
+      </Formulario>
     </div>
   );
 }

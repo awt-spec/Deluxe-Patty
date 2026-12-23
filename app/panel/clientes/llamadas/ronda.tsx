@@ -29,7 +29,6 @@ export interface Llamada {
   /** Con el + y sin espacios, para marcar. */
   marcar: string;
   etapa: Etapa;
-  enEtapa: string;
   interes: { nivel: keyof typeof NIVEL_INTERES; razones: string[] } | null;
   porQue: TextoPaso[];
   busca: { que: string; cuanto: string | null } | null;
@@ -44,7 +43,7 @@ export interface Llamada {
 const MIGAS = [{ texto: "Clientes", href: "/panel/clientes" }, { texto: "Llamar uno por uno" }];
 const COMO_FUE: Record<ComoFue, string> = { contesto: "Contestó", no: "No contestó", otro: "Quedó para otro día", salto: "Lo saltaste" };
 
-export function Ronda({ llamadas }: { llamadas: Llamada[] }) {
+export function Ronda({ llamadas, hoy }: { llamadas: Llamada[]; /** AAAA-MM-DD */ hoy: string }) {
   // La ronda es la que había al empezar: al anotar a uno, el servidor ya no lo trae y aquí tiene que seguir en su lugar.
   const [cola] = useState(llamadas);
   const ids = cola.map((l) => l.id);
@@ -98,7 +97,7 @@ export function Ronda({ llamadas }: { llamadas: Llamada[] }) {
       </Cabecera>
       <div className="u-rejilla" data-columnas="lateral">
         {l ? (
-          <Uno key={l.id} l={l} alPasar={(como) => paso(l.id, como)} alVolver={() => volverA(l.id)} ultimo={va.faltan <= 1} />
+          <Uno key={l.id} l={l} hoy={hoy} alPasar={(como) => paso(l.id, como)} alVolver={() => volverA(l.id)} ultimo={va.faltan <= 1} />
         ) : (
           <section className="u-tarjeta" aria-label="Terminaste">
             <Vacio
@@ -136,7 +135,7 @@ export function Ronda({ llamadas }: { llamadas: Llamada[] }) {
   );
 }
 
-function Uno({ l, alPasar, alVolver, ultimo }: { l: Llamada; alPasar: (como: ComoFue) => void; alVolver: () => void; ultimo: boolean }) {
+function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; alPasar: (como: ComoFue) => void; alVolver: () => void; ultimo: boolean }) {
   const corto = nombreCorto(l.nombreReal) ?? l.telefono;
   const [llamo, setLlamo] = useState(false);
   const [abierto, setAbierto] = useState<"contesto" | "otro" | null>(null);
@@ -290,7 +289,7 @@ function Uno({ l, alPasar, alVolver, ultimo }: { l: Llamada; alPasar: (como: Com
               <BotonEnviar tipo="primario" texto={ultimo ? "Guardar y terminar" : "Guardar y pasar al siguiente"} pendiente="Guardando…" />
             </Formulario>
           )}
-          {abierto === "otro" && <OtroDia l={l} alDeshacer={deshacer} alListo={() => alPasar("otro")} />}
+          {abierto === "otro" && <OtroDia l={l} hoy={hoy} alDeshacer={deshacer} alListo={() => alPasar("otro")} />}
           {abierto === null && !ultimo && (
             <button type="button" className="u-enlace" onClick={() => alPasar("salto")}>
               Saltar por ahora
@@ -311,13 +310,13 @@ const CUANDO = [
 ];
 const DIAS = [...CUANDO.filter((c) => c.valor), { valor: "fecha", nombre: "Otra fecha" }];
 
-function OtroDia({ l, alDeshacer, alListo }: { l: Llamada; alDeshacer: (f: FormData) => Promise<Resultado>; alListo: () => void }) {
+function OtroDia({ l, hoy, alDeshacer, alListo }: { l: Llamada; hoy: string; alDeshacer: (f: FormData) => Promise<Resultado>; alListo: () => void }) {
   const [dias, setDias] = useState("3");
   return (
     <Formulario accion={guardarSeguimiento} alDeshacer={alDeshacer} alListo={alListo} className="u-clientes-llamada-form" etiqueta="Dejarlo para otro día">
       <input type="hidden" name="cliente" value={l.id} />
       <CampoFichas nombre="dias" etiqueta="¿Cuándo te lo recuerdo?" opciones={DIAS} valor="3" alCambiar={setDias} />
-      {dias === "fecha" && <CampoTexto nombre="fecha" etiqueta="Día" tipo="date" obligatorio />}
+      {dias === "fecha" && <CampoTexto nombre="fecha" etiqueta="Día" tipo="date" minimo={hoy} obligatorio />}
       <BotonEnviar tipo="primario" texto="Recordármelo" pendiente="Guardando…" />
     </Formulario>
   );

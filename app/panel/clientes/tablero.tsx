@@ -31,14 +31,13 @@ export function Tablero({ filas, cerrados, perdidos, enlace }: { /** Los que se 
   };
 
   return (
-    <div className="u-clientes-tablero" role="list" aria-label="Clientes por etapa">
+    <ol className="u-clientes-tablero" aria-label="Clientes por etapa">
       {ETAPAS.map((etapa) => {
         const suyas = filas.filter((f) => f.c.etapa === etapa);
         const deMes = etapa === "cerrado" || etapa === "perdido";
         return (
-          <section
+          <li
             key={etapa}
-            role="listitem"
             className="u-clientes-columna"
             data-etapa={etapa}
             data-encima={encima === etapa ? "si" : undefined}
@@ -75,10 +74,10 @@ export function Tablero({ filas, cerrados, perdidos, enlace }: { /** Los que se 
                 <span className="u-oculto"> de {NOMBRE_ETAPA[etapa]}</span>
               </a>
             )}
-          </section>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 

@@ -69,7 +69,8 @@
 .u-lista > .u-anuncios-tarea:first-child {
   border-top: 0;
 }
-.u-anuncios-tarea > .u-fila-texto {
+.u-anuncios-tarea > .u-fila-texto,
+.u-anuncios-tabla .u-fila-texto {
   grid-template-columns: minmax(0, 1fr);
 }
 .u-anuncios-cifras {
@@ -92,9 +93,20 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* Sin ancho para las dos, las cifras van en una fila debajo de lo que hay que hacer. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-rejilla.u-anuncios-arriba {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-anuncios-arriba .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 
 /* ---- La tabla ---- */
 .u-anuncios-tabla {
+  /* Se acomoda a su propio ancho, no al de la ventana: el menú de la izquierda se abre y se cierra. */
+  container: anuncios / inline-size;
   scroll-margin-top: calc(var(--u-barra-alto) + 12px);
 }
 /* El «⋯» de una fila se abre por encima de las demás: la caja no puede cortarlo. */
@@ -120,11 +132,10 @@
 .u-anuncios-menu {
   display: inline-flex;
 }
-/* Se acomoda a su propio ancho, no al de la ventana: el menú de la izquierda se abre y se cierra. */
-.u-anuncios-tabla > .u-tarjeta-cuerpo {
-  container: anuncios / inline-size;
-}
 @media (min-width: 900px) {
+  .u-anuncios-tabla > .u-tarjeta-cabeza > .u-segmento {
+    flex: none;
+  }
   .u-anuncios-tabla .u-tabla {
     table-layout: fixed;
   }
@@ -161,37 +172,48 @@
 }
 /* Con menos espacio se esconde, en este orden, lo que también está en la página del anuncio: negociando (lo dice el diagnóstico), la
    casa, las visitas y los cierres. */
-@container anuncios (max-width: 1079px) {
-  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
-    display: none;
+@media (min-width: 900px) {
+  @container anuncios (max-width: 1079px) {
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      display: none;
+    }
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):not(:first-child) {
+      padding-left: 8px;
+    }
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):not(:last-child) {
+      padding-right: 8px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(2) {
+      width: 132px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
+      width: 94px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
+      width: 80px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+      width: 84px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
+      width: 168px;
+    }
   }
-  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda) {
-    padding-inline: 8px;
+  @container anuncios (max-width: 909px) {
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(2) {
+      display: none;
+    }
+    .u-anuncios-tabla > .u-tarjeta-cabeza {
+      flex-wrap: wrap;
+    }
+    .u-anuncios-tabla > .u-tarjeta-cabeza > .u-tarjeta-titulos {
+      flex-basis: 100%;
+    }
   }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(2) {
-    width: 132px;
-  }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
-    width: 94px;
-  }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
-    width: 80px;
-  }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
-    width: 84px;
-  }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
-    width: 168px;
-  }
-}
-@container anuncios (max-width: 909px) {
-  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(2) {
-    display: none;
-  }
-}
-@container anuncios (max-width: 759px) {
-  .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(4), :nth-child(6)) {
-    display: none;
+  @container anuncios (max-width: 759px) {
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(4), :nth-child(6)) {
+      display: none;
+    }
   }
 }
 
@@ -270,7 +292,7 @@
 }
 .u-anuncios-fotos {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   gap: 12px 8px;
 }
 .u-anuncios-foto-orden {
@@ -310,6 +332,12 @@
   font-size: var(--u-letra-mini);
 }
 
+/* Centradas en su columna aunque no quepan en ella. */
+.u-anuncios .u-columnas-nombre {
+  display: flex;
+  justify-content: center;
+}
+
 /* ---- El texto para copiar ---- */
 .u-anuncios-textos {
   display: grid;
@@ -345,6 +373,7 @@
   -webkit-line-clamp: 6;
 }
 .u-anuncios-mas {
+  grid-column: 1 / -1;
   justify-self: start;
 }
 
@@ -388,6 +417,11 @@
 .u-anuncios-guia {
   max-width: 1080px;
 }
+@media (min-width: 900px) {
+  .u-anuncios-guia .u-anuncios-fotos {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+}
 .u-anuncios-comprobar {
   display: flex;
   flex-wrap: wrap;
@@ -419,23 +453,63 @@
     order: 3;
   }
 
+  /* El nombre, a todo lo ancho; debajo, qué pasa y su botón. */
   .u-anuncios-tarea {
-    flex-wrap: wrap;
-    padding-block: 12px;
+    display: grid;
+    grid-template: "foto nombre nombre" auto "foto motivo boton" minmax(44px, auto) / 56px minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-block: 10px;
   }
   .u-anuncios-tarea > .u-fila-texto {
-    flex-basis: calc(100% - 68px);
+    display: contents;
+  }
+  .u-anuncios-tarea > .u-anuncios-foto {
+    grid-area: foto;
+  }
+  .u-anuncios-tarea .u-tabla-principal-enlace {
+    grid-area: nombre;
+  }
+  .u-anuncios-tarea .u-anuncios-motivo {
+    grid-area: motivo;
   }
   .u-anuncios-tarea > .u-boton {
-    margin-left: 68px;
+    grid-area: boton;
+  }
+
+  /* El nombre y la etapa, arriba; debajo, todo lo que se sabe del cliente sin cortarlo. */
+  .u-anuncios-personas .u-fila {
+    display: grid;
+    grid-template: "foto nombre etapa" auto "foto detalle detalle" auto / 36px minmax(0, 1fr) auto;
+    gap: 3px 12px;
+  }
+  .u-anuncios-personas .u-fila > .u-foto-redonda {
+    grid-area: foto;
+  }
+  .u-anuncios-personas .u-fila-texto {
+    display: contents;
+  }
+  .u-anuncios-personas .u-fila-titulo {
+    grid-area: nombre;
+  }
+  .u-anuncios-personas .u-fila-derecha {
+    grid-area: etapa;
+  }
+  .u-anuncios-personas .u-fila-detalle {
+    grid-area: detalle;
+    white-space: normal;
   }
 
   /* Con pocos anuncios no hace falta buscar: la lista empieza más arriba. */
   .u-anuncios-pocos .u-tabla-barra {
     display: none;
   }
+  .u-anuncios-tabla .u-tabla-principal-enlace {
+    min-width: 0;
+  }
   .u-anuncios-tabla .u-anuncios-nombre {
-    -webkit-line-clamp: 1;
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -454,12 +528,23 @@
   .u-anuncios-menu .u-menu-opcion {
     min-height: 44px;
   }
-  /* En la barra de abajo no hay sitio debajo: se abre hacia arriba. */
-  .u-acciones-fijas .u-menu-caja {
-    top: auto;
-    bottom: calc(100% + 14px);
+  /* El «⋯» de la página, arriba a la derecha, a la altura de «‹ Anuncios». */
+  .u-cabecera:has(> .u-anuncios-menu-arriba) {
+    position: relative;
+  }
+  .u-anuncios-menu-arriba {
+    position: absolute;
+    top: -8px;
+    right: -10px;
   }
   .u-anuncios-mas {
     margin-block: -8px;
+  }
+  /* Un enlace en medio de una frase no abre el renglón. */
+  .u-anuncios-ventana p .u-enlace,
+  .u-anuncios .u-nota p .u-enlace,
+  .u-anuncios-ventana .u-nota .u-enlace {
+    display: inline;
+    min-height: 0;
   }
 }

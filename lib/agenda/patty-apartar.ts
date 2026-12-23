@@ -58,10 +58,12 @@ export async function apartarConPatty(
     aviso.trim() || null,
     apartados.length ? `Esto entendí:\n\n${apartados.map((a) => `- ${a.texto}`).join("\n")}` : null,
     quitar.length ? `Quitaría lo apartado:\n\n${quitar.map((q) => `- ${q.texto}`).join("\n")}` : null,
-    dudas.length ? `Antes de apartarlo: ${dudas.map((d) => d.pregunta).join(" ")}` : null,
+    dudas.length ? `Antes de seguir: ${dudas.map((d) => d.pregunta).join(" ")}` : null,
     choques.length ? `Ojo: ${choques.join(" ")} La visita sigue en pie.` : null,
     ...notas,
-    `Todavía no lo aparté. ${dudas.length ? "Contéstame la duda" : "Revísalo y confírmalo"} aquí:\n\n[Revisar y apartar](${enlace})`,
+    dudas.length
+      ? `Todavía no cambié nada. Contéstame aquí:\n\n[Contestar en Apartar tiempo](${enlace})`
+      : `Todavía no ${!quitar.length ? "lo aparté" : apartados.length ? "cambié nada" : "lo quité"}. Revísalo y confírmalo aquí:\n\n[Revisar y ${!quitar.length ? "apartar" : apartados.length ? "guardar" : "quitar"}](${enlace})`,
   ];
   return { ok: true, texto: partes.filter(Boolean).join("\n\n") };
 }

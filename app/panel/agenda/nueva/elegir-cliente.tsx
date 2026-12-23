@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { NOMBRE_ETAPA, resumenBusca } from "@/lib/crm/perfil";
-import { comoSeLlama, losUltimos, opcionesDeCliente, primerNombre, yaTermino, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
+import { comoSeLlama, losUltimos, mayuscula, opcionesDeCliente, primerNombre, yaTermino, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
 import { CampoTexto } from "../../ui/campos";
 import { CampoElegir } from "../../ui/elegir";
 import { FotoRedonda, Nota } from "../../ui/piezas";
@@ -48,7 +48,7 @@ export function ElegirCliente({
       />
       {elegido && yaTermino(elegido.etapa) && (
         <Nota tono="azul">
-          {primerNombre(elegido)} está en {NOMBRE_ETAPA[elegido.etapa]}. Puedes agendarle igual: sigue ahí hasta que tú lo cambies.
+          {mayuscula(primerNombre(elegido))} está en {NOMBRE_ETAPA[elegido.etapa]}. Puedes agendarle igual: sigue ahí hasta que tú lo cambies.
         </Nota>
       )}
       {!elegido && ultimos.length > 0 && (

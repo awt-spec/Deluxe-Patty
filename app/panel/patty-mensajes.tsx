@@ -294,7 +294,7 @@ export function Pensando({ ocupada }: { ocupada: Ocupada }) {
   }, [ocupada.desde]);
   return (
     <div className="u-patty-espera u-patty-ancho">
-      <span className="u-patty-puntos" aria-hidden>
+      <span className="u-patty-latido" aria-hidden>
         <i />
         <i />
         <i />

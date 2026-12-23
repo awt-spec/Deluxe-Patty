@@ -62,7 +62,7 @@ export function TablaCorrecciones({ correcciones }: { correcciones: CorreccionVi
                   ) : (
                     <span>{c.quien}</span>
                   )}
-                  <span className="u-solo-tel u-cerebro-cosa-pie">{c.dia}</span>
+                  <span className="u-cerebro-cosa-pie">{c.dia}</span>
                 </span>
               ),
               antes: (

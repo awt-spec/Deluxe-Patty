@@ -134,6 +134,7 @@ export function armarFicha(l: Leido, ahora: Date) {
         : textoPaso(p, ahora, zona)!;
     return {
       ...texto,
+      detalle: texto.detalle && mayuscula(texto.detalle),
       clave: `${p.tipo}-${visita?.id ?? i}`,
       tipo: p.tipo,
       que: p.tipo === "contestar" ? p.que : null,

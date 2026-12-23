@@ -3,6 +3,7 @@ import { dudasDeVisita, visitaEncima, yaPaso } from "../agenda/revisar-hora";
 import { rutaDelDia, zonaDeCasa, type VisitaRuta } from "../agenda/ruta";
 import { activa } from "../agenda/estado-visita";
 import { fechaIso, fechaLocal } from "../agenda/tiempo";
+import { sinPartirHora } from "../crm/lista-clientes";
 import type { Corredor } from "../datos/tipos";
 import type { Agenda } from "./agenda-datos";
 import { comoSeLlama } from "./visita-reglas";
@@ -72,24 +73,25 @@ export function diaPrevisto({
   const enPie = visitas.filter((v) => activa(v.estado));
   const encima = visitaEncima({ inicio, fin }, enPie);
   const { paradas, vuelta } = rutaDelDia({ fecha: fechaIso(fechaLocal(inicio, zona)), visitas: [...visitas, nueva], horarios: agenda.horarios, apartado: agenda.apartado, corredor, ahora });
-  const deHasta = (v: { inicio: string; fin: string }) => `de ${horaCorta(new Date(v.inicio), zona)} a ${horaCorta(new Date(v.fin), zona)}`;
+  const reloj = (cuando: string) => sinPartirHora(horaCorta(new Date(cuando), zona));
+  const deHasta = (v: { inicio: string; fin: string }) => `de ${reloj(v.inicio)} a ${reloj(v.fin)}`;
   return {
     dia: diaLargo(inicio, zona),
     paradas: paradas.map((p) => ({
       id: p.visita.id,
       esta: p.visita.id === NUEVA,
-      hora: horaCorta(new Date(p.visita.inicio), zona),
-      hasta: horaCorta(new Date(p.visita.fin), zona),
+      hora: reloj(p.visita.inicio),
+      hasta: reloj(p.visita.fin),
       quien: p.visita.quien,
       donde: p.zona,
-      salida: p.salida,
+      salida: p.salida && sinPartirHora(p.salida),
       tarde: (p.traslado?.tarde ?? 0) > 0 && p.salida !== null,
     })),
-    apartado: agenda.apartado.map((b) => rangoBloqueo(b, zona)),
+    apartado: agenda.apartado.map((b) => sinPartirHora(rangoBloqueo(b, zona))),
     problema: yaPaso(inicio, ahora) ? "Esa hora ya pasó. Elige una más tarde." : encima ? conPunto(`A esa hora ya tienes la visita de ${encima.quien}, ${deHasta(encima)}`) : null,
     dudas: encima
       ? []
-      : dudasDeVisita({ inicio, fin, ahora, zona, franjas: agenda.horarios, bloqueos: agenda.apartado, zonaCasa: zonaDeCasa(casa), otras: enPie.map((v) => ({ inicio: v.inicio, fin: v.fin, zona: zonaDeCasa(v.casa) })) }),
-    vuelta: vuelta ? conPunto(`Vuelves a ${vuelta.a} cerca de ${horaConArticulo(vuelta.hora, zona)}`) : null,
+      : dudasDeVisita({ inicio, fin, ahora, zona, franjas: agenda.horarios, bloqueos: agenda.apartado, zonaCasa: zonaDeCasa(casa), otras: enPie.map((v) => ({ inicio: v.inicio, fin: v.fin, zona: zonaDeCasa(v.casa) })) }).map(sinPartirHora),
+    vuelta: vuelta ? conPunto(sinPartirHora(`Vuelves a ${vuelta.a} cerca de ${horaConArticulo(vuelta.hora, zona)}`)) : null,
   };
 }

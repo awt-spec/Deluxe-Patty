@@ -45,7 +45,7 @@ export function ComoQueda({ dia: { dia, hay, alDia, falla, reintentar }, quien }
               <li key={p.id} className="u-visita-parada" data-esta={p.esta ? "si" : undefined}>
                 <span className="u-visita-parada-hora">{p.hora}</span>
                 <span className="u-visita-parada-texto">
-                  <strong>{p.esta ? quien : p.quien}</strong>
+                  <strong>{p.esta ? mayuscula(quien) : p.quien}</strong>
                   <span className="u-suave">{[p.donde, `hasta las ${p.hasta}`].filter(Boolean).join(" · ")}</span>
                   {p.salida && (
                     <span className="u-visita-parada-salida" data-tarde={p.tarde ? "si" : undefined}>

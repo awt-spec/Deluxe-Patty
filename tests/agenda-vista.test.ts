@@ -35,6 +35,7 @@ import {
   rato,
   ratosLibres,
   rutaEnMaps,
+  sinPartir,
   sinRatosLibres,
   tiraDeDias,
   tituloDeDia,
@@ -182,6 +183,10 @@ describe("Una visita", () => {
     expect(datosDeCasa({ ...casa(null, "Santa Ana")!, operacion: "alquiler", moneda: "CRC", precio: 850_000, habitaciones: 1, banos: null })).toBe("Santa Ana · DP-000123 · ₡850.000\u00a0al\u00a0mes · 1\u00a0cuarto");
     expect(datosDeCasa({ ...casa(null)!, precio: null, habitaciones: 0, banos: 0 })).toBe("DP-000123");
   });
+  it("lo que busca, sin partir una cifra al pasar de renglón", () => {
+    expect(sinPartir("Compra · casa · Escazú · hasta $1.150.000 · 3 cuartos")).toBe("Compra · casa · Escazú · hasta\u00a0$1.150.000 · 3\u00a0cuartos");
+    expect(sinPartir("")).toBe("");
+  });
   const antes = (estado: EstadoCita, cuando: string, comoFue: string | null = null, titulo: string | null = "Villa en Lindora"): VisitaAnterior => ({ id: cuando, inicio: local(cuando).toISOString(), estado, casa: titulo, comoFue });
   it("cuántas veces ha venido y qué dijo de la última; las que no hizo no cuentan", () => {
     expect(yaVino([], CR)).toBeNull();
@@ -221,6 +226,13 @@ describe("Mi día en una línea", () => {
     expect(hechos(pasado, "2026-12-21")).toEqual(["4 visitas", "2 se hicieron", "1 no llegó", "1 sin anotar"]);
     expect(resumenMes(pasado, "2026-12", AHORA, CR).porDia["2026-12-21"]!.visitas).toBe(4);
     expect(encabezadoDelDia(ruta(pasado, "2026-12-21"), CR).visitas).toBe(4);
+  });
+  it("la que viene de la noche anterior se muestra, pero ya se contó en su día", () => {
+    const [anoche, tarde] = [visita("a", "2026-12-30T23:30", false, "agendada", 90), visita("b", "2026-12-31T14:00", "Curridabat", "agendada")];
+    expect(ruta([anoche, tarde], "2026-12-31").paradas).toHaveLength(2);
+    expect(hechos([anoche, tarde], "2026-12-31").slice(0, 1)).toEqual(["1 visita"]);
+    expect(hechos([anoche, tarde], "2026-12-31")).toContain("1 sin confirmar");
+    expect(hechos([anoche], "2026-12-30")).toEqual(["1 visita", "1 sin confirmar"]);
   });
   it("sin visitas, y sin hora de salida si no se sabe la zona", () => {
     expect(hechos([], "2026-12-26")).toEqual(["Sin visitas"]);
@@ -289,10 +301,10 @@ describe("Ratos libres", () => {
     const sinZona = ruta([visita("a", "2026-12-24T10:00", null)], "2026-12-24");
     expect(ratosLibres(sinZona, "Lindora", CR).some((l) => l.ojo === "Puede que no alcance: falta la zona de una visita")).toBe(true);
   });
+  // Antes decía siempre que no había horario, aunque lo hubiera y solo se hubiera pasado la hora.
   it("si no hay, dice por qué", () => {
     const por = (fecha: string, h = horarios) => sinRatosLibres({ fecha, hoy: HOY, horarios: h, asistente: "Patty" });
     expect(por(HOY, [])).toBe("No tienes días marcados: Patty no ofrece visitas.");
-    expect(por("2026-12-22")).toBe("Ese día ya pasó.");
     expect(por("2026-12-27")).toBe("Ese día no recibes visitas: Patty no las ofrece.");
     expect(por(HOY)).toBe("Hoy ya no queda tiempo para otra visita.");
     expect(por("2026-12-24")).toBe("Ese día ya está lleno.");

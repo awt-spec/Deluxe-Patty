@@ -5,23 +5,23 @@ import type { Repositorio } from "../datos/repositorio";
 import type { Corredor } from "../datos/tipos";
 import { errorSeguro } from "../monitoreo/errores";
 import {
-  codigoLoEntiende,
   contextoFechas,
   interpretarApartadoDemo,
   MAX_PEDIDO_APARTAR,
   operacionDeCodigo,
+  operacionDeLectura,
   revisarOperaciones,
   textoLimpio,
   type OperacionApartarCruda,
   type Revisado,
 } from "./apartar-ia";
-import { entenderBloqueo } from "./bloquear";
+import { entenderBloqueo, leerPedido } from "./bloquear";
 
 // Un solo camino para entender "apartar tiempo" en la pantalla, en el chat de Patty y por WhatsApp:
-// 1) si el código lo entiende entero, gratis e instantáneo; 2) en la demo (corredor inactivo), el intérprete de la
-// demo, sin gastar; 3) sin presupuesto de IA (o sin el método), lo que alcance a entender el código y el aviso
-// "Hoy solo entiendo frases simples"; 4) si no, Haiku. Siempre termina en revisarOperaciones. Nada del texto va a
-// los registros.
+// 1) si el código lo entiende entero (apartar, quitar o qué dato falta), gratis e instantáneo; 2) en la demo (corredor
+// inactivo), el intérprete de la demo, sin gastar; 3) sin presupuesto de IA (o sin el método), lo que alcance a entender
+// el código y el aviso "Hoy solo entiendo frases simples"; 4) si no, Haiku. Siempre termina en revisarOperaciones. Nada
+// del texto va a los registros.
 
 export type FuenteApartado = "codigo" | "demo" | "ia" | "simple";
 
@@ -63,8 +63,8 @@ export async function entenderPedidoApartado(
     aviso,
   });
 
-  const entero = codigoLoEntiende(texto, ahora, zona);
-  if (entero) return listo("codigo", [operacionDeCodigo(entero)]);
+  const leida = leerPedido(texto, ahora, zona);
+  if (leida) return listo("codigo", [operacionDeLectura(leida)]);
   if (corredor.activo === false) return listo("demo", interpretarApartadoDemo(texto, ahora, zona));
 
   // Lo que alcance a leer el código (una parte), con el aviso.

@@ -1,10 +1,12 @@
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { agendaDePrueba, local, type BaseAgenda } from "./base-agenda";
+import { formulario } from "./entorno";
 
 // T1: quien escribía «El viernes tengo dentista de 2 a 4» y tocaba el botón verde de abajo terminaba con HOY apartado, todo el día. La
-// acción ya no supone nada (agenda-apartar.test.ts); aquí, que la pantalla no traiga nada elegido y que ese botón no pase por encima de
-// lo escrito. Es lunes 16 de noviembre de 2026, 9:00 a. m. en Costa Rica.
+// acción ya no supone nada (agenda-apartar.test.ts); aquí, que la pantalla no traiga nada elegido, que su único botón diga lo que va a
+// hacer y que lo escrito siempre mande sobre lo elegido. Es lunes 16 de noviembre de 2026, 9:00 a. m. en Costa Rica.
 
 vi.mock("next/navigation", async () => ({
   ...(await import("./mocks/navegacion")),
@@ -18,31 +20,46 @@ vi.mock("next/server", () => import("./mocks/servidor-next"));
 vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 
-const { default: Bloquear } = await import("@/app/panel/agenda/bloquear/page");
-const { FormApartar } = await import("@/app/panel/agenda/bloquear/form-apartar");
+const entender = vi.hoisted(() => vi.fn());
+vi.mock("@/app/panel/agenda/bloquear/acciones", async (original) => ({ ...(await original<object>()), entenderApartadoPanel: entender }));
+// El formulario de Apartar, para mandarlo sin navegador: el primero que no es de «Quitar».
+const mandar = vi.hoisted(() => ({ accion: null as null | ((f: FormData) => Promise<unknown>) }));
+vi.mock("@/app/panel/ui/formulario", () => ({
+  Formulario: ({ accion, etiqueta, children }: { accion: (f: FormData) => Promise<unknown>; etiqueta?: string; children: React.ReactNode }) => {
+    if (etiqueta === "Apartar tiempo") mandar.accion = accion;
+    return createElement("form", { "aria-label": etiqueta }, children);
+  },
+}));
+
+const { default: ApartarTiempo } = await import("@/app/panel/agenda/bloquear/page");
 
 let db: BaseAgenda;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(local("2026-11-16T09:00")));
+  entender.mockReset();
   db = agendaDePrueba();
 });
 afterEach(() => {
-  vi.unstubAllGlobals();
+  expect(db.sinCorredor).toEqual([]);
   vi.useRealTimers();
 });
 
-const dibujar = async (params: Record<string, string> = {}) => renderToStaticMarkup(await Bloquear({ searchParams: Promise.resolve(params) }));
+const dibujar = async (params: Record<string, string> = {}) => renderToStaticMarkup(await ApartarTiempo({ searchParams: Promise.resolve(params) }));
 const campo = (html: string, name: string) => new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(html)?.[0] ?? "";
+const boton = (html: string) => /<button[^>]*data-patty="apartar-ia-enviar"[^>]*>([^<]*)</.exec(html)!;
 
 describe("Apartar tiempo", () => {
-  it("ni el día ni el rato vienen elegidos, tampoco si se llega desde la agenda de hoy", async () => {
+  it("ni el día ni el rato vienen elegidos, tampoco si se llega desde la agenda de hoy: el botón está apagado y dice qué falta", async () => {
     for (const params of [{}, { fecha: "2026-11-16" }, { fecha: "2026-02-31" }] as Record<string, string>[]) {
       const html = await dibujar(params);
       expect(html).toContain('name="rato"');
       expect(html).not.toMatch(/\schecked(=|\s|>)/);
-      expect(html).not.toContain('aria-checked="true"');
+      expect(html).not.toContain('aria-pressed="true"');
       expect(campo(html, "fecha")).toMatch(/value=""/);
+      expect(boton(html)[0]).toContain('aria-disabled="true"');
+      expect(boton(html)[1]).toBe("Apartar");
+      expect(html).toContain("Elige el día que quieres apartar.");
     }
   });
 
@@ -50,20 +67,35 @@ describe("Apartar tiempo", () => {
     const html = await dibujar({ fecha: "2026-11-20" });
     expect(campo(html, "fecha")).toMatch(/value="2026-11-20"/);
     expect(html).not.toMatch(/\schecked(=|\s|>)/);
+    expect(boton(html)[0]).toContain('aria-disabled="true"');
+    expect(html).toContain("Elige qué parte del día.");
+    expect(html).toContain("Qué parte del viernes");
   });
 
-  it("con algo escrito, el botón de abajo manda eso a entender y no guarda lo otro", () => {
-    const tocar = (escrito: string | null) => {
-      const caja = escrito === null ? null : { value: escrito, form: { requestSubmit: vi.fn() }, scrollIntoView: vi.fn() };
-      vi.stubGlobal("document", { querySelector: () => caja });
-      const evento = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
-      FormApartar({ children: null }).props.onSubmitCapture(evento);
-      return { sigue: evento.preventDefault.mock.calls.length === 0 && evento.stopPropagation.mock.calls.length === 0, entiende: (caja?.form.requestSubmit.mock.calls.length ?? 0) > 0 };
-    };
-    expect(tocar("El viernes tengo dentista de 2 a 4")).toEqual({ sigue: false, entiende: true });
-    expect(tocar("   ")).toEqual({ sigue: true, entiende: false });
-    // Ya se entendió y está en «Esto entendí»: la caja no está.
-    expect(tocar(null)).toEqual({ sigue: true, entiende: false });
+  it("con algo escrito, manda eso a entender aunque haya un día y un rato elegidos, y no guarda nada", async () => {
+    await dibujar();
+    entender.mockResolvedValue({ ok: false, motivo: "No te entendí." });
+    const r = await mandar.accion!(formulario({ texto: "  El viernes tengo dentista de 2 a 4 ", fecha: "2026-11-16", rato: "todo" }));
+    expect(entender).toHaveBeenCalledWith("El viernes tengo dentista de 2 a 4");
+    // El motivo sale en la caja, y lo escrito sigue ahí.
+    expect(r).toMatchObject({ ok: false, error: "No te entendí.", campo: "texto" });
+    expect(db.escrituras).toEqual([]);
+  });
+
+  it("sin nada escrito, aparta justo lo elegido", async () => {
+    await dibujar();
+    expect(await mandar.accion!(formulario({ texto: "   ", fecha: "2026-11-20", rato: "tarde" }))).toMatchObject({ ok: true });
+    expect(entender).not.toHaveBeenCalled();
+    expect(db.escrituras).toMatchObject([{ quien: "sesion", op: "insert", tabla: "bloqueos_agenda" }]);
+  });
+
+  it("lo que se le dijo a la asistente en su chat llega ya entendido, sin guardarse; si el enlace no sirve, lo dice", async () => {
+    const propuesta = { texto: "mañana no puedo", fuente: "patty", aviso: null, apartados: [], quitar: [], dudas: [], notas: [] };
+    entender.mockResolvedValue({ ok: true, propuesta });
+    expect(await dibujar({ p: "abc" })).toContain("mañana no puedo");
+    expect(entender).toHaveBeenCalledWith("", "abc");
+    entender.mockResolvedValue({ ok: false, motivo: "x" });
+    expect(await dibujar({ p: "roto" })).toContain("No pude leer lo que traías del chat.");
     expect(db.escrituras).toEqual([]);
   });
 });

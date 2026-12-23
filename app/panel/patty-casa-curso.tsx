@@ -3,13 +3,8 @@
 import type { CasaEnCurso } from "@/lib/panel/patty-conversaciones";
 import { IconoCasa } from "./iconos";
 
-/** En qué va la casa que se está cargando: qué se espera de la persona ahora. */
-function enQueVa(casa: CasaEnCurso): string {
-  const paso = casa.conTexto?.paso;
-  if (paso === "texto") return "Casa nueva: pega el texto o cuéntamela";
-  if (paso === "modo") return "Casa nueva: ¿cómo dejo el texto?";
-  return "Casa nueva: lo que escribas sigue con ella";
-}
+/** Corto, para que quepa en un renglón con sus botones: qué escribir ahora lo dice la caja. */
+const enQueVa = (casa: CasaEnCurso) => (casa.conTexto?.paso === "modo" ? "¿Cómo dejo el texto?" : "Casa nueva");
 
 /**
  * El aviso fijo de la casa que se está cargando, sobre la caja de escribir. Mientras está activa, lo que se escribe es de la casa;

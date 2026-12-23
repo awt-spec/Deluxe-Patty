@@ -4,20 +4,13 @@ import { textoDeHistoria } from "@/lib/crm/actividades";
 import { esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, tituloDeOferta } from "@/lib/crm/casas-historia";
 import { citar, cuerpoDe, resumenCuerpo } from "@/lib/panel/chat-reglas";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
+import type { Filtro } from "../opciones";
 import type { FilaActividad, FilaChat, FilaCorreo, VisitaSuya } from "./filas";
 import { repartirVisitas } from "./visitas";
 
 // La Historia de un cliente: un renglón por cada cosa que pasó, de lo más nuevo a lo más viejo. Junta lo que se anotó, sus visitas, sus
 // correos y los días en que hablaron por WhatsApp, sin contar dos veces lo mismo. Puro.
 
-export const FILTROS = [
-  { id: "todo", nombre: "Todo" },
-  { id: "anotado", nombre: "Lo que anoté" },
-  { id: "visitas", nombre: "Visitas" },
-  { id: "dinero", nombre: "Dinero" },
-  { id: "mensajes", nombre: "Mensajes" },
-] as const;
-export type Filtro = (typeof FILTROS)[number]["id"];
 type Grupo = Exclude<Filtro, "todo">;
 
 /** Qué es: de aquí sale su ícono. */
@@ -188,6 +181,3 @@ export function ofertasDe(actividades: FilaActividad[], ahora: Date, zona: strin
     .filter((a, i, todas) => textoDeHistoria(a.texto) !== textoDeHistoria(todas[i + 1]?.texto ?? ""))
     .map((a) => ({ clave: a.id, monto: montoDeOferta(a.texto)!, casa: tituloDeOferta(a.texto), fecha: cuandoCorto(a.created_at, ahora, zona, (d) => `hoy, ${horaCorta(d, zona)}`) }));
 }
-
-/** Los de un filtro. «Todo» los lleva todos. */
-export const filtrar = <T extends { grupos: string[] }>(hechos: T[], filtro: Filtro): T[] => (filtro === "todo" ? hechos : hechos.filter((h) => h.grupos.includes(filtro)));

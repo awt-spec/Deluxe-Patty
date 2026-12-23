@@ -9,6 +9,7 @@ import {
   contraQue,
   cuandoAntes,
   cuentasDeLaAsistente,
+  detalleDelTotal,
   diaCorto,
   diasHastaCerrar,
   dineroEnFrase,
@@ -24,11 +25,13 @@ import {
   fraseVisitas,
   lineasDeDinero,
   listasDeResultados,
+  llegaronYCerraron,
   loMasViejo,
   loQuePasaCon,
   MAXIMO_RENGLONES,
   montoCorto,
   movidasYQuietas,
+  periodoConCierres,
   periodoCorto,
   periodoEnPalabras,
   porAnuncio,
@@ -141,6 +144,10 @@ describe("cada cifra abre justo a los que cuenta", () => {
     expect(quienes(listasDeResultados(soloIrene), "casa-cerrada")).toEqual(["Irene"]);
     expect(siCierran(soloIrene.r.puedeEntrar)).toBe("Lo que negocian ya se vendió o se alquiló");
     expect(siCierran(base("mes", "todos", CLIENTES.filter((c) => c.etapa !== "negociando")).r.puedeEntrar)).toBe("Nadie está negociando hoy");
+    // Al que le falta el precio no se le puede sacar la comisión: la cifra lo dice.
+    const sinPrecio = (...quienes: string[]) => base("mes", "todos", CLIENTES.map((c) => (quienes.includes(c.id) ? { ...c, propiedad_interes_id: null, oferta_monto: null } : c))).r.puedeEntrar;
+    expect(siCierran(sinPrecio("Sofía"))).toBe("Si cierran los 3 negocios abiertos (1 sin precio)");
+    expect(siCierran(sinPrecio("Robert", "Marco", "Andrea", "Sofía"))).toBe("A los 4 negocios abiertos les falta el precio");
   });
 
   it("cuando nadie se perdió lo dice con palabras, no con un cero", () => {
@@ -220,6 +227,12 @@ describe("el periodo en palabras", () => {
     expect(cambiosDeGanado(conUnoViejo).map((c) => c.contra)).toEqual([undefined, "que a esta fecha en 2025"]);
     expect(cambioDeCierres(conUnoViejo)).toMatchObject({ texto: "4 más", contra: "que a esta fecha en 2025" });
   });
+  it("de un periodo sin cierres lleva a uno que tenga alguno, y si no hay ninguno, a ninguna parte", () => {
+    expect((["mes_pasado", "anio", "todo"] as const).map((p) => periodoConCierres(base(p, "alquileres")))).toEqual(["anio", "todo", null]);
+    const sinCierres = CLIENTES.filter((c) => c.etapa !== "cerrado");
+    expect((["mes", "anio", "todo"] as const).map((p) => periodoConCierres(base(p, "todos", sinCierres)))).toEqual([null, null, null]);
+  });
+
   it("lo más viejo que hay es el primer cliente o el primer cierre", () => {
     expect(loMasViejo(cartera())).toBe("2026-07-07T18:00:00Z");
     expect(loMasViejo([])).toBeNull();
@@ -245,6 +258,12 @@ describe("dinero", () => {
       { moneda: "CRC", cierres: 1, vendido: 96_000_000, rentas: 0, comision: 4_800_000, sinComision: 0 },
     ]);
   });
+
+  it("al pie de los cierres dice cuántos van sin comisión, salvo que sean todos: eso va en lugar del monto", () => {
+    const sinComision = (...quienes: string[]) => totalesDeCierres(base("anio", "todos", CLIENTES.map((c) => (quienes.includes(c.id) ? { ...c, cierre_comision: null } : c))).r.cierres.filas).map(detalleDelTotal);
+    expect(sinComision()).toEqual([["3 cierres", "$620.000 vendidos", "$3.400 al mes en alquileres"], ["1 cierre", "₡96.000.000 vendidos"]]);
+    expect(sinComision("Carlos", "Paola")).toEqual([["3 cierres", "$620.000 vendidos", "$3.400 al mes en alquileres", "1 sin comisión anotada"], ["1 cierre", "₡96.000.000 vendidos"]]);
+  });
 });
 
 describe("una conclusión por bloque, solo si los números alcanzan", () => {
@@ -269,6 +288,17 @@ describe("una conclusión por bloque, solo si los números alcanzan", () => {
     expect(fraseOrigenes(r.origenes, r.cierres.filas)).toBe("Tus recomendados trajeron el 90\u00a0% de lo ganado en dólares.");
     expect(fraseOrigenes(mes.origenes, mes.cierres.filas)).toBeNull();
   });
+  it("cuántos de los que llegaron ya cerraron, sin sonar a que no hubo cierres", () => {
+    expect([[0, 0], [1, 0], [1, 1], [11, 0], [11, 1], [26, 4]].map(([a, b]) => llegaronYCerraron(a!, b!))).toEqual([
+      "Nadie llegó en este periodo",
+      "Llegó 1 y no ha cerrado",
+      "Llegó 1 y cerró",
+      "De 11 que llegaron, ninguno ha cerrado",
+      "De 11 que llegaron, cerró 1",
+      "De 26 que llegaron, cerraron 4",
+    ]);
+  });
+
   it("dónde se quedan, con diez que llegaron y cinco que se quedaron", () => {
     expect(frasePasos(mes.pasos)).toBeNull(); // en diciembre llegaron ocho
     expect(frasePasos(r.pasos)).toBe("Donde más se quedan es negociando, sin cerrar: 5 de 9.");

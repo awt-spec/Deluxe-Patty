@@ -35,12 +35,12 @@ export const QUE_HIZO = {
 } as const;
 
 const COLUMNAS: ColumnaTabla[] = [
-  { clave: "cliente", titulo: "Cliente", orden: "asc", ancho: "18%" },
-  { clave: "dijo", titulo: "Le dijeron", ancho: "26%" },
+  { clave: "cliente", titulo: "Cliente", orden: "asc", ancho: "var(--ancho-cliente, 18%)" },
+  { clave: "dijo", titulo: "Le dijeron", ancho: "var(--ancho-dijo, 26%)" },
   { clave: "hizo", titulo: "Qué hizo" },
   { clave: "como", titulo: "Cómo salió", ancho: "150px" },
   { clave: "tardo", titulo: "Tardó", lado: "derecha", orden: "desc", ancho: "94px" },
-  { clave: "cuando", titulo: "Cuándo", lado: "derecha", orden: "desc", ancho: "112px" },
+  { clave: "cuando", titulo: "Cuándo", lado: "derecha", orden: "desc", ancho: "var(--ancho-cuando, 112px)" },
 ];
 
 /** La tabla con sus columnas ya puestas. `ordenable`: false en la corta del Resumen, que siempre va de lo más nuevo a lo más viejo. */
@@ -95,9 +95,12 @@ export function filaDeHecho(h: Hecho, ahora: Date, zona: string, asistente: stri
         </span>
       ),
       como: (
-        <Chip tono={como.tono} punto>
-          {como.texto}
-        </Chip>
+        <>
+          <Chip tono={como.tono} punto>
+            {como.texto}
+          </Chip>
+          {h.tardo !== null && <span className="u-cerebro-tardo">Tardó {duracion(h.tardo)}</span>}
+        </>
       ),
       tardo: h.tardo === null ? nada : duracion(h.tardo),
       cuando: <Cuando iso={h.cuando} ahora={ahora} zona={zona} />,
