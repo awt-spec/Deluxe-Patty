@@ -331,6 +331,46 @@
     font-size: var(--u-letra-chica);
     color: var(--u-tinta-3);
   }
+  /* La que en el teléfono llega plegada (tarjeta-plegable.tsx): toda la cabeza se toca. */
+  .u-tarjeta-tel-accion {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .u-tarjeta-tel-flecha {
+    display: none;
+  }
+  @media (max-width: 899px) {
+    .u-tarjeta-tel > .u-tarjeta-cabeza {
+      position: relative;
+      flex-wrap: nowrap;
+      min-height: 64px;
+    }
+    .u-tarjeta-tel-flecha {
+      display: inline-grid;
+      margin-right: -10px;
+    }
+    .u-tarjeta-tel-flecha::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    .u-tarjeta-tel-accion > .u-enlace {
+      position: relative;
+      z-index: 1;
+    }
+    .u-tarjeta-tel-cerrada > .u-tarjeta-cuerpo,
+    .u-tarjeta-tel-cerrada > .u-tarjeta-pie,
+    .u-tarjeta-tel-cerrada .u-tarjeta-tel-accion > .u-enlace {
+      display: none;
+    }
+    .u-tarjeta-tel-cerrada > .u-tarjeta-cabeza {
+      padding-block: 9px;
+    }
+    .u-tarjeta-tel:not(.u-tarjeta-tel-cerrada) .u-tarjeta-tel-flecha > svg {
+      transform: rotate(180deg);
+    }
+  }
   .u-numero-suelto {
     display: inline-grid;
     place-items: center;

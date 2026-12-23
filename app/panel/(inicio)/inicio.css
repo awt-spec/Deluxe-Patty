@@ -131,11 +131,23 @@
     grid-template-columns: 74px minmax(0, 1fr);
     padding-block: 11px 4px;
   }
-  /* El estado va debajo: el nombre no pierde ancho. */
+  .u-inicio-visita > .u-inicio-hora {
+    grid-area: 1 / 1;
+  }
+  .u-inicio-visita > .u-inicio-visita-texto {
+    grid-area: 1 / 2;
+  }
+  /* El estado va abajo: el nombre no pierde ancho. Si hay mapas, en el mismo renglón, a la derecha. */
   .u-inicio-visita > .u-chip {
+    grid-area: 1 / 2;
+    align-self: end;
+    justify-self: end;
+    margin-bottom: 5px;
+  }
+  .u-inicio-visita[data-hecha] > .u-chip {
     grid-area: 2 / 2;
     justify-self: start;
-    margin-bottom: 7px;
+    margin-bottom: 0;
   }
   .u-inicio-visita-texto > .u-enlace {
     min-height: 0;
@@ -160,5 +172,14 @@
   }
   .u-inicio-visita[data-hecha] {
     padding-bottom: 11px;
+  }
+}
+/* Pantallas de 360 px: el estado cabe junto a los mapas sin su punto de color. */
+@media (max-width: 379px) {
+  .u-inicio-mapas {
+    gap: 0 8px;
+  }
+  .u-inicio-visita:not([data-hecha]) > .u-chip::before {
+    display: none;
   }
 }

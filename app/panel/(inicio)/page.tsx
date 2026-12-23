@@ -20,6 +20,7 @@ import { FilaChat } from "../ui/chats";
 import { Columnas } from "../ui/graficos";
 import { Barras, BotonEnlace, Cabecera, Chip, Cifra, Cifras, Columna, Enlace, Fila, Lista, Pagina, Rejilla, Tarjeta, Vacio } from "../ui/piezas";
 import { Preguntar } from "../ui/preguntar";
+import { TarjetaPlegable } from "../ui/tarjeta-plegable";
 import { Tareas } from "../ui/tareas";
 import "./inicio.css";
 
@@ -30,6 +31,7 @@ export const metadata: Metadata = { title: "Inicio" };
 
 const nombre = (c: { nombre: string | null; telefono: string } | null) => (c ? (c.nombre ?? telefonoBonito(c.telefono)) : "un cliente");
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const CASAS_A_LA_VISTA = 4;
 
 function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date }) {
@@ -51,7 +53,7 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
               Waze
             </a>
             <a href={enlaceMaps(lugar)} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Google Maps a la casa de ${nombre(v.cliente)}`}>
-              Google Maps
+              <span className="u-solo-pc">Google </span>Maps
             </a>
           </span>
         )}
@@ -143,7 +145,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               className="u-inicio-casas"
               numero={d.propuestas.length}
               apoyo="Casas nuevas que calzan con lo que alguien busca."
-              accion={<Enlace href="/panel/revisar#casas-para-clientes">Ver mensajes</Enlace>}
+              accion={<Enlace href="/panel/revisar#casas-para-clientes">Ver todas</Enlace>}
               sinRelleno
               dataPatty="casas-para-clientes"
             >
@@ -206,8 +208,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             />
           </Tarjeta>
 
-          <Tarjeta
+          <TarjetaPlegable
             titulo="Tus clientes por etapa"
+            resumen={
+              totales.activos === 0 ? "Ninguno activo" : [cuantos(totales.activos, "activo", "activos"), totales.etapas.negociando.n > 0 && cuantos(totales.etapas.negociando.n, "negociando", "negociando")].filter(Boolean).join(" · ")
+            }
             className="u-inicio-etapas"
             apoyo={totales.activos === 0 ? undefined : totales.activos === 1 ? "1 cliente activo" : `${totales.activos} clientes activos`}
             accion={<Enlace href="/panel/clientes">Ver clientes</Enlace>}
@@ -254,10 +259,15 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 })}
               />
             )}
-          </Tarjeta>
+          </TarjetaPlegable>
 
-          <Tarjeta
+          <TarjetaPlegable
             titulo={`Lo que hizo ${asistente}`}
+            resumen={
+              d.trabajo.mensajes + d.trabajo.visitas + d.trabajo.clientes === 0
+                ? "Nada en los últimos 7 días"
+                : `${cuantos(d.trabajo.mensajes, "mensaje", "mensajes")} y ${cuantos(d.trabajo.visitas, "visita", "visitas")} en 7 días`
+            }
             className="u-inicio-trabajos"
             apoyo="Últimos 7 días"
             accion={<Enlace href="/panel/cerebro">Ver su cerebro</Enlace>}
@@ -292,7 +302,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 datos={d.trabajo.dias.map((x) => ({ clave: x.clave, nombre: x.nombre, titulo: mayuscula(x.titulo), valores: [x.valor] }))}
               />
             )}
-          </Tarjeta>
+          </TarjetaPlegable>
         </Columna>
       </Rejilla>
     </Pagina>
