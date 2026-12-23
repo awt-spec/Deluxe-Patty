@@ -47,11 +47,14 @@ export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, 
       .limit(40),
     supabase
       .from("mensajes")
-      .select("created_at")
+      // Solo lo que le contestó a clientes y salió: lo que le escribe al propio corredor (el plan, los avisos) también se guarda.
+      .select("created_at, conversaciones!inner(contactos!inner(es_corredor))")
       .eq("corredor_id", corredor.id)
+      .eq("conversaciones.contactos.es_corredor", false)
       .eq("autor", "asistente")
       .eq("direccion", "saliente")
       .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)")
+      .or("estado_entrega.is.null,estado_entrega.neq.fallido")
       .gte("created_at", semana)
       .order("created_at", { ascending: false })
       .limit(1000),

@@ -60,6 +60,8 @@ export interface PropsTabla {
   /** Letra delante de los parámetros de la dirección, si hay dos tablas en la misma pantalla. */
   prefijo?: string;
   dataPatty?: string;
+  /** `data-patty` de la caja de búsqueda: la guía de la asistente escribe ahí. */
+  buscarPatty?: string;
 }
 
 export function Tabla({
@@ -75,6 +77,7 @@ export function Tabla({
   etiqueta,
   prefijo = "",
   dataPatty,
+  buscarPatty,
 }: PropsTabla) {
   const router = useRouter();
   const p = (k: string) => `${prefijo}${k}`;
@@ -149,6 +152,7 @@ export function Tabla({
                 value={q}
                 placeholder={buscar}
                 autoComplete="off"
+                data-patty={buscarPatty}
                 onChange={(e) => {
                   setQ(e.target.value);
                   setCuantas(porPagina);
