@@ -53,7 +53,10 @@ describe("las cifras de Inicio", () => {
 
   it("sin nada que mostrar no dibuja tendencias ni comparaciones de dinero", () => {
     const c = cifrasInicio([], [], AHORA, ZONA);
-    expect(c.ganado).toMatchObject({ valor: "$0", cambio: null, tendencia: undefined, nota: null });
+    expect(c.ganado).toMatchObject({ valor: "$0", cambio: null, tendencia: undefined, nota: "Sin cierres este mes" });
+    // Cero contra cero no se compara.
+    expect(c.nuevos).toMatchObject({ valor: "0", cambio: null, nota: "Todavía no tienes clientes activos" });
+    expect(c.visitas).toMatchObject({ valor: "0", cambio: null, nota: "Ninguna en agenda" });
     expect(c.negociando.nota).toBe("Nadie está negociando");
   });
 });

@@ -59,11 +59,13 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
   const activos = clientes.filter((c) => c.activo).length;
   const proximas = buenas.filter((v) => Date.parse(v.inicio) >= ahora.getTime()).length;
   const nuevos = cuantosEn(clientes, mes, (c) => c.created_at);
+  // "Igual que el mes pasado" con cero y cero no dice nada.
+  const comparado = (hay: number, habia: number) => (hay || habia ? { ...cambioEntre(hay, habia), contra } : null);
 
   return {
     ganado: {
       valor: plata.principal,
-      nota: [plata.ademas && `y ${plata.ademas}`, deEste.length ? cuenta(deEste.length, "cierre", "cierres") : null].filter(Boolean).join(" · ") || null,
+      nota: [plata.ademas && `y ${plata.ademas}`, deEste.length ? cuenta(deEste.length, "cierre", "cierres") : null].filter(Boolean).join(" · ") || (hayMonto(antes) ? null : "Sin cierres este mes"),
       cambio: este[moneda] || antes[moneda] ? { ...cambioEntre(este[moneda], antes[moneda], { dinero: moneda }), contra } : null,
       tendencia: conMovimiento(ultimosMeses(ahora, zona, 6).map((clave) => comisiones(delMes(cerrados, clave, zona, fechaCierre))[moneda])),
     },
@@ -77,14 +79,14 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
     },
     nuevos: {
       valor: String(nuevos),
-      nota: cuenta(activos, "activo en total", "activos en total"),
-      cambio: { ...cambioEntre(nuevos, cuantosEn(clientes, mes.antes, (c) => c.created_at)), contra },
+      nota: activos ? cuenta(activos, "activo en total", "activos en total") : "Todavía no tienes clientes activos",
+      cambio: comparado(nuevos, cuantosEn(clientes, mes.antes, (c) => c.created_at)),
       tendencia: porSemana(clientes.map((c) => c.created_at)),
     },
     visitas: {
       valor: String(hechas),
       nota: proximas ? cuenta(proximas, "más en agenda", "más en agenda") : "Ninguna en agenda",
-      cambio: { ...cambioEntre(hechas, cuantosEn(buenas, mes.antes, (v) => v.inicio)), contra },
+      cambio: comparado(hechas, cuantosEn(buenas, mes.antes, (v) => v.inicio)),
       tendencia: porSemana(buenas.map((v) => v.inicio)),
     },
   };

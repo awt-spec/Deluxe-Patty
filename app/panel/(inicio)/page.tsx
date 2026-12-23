@@ -209,7 +209,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <Tarjeta
             titulo="Tus clientes por etapa"
             className="u-inicio-etapas"
-            apoyo={totales.activos === 1 ? "1 cliente activo" : `${totales.activos} clientes activos`}
+            apoyo={totales.activos === 0 ? undefined : totales.activos === 1 ? "1 cliente activo" : `${totales.activos} clientes activos`}
             accion={<Enlace href="/panel/clientes">Ver clientes</Enlace>}
             pie={
               hayMonto(totales.comisionPosible) ? (
@@ -220,26 +220,40 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               ) : undefined
             }
           >
-            <Barras
-              embudo
-              etiqueta="Clientes por etapa"
-              filas={ETAPAS.filter((e) => e !== "perdido" && e !== "cerrado").map((e) => {
-                const { n, ventas } = totales.etapas[e];
-                return {
-                  clave: e,
-                  nombre: NOMBRE_ETAPA[e],
-                  valor: n,
-                  // Solo lo de ventas: la renta de un mes al lado del precio de una casa confunde.
-                  detalle: hayMonto(ventas) ? (
-                    <span className="u-inicio-montos">
-                      {ventas.USD > 0 && <span>{montoExacto(ventas.USD, "USD")}</span>}
-                      {ventas.CRC > 0 && <span>{montoExacto(ventas.CRC, "CRC")}</span>}
-                    </span>
-                  ) : undefined,
-                  href: `/panel/clientes?etapa=${e}`,
-                };
-              })}
-            />
+            {totales.activos === 0 ? (
+              <Vacio
+                Icono={IconoPersonas}
+                titulo={d.clientes.length ? "Ningún cliente activo ahora" : "Todavía no tienes clientes"}
+                accion={
+                  <BotonEnlace href="/panel/clientes/nuevo" chico Icono={IconoAgregar}>
+                    Agregar cliente
+                  </BotonEnlace>
+                }
+              >
+                Los que escriban por WhatsApp entran solos.
+              </Vacio>
+            ) : (
+              <Barras
+                embudo
+                etiqueta="Clientes por etapa"
+                filas={ETAPAS.filter((e) => e !== "perdido" && e !== "cerrado").map((e) => {
+                  const { n, ventas } = totales.etapas[e];
+                  return {
+                    clave: e,
+                    nombre: NOMBRE_ETAPA[e],
+                    valor: n,
+                    // Solo lo de ventas: la renta de un mes al lado del precio de una casa confunde.
+                    detalle: hayMonto(ventas) ? (
+                      <span className="u-inicio-montos">
+                        {ventas.USD > 0 && <span>{montoExacto(ventas.USD, "USD")}</span>}
+                        {ventas.CRC > 0 && <span>{montoExacto(ventas.CRC, "CRC")}</span>}
+                      </span>
+                    ) : undefined,
+                    href: `/panel/clientes?etapa=${e}`,
+                  };
+                })}
+              />
+            )}
           </Tarjeta>
 
           <Tarjeta
@@ -254,18 +268,22 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </span>
             }
           >
-            <dl className="u-inicio-trabajo">
-              {[
-                [d.trabajo.mensajes, d.trabajo.mensajes === 1 ? "mensaje contestado" : "mensajes contestados"],
-                [d.trabajo.visitas, d.trabajo.visitas === 1 ? "visita agendada" : "visitas agendadas"],
-                [d.trabajo.clientes, d.trabajo.clientes === 1 ? "cliente nuevo" : "clientes nuevos"],
-              ].map(([n, que]) => (
-                <div key={String(que)} className="u-inicio-trabajo-dato">
-                  <dt className="u-suave">{que}</dt>
-                  <dd className="u-inicio-trabajo-n">{n}</dd>
-                </div>
-              ))}
-            </dl>
+            {d.trabajo.mensajes + d.trabajo.visitas + d.trabajo.clientes === 0 ? (
+              <p className="u-suave">Sin mensajes ni visitas en estos días. Cuando alguien escriba, aquí ves lo que contestó.</p>
+            ) : (
+              <dl className="u-inicio-trabajo">
+                {[
+                  [d.trabajo.mensajes, d.trabajo.mensajes === 1 ? "mensaje contestado" : "mensajes contestados"],
+                  [d.trabajo.visitas, d.trabajo.visitas === 1 ? "visita agendada" : "visitas agendadas"],
+                  [d.trabajo.clientes, d.trabajo.clientes === 1 ? "cliente nuevo" : "clientes nuevos"],
+                ].map(([n, que]) => (
+                  <div key={String(que)} className="u-inicio-trabajo-dato">
+                    <dt className="u-suave">{que}</dt>
+                    <dd className="u-inicio-trabajo-n">{n}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {d.trabajo.mensajes > 0 && (
               <Columnas
                 alto={96}
