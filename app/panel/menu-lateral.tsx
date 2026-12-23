@@ -170,8 +170,9 @@ export function MenuLateral({
           <span className="u-oculto">{nombreMarca}: ir a Inicio</span>
           <span className="lat-logo" style={logo && fondoLogo ? { background: fondoLogo } : undefined} aria-hidden>
             {logo ? (
+              // lazy: en el teléfono este menú no se ve y el logo no se descarga.
               // eslint-disable-next-line @next/next/no-img-element -- logo servido por /marca/<slug>/logo (o la URL de la marca): imagen chica y fija.
-              <img src={logo} alt="" width={40} height={40} />
+              <img src={logo} alt="" width={40} height={40} loading="lazy" />
             ) : (
               iniciales(nombreMarca) || "A"
             )}
