@@ -25,6 +25,12 @@ export function QuizasRepetido({ f }: { f: Pick<Ficha, "alias"> & { repetido: No
   );
 }
 
+/** Si no cabe, se parte antes de la arroba y no a media palabra. */
+const EnDosRenglones = ({ correo }: { correo: string }) => {
+  const arroba = correo.lastIndexOf("@");
+  return arroba > 0 ? <>{correo.slice(0, arroba)}<wbr />{correo.slice(arroba)}</> : correo;
+};
+
 /** Sus datos, completos: arriba el nombre o el correo pueden salir cortados. */
 export function QuienEs({ f }: { f: Pick<Ficha, "nombre" | "telefono" | "telefonoBonito" | "email" | "etapa" | "enEtapa" | "interes" | "llego"> }) {
   const { abrir } = useFicha();
@@ -37,7 +43,7 @@ export function QuienEs({ f }: { f: Pick<Ficha, "nombre" | "telefono" | "telefon
   const datos: { nombre: string; que: React.ReactNode; apoyo?: React.ReactNode }[] = [
     { nombre: "Nombre", que: f.nombre ?? anotar("Anotarlo") },
     { nombre: "Teléfono", que: <Enlace href={`tel:${f.telefono}`}>{f.telefonoBonito}</Enlace> },
-    { nombre: "Correo", que: f.email ? <Enlace href={`mailto:${f.email}`}>{f.email}</Enlace> : anotar("Anotarlo") },
+    { nombre: "Correo", que: f.email ? <Enlace href={`mailto:${f.email}`}><EnDosRenglones correo={f.email} /></Enlace> : anotar("Anotarlo") },
     { nombre: "Llegó", que: llego.como, apoyo: <>El {llego.cuando}{llego.anuncio && <>, por el anuncio <Enlace href={`/panel/anuncios/${llego.anuncio.id}`}>{llego.anuncio.titulo}</Enlace></>}</> },
     { nombre: "Etapa", que: NOMBRE_ETAPA[f.etapa], apoyo: `Desde ${f.enEtapa}` },
     ...(f.interes ? [{ nombre: "Interés", que: f.interes.nombre, apoyo: f.interes.razones.join(" · ") }] : []),

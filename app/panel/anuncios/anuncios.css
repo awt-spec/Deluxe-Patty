@@ -31,6 +31,7 @@
   font-size: var(--u-letra-chica);
   line-height: 1.4;
   color: var(--u-tinta-3);
+  text-wrap: pretty;
 }
 .u-anuncios-motivo[data-tono="rojo"],
 .u-anuncios-vence[data-tono="rojo"] {
@@ -55,6 +56,10 @@
 }
 .u-anuncios-monto {
   white-space: nowrap;
+}
+/* Una comisión en colones puede ser más larga que su columna: se estira hacia la de al lado, que tiene espacio, y nunca se parte. */
+.u-anuncios-tabla .u-anuncios-monto {
+  margin-left: -24px;
 }
 
 /* ---- Arriba: qué hacer hoy y las cifras del mes ---- */
@@ -152,16 +157,16 @@
     width: 142px;
   }
   .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
-    width: 102px;
-  }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
-    width: 88px;
-  }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(5) {
     width: 104px;
   }
-  .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
     width: 96px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(5) {
+    width: 108px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+    width: 104px;
   }
   .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
     width: 178px;
@@ -187,13 +192,13 @@
       width: 132px;
     }
     .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
-      width: 94px;
+      width: 100px;
     }
     .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
-      width: 80px;
+      width: 92px;
     }
     .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
-      width: 84px;
+      width: 104px;
     }
     .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
       width: 168px;
@@ -210,7 +215,7 @@
       flex-basis: 100%;
     }
   }
-  @container anuncios (max-width: 759px) {
+  @container anuncios (max-width: 799px) {
     .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(4), :nth-child(6)) {
       display: none;
     }
@@ -218,8 +223,23 @@
 }
 
 /* ---- La página de un anuncio ---- */
+@media (min-width: 900px) {
+  .u-anuncios > .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* En una ventana angosta, con el menú abierto, la columna de los clientes quedaba de un dedo: todo va en una. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .u-anuncios > .u-rejilla[data-columnas="lateral"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .u-anuncios-clientes {
   scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+/* Todo lo que se sabe del cliente, sin cortarlo: la comisión va de última. */
+.u-anuncios-personas .u-fila-detalle {
+  white-space: normal;
 }
 .u-anuncios-consejo {
   display: flex;
@@ -346,6 +366,7 @@
 
 /* ---- El texto para copiar ---- */
 .u-anuncios-textos {
+  container: anuncios-textos / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -358,6 +379,13 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px 12px;
+}
+/* En una tarjeta angosta el nombre y su botón no caben juntos: el botón va debajo. */
+@container anuncios-textos (max-width: 270px) {
+  .u-anuncios-parte {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
 }
 .u-anuncios-parte + .u-anuncios-parte {
   padding-top: 16px;
@@ -459,6 +487,11 @@
     order: 3;
   }
 
+  /* Seis fechas se tocan debajo de la gráfica: quedan tres, con la de esta semana. */
+  .u-anuncios .u-columnas-nombre:nth-child(4n + 2) {
+    visibility: hidden;
+  }
+
   /* El nombre, a todo lo ancho; debajo, qué pasa y su botón. */
   .u-anuncios-tarea {
     display: grid;
@@ -482,7 +515,13 @@
     grid-area: boton;
   }
 
-  /* El nombre y la etapa, arriba; debajo, todo lo que se sabe del cliente sin cortarlo. */
+  /* «Abrir en Encuentra24» no cabe en la mitad de un teléfono angosto: cada botón toma lo que pide su texto. */
+  .u-anuncios .u-acciones-fijas > .u-boton {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+
+  /* El nombre y la etapa, arriba; lo demás, debajo y a todo lo ancho. */
   .u-anuncios-personas .u-fila {
     display: grid;
     grid-template: "foto nombre etapa" auto "foto detalle detalle" auto / 36px minmax(0, 1fr) auto;
@@ -502,7 +541,6 @@
   }
   .u-anuncios-personas .u-fila-detalle {
     grid-area: detalle;
-    white-space: normal;
   }
 
   /* Con pocos anuncios no hace falta buscar: la lista empieza más arriba. */

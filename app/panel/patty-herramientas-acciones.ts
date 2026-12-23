@@ -18,11 +18,10 @@ const NO_ES_TUYA: Fallo = { ok: false, motivo: "No encontré esa casa." };
 
 type Fila = { id: string; codigo: string; titulo: string; zona: string | null; estado: string; fotos: Foto[] | null };
 
-/** Fotos originales que se pueden mostrar: las del Storage propio (en la demo, las de ejemplo). */
+/** Fotos originales que se pueden mostrar: las del Storage propio (en la demo, las de ejemplo, igual que en sus casas). */
 function originales(fotos: Foto[] | null, corredor: Corredor): string[] {
   const lista = [...(fotos ?? [])].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
-  const propias = corredor.activo === false ? lista.filter((f) => /^https:\/\//.test(f.url)) : fotosPropias(lista, corredor.id);
-  return propias.map((f) => f.url);
+  return (corredor.activo === false ? lista : fotosPropias(lista, corredor.id)).map((f) => f.url);
 }
 
 /** Casas activas o reservadas del corredor, con su portada, para elegir en el chat. */

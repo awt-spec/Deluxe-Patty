@@ -338,11 +338,16 @@
 }
 
 @media (max-width: 899px) {
+  .u-revisar {
+    position: relative;
+  }
+  /* En el renglón del título: ahí no le quita alto a lo que hay que leer. */
   .u-revisar-paso {
+    position: absolute;
+    top: 34px;
+    right: -8px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-block: -6px;
   }
   .u-revisar-paso-atras > svg {
     transform: rotate(180deg);

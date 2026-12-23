@@ -528,7 +528,8 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
           }
           pie={
             <span className="u-campos-pie">
-              {cuantasFotos < MAX_FOTOS_VIDEO && (
+              {/* Con una sola foto no hay otra que agregar: arriba ya dice que suba más. */}
+              {cuantasFotos < MAX_FOTOS_VIDEO && opciones.length > 1 && (
                 <button type="button" className="u-boton" data-tamano="chico" onClick={() => setEligiendo("agregar")} disabled={ocupado}>
                   <IconoAgregar tamano={16} />
                   Agregar una foto

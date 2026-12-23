@@ -65,6 +65,15 @@ describe("herramientas del chat de Patty", () => {
     expect(r).toMatchObject({ ok: true, fotos: [propia(1), propia(2)] });
   });
 
+  it("en la demo, las de ejemplo, que no son de su carpeta: las mismas que cuenta «Revisar mis casas»", async () => {
+    estado.sesion!.corredor.activo = false;
+    const deMuestra = ["https://fotos.ejemplo.com/sala.jpg", "http://127.0.0.1:54321/muestra/patio.jpg"];
+    (estado.sesion!.supabase.tablas.propiedades![0] as { fotos: unknown }).fotos = deMuestra.map((url, orden) => ({ url, orden }));
+    expect(await acciones.fotosDeCasaPatty(ID.casa)).toMatchObject({ ok: true, fotos: deMuestra });
+    const casas = await acciones.casasParaPatty();
+    expect(casas.ok && casas.casas[0]).toMatchObject({ portada: deMuestra[0], fotos: 2 });
+  });
+
   it("con una casa de otro corredor no da nada", async () => {
     expect((await acciones.fotosDeCasaPatty(ID.casaAjena)).ok).toBe(false);
     expect((await acciones.fichaDeCasaPatty(ID.casaAjena)).ok).toBe(false);

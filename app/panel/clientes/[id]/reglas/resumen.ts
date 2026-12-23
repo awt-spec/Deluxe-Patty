@@ -54,7 +54,17 @@ export function faltaSaber(b: Busca): { dato: DatoQueFalta; pregunta: string }[]
   ];
 }
 
-const corto = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+/** Hasta `n` letras, sin partir la última palabra. */
+export function corto(t: string, n: number): string {
+  const letras = Array.from(t);
+  if (letras.length <= n) return t;
+  const cabe = letras.slice(0, n - 1).join("");
+  const fin = cabe.lastIndexOf(" ");
+  return `${(fin > n / 2 ? cabe.slice(0, fin) : cabe).replace(/[\s,;:·-]+$/u, "")}…`;
+}
+
+/** Para que ningún renglón empiece con «·» ni parta «4:00 p. m.». */
+export const sinPuntoSuelto = (t: string) => t.replaceAll(" · ", "\u00a0· ").replace(/ ([ap])\. m\./gu, "\u00a0$1.\u00a0m.");
 
 /** Lo que conviene tener presente: sus notas o, sin ellas, lo que la asistente resumió del chat. */
 export function queRecordar(notas: string | null, chats: Pick<FilaChat, "resumen">[], asistente: string): { texto: string; segun: string | null } | null {
@@ -64,7 +74,7 @@ export function queRecordar(notas: string | null, chats: Pick<FilaChat, "resumen
   return resumen ? { texto: corto(resumen, 180), segun: `según ${asistente}` } : null;
 }
 
-/** "Ofreció $1.100.000, 12 % menos de lo que pide. Ganas $55.000". null si todavía no hay nada en juego. */
+/** "Ofreció $1.100.000 (12 % menos) · ganas $55.000", o "Casa en Escazú · pide $1.250.000 · ganas $62.500". null si no hay nada en juego. */
 export function queHayEnJuego(c: Pick<Cliente, "activo" | "oferta_monto" | "oferta_moneda" | "comision" | "operacion">, casa: { titulo: string; precio: number | string | null; moneda: string | null } | null): string | null {
   if (!c.activo) return null;
   const alMes = c.operacion === "alquiler" ? " al mes" : "";
@@ -78,7 +88,8 @@ export function queHayEnJuego(c: Pick<Cliente, "activo" | "oferta_monto" | "ofer
   }
   if (!casa) return null;
   const pide = Number(casa.precio ?? 0) > 0 ? `pide ${montoClaro(Number(casa.precio), monedaDe(casa.moneda))}${alMes}` : null;
-  return [`Le interesa ${casa.titulo}`, pide, ganas].filter(Boolean).join(" · ");
+  // Un nombre largo se corta: lo que no puede faltar es el dinero.
+  return [corto(casa.titulo, 36), pide, ganas].filter(Boolean).join(" · ");
 }
 
 /** De quien se perdió: si volvió a escribir y las casas que entraron después y le sirven. */

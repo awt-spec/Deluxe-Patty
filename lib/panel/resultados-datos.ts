@@ -102,6 +102,9 @@ export async function asistenteDe(supabase: SupabaseClient, corredor: Corredor, 
           .eq("corredor_id", corredor.id)
           .gte("created_at", p.desde.toISOString())
           .lt("created_at", p.hasta.toISOString())
+          // Si el cliente vuelve a escribir, la respuesta que esperaba se retira sola y lleva `wa_message_id` (lib/asistente/contexto.ts):
+          // el corredor nunca la juzgó.
+          .or("estado_borrador.is.null,estado_borrador.neq.descartado,wa_message_id.is.null")
           .order("created_at")
           .order("id")
           .range(desde, hasta),

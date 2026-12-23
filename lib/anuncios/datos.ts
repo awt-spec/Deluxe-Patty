@@ -78,7 +78,7 @@ export interface TextoDeAnuncio {
 }
 
 /** Lo que se copia y se revisa para publicar un anuncio. null si no es de este corredor. */
-export async function textoDeAnuncio(supabase: SupabaseClient, corredor: Pick<Corredor, "id" | "whatsapp_numero">, id: string): Promise<TextoDeAnuncio | null> {
+export async function textoDeAnuncio(supabase: SupabaseClient, corredor: Pick<Corredor, "id" | "whatsapp_numero" | "nombre_asistente">, id: string): Promise<TextoDeAnuncio | null> {
   const { data, error } = await supabase
     .from("anuncios_e24")
     .select("referencia, estado, texto_preparado, propiedades(id, estado, fotos)")
@@ -101,6 +101,9 @@ export async function textoDeAnuncio(supabase: SupabaseClient, corredor: Pick<Co
     fotos: orden_fotos.map((o) => ({ numero: o.foto, muestra: o.muestra, url: fotos[o.foto - 1]?.url ?? null })),
     sugerencias: sugerencias.filter((x): x is string => typeof x === "string" && !!x.trim()),
     enlace,
-    falta: a.estado === "borrador" ? faltaParaPublicar({ texto_preparado: a.texto_preparado, casa: a.propiedades, whatsapp_numero: corredor.whatsapp_numero }) : [],
+    falta:
+      a.estado === "borrador"
+        ? faltaParaPublicar({ texto_preparado: a.texto_preparado, casa: a.propiedades, whatsapp_numero: corredor.whatsapp_numero, asistente: corredor.nombre_asistente ?? "Patty" })
+        : [],
   };
 }

@@ -1,5 +1,6 @@
 import { Tarjeta } from "../../ui/piezas";
 import type { Ficha } from "./armar";
+import { sinPuntoSuelto } from "./reglas/resumen";
 
 /** Lo que hay que tener presente antes de marcar, en cuatro renglones. Solo en el teléfono: en la computadora todo eso ya está a la vista. */
 export function AntesDeLlamar({ f }: { f: Pick<Ficha, "dijo" | "quiere" | "enJuego" | "recuerda"> }) {
@@ -15,11 +16,9 @@ export function AntesDeLlamar({ f }: { f: Pick<Ficha, "dijo" | "quiere" | "enJue
       <dl className="u-cliente-antes">
         {renglones.map((r) => (
           <div key={r.nombre} className="u-cliente-antes-renglon">
-            <dt className="u-dato-nombre">
-              {r.nombre}
-              {r.apoyo && <small className="u-cliente-abajo">{r.apoyo}</small>}
-            </dt>
-            <dd className="u-cliente-antes-que">{r.que}</dd>
+            {/* "Dijo hace 19 min": el número y su medida, en el mismo renglón. */}
+            <dt className="u-dato-nombre">{r.apoyo ? `${r.nombre} ${r.apoyo.replace(/(\d) /u, "$1\u00a0")}` : r.nombre}</dt>
+            <dd className="u-cliente-antes-que">{r.que && sinPuntoSuelto(r.que)}</dd>
           </div>
         ))}
       </dl>

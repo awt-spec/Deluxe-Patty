@@ -21,7 +21,7 @@ import { ElegirCliente } from "./elegir-cliente";
 // Agendar una visita en una sola pantalla: con quién, qué casa y cuándo; al lado, cómo queda ese día y las palabras exactas que le van a
 // llegar al cliente. Nada se da por elegido que no se vea.
 
-export interface Inicial {
+interface Inicial {
   cliente: string;
   casa: string;
   fecha: string;

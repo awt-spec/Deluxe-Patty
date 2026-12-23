@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { IconoAlerta, IconoPersonas } from "../iconos";
-import { Enlace, Nota, Vacio } from "../ui/piezas";
+import { IconoAlerta } from "../iconos";
+import { Enlace, Nota } from "../ui/piezas";
 import { TarjetaPlegable } from "../ui/tarjeta-plegable";
 import type { DatosPantalla, PedidoVista } from "./datos-pantalla";
 
-const A_LA_VISTA = 5;
+const A_LA_VISTA = 4;
 const NOMBRES = 3;
 
 /** Lo que buscan los clientes y ninguna casa activa cumple: dónde conviene conseguir un dueño. */
@@ -19,7 +19,7 @@ export function LoQuePiden({ piden }: { piden: DatosPantalla["piden"] }) {
     <TarjetaPlegable
       titulo="Lo que piden y no tienes"
       numero={pedidos.length || null}
-      apoyo="Lo que buscan tus clientes y ninguna de tus casas activas cumple."
+      apoyo={piden && pedidos.length === 0 ? "Nada por ahora" : "Lo que buscan tus clientes y ninguna de tus casas activas cumple."}
       resumen={!piden ? "No se pudo leer" : piden.clientes === 0 ? "Nada por ahora" : `${piden.clientes === 1 ? "1 cliente" : `${piden.clientes} clientes`}${zonas.length ? `: ${zonas.join(", ")}` : ""}`}
       className="u-duenos-piden"
       sinRelleno
@@ -31,9 +31,7 @@ export function LoQuePiden({ piden }: { piden: DatosPantalla["piden"] }) {
           </Nota>
         </div>
       ) : pedidos.length === 0 ? (
-        <Vacio Icono={IconoPersonas} titulo="Nada por ahora">
-          Cuando un cliente busque algo que ninguna de tus casas activas cumple, sale aquí con la zona donde conviene conseguirlo.
-        </Vacio>
+        <p className="u-duenos-aparte u-suave">Cuando un cliente busque algo que no tienes, sale aquí con la zona donde conviene conseguirlo.</p>
       ) : (
         <>
           <ul className="u-lista" id="duenos-piden">

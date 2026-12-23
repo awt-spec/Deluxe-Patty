@@ -218,6 +218,11 @@ describe("Cómo queda ese día", () => {
     const d = dia("10:30", "Escazú", { visitas: [visita("a", "10:00", "11:00", "Escazú")] });
     expect(d.problema).toBe("A esa hora ya tienes la visita de Cliente a, de 10:00 a. m. a 11:00 a. m.");
     expect(d.dudas).toEqual([]);
+    // Tampoco dice que llega tarde de una a la otra: no se puede estar en las dos.
+    expect(d.paradas.map((p) => [p.id, p.tarde, !!p.salida])).toEqual([
+      ["a", false, true],
+      ["nueva", false, false],
+    ]);
     // Justo cuando termina la otra, sí. Una cancelada no ocupa.
     expect(dia("11:00", "Escazú", { visitas: [visita("a", "10:00", "11:00", "Escazú")] }).problema).toBeNull();
     expect(dia("10:30", "Escazú", { visitas: [visita("a", "10:00", "11:00", "Escazú", { estado: "cancelada" })] }).problema).toBeNull();

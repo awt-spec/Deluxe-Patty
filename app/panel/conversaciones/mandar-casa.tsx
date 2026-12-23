@@ -127,7 +127,7 @@ function Forma({ casas, cliente, ventana, casa, conversacion, alMandar, alCerrar
           {preguntar ? "Cerrar" : "Cancelar"}
         </button>
         {ventana.abierta ? (
-          <BotonEnviar tipo="primario" texto="Mandársela" pendiente="Mandando…" ariaLabel={`Mandarle esta casa a ${persona}`} />
+          <BotonEnviar tipo="primario" texto="Mandársela" pendiente="Mandando…" ariaLabel={`Mandársela a ${persona}`} />
         ) : (
           elegida && (
             <EnlaceWhatsApp telefono={cliente.telefono} className="u-boton u-chat-abrir-wa" alAbrir={() => setAbrio(elegida.casa.id)}>

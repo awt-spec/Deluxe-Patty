@@ -11,7 +11,7 @@ import { comoSeLlama } from "./visita-reglas";
 // Cómo queda el día con la visita que se está por agendar o mover ya puesta: la misma ruta de la agenda (lib/agenda/ruta.ts) y las
 // mismas dudas que se van a preguntar al guardar (lib/agenda/revisar-hora.ts). Puro; se pide con `comoQuedaElDia`.
 
-export interface ParadaPrevista {
+interface ParadaPrevista {
   id: string;
   /** La que se está agendando o moviendo. */
   esta: boolean;
@@ -20,7 +20,7 @@ export interface ParadaPrevista {
   /** null en la nueva: la pantalla ya sabe de quién es. */
   quien: string | null;
   donde: string | null;
-  /** "Sal de Lindora a las 9:35 a. m. (25 min)". null si no se sabe o ya pasó. */
+  /** "Sal de Lindora a las 9:35 a. m. (25 min)". null si no se sabe, ya pasó o las dos visitas se enciman: ahí no hay camino que decir. */
   salida: string | null;
   tarde: boolean;
 }
@@ -77,16 +77,20 @@ export function diaPrevisto({
   const deHasta = (v: { inicio: string; fin: string }) => `de ${reloj(v.inicio)} a ${reloj(v.fin)}`;
   return {
     dia: diaLargo(inicio, zona),
-    paradas: paradas.map((p) => ({
-      id: p.visita.id,
-      esta: p.visita.id === NUEVA,
-      hora: reloj(p.visita.inicio),
-      hasta: reloj(p.visita.fin),
-      quien: p.visita.quien,
-      donde: p.zona,
-      salida: p.salida && sinPartirHora(p.salida),
-      tarde: (p.traslado?.tarde ?? 0) > 0 && p.salida !== null,
-    })),
+    paradas: paradas.map((p) => {
+      const llegaTarde = (p.traslado?.tarde ?? 0) > 0;
+      const salida = encima && llegaTarde ? null : p.salida;
+      return {
+        id: p.visita.id,
+        esta: p.visita.id === NUEVA,
+        hora: reloj(p.visita.inicio),
+        hasta: reloj(p.visita.fin),
+        quien: p.visita.quien,
+        donde: p.zona,
+        salida: salida && sinPartirHora(salida),
+        tarde: llegaTarde && salida !== null,
+      };
+    }),
     apartado: agenda.apartado.map((b) => sinPartirHora(rangoBloqueo(b, zona))),
     problema: yaPaso(inicio, ahora) ? "Esa hora ya pasó. Elige una más tarde." : encima ? conPunto(`A esa hora ya tienes la visita de ${encima.quien}, ${deHasta(encima)}`) : null,
     dudas: encima

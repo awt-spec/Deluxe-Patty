@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Casa } from "@/lib/crm/casas";
-import { cerrada, datosCortos, datosEnUnaLinea, enFicha, nombreEstado, TONO_ESTADO, type Hoy } from "@/lib/crm/lista-casas";
+import { cerrada, datosCortos, enFicha, medidasCortas, nombreEstado, TONO_ESTADO, type Hoy } from "@/lib/crm/lista-casas";
 import { IconoCamara, IconoMas } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -40,6 +40,7 @@ export function Fichas({ casas, hoy, className }: { casas: Casa[]; hoy: Hoy; cla
 
 function Ficha({ c, hoy }: { c: Casa; hoy: Hoy }) {
   const { precio, lista, linea, numeros } = enFicha(c, hoy);
+  const { cuartos, metros } = medidasCortas(c);
   return (
     <li className="u-casas-ficha">
       <span className="u-casas-ficha-foto">
@@ -59,7 +60,10 @@ function Ficha({ c, hoy }: { c: Casa; hoy: Hoy }) {
           {c.titulo}
         </EnlaceRapido>
         <p className="u-casas-ficha-datos">
-          <span className="u-solo-pc">{datosEnUnaLinea(c)}</span>
+          <span className="u-casas-ficha-renglon u-solo-pc">
+            {c.zona ?? c.canton ?? "Sin zona"} · {c.codigo}
+          </span>
+          <span className="u-casas-ficha-renglon u-solo-pc">{[cuartos, metros].filter(Boolean).join(" · ")}</span>
           <span className="u-solo-tel">{datosCortos(c)}</span>
         </p>
         <p className="u-casas-ficha-linea" data-tono={linea.tono}>

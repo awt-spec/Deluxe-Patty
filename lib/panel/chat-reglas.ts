@@ -262,6 +262,21 @@ export function dudaPorVisita(a: AccionPendiente, contexto: ContextoAccion, asis
   return `${conPunto(`La respuesta que te dejó ${asistente} ${hace}`)} Si ${si}, ${siNo}.`;
 }
 
+/** Corrigió la respuesta y ya no le confirma esa hora al cliente (`confirma-visita.ts`): la visita no se hace. `boton`: el de mandarla así. */
+export function dudaSinConfirmar(a: AccionPendiente & { tipo: "crear_cita" }, { zona, casa }: ContextoAccion): { dice: string; boton: string } {
+  const donde = casa ? ` a ${casa}` : "";
+  const cuando = etiquetaHorario(new Date(a.inicio), zona);
+  return a.reemplaza_cita_id
+    ? {
+        dice: `${conPunto(`Tu mensaje ya no le confirma el cambio de su visita${donde} al ${cuando}`)} Si lo mandas así, no se mueve; para moverla, déjale esa hora.`,
+        boton: "Mandar sin moverla",
+      }
+    : {
+        dice: `${conPunto(`Tu mensaje ya no le confirma la visita${donde} el ${cuando}`)} Si lo mandas así, no se agenda; para agendarla, déjale esa hora.`,
+        boton: "Mandar sin agendarla",
+      };
+}
+
 /** Para el aviso, cuando la respuesta se deja sin mandar: "Ojo: la visita a Casa moderna del jueves… no quedó agendada." */
 export function visitaSinHacer(a: AccionPendiente | null, contexto: ContextoAccion): string | null {
   return a ? conPunto(`Ojo: ${loQueHace(a, contexto).noPaso}`) : null;

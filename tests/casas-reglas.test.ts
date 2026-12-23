@@ -52,7 +52,7 @@ describe("qué sigue con una casa en oferta", () => {
       tipo: "anuncio",
       texto: "El anuncio venció el 8 de noviembre",
       boton: "Renovar",
-      href: "/panel/anuncios/a1/publicar",
+      href: "/panel/anuncios/a1",
       urgente: true,
       anuncioId: "a1",
     });
@@ -88,7 +88,7 @@ describe("qué sigue con una casa en oferta", () => {
   it("6b. publicarla, si no tiene anuncio puesto", () => {
     expect(sigue()).toMatchObject({ tipo: "anuncio", texto: "No tiene anuncio en Encuentra24", boton: "Preparar el anuncio", hacer: "anunciar", href: "/panel/propiedades/k1?hacer=anunciar" });
     expect(sigue({ anuncios: [anuncio({ estado: "borrador", url: null, publicado_en: null, vence_en: null })] })).toMatchObject({ texto: "El anuncio está escrito y falta publicarlo", boton: "Publicarlo", href: "/panel/anuncios/a1/publicar" });
-    expect(sigue({ anuncios: [anuncio({ estado: "pausado" })] })).toMatchObject({ texto: "El anuncio está pausado", href: "/panel/anuncios/a1/publicar" });
+    expect(sigue({ anuncios: [anuncio({ estado: "pausado" })] })).toMatchObject({ texto: "El anuncio está pausado", href: "/panel/anuncios/a1" });
   });
   it("7. más de 60 días sin ofertas: hablar del precio con el dueño, sin proponer una cifra", () => {
     const s = sigue({ anuncios: [puesto] });
@@ -188,7 +188,7 @@ describe("qué sigue con una pausada, vendida o alquilada", () => {
 
   it("pausada: lo que quedó andando, lo que le falta y volver a ofrecerla", () => {
     expect(sigue({ casas: de("inactiva"), clientes: [cliente("c1")], visitas: viene, anuncios: [anuncio()] })).toMatchObject({ tipo: "visita", texto: "Está pausada y tiene 1 visita por venir", href: "/panel/agenda/visita/v1", urgente: true });
-    expect(sigue({ casas: de("inactiva"), anuncios: [anuncio()] })).toMatchObject({ tipo: "anuncio", texto: "Está pausada y el anuncio sigue puesto en Encuentra24", href: "/panel/anuncios/a1/publicar" });
+    expect(sigue({ casas: de("inactiva"), anuncios: [anuncio()] })).toMatchObject({ tipo: "anuncio", texto: "Está pausada y el anuncio sigue puesto en Encuentra24", href: "/panel/anuncios/a1" });
     expect(sigue({ casas: de("inactiva", { precio: null }) })).toMatchObject({ tipo: "falta", texto: "Antes de ofrecerla, complétala: sin precio" });
     expect(sigue({ casas: de("inactiva") })).toMatchObject({ tipo: "reactivar", boton: "Volver a ofrecerla", hacer: "reactivar", urgente: false });
     expect(comoVa({ casas: de("inactiva") })).toEqual({ texto: "Pausada: no se le ofrece a nadie", tono: "gris" });

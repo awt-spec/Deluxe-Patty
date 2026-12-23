@@ -1,19 +1,27 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { clienteQueCompara, comodidadesDe } from "@/app/panel/propiedades/comparar/datos";
+import { activa } from "../agenda/estado-visita";
 import { anunciosDe, textoDeAnuncio, type DatosAnuncios } from "../anuncios/datos";
 import { direccionDe, precioDe } from "../anuncios/pantalla";
 import type { Casa } from "../crm/casas";
+import { compararCasas, leerCasas, leerCliente, type Cumple } from "../crm/comparar-casas";
 import { monedaDe, montoExacto } from "../crm/dinero";
-import { NOMBRE_ETAPA, telefonoBonito, type Etapa } from "../crm/perfil";
+import { hoyEn } from "../crm/lista-casas";
+import { armarLista, paraLlamar, porQueLlamar } from "../crm/lista-clientes";
+import { buscaVacia, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Etapa } from "../crm/perfil";
 import { leerTipo, PERIODOS_RESULTADOS, type Resultados, type Tipo } from "../crm/resultados";
-import type { Corredor } from "../datos/tipos";
-import { errorSeguro } from "../monitoreo/errores";
+import type { Corredor, EstadoCita } from "../datos/tipos";
+import { ErrorDatos, errorSeguro } from "../monitoreo/errores";
+import { carteraDe } from "./cartera";
 import { casasDe } from "./casas-datos";
 import { duenosDe, type DatosDuenos } from "./duenos-datos";
 import { horasBuenas, type DiaConHoras } from "./horas-buenas";
 import { leerPeriodo, type Periodo } from "./periodos";
 import { resultadosDe } from "./resultados-datos";
 import { dineroEnFrase, fraseOrigenes, frasePasos, frasePerdidos } from "./resultados-reglas";
+import { horasParaElegirDe } from "./visita-datos";
+import { comoSeLlama, primerNombre } from "./visita-reglas";
 
 // Lo que la persona tiene a la vista y no va en el resumen general que lee la asistente (lib/panel/patty.ts): cómo va cada casa,
 // qué trae cada anuncio, a qué dueño escribirle, de dónde vienen los clientes o qué horas quedan libres. Sale de las mismas cuentas
@@ -53,6 +61,46 @@ function deCasas(casas: Casa[]): string {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+const CUMPLE: Record<Cumple, string> = { si: "cumple", casi: "se pasa por poco", no: "no cumple", "no-se": "no se sabe si cumple" };
+
+/** Las que tiene lado a lado, renglón por renglón. */
+async function deComparar(db: SupabaseClient, corredor: Corredor, filtros: URLSearchParams, ahora: Date): Promise<string> {
+  const pedidas = leerCasas(filtros.get("casas") ?? undefined);
+  const [{ casas }, comodidades, cliente] = await Promise.all([
+    casasDe(db, corredor, ahora),
+    comodidadesDe(db, corredor.id, pedidas),
+    clienteQueCompara(db, corredor.id, leerCliente(filtros.get("cliente") ?? undefined)),
+  ]);
+  const elegidas = pedidas.flatMap((id) => {
+    const casa = casas.find((c) => c.id === id);
+    return casa ? [{ casa, comodidades: comodidades.get(id) ?? [] }] : [];
+  });
+  if (!elegidas.length) return "Todavía no ha elegido qué casas comparar.";
+  const { partes: grupos, todas, nota } = compararCasas(elegidas, hoyEn(ahora, corredor.zona_horaria), cliente && { nombre: primerNombre(cliente), busca: cliente.busca });
+  const numerados = (textos: string[]) => textos.map((t, i) => `${i + 1}) ${t}`).join("; ");
+  return [
+    `Casas que está comparando: ${numerados(elegidas.map(({ casa }) => `${casa.titulo} (${casa.codigo})`))}.`,
+    cliente ? `Para ${comoSeLlama(cliente)}${buscaVacia(cliente.busca) ? "" : `, que busca: ${resumenBusca(cliente.busca)}`}.` : "",
+    ...grupos.flatMap((g) => [
+      `${g.nombre}:`,
+      ...g.renglones.map((r) => `- ${r.nombre}: ${numerados(r.celdas.map((c) => `${[c.texto ?? "no está anotado", c.detalle].filter(Boolean).join(", ")}${c.cumple ? ` (${CUMPLE[c.cumple]})` : ""}`))}`),
+    ]),
+    todas.length ? `Todas tienen: ${todas.join(", ")}.` : "",
+    nota ?? "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** A quién llamar en «Llamar uno por uno». El correo, las notas y lo último que se dijeron no cambian quién va ni en qué orden. */
+async function deLlamadas(db: SupabaseClient, corredor: Corredor, ahora: Date): Promise<string> {
+  const zona = corredor.zona_horaria;
+  const cola = paraLlamar(armarLista({ ...(await carteraDe(db, corredor, ahora)), mas: new Map(), enOferta: [], ahora, zona, asistente: "" }));
+  if (!cola.length) return "A quién llamar hoy: a nadie.";
+  const lineas = cola.map((f) => `- ${f.nombre}: ${partes([...porQueLlamar(f.c, ahora, zona).map((p) => [p.texto, p.detalle].filter(Boolean).join(", ")), f.busca && `busca: ${f.busca}`])}.`);
+  return ["A quién llamar hoy, en el orden en que le van saliendo:", ...conCorte(lineas, "clientes")].join("\n");
 }
 
 const ESTADO_ANUNCIO: Record<string, string> = { activo: "publicado", borrador: "sin publicar", vencido: "vencido", pausado: "pausado", eliminado: "quitado" };
@@ -143,9 +191,18 @@ async function losResultados(db: SupabaseClient, corredor: Corredor, filtros: UR
   return leidos.map(({ base }, i) => deResultados(base.r, tipo, i === 0)).join("\n");
 }
 
-function deHoras(dias: DiaConHoras[]): string {
-  if (!dias.length) return "Horas libres para enseñar casas: ninguna en los próximos días.";
-  return ["Horas libres para enseñar casas (algunas de cada día):", ...dias.map((d) => `- ${d.dia}: ${d.horas.map((h) => h.texto).join(", ")}`)].join("\n");
+function deHoras(dias: DiaConHoras[], para = "enseñar casas"): string {
+  if (!dias.length) return `Horas libres para ${para}: ninguna en los próximos días.`;
+  return [`Horas libres para ${para} (algunas de cada día):`, ...dias.map((d) => `- ${d.dia}: ${d.horas.map((h) => h.texto).join(", ")}`)].join("\n");
+}
+
+/** Las horas que se están ofreciendo para mover esa visita. */
+async function deMover(db: SupabaseClient, corredor: Corredor, id: string, ahora: Date): Promise<string | null> {
+  const { data, error } = await db.from("citas").select("inicio, fin, estado, propiedades(zona, canton)").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
+  if (error) throw new ErrorDatos("patty_mover_visita", error.code, "");
+  const v = data as unknown as { inicio: string; fin: string; estado: EstadoCita; propiedades: { zona: string | null; canton: string | null } | null } | null;
+  if (!v || !activa(v.estado)) return null;
+  return deHoras((await horasParaElegirDe(corredor, { casa: v.propiedades, mover: v, ahora })).dias, "moverla");
 }
 
 /**
@@ -156,6 +213,8 @@ export async function datosDePantalla(db: SupabaseClient, corredor: Corredor, ru
   try {
     const { pathname: camino, searchParams: filtros } = new URL(ruta, "https://panel.invalid");
     if (/^\/panel\/propiedades\/?$/.test(camino)) return deCasas((await casasDe(db, corredor, ahora)).casas);
+    if (camino.startsWith("/panel/propiedades/comparar")) return await deComparar(db, corredor, filtros, ahora);
+    if (camino.startsWith("/panel/clientes/llamadas")) return await deLlamadas(db, corredor, ahora);
     const casa = /^\/panel\/propiedades\/([0-9a-f-]{36})/i.exec(camino)?.[1];
     if (casa) {
       const c = (await casasDe(db, corredor, ahora)).casas.find((x) => x.id === casa);
@@ -168,6 +227,8 @@ export async function datosDePantalla(db: SupabaseClient, corredor: Corredor, ru
     if (camino.startsWith("/panel/anuncios")) return deAnuncios(await anunciosDe(db, corredor, ahora));
     if (camino.startsWith("/panel/duenos")) return deDuenos(await duenosDe(db, corredor, ahora));
     if (camino.startsWith("/panel/negocio")) return await losResultados(db, corredor, filtros, ahora);
+    const visita = /^\/panel\/agenda\/visita\/([0-9a-f-]{36})\/mover/i.exec(camino)?.[1];
+    if (visita) return await deMover(db, corredor, visita, ahora);
     if (camino.startsWith("/panel/agenda") && !camino.startsWith("/panel/agenda/visita/")) return deHoras(await horasBuenas(corredor, { casa: null, dias: 7, porDia: 6, ahora }));
     return null;
   } catch (e) {

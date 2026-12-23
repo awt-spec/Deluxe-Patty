@@ -60,7 +60,14 @@ export function Pasado({ f }: { f: Pick<Ficha, "id" | "historia" | "recordatorio
               setCuantos(A_LA_VISTA);
             }}
           >
-            {x.nombre}
+            {x.corto ? (
+              <>
+                <span className="u-solo-pc">{x.nombre}</span>
+                <span className="u-solo-tel">{x.corto}</span>
+              </>
+            ) : (
+              x.nombre
+            )}
           </button>
         ))}
       </div>

@@ -55,13 +55,15 @@ export function Cerro({ f }: { f: { cierre: Cierre } }) {
         </Nota>
       )}
       {datos.length > 0 && (
-        <Datos>
-          {datos.map((d) => (
-            <Dato key={d.nombre} nombre={d.nombre}>
-              {d.valor}
-            </Dato>
-          ))}
-        </Datos>
+        <div className="u-cliente-cierre-datos">
+          <Datos>
+            {datos.map((d) => (
+              <Dato key={d.nombre} nombre={d.nombre}>
+                {d.valor}
+              </Dato>
+            ))}
+          </Datos>
+        </div>
       )}
     </Tarjeta>
   );

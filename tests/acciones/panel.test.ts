@@ -66,7 +66,7 @@ describe("Respuestas propuestas: solo las del propio corredor", () => {
 
   it("aprobar la propia la manda con el texto corregido y dice a quién", async () => {
     const r = await acciones.aprobar(formulario({ mensaje: ID.mensaje, texto: "Hola, sí está disponible" }));
-    expect(backend.aprobarBorrador).toHaveBeenCalledWith(expect.anything(), corredor, ID.mensaje, "Hola, sí está disponible");
+    expect(backend.aprobarBorrador).toHaveBeenCalledWith(expect.anything(), corredor, ID.mensaje, "Hola, sí está disponible", { sinVisita: false });
     expect(r).toEqual({ ok: true, aviso: "Enviado a Laura." });
   });
 

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Corredor } from "@/lib/datos/tipos";
 import { CASA_ESCAZU, CASA_RIO_ORO, PERDIDO, agendaDePrueba, corredor as patricia, local, type BaseAgenda } from "./base-agenda";
-import { ID, estado, type SupabaseFalso } from "./entorno";
+import { conOr } from "./con-or";
+import { ID, estado } from "./entorno";
 
 // Lo que piden la visita, agendar y mover mientras se eligen las cosas (app/panel/agenda/visita/acciones.ts y lib/panel/visita-datos.ts):
 // solo leen, y nada de otro corredor cambia lo que sale. Es lunes 16 de noviembre de 2026, 9:00 a. m.; mañana martes a las 2 hay una
@@ -21,25 +22,6 @@ const corredor = patricia as unknown as Corredor;
 const PAUSADA = "60000000-0000-4000-8000-000000000013";
 let db: BaseAgenda;
 let foto: string;
-
-/** La sesión, con `or`: la base en memoria no lo conoce, así que se aplica a lo que salió, con la misma frase que recibiría PostgREST. */
-function conOr(sesion: SupabaseFalso): SupabaseFalso {
-  type Fila = Record<string, unknown>;
-  type Consulta = Record<string, (...a: unknown[]) => unknown> & PromiseLike<{ data: Fila[] | null }>;
-  const envolver = (q: Consulta, pasa: (f: Fila) => boolean): Consulta =>
-    new Proxy(q, {
-      get(_, nombre: string) {
-        if (nombre === "or")
-          return (frase: string) => {
-            const partes = [...frase.matchAll(/(\w+)\.in\.\(([^)]*)\)/g)].map(([, columna, lista]) => ({ columna: columna!, lista: lista!.split(",") }));
-            return envolver(q, (f) => pasa(f) && partes.some((p) => p.lista.includes(String(f[p.columna]))));
-          };
-        if (nombre === "then") return (ok: (r: { data: Fila[] | null }) => unknown, no?: (e: unknown) => unknown) => q.then((r) => ok({ ...r, data: r.data?.filter(pasa) ?? null }), no);
-        return (...a: unknown[]) => (nombre.endsWith("ingle") ? q[nombre]!(...a) : (q[nombre]!(...a), envolver(q, pasa)));
-      },
-    });
-  return { from: (t: string) => envolver((sesion as unknown as { from: (t: string) => Consulta }).from(t), () => true) } as unknown as SupabaseFalso;
-}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

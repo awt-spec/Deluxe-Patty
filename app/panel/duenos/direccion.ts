@@ -40,26 +40,42 @@ export function useDireccion() {
   const abierta = hash.match(DUENO)?.[1]?.toLowerCase() ?? null;
   // Cuenta las veces que cambian los filtros de la dirección por fuera de la tabla: ella solo los lee al empezar.
   const [vuelta, setVuelta] = useState(0);
-  const habia = useRef(false);
+  /** Los filtros con los que se abrió la ficha: al cerrarla con «Atrás» son los mismos y la lista queda como estaba, con su foco. */
+  const alAbrir = useRef<string | null>(null);
   const cerrando = useRef(false);
   const laAbrioAqui = useRef(false);
   useEffect(() => {
-    habia.current = abierta !== null;
     if (abierta === null) cerrando.current = false;
   }, [abierta]);
 
   useEffect(() => {
     const alVolver = () => {
-      if (!habia.current && !hayFicha()) setVuelta((n) => n + 1);
+      const { search } = window.location;
+      if (hayFicha()) {
+        alAbrir.current = search;
+        return;
+      }
+      if (alAbrir.current !== search) setVuelta((n) => n + 1);
+      alAbrir.current = null;
+    };
+    // Un enlace «#dueno-…» que se abre estando ya aquí no pasa por Next: si no se entera, al primer cambio repone la dirección de antes y
+    // la ficha se cierra sola.
+    const alAbrirEnlace = () => {
+      if (!window.history.state) window.history.replaceState(null, "", window.location.href);
     };
     window.addEventListener("popstate", alVolver);
-    return () => window.removeEventListener("popstate", alVolver);
+    window.addEventListener("hashchange", alAbrirEnlace);
+    return () => {
+      window.removeEventListener("popstate", alVolver);
+      window.removeEventListener("hashchange", alAbrirEnlace);
+    };
   }, []);
 
   const abrir = useCallback((id: string) => {
     if (hayFicha()) window.history.replaceState(null, "", `#dueno-${id}`);
     else {
       laAbrioAqui.current = true;
+      alAbrir.current = window.location.search;
       window.history.pushState(null, "", `#dueno-${id}`);
     }
     avisarCambio();

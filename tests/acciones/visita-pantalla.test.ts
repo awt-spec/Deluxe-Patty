@@ -1,7 +1,10 @@
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { CASA_RIO_ORO, agendaDePrueba, local, type BaseAgenda } from "./base-agenda";
-import { ID, NoEncontrado } from "./entorno";
+import { conOr } from "./con-or";
+import { ID, NoEncontrado, estado } from "./entorno";
 
 // La hoja de una visita (app/panel/agenda/visita/[id]): según su estado y la hora, una sola cosa es lo principal, y es la que toca. En el
 // teléfono es el botón de color de la barra de abajo. Es lunes 16 de noviembre de 2026, 9:00 a. m.; la visita es con Marta en Río Oro.
@@ -20,12 +23,15 @@ vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 
 const { default: Visita } = await import("@/app/panel/agenda/visita/[id]/page");
 const { default: MoverVisita } = await import("@/app/panel/agenda/visita/[id]/mover/page");
+const { default: NuevaVisita } = await import("@/app/panel/agenda/nueva/page");
+const { HojaComoTeFue } = await import("@/app/panel/agenda/como-te-fue");
 
 let db: BaseAgenda;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(local("2026-11-16T09:00")));
   db = agendaDePrueba();
+  estado.sesion!.supabase = conOr(db.sesion);
 });
 afterEach(() => {
   expect(db.sinCorredor).toEqual([]);
@@ -99,6 +105,56 @@ describe("Lo principal de una visita es lo que toca ahora", () => {
   it("la de otro corredor no existe, ni para verla ni para moverla", async () => {
     await expect(dibujar({}, ID.citaAjena)).rejects.toBeInstanceOf(NoEncontrado);
     await expect(MoverVisita({ params: Promise.resolve({ id: ID.citaAjena }) })).rejects.toBeInstanceOf(NoEncontrado);
+  });
+});
+
+describe("¿Cómo te fue?", () => {
+  const hoja = (visita: { estado: string; comoFue?: string }) =>
+    renderToStaticMarkup(
+      createElement(HojaComoTeFue, { abierta: true, alCerrar: () => {}, visita: { id: ID.cita, cliente: { id: ID.cliente, nombre: "Marta Ríos" }, casa: "Casa familiar con jardín", cuando: "ayer, 2:00 p. m.", ...visita } as VisitaPorAnotar }),
+    ).replaceAll("\u00a0", " ");
+
+  it("primero, qué pasó; lo demás sale al contestarlo", () => {
+    const html = hoja({ estado: "confirmada" });
+    expect(html).toContain("Marta Ríos");
+    expect(["Se hizo", "No llegó", "Se canceló"].filter((t) => !html.includes(t))).toEqual([]);
+    expect(html).not.toContain("¿Qué le pareció?");
+    expect(html).not.toContain("Guardar");
+  });
+
+  it("al corregir trae lo que ya se contó, y se puede escribir o dictar", () => {
+    const html = hoja({ estado: "realizada", comoFue: "Le gustó, pero… El patio le pareció chico." });
+    expect(html).toContain("Cambiar el resultado");
+    expect(html).toMatch(/<textarea[^>]*name="como_fue"[^>]*>El patio le pareció chico\.<\/textarea>/);
+    expect(html).toMatch(/<input[^>]*name="opinion"[^>]*checked=""[^>]*value="pero"|<input[^>]*name="opinion"[^>]*value="pero"[^>]*checked=""/);
+    expect(html).toContain('aria-label="Dictar con la voz"');
+    expect(html).toContain("Al cliente no le llega nada.");
+  });
+});
+
+describe("Agendar", () => {
+  const agendar = async (q: Record<string, string> = {}) => renderToStaticMarkup(await NuevaVisita({ searchParams: Promise.resolve(q) })).replaceAll("\u00a0", " ");
+  /** El valor con que sale un campo. */
+  const campo = (html: string, nombre: string) => html.match(new RegExp(`<input[^>]*name="${nombre}"[^>]*>`))?.[0].match(/value="([^"]*)"/)?.[1] ?? null;
+
+  it("F12: con una hora libre de otro día viene elegida; una de hoy que ya pasó, no: salen las que quedan hoy", async () => {
+    const jueves = await agendar({ fecha: "2026-11-19", hora: "10:00" });
+    expect([campo(jueves, "fecha"), campo(jueves, "hora")]).toEqual(["2026-11-19", "10:00"]);
+    // Son las 9:00 a. m. de hoy, lunes 16.
+    const hoy = await agendar({ fecha: "2026-11-16", hora: "08:00" });
+    expect(campo(hoy, "hora") || "").toBe("");
+    expect(hoy).toContain("Falta con quién");
+    const horas = [...hoy.matchAll(/class="u-visita-hora"[^>]*>(.*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""));
+    expect(hoy.indexOf("Lunes 16 de noviembre")).toBeGreaterThan(-1);
+    expect(horas[0]).toBe("12:00 p. m.");
+  });
+
+  it("un cliente o una casa de otro corredor no salen: lo dice y no viene nadie elegido", async () => {
+    const html = await agendar({ cliente: ID.clienteAjeno, casa: ID.casaAjena });
+    expect(html).toContain("Ese cliente ya no está en tu lista: elige con quién es la visita.");
+    expect(html).toContain("Esa casa ya no está en Mis casas: elige cuál va a ver.");
+    expect(html).not.toContain("Ajeno");
+    expect(html).not.toContain("Casa ajena");
   });
 });
 

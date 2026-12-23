@@ -13,40 +13,6 @@
   display: none;
 }
 
-/* --- Con palabras --- */
-.u-horario-dicho {
-  position: relative;
-}
-.u-horario-dicho > .u-entrada {
-  min-height: 92px;
-  padding-bottom: 46px;
-}
-.u-horario-dicho > .u-boton-icono {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  color: var(--u-verde-fuerte);
-}
-.u-horario-dictando {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  left: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  border-radius: 7px;
-  background: var(--u-superficie);
-}
-.u-horario-dictando > span {
-  margin-right: auto;
-  padding-left: 9px;
-  color: var(--u-rojo-tinta);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 /* --- Con botones: cuántos días caben en un renglón depende de la tarjeta, no de la pantalla --- */
 .u-horario-botones {
   container: botones / inline-size;
@@ -206,6 +172,12 @@
   }
   .u-horario-apartado-fila > .u-boton {
     margin-right: -13px;
+  }
+  /* Dentro de una frase se toca a 44 px sin abrir los renglones. */
+  .u-horario-choque > .u-enlace {
+    display: inline;
+    min-height: 0;
+    padding-block: 14px;
   }
   /* A mano apenas hay algo escrito o elegido: dice qué va a guardar y qué falta. Antes no tapa los días. */
   .u-horario-enviar[data-fijo] {

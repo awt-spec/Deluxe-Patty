@@ -39,15 +39,15 @@ export function VistaContesta({
     <>
       <Rejilla columnas="2">
         <Columna>
-          <Tarjeta titulo="Quién manda las respuestas">
+          <Tarjeta titulo="Quién manda las respuestas" apoyo={`${asistente} las escribe; tú decides si salen sin que las veas.`}>
             <InterruptorSola activa={corredor.respuesta_automatica} asistente={asistente} temas={temas} veredicto={veredicto} pendientes={pendientes} lugar="cerebro" />
           </Tarjeta>
-          <Tarjeta titulo="Cómo escribe" id="tono">
+          <Tarjeta titulo="Cómo escribe" apoyo="El tono con que les contesta a tus clientes" id="tono">
             <FormularioTono tono={corredor.tono ?? ""} asistente={asistente} lugar="cerebro" />
           </Tarjeta>
         </Columna>
         <Columna>
-          <Tarjeta titulo="Lo que te pasa a ti" apoyo={`${asistente} no contesta estos temas: te avisa y el chat queda para ti.`} id="reglas">
+          <Tarjeta titulo="Temas que te pasa a ti" apoyo={`${asistente} no contesta estos temas: te avisa y el chat queda para ti.`} id="reglas">
             <FormularioTemas temas={temas} asistente={asistente} lugar="cerebro" />
           </Tarjeta>
           <Tarjeta

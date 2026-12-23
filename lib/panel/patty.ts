@@ -272,6 +272,7 @@ export async function contextoPantalla(db: SupabaseClient, corredor: Corredor, r
       const casa = uno(v.propiedades as never) as { titulo: string; zona: string | null } | null;
       lineas.push(`Visita: ${etiquetaHorario(new Date(v.inicio as string), zona)}, ${v.estado}, con ${cl?.nombre ?? cl?.telefono ?? "un cliente"}${casa ? `, para ver ${casa.titulo}${casa.zona ? ` en ${casa.zona}` : ""}` : ""}. El cliente busca: ${resumenBusca(cl?.busca ?? {}) || "no lo dijo"}.`);
     }
+    lineas.push(await datosDePantalla(db, corredor, ruta, ahora));
   } else {
     if (id && camino.startsWith("/panel/propiedades/")) {
       const { data: p } = await db.from("propiedades").select("codigo, titulo, estado, operacion, tipo, precio, moneda, zona, habitaciones, banos, descripcion").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();

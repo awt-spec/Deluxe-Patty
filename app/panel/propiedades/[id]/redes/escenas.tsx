@@ -165,6 +165,7 @@ export function Escenas({
                 <span className="u-estudio-escena-lugar">{i + 1}</span>
               ) : (
                 <span className="u-estudio-escena-lugar u-estudio-escena-agarra" onPointerDown={(ev) => agarrar(ev, i)} title="Arrástrala para cambiar el orden" aria-hidden>
+                  {i + 1}
                   <IconoMover tamano={18} />
                 </span>
               )}

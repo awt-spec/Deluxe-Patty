@@ -564,7 +564,8 @@ export function cuentasDeLaAsistente(d: { mensajes: MensajeCorto[]; chats: ChatC
   const { tramo, zona } = d;
   const enTiempo = (m: MensajeCorto) => enTramo(m.created_at, tramo);
   const suyos = d.mensajes.filter((m) => m.autor === "asistente" && m.direccion === "saliente" && enTiempo(m));
-  const con = (estado: string) => suyos.filter((m) => m.estado_borrador === estado).length;
+  // Lo que WhatsApp no entregó no se cuenta como revisado, igual que en Ajustes y en Cerebro de IA: el cliente nunca lo leyó.
+  const con = (estado: string) => suyos.filter((m) => m.estado_borrador === estado && m.estado_entrega !== "fallido").length;
   const [sinCambios, corregidas, descartadas] = [con("aprobado"), con("corregido"), con("descartado")];
   const revisadas = sinCambios + corregidas + descartadas;
 

@@ -235,6 +235,12 @@ describe("casas del cliente", () => {
     expect(r.sirven.map((c) => c.titulo)).toEqual(["Loft en Escazú"]);
   });
 
+  it("si nadie anotó cómo salió la visita, no dice que la vio", () => {
+    const sinAnotar = visita({ estado: "agendada", inicio: hace(1), fin: hace(1, "16:00") });
+    expect(lista({ visitas: [sinAnotar] }).suyas[0]).toMatchObject({ relacion: "tenia", chip: { nombre: "Tenía visita" }, detalle: "Ayer, falta anotar cómo salió" });
+    expect(lista({ visitas: [sinAnotar], cliente: cliente({ busca, propiedad_interes_id: E }) }).suyas[0]?.detalle).toBe("Tenía visita ayer, falta anotar cómo salió");
+  });
+
   it("lo que dijo que no se guarda aparte, salvo que ahora sea la que le interesa", () => {
     const marcas = { propuestas: new Map([[E, hace(4)]]), descartadas: new Set([E]) };
     expect(lista({ marcas }).no).toHaveLength(1);
@@ -310,7 +316,9 @@ describe("resumen", () => {
     const c = cliente({ oferta_monto: 1_100_000, oferta_moneda: "USD", comision: { monto: 55_000, moneda: "USD" } });
     expect(queHayEnJuego(c, casa())).toBe("Ofreció $1.100.000 (12 % menos) · ganas $55.000");
     expect(queHayEnJuego(c, casa({ precio: 600_000_000, moneda: "CRC" }))).toBe("Ofreció $1.100.000 · ganas $55.000");
-    expect(queHayEnJuego(cliente(), casa())).toBe("Le interesa Casa en Escazú · pide $1.250.000");
+    expect(queHayEnJuego(cliente(), casa())).toBe("Casa en Escazú · pide $1.250.000");
+    // Un nombre largo se corta entre palabras: el monto siempre se ve.
+    expect(queHayEnJuego(cliente(), casa({ titulo: "Casa moderna con vista al Valle Central y piscina" }))).toBe("Casa moderna con vista al Valle… · pide $1.250.000");
     expect(queHayEnJuego(cliente(), null)).toBeNull();
   });
 

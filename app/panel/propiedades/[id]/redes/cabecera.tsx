@@ -2,8 +2,12 @@ import { IconoAlerta, IconoIdea, IconoMegafono } from "@/app/panel/iconos";
 import { BotonEnlace, Cabecera, Chip, Enlace, Nota } from "@/app/panel/ui/piezas";
 import { ETIQUETA_ESTADO } from "@/lib/panel/formularios";
 import { etiquetaCasa, precioCasa } from "@/lib/redes/texto";
+import { textoCorto } from "@/lib/redes/video";
 import { PestanasEstudio } from "./pestanas-estudio";
 import type { CasaEstudio } from "./tipos";
+
+/** El nombre de la casa para volver a su ficha: que quepa en un renglón del teléfono. */
+const paraVolver = (titulo: string) => (titulo.length <= 38 ? titulo : `${textoCorto(titulo, 36)}…`);
 
 /** La estrategia y la pauta de esta casa, en Redes sociales. */
 const DeRedes = ({ casaId }: { casaId: string }) => (
@@ -28,7 +32,7 @@ export function CabeceraRedes({ casa, subir = false }: { casa: Pick<CasaEstudio,
         apoyo={[casa.codigo, etiquetaCasa(casa), precioCasa(casa) ?? "Sin precio"].join(" · ")}
         migas={[
           { texto: "Redes sociales", href: "/panel/redes" },
-          { texto: casa.titulo, href: `/panel/propiedades/${casa.id}` },
+          { texto: paraVolver(casa.titulo), href: `/panel/propiedades/${casa.id}` },
         ]}
         acciones={
           !cerrada && (

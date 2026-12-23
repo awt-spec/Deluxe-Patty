@@ -16,6 +16,9 @@ export function Visitas({ f }: { f: Pick<Ficha, "id" | "activo" | "visitas"> }) 
   const [todas, setTodas] = useState(false);
   const { vienen, pasadas } = f.visitas;
   const [faltan, hechas] = [pasadas.filter((v) => v.falta), pasadas.filter((v) => !v.falta)];
+  // Qué le pareció se pregunta solo de la última: de las viejas ya nadie se acuerda, y a quien compró ya no hace falta.
+  const [ultima] = hechas;
+  const preguntar = f.activo && ultima?.anotar?.estado === "realizada" && !ultima.comoFue ? ultima.id : null;
   if (!f.activo && vienen.length + pasadas.length === 0) return null;
   return (
     <Tarjeta
@@ -34,7 +37,7 @@ export function Visitas({ f }: { f: Pick<Ficha, "id" | "activo" | "visitas"> }) 
       ) : (
         <ul className="u-cliente-visitas">
           {[...vienen, ...faltan, ...(todas ? hechas : hechas.slice(0, A_LA_VISTA))].map((v) => (
-            <Visita key={v.id} v={v} />
+            <Visita key={v.id} v={v} preguntar={v.id === preguntar} />
           ))}
         </ul>
       )}
@@ -47,10 +50,9 @@ export function Visitas({ f }: { f: Pick<Ficha, "id" | "activo" | "visitas"> }) 
   );
 }
 
-function Visita({ v }: { v: VisitaEnPantalla }) {
+function Visita({ v, preguntar }: { v: VisitaEnPantalla; preguntar: boolean }) {
   const { hacer, ocupado } = useFicha();
   const cual = `${v.titulo}, ${v.cuando}`;
-  const contada = v.anotar?.estado === "realizada" && !v.comoFue && !v.falta;
   return (
     <li className="u-cliente-visita">
       <div className="u-cliente-visita-cabeza">
@@ -63,7 +65,7 @@ function Visita({ v }: { v: VisitaEnPantalla }) {
       </div>
       <p>{v.titulo}</p>
       {v.comoFue && <p className="u-suave">{v.comoFue}</p>}
-      {(v.porConfirmar || v.falta || contada) && (
+      {(v.porConfirmar || v.falta || preguntar) && (
         <div className="u-cliente-botones">
           {v.porConfirmar && (
             <>
@@ -76,8 +78,8 @@ function Visita({ v }: { v: VisitaEnPantalla }) {
             </>
           )}
           {v.falta && v.anotar && <ComoTeFue visita={v.anotar} chico tipo="suave" />}
-          {contada && (
-            <ComoTeFue visita={v.anotar!} className="u-enlace">
+          {preguntar && v.anotar && (
+            <ComoTeFue visita={v.anotar} className="u-enlace">
               Anotar qué le pareció<span className="u-oculto"> {cual}</span>
             </ComoTeFue>
           )}

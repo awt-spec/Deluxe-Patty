@@ -200,6 +200,14 @@ export function altoDeCaja(p: Pick<PropuestaChat, "texto" | "pasa" | "vieja" | "
   return suya + demas > 8 ? "mucho" : suya + demas > 4 ? "algo" : undefined;
 }
 
+/**
+ * Cuánto baja la pantalla al abrir a alguien: lo justo para que la caja no tape lo último que dijo y se vean los botones, y nunca más de
+ * `tope`: más abajo se escondería quién es. Todo en px desde arriba de la ventana; `libre` es donde termina lo que se ve (en el teléfono, la
+ * barra de abajo).
+ */
+export const cuantoBaja = (d: { dicho: number; pie: { arriba: number; abajo: number }; libre: number; tope: number }): number =>
+  Math.round(Math.max(0, Math.min(d.tope, Math.max(d.dicho - d.pie.arriba, d.pie.abajo - d.libre))));
+
 // ---------- Lo que queda guardado en la pestaña ----------
 
 const esCodigoCorto = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f.-]{1,80}$/i.test(x);

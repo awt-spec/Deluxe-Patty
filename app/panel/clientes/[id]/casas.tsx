@@ -12,6 +12,7 @@ import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
 import { MINIMO } from "./reglas/comparar";
 import type { CasaConCliente } from "./reglas/casas";
+import { sinPuntoSuelto } from "./reglas/resumen";
 
 const A_LA_VISTA = 4;
 
@@ -95,6 +96,8 @@ function Casa({ c, f }: { c: CasaConCliente; f: DeLasCasas }) {
   const casa = `/panel/propiedades/${c.id}`;
   const par = { contacto: f.id, casa: c.id };
   const descartada = c.relacion === "no";
+  // Sin nada más que hacer con ella, el menú solo diría «Ver la casa», y para eso está su nombre.
+  const conMenu = !descartada && (c.activa || (!c.suya && c.relacion !== "va"));
   return (
     <li className="u-cliente-casa">
       <Link href={casa} className="u-miniatura u-cliente-casa-foto" tabIndex={-1} aria-hidden>
@@ -116,10 +119,10 @@ function Casa({ c, f }: { c: CasaConCliente; f: DeLasCasas }) {
           <span className="u-num">{c.precio ?? "Sin precio"}</span>
           {c.zona && ` · ${c.zona}`}
         </p>
-        {c.detalle && <p className="u-suave u-chico">{c.detalle}</p>}
+        {c.detalle && <p className="u-suave u-chico">{sinPuntoSuelto(c.detalle)}</p>}
         {c.dijo && <p className="u-cliente-casa-dijo">{c.dijo}</p>}
       </div>
-      {f.activo && (
+      {f.activo && (descartada || conMenu) && (
         <div className="u-cliente-casa-botones">
           {descartada ? (
             <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(deshacerPropuesta, { ...par, marca: "no" })}>
@@ -133,7 +136,7 @@ function Casa({ c, f }: { c: CasaConCliente; f: DeLasCasas }) {
               </button>
             )
           )}
-          {!descartada && (
+          {conMenu && (
             <Menu boton={<IconoMas tamano={18} />} etiqueta={`Más de ${c.titulo}`} className="u-boton-icono">
               {c.activa && (
                 <OpcionMenu Icono={IconoAgenda} href={`/panel/agenda/nueva?cliente=${f.id}&casa=${c.id}`}>

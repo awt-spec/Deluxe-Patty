@@ -10,14 +10,14 @@ export type Vista = (typeof VISTAS)[number]["id"];
 
 export const leerVista = (v: unknown): Vista => VISTAS.find((x) => x.id === v)?.id ?? "resumen";
 
-/** Qué se ve de su Historia. */
-export const FILTROS = [
+/** Qué se ve de su Historia. `corto`: como cabe en el teléfono. */
+export const FILTROS: readonly { id: "todo" | "anotado" | "visitas" | "dinero" | "mensajes"; nombre: string; corto?: string }[] = [
   { id: "todo", nombre: "Todo" },
-  { id: "anotado", nombre: "Lo que anoté" },
+  { id: "anotado", nombre: "Lo que anoté", corto: "Anoté" },
   { id: "visitas", nombre: "Visitas" },
   { id: "dinero", nombre: "Dinero" },
   { id: "mensajes", nombre: "Mensajes" },
-] as const;
+];
 export type Filtro = (typeof FILTROS)[number]["id"];
 
 /** Los de un filtro. «Todo» los lleva todos. */

@@ -2,6 +2,7 @@ import type { Cerebro, Clasificacion, DecisionAgenda, Respuesta } from "./cerebr
 import { causaFallaIA, type CausaFallaIA } from "./falla-ia";
 import type { Consumo } from "./costo";
 import type { Intencion } from "../datos/tipos";
+import { pantallaDe } from "../panel/patty-pantalla";
 
 // La demo (corredor inactivo, datos ficticios) usa la IA de verdad cuando está disponible y dentro de los topes de la
 // plataforma. Si la IA falla (llave, saldo, red), la demo no se rompe: Patty y "Probar la asistente"
@@ -12,18 +13,18 @@ export const MARCA_MUESTRA = "(Respuesta de muestra: en la demostración la IA n
 
 const SIN_CONSUMO: Consumo = { tokensEntrada: 0, tokensSalida: 0, costoUsd: 0 };
 
-/** Pantallas del panel que la muestra sabe señalar: palabra que las nombra → enlace y paso de la guía. */
-const PANTALLAS: [RegExp, string, string][] = [
-  [/horario/i, "Horario de visitas", "/panel/agenda/horario"],
-  [/apart|bloque|vacacion/i, "Apartar tiempo", "/panel/agenda/bloquear"],
-  [/agenda|visita|cita/i, "Agenda", "/panel/agenda"],
-  [/anuncio|encuentra24/i, "Anuncios", "/panel/anuncios"],
-  [/due[ñn]o/i, "Dueños directos", "/panel/duenos"],
-  [/client|crm|prospect/i, "Clientes", "/panel/clientes"],
-  [/casa|propiedad|ficha/i, "Mis casas", "/panel/propiedades"],
-  [/revis|pendiente|respuesta|chat|mensaje/i, "Chats", "/panel/conversaciones"],
-  [/gan(é|o|ado|ancia)|resultado|comisi[oó]n/i, "Resultados", "/panel/negocio"],
-  [/ajuste|nombre|tono|configur/i, "Ajustes", "/panel/ajustes"],
+/** Pantallas del panel que la muestra sabe señalar, por la palabra que las nombra. */
+const PANTALLAS: [RegExp, string][] = [
+  [/horario/i, "/panel/agenda/horario"],
+  [/apart|bloque|vacacion/i, "/panel/agenda/bloquear"],
+  [/agenda|visita|cita/i, "/panel/agenda"],
+  [/anuncio|encuentra24/i, "/panel/anuncios"],
+  [/due[ñn]o/i, "/panel/duenos"],
+  [/client|crm|prospect/i, "/panel/clientes"],
+  [/casa|propiedad|ficha/i, "/panel/propiedades"],
+  [/revis|pendiente|respuesta|chat|mensaje/i, "/panel/conversaciones"],
+  [/gan(é|o|ado|ancia)|resultado|comisi[oó]n/i, "/panel/negocio"],
+  [/ajuste|nombre|tono|configur/i, "/panel/ajustes"],
 ];
 
 /** El título de la parte siguiente del contexto ("Visitas de los próximos 7 días:"): el plan usa *negrita* o viñetas, nunca eso. */
@@ -59,11 +60,8 @@ const ES_DEL_PLAN = /^[\s¡]*(hola|buen[oa]s?)(?!\p{L})|(?<!\p{L})(hoy|mañana|p
 /** Respuesta de Patty sin IA: dónde está algo del panel (con su paso de guía), cómo va el mes, a quién llamar o el plan de hoy. */
 export function respuestaPattyDemo(contexto: string, mensaje: string): string {
   const donde = /d[oó]nde|c[oó]mo (cambio|hago|veo|agrego)|ll[eé]vame|ens[eé]ñame/i.test(mensaje);
-  const pantalla = donde ? PANTALLAS.find(([re]) => re.test(mensaje)) : undefined;
-  if (pantalla) {
-    const [, nombre, ruta] = pantalla;
-    return `${MARCA_MUESTRA}\n\nLo encuentras en [${nombre}](${ruta}). Te llevo.\n\n<<ir ${ruta}>>`;
-  }
+  const ruta = donde ? PANTALLAS.find(([re]) => re.test(mensaje))?.[1] : undefined;
+  if (ruta) return `${MARCA_MUESTRA}\n\nLo encuentras en [${pantallaDe(ruta).nombre}](${ruta}). Te llevo.\n\n<<ir ${ruta}>>`;
   // La fecha sale de la línea «Ahora:» (hoy, armada por el código), no del encabezado del plan.
   const hoy = /^Ahora: (.+?), \d{1,2}:\d{2}/m.exec(contexto)?.[1];
   const deHoy = hoy ? ` (${hoy})` : "";

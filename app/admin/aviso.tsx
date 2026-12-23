@@ -22,7 +22,8 @@ export function AvisoResultado({ m, ok }: { m: string; ok: boolean }) {
       const url = new URL(window.location.href);
       url.searchParams.delete("m");
       url.searchParams.delete("ok");
-      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      // Con `null`, Next se entera del cambio y no vuelve a poner el aviso al refrescar.
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch {
       // Sin acceso a la dirección: solo se oculta.
     }

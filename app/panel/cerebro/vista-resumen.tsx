@@ -8,8 +8,9 @@ import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import { cambioEntre } from "@/lib/panel/periodos";
 import { IconoAgenda, IconoAlerta, IconoChats, IconoCheck, IconoIdea, IconoPersonas, IconoReloj } from "../iconos";
 import { Columnas } from "../ui/graficos";
-import { Barras, BotonEnlace, CajaIcono, Cifra, Cifras, Columna, Enlace, Fila, Lista, Medidor, Rejilla, Tarjeta, Vacio, type FilaBarra } from "../ui/piezas";
+import { Barras, BotonEnlace, CajaIcono, Cifra, Cifras, Enlace, Fila, Lista, Medidor, Tarjeta, Vacio, type FilaBarra } from "../ui/piezas";
 import { Preguntar } from "../ui/preguntar";
+import { Acomodo } from "./acomodo";
 import { filaDeHecho, nombreDe, TablaHechos } from "./hechos";
 import { SegmentoPeriodo } from "./periodo";
 import { PreguntasParaTi, type PreguntaVista } from "./preguntas";
@@ -66,133 +67,129 @@ export function VistaResumen({ datos: d, asistente, sola, periodo, esperan, ahor
     { nombre: "Las mandó sola", color: "var(--u-azul)", de: (x: (typeof dias)[number]) => x.solas },
   ].filter((s) => dias.some((x) => s.de(x) > 0));
 
-  return (
-    <div className="u-cerebro-resumen" data-preguntas={d.preguntas.length ? "si" : "no"}>
-      <section className="u-cerebro-tablero" aria-label={`Qué hizo ${asistente}`} data-patty="cerebro-tablero">
-        <div className="u-cerebro-periodo">
-          <p className="u-suave">
-            {periodo === "mes" ? "Este mes" : `Últimos ${tramo}`}, contra {d.rango.contra}
-          </p>
-          <SegmentoPeriodo actual={periodo} />
-        </div>
-        <Cifras etiqueta={`Qué hizo ${asistente}`}>
-          <Cifra
-            etiqueta="Contestó"
-            Icono={IconoChats}
-            valor={
-              <>
-                {miles(actual.contestados)} <small>{actual.contestados === 1 ? "mensaje" : "mensajes"}</small>
-              </>
-            }
-            href={lista("contesto")}
-            tendencia={actual.contestados ? dias.map((x) => x.iguales + x.corregidas + x.solas) : undefined}
-            {...contraAntes(actual.contestados, antes.contestados)}
-          />
-          <Cifra
-            etiqueta="Tarda en contestar"
-            Icono={IconoReloj}
-            valor={actual.tarda.mitad === null ? "—" : duracion(actual.tarda.mitad)}
-            href={lista("contesto", "&orden=tardo:desc")}
-            cambio={cuantoCambioLaEspera(actual.tarda.mitad, antes.tarda.mitad, "antes")}
-            nota={actual.tarda.mitad === null ? "nadie esperaba respuesta" : sola ? "lo normal" : "lo normal, con tu visto bueno"}
-          />
-          <Cifra etiqueta="Visitas que agendó" Icono={IconoAgenda} valor={miles(d.visitas.actual)} href={lista("visita")} {...contraAntes(d.visitas.actual, d.visitas.antes)} />
-          <Cifra
-            etiqueta="Te pasó a ti"
-            Icono={IconoPersonas}
-            valor={
-              <>
-                {miles(actual.paso)} <small>{actual.paso === 1 ? "consulta" : "consultas"}</small>
-              </>
-            }
-            href={lista("paso")}
-            cambio={actual.paso || antes.paso ? { ...cambioEntre(actual.paso, antes.paso), tono: "igual" } : null}
-            nota={esperan.hablar ? `${esperan.hablar === 1 ? "1 cliente espera" : `${esperan.hablar} clientes esperan`} hablar contigo` : "ninguna te espera"}
-          />
-        </Cifras>
-      </section>
-
-      <Rejilla columnas="ancha" className="u-cerebro-columnas">
-        <Columna>
-          <Tarjeta
-            titulo="Preguntas para ti"
-            id="preguntas"
-            className="u-cerebro-de-preguntas"
-            numero={d.preguntas.length || null}
-            tonoNumero="ambar"
-            apoyo={d.preguntas.length ? `Lo que ${asistente} no supo contestar. Tu respuesta la usa desde ya.` : undefined}
-            sinRelleno
-            dataPatty="cerebro-pestana-preguntas"
-          >
-            {d.preguntas.length ? (
-              <PreguntasParaTi preguntas={d.preguntas.map((p) => preguntaVista(p, ahora, zona))} zonas={d.preguntas.some((p) => p.ubicacion?.casa) ? ZONAS_CONOCIDAS : []} />
-            ) : (
-              <Vacio Icono={IconoCheck} titulo={`${asistente} no tiene preguntas para ti`} accion={<BotonEnlace href="/panel/cerebro?ver=sabe#ensenar">Enseñarle algo</BotonEnlace>}>
-                Cuando un cliente pregunte algo que no sabe, te aparece aquí.
-              </Vacio>
-            )}
-          </Tarjeta>
-
-          {hubo && (
-            <Tarjeta titulo={d.dias.paso === "dia" ? "Lo que contestó cada día" : "Lo que contestó cada semana"} className="u-cerebro-dias">
-              {actual.contestados > 0 ? (
-                <Columnas
-                  alto={176}
-                  apiladas
-                  etiqueta={`Mensajes que contestó ${asistente}`}
-                  series={series.map(({ nombre, color }) => ({ nombre, color }))}
-                  datos={dias.map((x) => ({ clave: x.clave, nombre: x.corta, titulo: x.larga.charAt(0).toUpperCase() + x.larga.slice(1), valores: series.map((s) => s.de(x)) }))}
-                />
-              ) : (
-                <p className="u-suave">No le contestó a nadie en estos días.</p>
-              )}
-            </Tarjeta>
-          )}
-          {!d.preguntas.length && <Completitud c={d.completa} asistente={asistente} sabe={d.sabe} />}
-        </Columna>
-
-        <Columna>
-          {hubo ? (
+  const preguntas = (
+    <Tarjeta
+      titulo="Preguntas para ti"
+      id="preguntas"
+      className="u-cerebro-de-preguntas"
+      numero={d.preguntas.length || null}
+      tonoNumero="ambar"
+      apoyo={d.preguntas.length ? `Lo que ${asistente} no supo contestar. Tu respuesta la usa desde ya.` : undefined}
+      sinRelleno
+      dataPatty="cerebro-pestana-preguntas"
+    >
+      {d.preguntas.length ? (
+        <PreguntasParaTi preguntas={d.preguntas.map((p) => preguntaVista(p, ahora, zona))} zonas={d.preguntas.some((p) => p.ubicacion?.casa) ? ZONAS_CONOCIDAS : []} />
+      ) : (
+        <Vacio Icono={IconoCheck} titulo={`${asistente} no tiene preguntas para ti`} accion={<BotonEnlace href="/panel/cerebro?ver=sabe#ensenar">Enseñarle algo</BotonEnlace>}>
+          Cuando un cliente pregunte algo que no sabe, te aparece aquí.
+        </Vacio>
+      )}
+    </Tarjeta>
+  );
+  const tablero = (
+    <section className="u-cerebro-tablero" aria-label={`Qué hizo ${asistente}`} data-patty="cerebro-tablero">
+      <div className="u-cerebro-periodo">
+        <p className="u-suave">
+          {periodo === "mes" ? "Este mes" : `Últimos ${tramo}`}, contra {d.rango.contra}
+        </p>
+        <SegmentoPeriodo actual={periodo} />
+      </div>
+      <Cifras etiqueta={`Qué hizo ${asistente}`}>
+        <Cifra
+          etiqueta="Contestó"
+          Icono={IconoChats}
+          valor={
             <>
-              {salieron.length > 0 && (
-                <Tarjeta titulo="Cómo le fue" className="u-cerebro-fue" apoyo={comoLeFue(actual)} pie={esperan.respuestas > 0 ? <EsperanVistoBueno cuantas={esperan.respuestas} /> : undefined}>
-                  <Barras etiqueta={`Cómo salió lo que escribió ${asistente}`} filas={salieron} />
-                </Tarjeta>
-              )}
-              {d.preguntan.length > 0 && (
-                <Tarjeta titulo="De qué le preguntan" className="u-cerebro-preguntan" apoyo={cuantosMensajes(d.preguntan.reduce((n, x) => n + x.cuantas, 0))}>
-                  <Barras
-                    etiqueta="De qué le preguntan los clientes"
-                    filas={d.preguntan.map((x) => ({ clave: x.clave, nombre: x.nombre, valor: x.cuantas, href: `/panel/cerebro?ver=preguntaron&periodo=${periodo}&de=${x.clave}` }))}
-                  />
-                </Tarjeta>
-              )}
+              {miles(actual.contestados)} <small>{actual.contestados === 1 ? "mensaje" : "mensajes"}</small>
             </>
-          ) : (
-            <Tarjeta className="u-cerebro-fue" sinRelleno>
-              <Vacio
-                Icono={IconoChats}
-                titulo={periodo === "mes" ? "Este mes no ha contestado a nadie" : `Sin mensajes en ${tramo}`}
-                accion={
-                  <BotonEnlace href="/panel/probar" tipo="suave">
-                    Probarla
-                  </BotonEnlace>
-                }
-              >
-                Cuando un cliente escriba por WhatsApp, aquí ves qué contestó y cómo le fue.
-              </Vacio>
-            </Tarjeta>
-          )}
-          {d.preguntas.length > 0 && <Completitud c={d.completa} asistente={asistente} sabe={d.sabe} />}
-        </Columna>
-      </Rejilla>
-
-      {d.ultimos.length > 0 && (
-        <Tarjeta titulo="Lo último que hizo" className="u-cerebro-ultimos" accion={<Enlace href={`/panel/cerebro?ver=hizo&periodo=${periodo}`}>Ver todo</Enlace>} sinRelleno pie={<Preguntar pregunta={`¿Qué hizo ${asistente} esta semana y qué puedo enseñarle?`} texto={`Pregúntale a ${asistente} cómo le fue`} />}>
-          <TablaHechos etiqueta={`Lo último que hizo ${asistente}`} ordenable={false} filas={d.ultimos.slice(0, ULTIMOS).map((h) => filaDeHecho(h, ahora, zona, asistente))} />
+          }
+          href={lista("contesto")}
+          tendencia={actual.contestados ? dias.map((x) => x.iguales + x.corregidas + x.solas) : undefined}
+          {...contraAntes(actual.contestados, antes.contestados)}
+        />
+        <Cifra
+          etiqueta="Tarda en contestar"
+          Icono={IconoReloj}
+          valor={actual.tarda.mitad === null ? "—" : duracion(actual.tarda.mitad)}
+          href={lista("contesto", "&orden=tardo:desc")}
+          cambio={cuantoCambioLaEspera(actual.tarda.mitad, antes.tarda.mitad, "antes")}
+          nota={actual.tarda.mitad === null ? "nadie esperaba respuesta" : sola ? "lo normal" : "lo normal, con tu visto bueno"}
+        />
+        <Cifra etiqueta="Visitas que agendó" Icono={IconoAgenda} valor={miles(d.visitas.actual)} href={lista("visita")} {...contraAntes(d.visitas.actual, d.visitas.antes)} />
+        <Cifra
+          etiqueta="Te pasó a ti"
+          Icono={IconoPersonas}
+          valor={
+            <>
+              {miles(actual.paso)} <small>{actual.paso === 1 ? "consulta" : "consultas"}</small>
+            </>
+          }
+          href={lista("paso")}
+          cambio={actual.paso || antes.paso ? { ...cambioEntre(actual.paso, antes.paso), tono: "igual" } : null}
+          nota={esperan.hablar ? `${esperan.hablar === 1 ? "1 cliente espera" : `${esperan.hablar} clientes esperan`} hablar contigo` : "ninguna te espera"}
+        />
+      </Cifras>
+    </section>
+  );
+  const porDia = hubo && (
+    <Tarjeta titulo={d.dias.paso === "dia" ? "Lo que contestó cada día" : "Lo que contestó cada semana"} className="u-cerebro-dias">
+      {actual.contestados > 0 ? (
+        <Columnas
+          alto={176}
+          apiladas
+          etiqueta={`Mensajes que contestó ${asistente}`}
+          series={series.map(({ nombre, color }) => ({ nombre, color }))}
+          datos={dias.map((x) => ({ clave: x.clave, nombre: x.corta, titulo: x.larga.charAt(0).toUpperCase() + x.larga.slice(1), valores: series.map((s) => s.de(x)) }))}
+        />
+      ) : (
+        <p className="u-suave">No le contestó a nadie en estos días.</p>
+      )}
+    </Tarjeta>
+  );
+  const comoFue = hubo ? (
+    <>
+      {salieron.length > 0 && (
+        <Tarjeta titulo="Cómo le fue" className="u-cerebro-fue" apoyo={comoLeFue(actual)} pie={esperan.respuestas > 0 ? <EsperanVistoBueno cuantas={esperan.respuestas} /> : undefined}>
+          <Barras etiqueta={`Cómo salió lo que escribió ${asistente}`} filas={salieron} />
         </Tarjeta>
       )}
-    </div>
+      {d.preguntan.length > 0 && (
+        <Tarjeta titulo="De qué le preguntan" className="u-cerebro-preguntan" apoyo={cuantosMensajes(d.preguntan.reduce((n, x) => n + x.cuantas, 0))}>
+          <Barras
+            etiqueta="De qué le preguntan los clientes"
+            filas={d.preguntan.map((x) => ({ clave: x.clave, nombre: x.nombre, valor: x.cuantas, href: `/panel/cerebro?ver=preguntaron&periodo=${periodo}&de=${x.clave}` }))}
+          />
+        </Tarjeta>
+      )}
+    </>
+  ) : (
+    <Tarjeta className="u-cerebro-fue" sinRelleno>
+      <Vacio
+        Icono={IconoChats}
+        titulo={periodo === "mes" ? "Este mes no ha contestado a nadie" : `Sin mensajes en ${tramo}`}
+        accion={
+          <BotonEnlace href="/panel/probar" tipo="suave">
+            Probarla
+          </BotonEnlace>
+        }
+      >
+        Cuando un cliente escriba por WhatsApp, aquí ves qué contestó y cómo le fue.
+      </Vacio>
+    </Tarjeta>
+  );
+  const ultimos = d.ultimos.length > 0 && (
+    <Tarjeta titulo="Lo último que hizo" className="u-cerebro-ultimos" accion={<Enlace href={`/panel/cerebro?ver=hizo&periodo=${periodo}`}>Ver todo</Enlace>} sinRelleno pie={<Preguntar pregunta={`¿Qué hizo ${asistente} esta semana y qué puedo enseñarle?`} texto={`Pregúntale a ${asistente} cómo le fue`} />}>
+      <TablaHechos etiqueta={`Lo último que hizo ${asistente}`} ordenable={false} filas={d.ultimos.slice(0, ULTIMOS).map((h) => filaDeHecho(h, ahora, zona, asistente))} />
+    </Tarjeta>
+  );
+  return (
+    <Acomodo
+      periodo={periodo}
+      hay={d.preguntas.length > 0}
+      hubo={hubo}
+      piezas={{ tablero, preguntas, dias: porDia, lado: comoFue, completa: <Completitud c={d.completa} asistente={asistente} sabe={d.sabe} />, ultimos }}
+    />
   );
 }
 

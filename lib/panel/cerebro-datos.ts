@@ -59,13 +59,17 @@ const LIGERO = "id, conversacion_id, created_at, direccion, autor, intencion, es
 type ConChat = { conversaciones: { contactos: PersonaChat | PersonaChat[] | null } | null };
 const personaDe = (c: ConChat["conversaciones"]) => uno(c?.contactos);
 
-/** Los mensajes con clientes (lo que se escribe con el propio corredor no cuenta), en orden. */
+/**
+ * Los mensajes con clientes: lo que se escribe con el propio corredor no cuenta, ni la respuesta que se retiró sola porque el cliente
+ * volvió a escribir (lib/asistente/contexto.ts): esa el corredor no la vio, y saldría como que no la quiso mandar.
+ */
 const mensajes = (supabase: SupabaseClient, corredorId: string, columnas: string, desde: Date, hasta: Date) =>
   supabase
     .from("mensajes")
     .select(columnas)
     .eq("corredor_id", corredorId)
     .eq("conversaciones.contactos.es_corredor", false)
+    .or("estado_borrador.is.null,estado_borrador.neq.descartado,wa_message_id.is.null")
     .gte("created_at", desde.toISOString())
     .lt("created_at", hasta.toISOString());
 

@@ -171,7 +171,7 @@ function Recomendado({ cuando }: { cuando: NonNullable<Ficha["recomendado"]> }) 
           <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(guardarSeguimiento, { dias: luego ? "30" : "1", nota: "Pedirle que te recomiende" })}>
             {luego ? "Recordármelo en un mes" : "Recordármelo mañana"}
           </button>
-          <button type="button" className="u-boton" data-tamano="chico" data-tipo="liso" disabled={ocupado} onClick={() => hacer(anotarActividad, { tipo: "nota", texto: "Le pedí que me recomiende" })}>
+          <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(anotarActividad, { tipo: "nota", texto: "Le pedí que me recomiende" })}>
             Ya se lo pedí
           </button>
         </div>

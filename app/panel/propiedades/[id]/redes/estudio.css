@@ -369,8 +369,9 @@
   }
 }
 .u-estudio-estilos {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  /* Siempre los tres en un renglón. */
+  grid-template-columns: repeat(3, minmax(0, 96px));
   gap: 8px 12px;
 }
 .u-estudio-estilos > legend {
@@ -381,7 +382,6 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  flex: 0 1 96px;
   gap: 6px;
   cursor: pointer;
 }
@@ -422,7 +422,7 @@
   opacity: 0.55;
 }
 .u-estudio-estilo-dicho {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
 }
 .u-estudio-corto {
   justify-self: start;
@@ -504,7 +504,8 @@
 }
 .u-estudio-escena-lugar {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   min-height: 44px;
   color: var(--u-tinta-3);
   font-size: var(--u-letra-chica);
@@ -644,6 +645,7 @@
   justify-items: center;
   gap: 6px;
   aspect-ratio: 1;
+  padding: 8px;
   border-radius: 10px;
   background: var(--u-relleno);
   color: var(--u-tinta-3);
@@ -670,6 +672,11 @@
   }
 }
 @media (max-width: 899px) {
+  /* Con el tamaño de un botón, en medio de un párrafo separa los renglones: va en el suyo. */
+  .u-estudio .u-nota-texto > .u-enlace {
+    display: flex;
+    width: fit-content;
+  }
   /* La imagen chica al lado: así el texto para cambiarlo queda cerca. */
   .u-estudio-post {
     grid-template-columns: 104px minmax(0, 1fr);

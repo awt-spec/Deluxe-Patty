@@ -3,7 +3,7 @@ import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
 import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
 import type { Chat } from "@/lib/panel/chat";
 import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
-import { abrirEnFila, altoDeCaja, casasDeRevisar, conEscrito, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, altoDeCaja, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -226,6 +226,22 @@ describe("cuánto ocupa la caja en un teléfono", () => {
     expect(altoDeCaja({ ...lista, vieja: true })).toBe("mucho");
     expect(altoDeCaja({ ...lista, impedimento: "Esa hora ya pasó." })).toBe("mucho");
     expect(altoDeCaja({ ...lista, anterior: { mensaje: "m1", texto: "Sí", pasa: "Agendaba su visita." } })).toBe("mucho");
+  });
+});
+
+describe("cuánto baja la pantalla al abrir a alguien", () => {
+  it("nada si ya se ve todo", () => {
+    expect(cuantoBaja({ dicho: 480, pie: { arriba: 500, abajo: 676 }, libre: 676, tope: 140 })).toBe(0);
+  });
+  it("lo que la caja tapa de lo último que dijo", () => {
+    expect(cuantoBaja({ dicho: 541, pie: { arriba: 454, abajo: 676 }, libre: 676, tope: 140 })).toBe(87);
+  });
+  it("lo que falta para ver los botones", () => {
+    expect(cuantoBaja({ dicho: 499, pie: { arriba: 499, abajo: 703 }, libre: 600, tope: 140 })).toBe(103);
+  });
+  it("sin esconder quién es, ni subir si ya se bajó de más", () => {
+    expect(cuantoBaja({ dicho: 1400, pie: { arriba: 454, abajo: 676 }, libre: 676, tope: 140 })).toBe(140);
+    expect(cuantoBaja({ dicho: 1400, pie: { arriba: 454, abajo: 676 }, libre: 676, tope: -30 })).toBe(0);
   });
 });
 

@@ -13,6 +13,7 @@ import {
   corregir,
   desdeLaFicha,
   entenderCasa,
+  entenderPegado,
   esDeEncuentra24,
   hayAlgo,
   numeroPendiente,
@@ -352,6 +353,36 @@ describe("«¿Qué más la hace especial?»: solo lo que la describe queda como 
     expect(contestar(p, "es el precio")!.casa.precio).toBe(430000);
   });
 
+  it("si contesta otra cosa, el número no toca el precio ni termina en la descripción", () => {
+    for (const n of ["430 mil", "$400", "400"]) {
+      const { casa } = decir(contestar(contada(), n)!, "tiene vista al valle");
+      expect([casa.precio, casa.amenidades, casa.descripcion ?? null], n).toEqual([450000, ["piscina", "vista"], null]);
+    }
+    for (const t of ["queda frente al parque", "condominio cerrado con seguridad", "tiene piso de madera"]) comoIba(decir(contestar(contada(), "400")!, t));
+    expect(decir(contestar(contada(), "2")!, "el piso").casa.descripcion).toBe("Piso: 2.");
+    expect(contestar(contestar(contada(), "400 m²")!, "metros de terreno")!.casa).toMatchObject({ m2_terreno: 400, m2_construccion: 220 });
+    expect(contestar(contestar(contada(), "430 mil")!, "es el precio final")!.casa.precio).toBe(430000);
+  });
+
+  it("un teléfono, un correo o quién es el dueño no se publican, y se dice por qué", () => {
+    const porQue = "Los teléfonos, los correos y el nombre del dueño no los anoto: la descripción la ven los clientes.";
+    for (const t of ["el dueño es don Carlos, 8888-8888", "Llamar al 2222 3333", "Mi hermana en Miami: +1 305 555 0100", "Escribir a wa.me/50688888888", "mi correo es ana@ejemplo.test"]) {
+      const a = decir(contada(), t);
+      expect(a.casa.descripcion ?? null, t).toBeNull();
+      expect(ultima(a), t).toContain(porQue);
+    }
+    // Lo demás que contó se queda, venga del código o de la IA.
+    expect(decir(contada(), "Vista al valle. La dueña se llama Ana, tel. 8888 8888. Cocina con isla.").casa.descripcion).toBe("Vista al valle. Cocina con isla.");
+    expect(anotar(contada(), { descripcion: "Casa luminosa. Dueño: Carlos, +506 8888-8888." }, "es luminosa").casa.descripcion).toBe("Casa luminosa.");
+    for (const t of ["El dueño acepta carro como parte del pago", "Se remodeló entre 2015-2020 y tiene 12 000 000 en acabados"]) expect(decir(contada(), t).casa.descripcion, t).toBe(t);
+    // Lo pegado: ordenado, sin eso; tal cual, como vino.
+    const pegado = "Casa en venta en Escazú, 3 cuartos, $450.000.\n\nInformes al 8888-8888 con Ana.";
+    const ordenado = anotarPegado(altaVacia(), entenderPegado(pegado, {}), { talCual: false });
+    expect(ordenado.casa).toMatchObject({ precio: 450000, descripcion: "Casa en venta en Escazú, 3 cuartos, $450.000." });
+    expect(ordenado.lineas.at(-1)!.texto).toMatch(/^Leí tu texto\. Los teléfonos/);
+    expect(anotarPegado(altaVacia(), entenderPegado(pegado, {}), { talCual: true }).casa.descripcion).toBe(pegado);
+  });
+
   it("lo que contesta a una pregunta de la IA («¿son 3 cuartos o 4?») le llega a ella", () => {
     const a = contada();
     const b: Alta = { ...a, lineas: [...a.lineas, { autor: "asistente", texto: "El texto dice 3 cuartos y también 4. ¿Cuántos son?" }] };
@@ -372,7 +403,7 @@ describe("«¿Qué más la hace especial?»: solo lo que la describe queda como 
   });
 
   it("«no», «ok» o «listo» es que ya terminó", () => {
-    for (const t of ["no", "ok", "Listo.", "nada", "no, gracias", "así está bien", "guárdala"]) {
+    for (const t of ["no", "ok", "Listo.", "nada", "nada especial", "no tiene nada en particular", "no, gracias", "así está bien", "guárdala"]) {
       const a = contestar(contada(), t)!;
       expect(ultima(a), t).toBe("Revísala y guárdala.");
       expect(a.casa.descripcion ?? null, t).toBeNull();

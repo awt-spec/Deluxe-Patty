@@ -13,7 +13,7 @@ import { LadoALado } from "./lado-a-lado";
 import "./comparar.css";
 
 // Dos a cuatro casas lado a lado, para decidir cuál ofrecer o para mandárselas a alguien que está escogiendo. Cuáles son y para quién van
-// en la dirección: «Atrás» deshace el último cambio y un enlace guardado abre la misma comparación.
+// en la dirección: un enlace guardado abre la misma comparación, y «Atrás» sale de aquí sin deshacer casa por casa.
 
 export const metadata: Metadata = { title: "Comparar casas" };
 

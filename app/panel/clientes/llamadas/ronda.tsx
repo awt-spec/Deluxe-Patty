@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TEXTO_MAXIMO } from "@/lib/crm/actividades";
-import { nombreCorto } from "@/lib/crm/etapas";
 import { NIVEL_INTERES } from "@/lib/crm/lista-clientes";
 import type { Etapa } from "@/lib/crm/perfil";
 import type { TextoPaso } from "@/lib/panel/paso";
 import { aFormulario, bien, type Resultado } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
+import { primerNombre } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoChats, IconoCheck, IconoTelefono } from "../../iconos";
 import { CampoArea, CampoFichas, CampoTexto } from "../../ui/campos";
@@ -137,7 +137,7 @@ export function Ronda({ llamadas, hoy }: { llamadas: Llamada[]; /** AAAA-MM-DD *
 
 function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; alPasar: (como: ComoFue) => void; alVolver: () => void; ultimo: boolean }) {
   // El nombre completo ya está arriba: aquí basta el de pila, y así la pregunta cabe en un renglón del teléfono.
-  const quien = nombreCorto(l.nombreReal?.trim().split(/\s+/)[0]) ?? l.telefono;
+  const quien = primerNombre({ nombre: l.nombreReal, telefono: l.marcar }).replace(/^\+506 /, "");
   const [llamo, setLlamo] = useState(false);
   const [abierto, setAbierto] = useState<"contesto" | "otro" | null>(null);
   const { ocupado, hacer } = useAccion();
@@ -267,9 +267,8 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
           {l.chat && (
             <EnlaceRapido href={`/panel/conversaciones/${l.chat}`} className="u-boton">
               <IconoChats tamano={18} />
-              <span>
-                <span className="u-solo-pc">Ver el </span>chat
-              </span>
+              <span className="u-solo-pc">Ver el chat</span>
+              <span className="u-solo-tel">Chat</span>
             </EnlaceRapido>
           )}
         </div>

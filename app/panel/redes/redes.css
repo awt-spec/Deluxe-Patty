@@ -141,7 +141,7 @@
 }
 @media (min-width: 1180px) {
   .u-redes-primero {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 18px;
   }
   .u-redes-primero-casa:not(:only-child) {
@@ -178,6 +178,10 @@
 }
 .u-redes-guardado > .u-boton-icono {
   margin-right: 10px;
+}
+.u-redes-guardado .u-fila-titulo,
+.u-redes-guardado .u-fila-detalle {
+  white-space: normal;
 }
 .u-redes-guardado-cuando {
   margin-left: 4px;
@@ -394,6 +398,12 @@ textarea.u-redes-escribir {
   gap: 12px;
   width: 100%;
 }
+@media (max-width: 899px) {
+  /* Los dos nombres caben enteros en un teléfono de 360. */
+  .u-redes-donde > .u-segmento-opcion {
+    padding-inline: 8px;
+  }
+}
 .u-redes-pasos {
   display: grid;
   gap: 12px;
@@ -583,6 +593,14 @@ textarea.u-redes-escribir {
   justify-items: start;
   min-width: 0;
 }
+@media (max-width: 899px) {
+  /* Un rótulo ocupa un renglón y el otro dos: así las fotos empiezan a la misma altura. */
+  .u-redes-portada > .u-redes-subtitulo {
+    display: grid;
+    min-height: 2.8em;
+    align-content: end;
+  }
+}
 .u-redes-portada-foto {
   display: block;
   width: min(100%, 220px);
@@ -654,5 +672,9 @@ textarea.u-redes-escribir {
   }
   .u-redes-foto {
     grid-template-columns: 92px minmax(0, 1fr);
+  }
+  /* «Encuadre» es más largo que «Luz» y «Orden». */
+  .u-redes-notas {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
   }
 }

@@ -297,6 +297,17 @@ describe("Demo y entradas", () => {
     expect(estrategiaDemo(p).calendario).toHaveLength(9);
   });
 
+  it("no repite la zona cuando el título ya la dice («Villa en Lindora en Lindora»)", () => {
+    const de = (titulo: string, zona: string) => {
+      const p = { ...casa, titulo, zona };
+      return JSON.stringify([postDemo("Se vende", p, contacto), pautaDemo(p)]);
+    };
+    expect(de("Villa blanca con piscina en Lindora", "Lindora")).not.toContain("en Lindora en Lindora");
+    expect(de("Casa con corredor en Barva de Heredia", "Barva")).not.toContain("Heredia en Barva");
+    expect(de("Casa de playa en Jaco", "Jacó")).not.toContain("en Jaco en Jacó");
+    expect(de("Casa con vista", "Escazú")).toContain("Casa con vista en Escazú.");
+  });
+
   it("nota si el texto ya trae el precio, escrito como sea", () => {
     expect(postDemo("Casa en Escazú, $1.250.000", casa, contacto).fuerte).toContain("Trae el precio.");
     expect(postDemo("Casa en Escazú", casa, contacto).fuerte).not.toContain("Trae el precio.");

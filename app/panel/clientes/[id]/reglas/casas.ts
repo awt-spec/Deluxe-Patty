@@ -16,7 +16,7 @@ import { repartirVisitas } from "./visitas";
 // Las casas de un cliente en una sola lista: cada una una vez, con lo más avanzado que pasó entre los dos. Puro.
 
 /** De lo más avanzado a lo menos: así se ordenan. */
-export const RELACIONES = ["cerro", "oferto", "interesa", "va", "vio", "pregunto", "propuesta", "sirve", "no"] as const;
+export const RELACIONES = ["cerro", "oferto", "interesa", "va", "vio", "tenia", "pregunto", "propuesta", "sirve", "no"] as const;
 export type Relacion = (typeof RELACIONES)[number];
 
 type TonoRelacion = "verde" | "ambar" | "morado" | "azul" | "gris";
@@ -26,6 +26,7 @@ const COMO: Record<Relacion, { nombre: string; tono: TonoRelacion }> = {
   interesa: { nombre: "Le interesa", tono: "verde" },
   va: { nombre: "La va a ver", tono: "morado" },
   vio: { nombre: "La vio", tono: "morado" },
+  tenia: { nombre: "Tenía visita", tono: "ambar" },
   pregunto: { nombre: "Preguntó por ella", tono: "azul" },
   propuesta: { nombre: "Se la propusiste", tono: "azul" },
   sirve: { nombre: "Le sirve", tono: "gris" },
@@ -102,7 +103,9 @@ export function casasDelCliente(e: {
   const listas: Record<"suyas" | "sirven" | "no", { casa: CasaConCliente; orden: number; peso: number }[]> = { suyas: [], sirven: [], no: [] };
   for (const casa of e.casas) {
     const va = vienen.find((v) => v.casa === casa.id) ?? null;
-    const vio = pasadas.find((v) => v.casa === casa.id && (v.estado === "realizada" || v.falta)) ?? null;
+    const vio = pasadas.find((v) => v.casa === casa.id && v.estado === "realizada") ?? null;
+    // Ya pasó la hora y nadie anotó si fue: no se puede decir que la vio.
+    const tenia = pasadas.find((v) => v.casa === casa.id && v.falta) ?? null;
     const oferta = casa.id === interes && Number(c.oferta_monto ?? 0) > 0;
     const propuesta = propuestas.get(casa.id) ?? null;
     const sirve = casa.estado === "activa" && c.activo && encaja(c.busca, casaParaReglas(casa));
@@ -119,13 +122,15 @@ export function casasDelCliente(e: {
               ? "va"
               : vio
                 ? "vio"
-                : casa.id === e.anuncio
-                  ? "pregunto"
-                  : propuesta
-                    ? "propuesta"
-                    : sirve
-                      ? "sirve"
-                      : null;
+                : tenia
+                  ? "tenia"
+                  : casa.id === e.anuncio
+                    ? "pregunto"
+                    : propuesta
+                      ? "propuesta"
+                      : sirve
+                        ? "sirve"
+                        : null;
     if (!relacion) continue;
 
     const visita = va && textoPaso({ tipo: "visita", visita: va.id, inicio: va.inicio, confirmada: va.estado === "confirmada" }, ahora, zona);
@@ -133,6 +138,7 @@ export function casasDelCliente(e: {
       oferta ? enPalabrasLaOferta(c, casa, e.ofrecio && cuando(e.ofrecio)) : null,
       visita && `${relacion === "va" ? "" : "Va a verla "}${visita.texto.replace(/^Visita /u, "")}`,
       vio && `${relacion === "vio" ? "" : "La vio "}${cuando(vio.inicio)}`,
+      tenia && `${relacion === "tenia" ? "" : "Tenía visita "}${cuando(tenia.inicio)}, falta anotar cómo salió`,
       relacion === "pregunto" ? "Escribió por su anuncio" : null,
       propuesta && relacion === "propuesta" ? cuando(propuesta) : null,
       sirve && (relacion === "sirve" || relacion === "propuesta" || relacion === "pregunto") ? porQueEncaja(c.busca, casaParaReglas(casa)).join(" · ") : null,
@@ -152,7 +158,7 @@ export function casasDelCliente(e: {
       activa: casa.estado === "activa",
       suya: casa.id === c.propiedad_interes_id,
     };
-    const peso = relacion === "sirve" || relacion === "no" ? puntajeEncaje(c.busca, { ...casaParaReglas(casa), foto: null }) * 1e14 + Date.parse(casa.created_at) : Date.parse(va?.inicio ?? vio?.inicio ?? propuesta ?? casa.created_at);
+    const peso = relacion === "sirve" || relacion === "no" ? puntajeEncaje(c.busca, { ...casaParaReglas(casa), foto: null }) * 1e14 + Date.parse(casa.created_at) : Date.parse(va?.inicio ?? vio?.inicio ?? tenia?.inicio ?? propuesta ?? casa.created_at);
     listas[relacion === "sirve" ? "sirven" : relacion === "no" ? "no" : "suyas"].push({ casa: fila, orden: RELACIONES.indexOf(relacion), peso });
   }
   const enOrden = (l: (typeof listas)["suyas"]) => l.sort((a, b) => a.orden - b.orden || b.peso - a.peso).map((x) => x.casa);

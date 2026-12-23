@@ -175,7 +175,7 @@ export function RespuestaPatty({
       <Formulario accion={mandar} alListo={() => alResolver?.("mandada")} className="u-chat-respuesta-forma">
         <input type="hidden" name="mensaje" value={propuesta.mensaje} />
         <CajaRespuesta propuesta={propuesta} cliente={cliente} asistente={asistente} texto={texto} alEscribir={alEscribir} id={id} />
-        {!propuesta.impedimento && <BotonEnviar tipo="primario" texto="Mandar" pendiente="Mandando…" ariaLabel={`Mandarle esta respuesta a ${persona}`} />}
+        {!propuesta.impedimento && <BotonEnviar tipo="primario" texto="Mandar" pendiente="Mandando…" ariaLabel={`Mandar esta respuesta a ${persona}`} />}
         {!ventana.abierta && (
           <EnlaceWhatsApp telefono={cliente.telefono} texto={texto} className="u-boton u-chat-abrir-wa" alAbrir={alAbrirWhatsApp}>
             Abrir WhatsApp
@@ -188,7 +188,7 @@ export function RespuestaPatty({
         alDeshacer={deshacerChat}
         alListo={() => alResolver?.("quitada")}
         pendiente="Quitando…"
-        etiqueta={`No mandarle esta respuesta a ${persona}`}
+        etiqueta={`No mandar esta respuesta a ${persona}`}
       >
         No mandar
       </BotonAccion>

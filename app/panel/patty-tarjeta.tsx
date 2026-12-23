@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { IconoCasa, IconoCerrar } from "./iconos";
 import { Miniatura } from "./miniatura";
 import "./patty.css";
@@ -19,9 +20,29 @@ export function MarcoTarjeta({
   noEraEso?: { nombre: string; alTocar: () => void };
   children: React.ReactNode;
 }) {
+  const marco = useRef<HTMLElement>(null);
+  const tocado = useRef<{ que: Element; renglon: Element | null } | null>(null);
+  // Al pasar al siguiente paso se va (o se apaga) lo que se acaba de tocar, y el foco se perdería: sigue en su renglón o en la tarjeta.
+  useLayoutEffect(() => {
+    const antes = tocado.current;
+    const foco = document.activeElement;
+    if (!antes || (antes.que.isConnected && !antes.que.matches(":disabled")) || (foco !== document.body && foco !== antes.que)) return;
+    tocado.current = null;
+    const alLado = antes.renglon?.isConnected ? antes.renglon.querySelector<HTMLElement>("a[href], button:not(:disabled)") : null;
+    (alLado ?? marco.current)?.focus({ preventScroll: true });
+  });
   return (
     // Dentro de la conversación, que anuncia lo nuevo: lo que cambia aquí adentro (una lista que carga) no se lee solo.
-    <section className="u-patty-tarjeta" aria-label={titulo} aria-live="off">
+    <section
+      ref={marco}
+      className="u-patty-tarjeta"
+      aria-label={titulo}
+      aria-live="off"
+      tabIndex={-1}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget) tocado.current = { que: e.target, renglon: e.target.closest("li, figure") };
+      }}
+    >
       <header className="u-patty-tarjeta-cabeza">
         <span className="u-patty-tarjeta-titulos">
           <strong className="u-patty-tarjeta-titulo">{titulo}</strong>

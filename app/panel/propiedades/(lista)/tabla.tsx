@@ -12,6 +12,7 @@ import {
   fechaChica,
   haceCuanto,
   interesDe,
+  lineaDe,
   medidasCortas,
   motivoDePausa,
   nombreEstado,
@@ -125,7 +126,7 @@ function aFila(c: Casa, cuales: VerCasas, hoy: Hoy): FilaTabla {
       estado: <Estado c={c} conQuien={cuales === "oferta"} />,
       dias: <Dias c={c} />,
       ...(cuales === "todas"
-        ? { situacion: <span className="u-casas-situacion" data-tono={c.situacion?.tono}>{c.situacion?.texto ?? "No anotaste por qué está pausada"}</span> }
+        ? { situacion: <LoQuePasa c={c} hoy={hoy} /> }
         : { interesados: <Interesados c={c} />, visitas: <Visitas c={c} hoy={hoy} />, oferta: <MejorOferta c={c} />, anuncio: <Anuncio c={c} hoy={hoy} /> }),
     };
   };
@@ -224,6 +225,15 @@ function Estado({ c, conQuien }: { c: Casa; conQuien: boolean }) {
           {c.reserva.anotada ? "por" : "negocia"} {c.reserva.cliente}
         </small>
       )}
+    </span>
+  );
+}
+
+function LoQuePasa({ c, hoy }: { c: Casa; hoy: Hoy }) {
+  const { texto, tono } = lineaDe(c, hoy);
+  return (
+    <span className="u-casas-situacion" data-tono={tono}>
+      {texto}
     </span>
   );
 }

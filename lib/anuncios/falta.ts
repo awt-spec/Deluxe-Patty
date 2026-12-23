@@ -18,6 +18,8 @@ export function faltaParaPublicar(p: {
   casa: { id: string; estado: string; fotos: unknown } | null;
   /** El número de la asistente: sin él, el texto no lleva el enlace con la referencia. */
   whatsapp_numero: string | null | undefined;
+  /** Cómo se llama la asistente. */
+  asistente: string;
 }): FaltaAnuncio[] {
   if (!p.casa) return [{ clave: "casa", texto: "La casa de este anuncio ya no está en Mis casas.", bloquea: true, href: "/panel/propiedades", boton: "Ver Mis casas" }];
   const ficha = `/panel/propiedades/${p.casa.id}`;
@@ -33,7 +35,7 @@ export function faltaParaPublicar(p: {
   if (p.casa.estado === "inactiva") {
     faltas.push({
       clave: "casa",
-      texto: "La casa está pausada en Mis casas: tu asistente no la conoce mientras tanto y no puede contestarle a quien escriba. Vuelve a ofrecerla antes de publicar.",
+      texto: `La casa está pausada en Mis casas: ${p.asistente} no la conoce mientras tanto y no puede contestarle a quien escriba. Vuelve a ofrecerla antes de publicar.`,
       bloquea: false,
       href: ficha,
       boton: "Ver la casa",
@@ -42,7 +44,7 @@ export function faltaParaPublicar(p: {
   if (!p.whatsapp_numero?.trim()) {
     faltas.push({
       clave: "whatsapp",
-      texto: "Falta el número de WhatsApp de tu asistente: el texto sale sin tu enlace, así que no vas a saber quién escribió por este anuncio y la extensión no lo va a reconocer. Pídeselo a soporte.",
+      texto: `Falta el número de WhatsApp de ${p.asistente}: el texto sale sin tu enlace, así que no vas a saber quién escribió por este anuncio y la extensión no lo va a reconocer. Pídeselo a soporte.`,
       bloquea: false,
       href: null,
       boton: null,

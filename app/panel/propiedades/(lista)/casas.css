@@ -18,6 +18,7 @@
 }
 .u-casas-buscar > .u-entrada {
   padding-left: 36px;
+  text-overflow: ellipsis;
 }
 .u-casas-mas > .u-menu-caja {
   min-width: 262px;
@@ -155,7 +156,7 @@
 .u-casas-cabeza .u-segmento-opcion {
   min-height: 28px;
 }
-/* Todo en un renglón: al elegir algo aparece «Quitar filtros» y la lista no baja; los demás se angostan. */
+/* Todo en un renglón: al elegir algo aparece «Quitar filtros» y la lista no baja; los demás se angostan, primero el buscador. */
 .u-casas-filtros {
   display: flex;
   align-items: center;
@@ -164,7 +165,8 @@
   border-bottom: 1px solid var(--u-borde);
 }
 .u-casas-filtros > .u-casas-buscar {
-  flex: 1 1 260px;
+  flex: 1 60 260px;
+  min-width: 170px;
 }
 .u-casas-filtros > .u-tabla-filtro {
   flex: 0 1 auto;
@@ -375,6 +377,9 @@
 .u-casas-situacion[data-tono="rojo"] {
   color: var(--u-rojo-tinta);
 }
+.u-casas-situacion[data-tono="morado"] {
+  color: var(--u-morado-tinta);
+}
 
 @media (min-width: 900px) {
   .u-casas-tabla .u-tabla {
@@ -513,8 +518,11 @@
     [data-cuales="oferta"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 10) {
       width: 108px;
     }
+    [data-cuales="cerradas"] .u-tabla-titulo:nth-child(2) {
+      width: 14%;
+    }
     [data-cuales="cerradas"] .u-tabla-titulo:nth-child(n + 3):nth-child(-n + 5) {
-      width: 122px;
+      width: 118px;
     }
     [data-cuales="cerradas"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 7) {
       width: 76px;
@@ -671,8 +679,16 @@
     background: #fff;
   }
   .u-casas-ficha-cuerpo {
+    display: flex;
+    flex-direction: column;
     gap: 3px;
     padding: 12px 14px 13px;
+  }
+  .u-casas-ficha-cuerpo > .u-casas-toca {
+    align-self: flex-start;
+  }
+  .u-casas-ficha-renglon {
+    display: block;
   }
   .u-casas-ficha-precio {
     font-size: 18px;
@@ -688,13 +704,13 @@
     -webkit-line-clamp: 2;
   }
   .u-casas-ficha-linea {
-    margin-top: 5px;
+    margin: 5px 0 9px;
   }
+  /* Los números, abajo: en un mismo renglón de fichas quedan a la par. */
   .u-casas-numeros {
     display: flex;
     gap: 14px;
-    align-self: end;
-    margin-top: 9px;
+    margin-top: auto;
     padding-top: 10px;
     border-top: 1px solid var(--u-borde);
   }

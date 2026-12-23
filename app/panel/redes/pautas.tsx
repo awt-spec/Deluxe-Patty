@@ -291,7 +291,7 @@ function Lanzar({ numero, pauta, casa, gasto }: { numero: number; pauta: Pauta |
   const pasos = donde === "instagram" ? pasosInstagram(pauta, casa, gasto) : pasosAdsManager(pauta, casa, gasto);
   const lanzar = (
     <Tarjeta titulo={`${numero}. Lánzala`}>
-      <div className="u-segmento u-redes-corto" role="group" aria-label="Desde dónde">
+      <div className="u-segmento u-redes-corto u-redes-donde" role="group" aria-label="Desde dónde">
         <button type="button" className="u-segmento-opcion" aria-pressed={donde === "instagram"} onClick={() => setDonde("instagram")}>
           Instagram
         </button>

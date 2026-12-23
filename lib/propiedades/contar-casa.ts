@@ -372,7 +372,8 @@ function contestacionCorta(pregunta: Pregunta | null, plano: string): CasaEditab
 const SALTAR = /^(?:despues|luego|mas tarde|no se|no lo se|ni idea|no recuerdo|saltar|ninguno|no tiene|eso es todo|nada mas|no,? nada mas|no,? eso es todo)$/;
 const SI = /^(?:si|si,? (?:es|son|esa|ese|correcto|asi).*|correcto|exacto|asi es)$/;
 /** A «¿Qué más la hace especial?», esto es que ya terminó: no describe nada. */
-const YA_TERMINO = /^(?:no|si|nada|ninguna|ok|okey|okay|listo|lista|ya|ya esta|bien|(?:asi )?esta bien|perfecto|(?:no,? )?(?:muchas )?gracias|guardala|guardar)$/;
+const YA_TERMINO =
+  /^(?:no|si|ok|okey|okay|listo|lista|ya(?: esta)?|bien|(?:asi )?esta bien|perfecto|(?:no,? )?(?:muchas )?gracias|guardala|guardar|(?:no tiene |no hay |no,? )?(?:nada|ninguna?)(?: (?:mas|especial|en especial|en particular|importante))?)$/;
 const OLVIDALO = /^(?:olvidalo|nada|ninguna|no importa|me equivoque|perdon|error|borralo|quitalo|ignoralo)$/;
 const ESO_ES_TODO = /^(?:no,? )?(?:eso es todo|nada mas)$/;
 /** «Son de terreno» → «terreno». */
@@ -423,7 +424,7 @@ function deQueEra(a: Alta, escrito: string, dicho: string, plano: string): Alta 
   if (ESO_ES_TODO.test(plano)) return tocar({ ...a, duda: null }, { texto: dicho, salta: true });
   if (OLVIDALO.test(plano) || SALTAR.test(plano)) return tocar(a, { texto: dicho, salta: true });
   const de = plano.replace(LETRAS_DE_MAS, "");
-  if (/^(?:precio|renta|alquiler)$/.test(de)) return anotarPrecio(a, dicho, escrito);
+  if (/^(?:nuevo )?(?:precio|renta|alquiler)(?: (?:final|nuevo|total|de venta|de lista|al mes|por mes|mensual))?$/.test(de)) return anotarPrecio(a, dicho, escrito);
   // «Metros» o «dólares»: falta de qué. Otro número es otra pregunta.
   const conSuUnidad = /^\d/.test(de) ? null : soloCifras(`${escrito} ${dicho.replace(LETRAS_DE_MAS, "")}`);
   if (conSuUnidad) return contestacion({ ...decir(a, "corredor", dicho), duda: { campo: "numero", escrito: conSuUnidad } }, a.casa);
@@ -452,6 +453,22 @@ export function sinContestar(lineas: readonly Linea[]): string {
     .join("\n");
 }
 
+/** Un teléfono («2015-2020» son años), un correo o quién es el dueño: la descripción la ven los clientes, así que ahí solo queda si la persona lo escribe en la ficha. */
+const ES_PRIVADO = /(?<![\d$₡¢.,])(?!20\d\d[ -]20\d\d)[24-8]\d{3}[ -]?\d{4}(?!\d|[.,]\d| ?(?:colones|dolares|m2|m²|mts|metros))|\+\d[\d ()-]{7,}\d|\bwa\.me\/|\S@\S+\.\S|\b(?:duen|propietari)[oa]s?(?: (?:es|son|se llaman?)\b|:)/;
+const POR_QUE_NO_LO_ANOTA = "Los teléfonos, los correos y el nombre del dueño no los anoto: la descripción la ven los clientes.";
+const sinPrivado = (t: string): string =>
+  t
+    .split("\n")
+    .map((linea) => linea.split(/(?<=[.!?])\s+(?!\d)/).filter((frase) => !ES_PRIVADO.test(sinTildes(frase))).join(" "))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+/** La ficha sin lo privado en su descripción, y la explicación si había. */
+function publicable(ficha: CasaEditable): { ficha: CasaEditable; aviso?: string } {
+  if (!ficha.descripcion || !ES_PRIVADO.test(sinTildes(ficha.descripcion))) return { ficha };
+  return { ficha: { ...ficha, descripcion: sinPrivado(ficha.descripcion) || null }, aviso: POR_QUE_NO_LO_ANOTA };
+}
+
 const PIDE_QUITAR = /\b(?:quit|borr|elimin|sin |no tiene|no lleva)/;
 const LO_MENCIONA = { titulo: /titulo/, descripcion: /descripcion|texto/ } as const;
 
@@ -464,11 +481,12 @@ const esLoMismo = (a: unknown, b: unknown) => (vacio(a) && vacio(b)) || JSON.str
 export function anotar(a: Alta, ficha: CasaEditable, mensaje: string, enviada: CasaEditable = a.casa): Alta {
   const plano = sinTildes(mensaje);
   const protegidos = new Set<string>(a.propios.filter((k) => !LO_MENCIONA[k].test(plano)));
-  const nuevo = Object.fromEntries(Object.entries(ficha).filter(([k, v]) => !protegidos.has(k) && !esLoMismo(v, enviada[k as CampoCasa]) && !(k === "descripcion" && typeof v === "string" && v && !diceAlgo(v)))) as CasaEditable;
-  if (PIDE_QUITAR.test(plano)) return anotarEn(a, nuevo, { quita: Object.keys(nuevo).filter((k) => vacio(nuevo[k as CampoCasa]) && !vacio(a.casa[k as CampoCasa]) && k !== "titulo") });
+  const cambio = Object.fromEntries(Object.entries(ficha).filter(([k, v]) => !protegidos.has(k) && !esLoMismo(v, enviada[k as CampoCasa]) && !(k === "descripcion" && typeof v === "string" && v && !diceAlgo(v)))) as CasaEditable;
+  const { ficha: nuevo, aviso: entrada } = publicable(cambio);
+  if (PIDE_QUITAR.test(plano)) return anotarEn(a, nuevo, { entrada, quita: Object.keys(nuevo).filter((k) => vacio(nuevo[k as CampoCasa]) && !vacio(a.casa[k as CampoCasa]) && k !== "titulo") });
   // Una comodidad que ya estaba no se pierde porque esta vez no la nombró.
   const juntas = nuevo.amenidades?.length ? [...(a.casa.amenidades ?? []).filter((c) => !nuevo.amenidades!.some((x) => sinTildes(x).includes(sinTildes(c)))), ...nuevo.amenidades] : undefined;
-  return anotarEn(a, { ...nuevo, amenidades: juntas });
+  return anotarEn(a, { ...nuevo, amenidades: juntas }, { entrada });
 }
 
 /** El texto pegado ya se leyó. `duda`: algo que no cuadra en lo que pegó. */
@@ -476,7 +494,9 @@ export function anotarPegado(a: Alta, ficha: CasaEditable, o: { talCual: boolean
   // El título que ya había escrito se queda; la descripción es la del texto, que es a lo que vino.
   const suTitulo = a.propios.includes("titulo");
   const propios: Alta["propios"] = [...(suTitulo ? ["titulo" as const] : []), ...(o.talCual ? ["descripcion" as const] : [])];
-  const con = anotarEn(decir({ ...a, propios }, "corredor", "Pegué el texto de la casa."), suTitulo ? { ...ficha, titulo: a.casa.titulo } : ficha, { entrada: "Leí tu texto." });
+  // Tal cual es tal cual; si pidió ordenarlo, sin teléfonos ni correos.
+  const { ficha: leida, aviso } = o.talCual ? { ficha } : publicable(ficha);
+  const con = anotarEn(decir({ ...a, propios }, "corredor", "Pegué el texto de la casa."), suTitulo ? { ...leida, titulo: a.casa.titulo } : leida, { entrada: ["Leí tu texto.", aviso].filter(Boolean).join(" ") });
   return o.duda ? decir(con, "asistente", o.duda) : con;
 }
 
@@ -623,12 +643,17 @@ const NO_ES_LUGAR = /^(?:es|son|muy|tiene|hay|no|si|con|una?|ya|lo|te|me|se|cerc
 const LARGO_DE_DESCRIPCION = 160;
 /** Las palabras con que se da un dato: si no queda ninguna otra, el mensaje no describe nada. */
 const DE_DATOS = /\b(?:m2|mts?2?|metros?|cuadrados?|cuartos?|habitacion(?:es)?|dormitorios?|banos?|medio|construccion|construidos|terreno|lote|hectareas?|precio|venta|vende|vendo|alquil\w+|renta|dolares|colones|mil|millon(?:es)?|mes|tiene|con|son|las|los|del|una|por)\b/g;
-/** Lo que no tiene campo en la ficha, pero un cliente pregunta, va en la descripción: «2 parqueos.», «Cuota de mantenimiento: 400.». */
-const SE_CUENTA = /^(?:parqueos|cocheras|garajes|pisos|plantas|niveles|anos)\b/;
-const SE_DICE_APARTE = /\b(?:cuotas?|mantenimiento|condomin\w+|ano|antiguedad|frente|fondo|altura)\b/;
+/** De qué era el número, si es algo con su campo: «terreno», «metros de construcción», «cuartos». */
+const MIDE = /^(?:(?:metros?|m2|m²|mts)(?: cuadrados)? (?:de |del )?)?(?:(terreno|lote|construccion|construidos)|(cuartos?|habitacion(?:es)?|dormitorios?|banos?))\b/;
+/** Lo que no tiene campo, pero un cliente pregunta, va en la descripción: «2 parqueos.», «Cuota de mantenimiento: 400.». Solo si contesta eso y nada más: «frente al parque» no dice de qué era. */
+const SE_CUENTA = /^(?:(?:parqueos|cocheras|garajes)(?: \S+){0,3}|(?:pisos|plantas|niveles|anos)(?: de (?:construid[oa]|antiguedad))?)$/;
+const CUOTA = "(?:cuota|mantenimiento|condominio|deposito)";
+const SE_DICE_APARTE = new RegExp(
+  `^(?:(?:lo que se paga (?:de|por) )?${CUOTA}(?: (?:de |del |por )?(?:el |la )?${CUOTA})?(?: (?:al|por) mes| mensual)?|(?:metros de )?(?:frente|fondo|altura)|parqueo|cochera|garaje|piso|planta|nivel|antiguedad|ano (?:de construccion|en que se construyo))$`,
+);
 function loQueEra(numero: string, deQue: string): string | null {
-  const plano = sinTildes(deQue);
   const limpio = deQue.replace(/[.]+$/, "");
+  const plano = sinTildes(limpio);
   return SE_CUENTA.test(plano) ? `${numero} ${limpio}.` : SE_DICE_APARTE.test(plano) ? `${mayuscula(limpio)}: ${numero}.` : null;
 }
 
@@ -642,7 +667,8 @@ export function entenderCasa(texto: string, casa: CasaEditable, pregunta: Pregun
   const deQue = numero && !/(?<![a-z])\d/i.test(dicho) ? dicho.replace(LETRAS_DE_MAS, "") : null;
   const aparte = deQue === null ? null : loQueEra(numero!, deQue);
   if (aparte) return { ...casa, descripcion: [casa.descripcion, aparte].filter(Boolean).join("\n").slice(0, 3000) };
-  const crudo = deQue === null ? dicho : `${numero} ${deQue}`;
+  const mide = deQue === null ? null : MIDE.exec(sinTildes(deQue));
+  const crudo = mide ? `${mide[1] ? `${numero!.replace(" m²", "")} m² de ${mide[1]}` : `${numero} ${mide[2]}`}, ${dicho}` : dicho;
   const plano = sinTildes(crudo);
   const nueva: CasaEditable = { ...casa };
   nueva.operacion = operacionEn(plano, casa.operacion) ?? casa.operacion;

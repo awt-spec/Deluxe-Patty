@@ -18,7 +18,7 @@ import { BotonAnuncio } from "../../botones";
 import { CopiarAnuncio } from "../../copiar";
 import { OrdenDeFotos, Vence } from "../../piezas";
 import { VentanasAnuncios } from "../../ventanas";
-import { Comprobar } from "./piezas";
+import { AlVolver, Comprobar } from "./piezas";
 import "../../anuncios.css";
 
 // Publicar un anuncio en Encuentra24 paso a paso: copiar cada parte, publicarlo y leerlo con la extensión. Pasa sola al final cuando
@@ -192,7 +192,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
               (una sola vez, en tu computadora).
             </p>
           )}
-          <Comprobar activo={hecho} />
+          {!hecho && <Comprobar />}
         </>
       ),
       ayuda: [
@@ -228,6 +228,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
             <p>Los textos los puedes copiar desde el teléfono. El último paso se hace en tu computadora, con la extensión de Chrome.</p>
           </Nota>
         )}
+        {!hecho && <AlVolver />}
         <AsistentePasos
           id="anuncio"
           etiqueta="Pasos para publicar el anuncio"

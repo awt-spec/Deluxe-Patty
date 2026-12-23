@@ -180,9 +180,9 @@ function pistaDe(id: Atender, suyas: Casa[]): string {
     case "fria":
       return `${DIAS_FRIA} días sin visitas`;
     case "anuncio": {
+      // Lo que más urge de ellos; si a todas les falta, eso ya lo dice el nombre.
       const [vencidos, listos, pausados] = (["vencido", "preparado", "pausado"] as const).map((s) => suyas.filter((c) => c.anuncio.situacion === s).length) as [number, number, number];
-      const sin = suyas.length - vencidos - listos - pausados;
-      return [vencidos && plural(vencidos, "vencido", "vencidos"), sin && `${sin} sin anuncio`, listos && `${listos} por publicar`, pausados && plural(pausados, "pausado", "pausados")].filter(Boolean).slice(0, 2).join(" · ");
+      return vencidos ? plural(vencidos, "vencido", "vencidos") : listos ? `${listos} por publicar` : pausados ? plural(pausados, "pausado", "pausados") : "Prepáralos";
     }
     case "falta": {
       // Lo que más se repite primero; a la par, en el orden de importancia de cada casa.
@@ -406,9 +406,9 @@ export function anuncioCorto({ anuncio }: Pick<Casa, "anuncio">, x: Hoy): string
 }
 
 export const TONO_ANUNCIO = { publicado: "verde", por_vencer: "ambar", vencido: "rojo", pausado: "gris", preparado: "gris", solo_enlace: "verde", ninguno: "gris" } as const satisfies Record<Casa["anuncio"]["situacion"], string>;
-/** Adónde lleva el anuncio de esa casa: el suyo, el de Encuentra24 si se publicó sin pasar por el panel, o preparar uno. */
+/** Adónde lleva el anuncio de esa casa: su página (o la guía, si falta publicarlo), el de Encuentra24 si se publicó sin pasar por el panel, o preparar uno. */
 export const rutaDelAnuncio = ({ id, anuncio }: Pick<Casa, "id" | "anuncio">): string =>
-  anuncio.id ? `/panel/anuncios/${anuncio.id}/publicar` : anuncio.situacion === "solo_enlace" && anuncio.url ? anuncio.url : `/panel/anuncios?preparar=${id}`;
+  anuncio.id ? `/panel/anuncios/${anuncio.id}${anuncio.situacion === "preparado" ? "/publicar" : ""}` : anuncio.situacion === "solo_enlace" && anuncio.url ? anuncio.url : `/panel/anuncios?preparar=${id}`;
 
 /** Por qué está pausada; si no se dijo, se dice. */
 export const motivoDePausa = (c: Casa): string => c.pausa?.motivo ?? "No anotaste por qué";
@@ -463,7 +463,7 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
     const dias = pausa?.desde ? Math.max(0, diasEntreFechas(pausa.desde, x.hoy)) : null;
     return {
       ...comun,
-      linea: c.situacion ?? { texto: "No anotaste por qué está pausada", tono: "gris" },
+      linea: lineaDe(c, x),
       numeros: [interesados, cuantos(visitas.hechas, "visita hecha", "visitas hechas"), ...(dias === null ? [] : [lleva(dias, "pausada", `${plural(dias, "día", "días")} pausada`)])],
     };
   }
@@ -479,9 +479,9 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
   };
 }
 
-/** Lo que pasa con una en oferta, en un renglón: la misma situación de casas-reglas.ts, sin repetir lo que la ficha ya dice en otra parte. */
-function lineaDe(c: Casa, x: Hoy): LineaDeCasa {
-  if (!c.situacion) return { texto: c.publicada.texto, tono: "gris" };
+/** Lo que pasa con ella, en un renglón: la misma situación de casas-reglas.ts, sin repetir lo que la lista ya dice en otra parte. */
+export function lineaDe(c: Casa, x: Hoy): LineaDeCasa {
+  if (!c.situacion) return { texto: c.estado === "inactiva" ? "No anotaste por qué está pausada" : c.publicada.texto, tono: "gris" };
   const { texto, tono } = c.situacion;
   // Que está reservada lo dice la foto.
   if (texto.startsWith("Reservada; ")) return { texto: conMayuscula(texto.slice(11)), tono };

@@ -6,6 +6,7 @@ import { citar, cuerpoDe, resumenCuerpo } from "@/lib/panel/chat-reglas";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import type { Filtro } from "../opciones";
 import type { FilaActividad, FilaChat, FilaCorreo, VisitaSuya } from "./filas";
+import { corto } from "./resumen";
 import { repartirVisitas } from "./visitas";
 
 // La Historia de un cliente: un renglón por cada cosa que pasó, de lo más nuevo a lo más viejo. Junta lo que se anotó, sus visitas, sus
@@ -117,7 +118,7 @@ function deChat(chat: FilaChat, asistente: string, dia: (iso: string) => string)
     const suyos = mensajes.filter((m) => m.direccion === "entrante");
     const ultimo = suyos[0] ?? mensajes[0]!;
     const titulo = suyos.length > 1 ? `Te mandó ${suyos.length} mensajes` : suyos.length === 1 ? "Te escribió" : ultimo.autor === "corredor" ? "Le escribiste" : `${asistente} le escribió`;
-    return { clave: `chat-${chat.id}-${clave}`, clase: "chat", grupos: ["mensajes"], titulo, detalle: citar(resumenCuerpo(cuerpoDe(ultimo))), cuando: ultimo.created_at, href: `/panel/conversaciones/${chat.id}` };
+    return { clave: `chat-${chat.id}-${clave}`, clase: "chat", grupos: ["mensajes"], titulo, detalle: citar(corto(resumenCuerpo(cuerpoDe(ultimo)), 160), 160), cuando: ultimo.created_at, href: `/panel/conversaciones/${chat.id}` };
   });
 }
 

@@ -251,6 +251,9 @@
     flex: 1 1 auto;
     min-width: max-content;
   }
+  .u-clientes-llamada-respuestas {
+    width: 100%;
+  }
   /* Los tres en un renglón también a 360: el pie tapa menos de lo que hay que leer antes de llamar. */
   .u-clientes-llamada-respuestas > .u-boton {
     padding-inline: 8px;

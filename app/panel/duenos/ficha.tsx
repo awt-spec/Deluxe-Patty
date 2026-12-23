@@ -147,8 +147,14 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
 
       <Seccion titulo="Cómo va">
         <Datos columnas={2}>
-          <Dato nombre="Encontrado">{cuando(d.creadoAt, ahora, zona)}</Dato>
-          {d.estado !== "nuevo" && <Dato nombre={d.estado === "descartado" ? "Quitado de la lista" : `En «${nombreEtapa(d.estado)}» desde`}>{cuando(d.estadoAt, ahora, zona)}</Dato>}
+          <Dato nombre="Encontrado">
+            <Fecha iso={d.creadoAt} ahora={ahora} zona={zona} />
+          </Dato>
+          {d.estado !== "nuevo" && (
+            <Dato nombre={d.estado === "descartado" ? "Quitado de la lista" : `En «${nombreEtapa(d.estado)}» desde`}>
+              <Fecha iso={d.estadoAt} ahora={ahora} zona={zona} />
+            </Dato>
+          )}
           {d.estado === "descartado" && d.caida && <Dato nombre="Llegó hasta">{nombreEtapa(d.caida)}</Dato>}
           {d.casa && (
             <Dato nombre="En Mis casas">
@@ -221,7 +227,13 @@ function SusDatos({ d }: { d: DuenoVista }) {
   );
 }
 
-const cuando = (iso: string, ahora: number, zona: string) => `${fechaCortaEn(iso, zona)} (${haceCuanto(iso, ahora, zona)})`;
+function Fecha({ iso, ahora, zona }: { iso: string; ahora: number; zona: string }) {
+  return (
+    <>
+      {fechaCortaEn(iso, zona)} <span className="u-suave u-chico u-duenos-hace">{haceCuanto(iso, ahora, zona)}</span>
+    </>
+  );
+}
 
 /** Los textos ya pedidos: abrir otra vez la misma ficha no los vuelve a pedir. */
 const TEXTOS = new Map<string, string | null>();

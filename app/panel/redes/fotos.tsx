@@ -135,7 +135,7 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
             <li key={f.id} className="u-redes-tira-foto">
               <Miniatura src={f.url} ancho={320} alt="" className="u-redes-tira-imagen" loading="lazy" />
               <span className="u-redes-tira-nombre">
-                {i + 1}. {NOMBRE_ESPACIO[f.espacio]}
+                {i + 1}. {f.espacio === "otro" ? f.nombre : NOMBRE_ESPACIO[f.espacio]}
               </span>
             </li>
           ))}
@@ -152,6 +152,9 @@ function FotosDeCasa({ casa, corredorId, zona }: Props) {
   );
 }
 
+/** «Foto 3 · Cocina»; si no se sabe qué espacio es, solo «Foto 3». */
+const conEspacio = (f: FotoAnalizada) => (f.espacio === "otro" ? f.nombre : `${f.nombre} · ${NOMBRE_ESPACIO[f.espacio]}`);
+
 function Portadas({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }) {
   const portadas = [
     { pieza: "post", nombre: "Para el post", medida: "4:5", foto: resumen.portadaFeed },
@@ -167,9 +170,9 @@ function Portadas({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }
             </figcaption>
             {p.foto ? (
               <>
-                <Miniatura src={p.foto.url} ancho={640} alt={p.foto.muestra || NOMBRE_ESPACIO[p.foto.espacio]} className="u-redes-portada-foto" data-formato={p.pieza} loading="lazy" />
+                <Miniatura src={p.foto.url} ancho={640} alt={p.foto.muestra || conEspacio(p.foto)} className="u-redes-portada-foto" data-formato={p.pieza} loading="lazy" />
                 <span className="u-suave u-chico">
-                  {p.foto.nombre} · {NOMBRE_ESPACIO[p.foto.espacio]}
+                  {conEspacio(p.foto)}
                 </span>
                 <BotonEnlace href={conFoto(casaId, p.pieza, p.foto.url)} chico etiqueta={`${HACER_PIEZA[p.pieza]} con esta foto`}>
                   {HACER_PIEZA[p.pieza]}
@@ -198,7 +201,7 @@ function PorHacer({ casaId, resumen }: { casaId: string; resumen: ResumenFotos }
                 <Miniatura src={f.url} ancho={160} className="u-miniatura" loading="lazy" />
                 <span className="u-fila-texto">
                   <span className="u-fila-titulo">
-                    {f.nombre} · {NOMBRE_ESPACIO[f.espacio]}
+                    {conEspacio(f)}
                   </span>
                   <span className="u-redes-nota">{f.consejo || "Le falta luz o nitidez."}</span>
                 </span>
@@ -244,9 +247,7 @@ function UnaFoto({ foto: f }: { foto: FotoAnalizada }) {
       <Miniatura src={f.url} ancho={480} alt={f.muestra} className="u-redes-foto-imagen" loading="lazy" />
       <div className="u-redes-renglones">
         <span className="u-redes-foto-cabeza">
-          <strong>
-            {f.nombre} · {NOMBRE_ESPACIO[f.espacio]}
-          </strong>
+          <strong>{conEspacio(f)}</strong>
           <Chip tono={tonoPuntaje(f.puntaje)}>{f.puntaje} de 100</Chip>
         </span>
         <dl className="u-redes-notas">

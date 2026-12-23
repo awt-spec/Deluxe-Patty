@@ -247,6 +247,64 @@ describe("Mandar la respuesta que propone la asistente", () => {
     expect(t.citas).toHaveLength(1);
   });
 
+  describe("si al corregirla ya no le confirma esa hora", () => {
+    const CONFIRMA = "Listo, quedó agendada su visita para ver Casa moderna el jueves 24 de diciembre, 10:00 a. m. Patricia le estará esperando.";
+    const OTRA = "Ese día no puedo, Laura. ¿Le sirve el viernes a las 3?";
+    const DUDA = "Tu mensaje ya no le confirma la visita a Casa moderna el jueves 24 de diciembre, 10:00 a. m. Si lo mandas así, no se agenda; para agendarla, déjale esa hora.";
+    const conVisita = () => conPropuesta({ contenido: CONFIRMA, accion: VISITA });
+
+    it("pregunta antes de mandar; con el sí sale, la visita no se agenda y lo dice", async () => {
+      const p = conVisita();
+      expect(await aprobar(p, { texto: OTRA })).toEqual({ ok: false, error: DUDA, seguir: "Mandar sin agendarla" });
+      expect(envios.texto).not.toHaveBeenCalled();
+      const aviso = "Enviado a Laura. Ojo: la visita a Casa moderna del jueves 24 de diciembre, 10:00 a. m. no quedó agendada.";
+      expect(await aprobar(p, { texto: OTRA, seguro: "si" })).toEqual({ ok: true, aviso });
+      expect(salientes(1)).toEqual([OTRA]);
+      expect(t.citas).toEqual([]);
+      // Ni en el chat ni en las cuentas queda como si la hubiera agendado.
+      expect(mensaje(p)).toMatchObject({ estado_borrador: "corregido", accion: null });
+      expect(t.contactos.find((c) => c.id === id(2, 1))).not.toMatchObject({ etapa: "visita" });
+    });
+
+    it("si la corrige y se la sigue confirmando, no pregunta y la agenda", async () => {
+      const p = conVisita();
+      expect(await aprobar(p, { texto: "Perfecto, Laura: nos vemos el jueves a las 10." })).toMatchObject({ ok: true, aviso: expect.stringContaining("Quedó agendada su visita") });
+      expect(t.citas).toHaveLength(1);
+    });
+
+    it("si WhatsApp no la acepta, la respuesta vuelve con su visita", async () => {
+      const p = conVisita();
+      envios.texto.mockRejectedValueOnce(new Error("caído"));
+      expect(await aprobar(p, { texto: OTRA, seguro: "si" })).toMatchObject({ ok: false, campo: "texto" });
+      expect(mensaje(p)).toMatchObject({ estado_borrador: "pendiente", contenido: CONFIRMA, accion: VISITA });
+      expect(await aprobar(p, { texto: CONFIRMA })).toMatchObject({ ok: true });
+      expect(t.citas).toHaveLength(1);
+    });
+
+    it("si además escribió después, dice las dos cosas de una vez", async () => {
+      const p = conVisita();
+      t.mensajes.push({ ...msj(5, { contenido: "Mejor no, ese día no puedo" }), corredor_id: MIO, conversacion_id: id(3, 1) });
+      const dijo = "Laura escribió después de esta respuesta: «Mejor no, ese día no puedo»";
+      expect(await aprobar(p, { texto: CONFIRMA })).toEqual({ ok: false, error: dijo, seguir: "Mandarla igual" });
+      expect(await aprobar(p, { texto: OTRA })).toEqual({ ok: false, error: `${dijo} ${DUDA}`, seguir: "Mandar sin agendarla" });
+      expect(await aprobar(p, { texto: OTRA, seguro: "si" })).toMatchObject({ ok: true });
+      expect(t.citas).toEqual([]);
+    });
+
+    it("la que movía una visita la deja a la hora que estaba", async () => {
+      t.citas.push(visita(1, { contacto_id: id(2, 1), propiedad_id: id(5, 1) }));
+      const antes = structuredClone(t.citas);
+      const p = conPropuesta({ contenido: "Listo, su visita queda para el sábado 26 de diciembre, 10:00 a. m.", accion: { ...VISITA, inicio: "2026-12-26T16:00:00Z", fin: "2026-12-26T17:00:00Z", reemplaza_cita_id: id(6, 1) } });
+      expect(await aprobar(p, { texto: "Ese día no puedo, Laura. ¿El domingo?" })).toEqual({
+        ok: false,
+        error: "Tu mensaje ya no le confirma el cambio de su visita a Casa moderna al sábado 26 de diciembre, 10:00 a. m. Si lo mandas así, no se mueve; para moverla, déjale esa hora.",
+        seguir: "Mandar sin moverla",
+      });
+      expect(await aprobar(p, { texto: "Ese día no puedo, Laura. ¿El domingo?", seguro: "si" })).toMatchObject({ aviso: expect.stringContaining("su visita no se movió al sábado") });
+      expect(t.citas).toEqual(antes);
+    });
+  });
+
   it("si no se pudo guardar la visita, no manda nada y sigue por mandar", async () => {
     const p = conPropuesta({ accion: VISITA });
     const consola = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -55,7 +55,8 @@ export function Listas({ listas }: { listas: ListaDe[] }) {
     const abiertas = abiertasAqui();
     if (abiertas > 0) window.history.go(-abiertas);
     else {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      // Con el estado que puso Next, Next no se entera del cambio y al refrescar volvería a escribir "#lista-…".
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
       window.dispatchEvent(new Event(CAMBIO));
     }
   }, []);

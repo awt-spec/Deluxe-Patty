@@ -4,6 +4,7 @@ import {
   cuantosPorFiltro,
   direccionDeChat,
   direccionDeLista,
+  enUnaFila,
   filtroDe,
   filtrosALaVista,
   hallarAqui,
@@ -118,5 +119,13 @@ describe("buscar en la lista", () => {
     ]);
     expect(r.clientes.map((h) => h.chat.id)).toEqual([id(3), id(1)]);
     expect(r.dichos).toMatchObject([{ chat: { id: id(2) }, mensaje: id(77), cuando: "2026-12-20T10:00:00Z" }]);
+  });
+
+  it("en la fila se ve entera la palabra encontrada, aunque venga al final de una frase larga", () => {
+    const trozo = { antes: "…si el dueño deja la refri y la ", igual: "lavadora", despues: " podemos subir un poquito" };
+    expect(enUnaFila(trozo)).toEqual({ ...trozo, antes: "…la refri y la " });
+    expect(enUnaFila({ ...trozo, antes: "La de " }).antes).toBe("La de ");
+    // Sin espacios donde cortar, y sin partir un emoji.
+    expect(enUnaFila({ ...trozo, antes: "👍".repeat(20) }).antes).toBe(`…${"👍".repeat(16)}`);
   });
 });

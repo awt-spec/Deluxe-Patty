@@ -51,9 +51,12 @@ interface Props {
   enfocar: boolean;
 }
 
-function Falla({ id }: { id: string }) {
+/** Por qué no salió. Apenas cambia lo escrito se quita: ya lo está corrigiendo. */
+function Falla({ id, texto }: { id: string; texto: string }) {
   const { error } = use(ContextoFormulario);
-  if (error?.campo !== "texto" || error.seguir || error.enlace) return null;
+  const [fallo, setFallo] = useState({ error, texto });
+  if (fallo.error !== error) setFallo({ error, texto });
+  if (error?.campo !== "texto" || error.seguir || error.enlace || (fallo.error === error && fallo.texto !== texto)) return null;
   return (
     <p className="u-campo-error" id={id} role="alert">
       {error.texto}
@@ -238,7 +241,7 @@ export function Escribir({ chat, asistente, texto, ponerTexto, adjuntos, alProvi
           </span>
         )}
       </div>
-      <Falla id={`${CAJA}-falla`} />
+      <Falla id={`${CAJA}-falla`} texto={texto} />
       {ventana.abierta && !voz && (
         <p className="u-chat-escribir-pie" id={`${CAJA}-pie`}>
           <span className="u-chat-escribir-hasta">

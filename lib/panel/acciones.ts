@@ -196,13 +196,15 @@ export async function enviarNotaDeVozComoCorredor(
 
 /**
  * Aprueba un borrador del piloto en sombra (con o sin corrección): ejecuta su acción pendiente (cita) y lo envía. Si no sale, vuelve a
- * quedar por mandar para que no se pierda; si su visita ya se hizo, queda solo el mensaje.
+ * quedar por mandar para que no se pierda; si su visita ya se hizo, queda solo el mensaje. `sinVisita`: sale sin hacer lo de la visita,
+ * porque el texto corregido ya no se la confirma al cliente.
  */
 export async function aprobarBorrador(
   deps: Dependencias,
   corredor: Corredor,
   mensajeId: string,
   textoCorregido?: string,
+  { sinVisita = false }: { sinVisita?: boolean } = {},
 ): Promise<ResultadoEnvio> {
   const { repo } = deps;
   const ahora = deps.ahora?.() ?? new Date();
@@ -210,8 +212,9 @@ export async function aprobarBorrador(
   if (b && yaSalio(b)) return YA_ENVIADO;
   if (!b || b.estado_borrador !== "pendiente") return { ok: false, motivo: YA_RESUELTO };
   if (!ventanaAbierta(b.ultimo_mensaje_cliente_at, ahora)) return { ok: false, motivo: VENTANA_CERRADA };
+  const accion = sinVisita ? null : b.accion;
   // Aprobado tarde: no se agenda ni se le confirma al cliente una visita cuya hora ya pasó (el borrador queda pendiente).
-  if (b.accion?.tipo === "crear_cita" && new Date(b.accion.inicio).getTime() <= ahora.getTime()) {
+  if (accion?.tipo === "crear_cita" && new Date(accion.inicio).getTime() <= ahora.getTime()) {
     return { ok: false, motivo: "La hora de esa visita ya pasó. No la mandes y pídele otro horario." };
   }
 
@@ -226,16 +229,14 @@ export async function aprobarBorrador(
 
   // Se reclama el borrador antes de actuar: un segundo toque encuentra que ya no está pendiente.
   const estado = corregido ? "corregido" : "aprobado";
-  if (!(await repo.resolverBorrador(corredor.id, mensajeId, { estado_borrador: estado, contenido: final }))) {
+  if (!(await repo.resolverBorrador(corredor.id, mensajeId, { estado_borrador: estado, contenido: final, ...(sinVisita && { accion }) }))) {
     // Dos toques a la vez: el otro lo reclamó primero y es el que lo manda.
     const ahoraEs = await repo.borrador(corredor.id, mensajeId);
     return ahoraEs && yaSalio(ahoraEs) ? YA_ENVIADO : { ok: false, motivo: YA_RESUELTO };
   }
-  const accion = b.accion;
   const devolver = async (motivo: string, visitaHecha = false): Promise<ResultadoEnvio> => {
     // Con la visita ya hecha, al volver a mandarla no se puede hacer otra vez.
-    const cambios = { estado_borrador: "pendiente" as const, contenido: b.contenido, ...(visitaHecha ? { accion: null } : {}) };
-    await repo.resolverBorrador(corredor.id, mensajeId, cambios, estado);
+    await repo.resolverBorrador(corredor.id, mensajeId, { estado_borrador: "pendiente", contenido: b.contenido, accion: visitaHecha ? null : b.accion }, estado);
     return { ok: false, motivo };
   };
 

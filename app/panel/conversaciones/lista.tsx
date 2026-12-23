@@ -16,7 +16,7 @@ import { EnlaceRapido } from "../ui/enlace-rapido";
 import { BotonEnlace, Enlace, FotoRedonda, Nota, Numero, Vacio } from "../ui/piezas";
 import { useAhora } from "./ahora";
 import { useHuellaDeLaLista } from "./huella-lista";
-import { chatAbierto, cuantosPorFiltro, direccionDeChat, direccionDeLista, filtroDe, filtrosALaVista, hallarAqui, juntarHallados, quienLoDijo, resumenDeChats, type Hallado } from "./lista-reglas";
+import { chatAbierto, cuantosPorFiltro, direccionDeChat, direccionDeLista, enUnaFila, filtroDe, filtrosALaVista, hallarAqui, juntarHallados, quienLoDijo, resumenDeChats, type Hallado } from "./lista-reglas";
 import { buscarEnChats } from "./pedir";
 import "./chats.css";
 
@@ -79,7 +79,7 @@ function Renglon({
 }) {
   const { contacto, ultimo, sinContestar } = chat;
   const urge = esperaAlgo(chat);
-  const dicho = hallado?.trozo ?? null;
+  const dicho = hallado?.trozo ? enUnaFila(hallado.trozo) : null;
   const quien = dicho ? null : quienLoDijo(ultimo, asistente);
   const entrega = !dicho && ultimo?.direccion === "saliente" && ultimo.estado_entrega ? ENTREGA[ultimo.estado_entrega] : null;
   const cuando = hallado?.cuando ?? chat.cuando;

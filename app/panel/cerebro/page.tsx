@@ -63,7 +63,7 @@ export default async function Cerebro({ searchParams }: Pedido) {
     const [cuentas, correcciones, veredicto, avisos, suena] = await Promise.all([
       cuentasCerebro(supabase, corredor.id),
       leerCorrecciones(supabase, corredor.id),
-      veredictoSola(supabase, corredor.id, asistente, ahora),
+      veredictoSola(supabase, corredor.id, asistente, ahora, corredor.zona_horaria || "America/Costa_Rica"),
       atencionDe(supabase, corredor),
       comoSuena(supabase, corredor.id, ahora),
     ]);

@@ -4,6 +4,7 @@ import {
   citar,
   cuerpoDe,
   dudaPorVisita,
+  dudaSinConfirmar,
   entregaDe,
   enviadoA,
   escribioDespues,
@@ -211,7 +212,7 @@ describe("quién contesta de verdad (F11)", () => {
 });
 
 describe("lo que hace la respuesta propuesta con la visita", () => {
-  const crear: AccionPendiente = { tipo: "crear_cita", inicio: "2026-12-24T16:00:00Z", fin: "2026-12-24T17:00:00Z", propiedad_id: "p", reemplaza_cita_id: null };
+  const crear: AccionPendiente & { tipo: "crear_cita" } = { tipo: "crear_cita", inicio: "2026-12-24T16:00:00Z", fin: "2026-12-24T17:00:00Z", propiedad_id: "p", reemplaza_cita_id: null };
   const ctx = { zona: ZONA, casa: "Casa moderna", cita: null };
   const cita = "2026-12-28T20:00:00Z";
 
@@ -233,6 +234,13 @@ describe("lo que hace la respuesta propuesta con la visita", () => {
     expect(dudaPorVisita({ tipo: "cancelar_cita", cita_id: "c" }, { zona: ZONA }, "Patty")).toBe("La respuesta que te dejó Patty cancela su visita. Si mandas lo tuyo, su visita sigue en pie.");
     expect(visitaSinHacer(crear, ctx)).toBe("Ojo: la visita a Casa moderna del jueves 24 de diciembre, 10:00 a. m. no quedó agendada.");
     expect(visitaSinHacer(null, ctx)).toBeNull();
+  });
+
+  it("si la corrigió y ya no le confirma esa hora, dice que no se agenda y cómo agendarla", () => {
+    expect(dudaSinConfirmar(crear, { zona: ZONA })).toEqual({
+      dice: "Tu mensaje ya no le confirma la visita el jueves 24 de diciembre, 10:00 a. m. Si lo mandas así, no se agenda; para agendarla, déjale esa hora.",
+      boton: "Mandar sin agendarla",
+    });
   });
 
   it("avisa si ya no se puede mandar: pasó la hora de la visita o el día de WhatsApp", () => {

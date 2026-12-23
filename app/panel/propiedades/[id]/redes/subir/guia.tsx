@@ -199,7 +199,7 @@ function LoQueSeSube({ d, texto }: { d: DatosSubir; texto: string }) {
             )}
             <div className="u-campos-pie">
               <BotonCopiar texto={texto} dataPatty="subir-copiar" />
-              <BotonEnlace href={`${estudio}?ver=texto`} tipo="liso" etiqueta="Cambiar el texto">
+              <BotonEnlace href={`${estudio}?ver=texto`} tipo="liso" etiqueta="Cambiarlo: el texto de la casa">
                 Cambiarlo
               </BotonEnlace>
             </div>

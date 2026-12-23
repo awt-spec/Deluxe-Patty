@@ -41,9 +41,9 @@ const archivos = (carpeta: string): string[] =>
   });
 const CODIGO = [...archivos("app/panel"), ...archivos("lib/panel")].map((ruta) => ({ ruta, texto: leer(ruta) }));
 
-/** Los `data-patty` escritos tal cual: como atributo, como propiedad de una pieza del kit o en la lista de las secciones. */
+/** Los `data-patty` escritos tal cual: como atributo, como propiedad de una pieza (`dataPatty`, `dataMicrofono`…) o en la lista de las secciones. */
 const ESCRITOS = new Set(
-  CODIGO.flatMap(({ texto }) => [...texto.matchAll(/(?<![\w-])(?:data-patty|dataPatty|buscarPatty|patty|lugar)\s*(?:=\s*(?:"[^"]*"|\{[^}]*\})|:[^,\n}]*)/g)])
+  CODIGO.flatMap(({ texto }) => [...texto.matchAll(/(?<![\w-])(?:data-patty|data[A-Z][a-z]+|buscarPatty|patty|lugar)\s*(?:=\s*(?:"[^"]*"|\{[^}]*\})|:[^,\n}]*)/g)])
     .flatMap(([atributo]) => [...atributo.matchAll(/"([a-z]+(?:-[a-z0-9]+)+)"/g)].map((m) => m[1]!)),
 );
 
@@ -122,7 +122,7 @@ describe("lo que la asistente sabe del panel (prompts/patty.md)", () => {
   it("donde dice «campo» se puede escribir: una lista o un botón solo se señalan", () => {
     const campos = [...CATALOGO.matchAll(/([a-z]+(?:-[a-z0-9]+)+)\s*\(campo/g)].map((m) => m[1]!);
     expect(campos.length).toBeGreaterThan(10);
-    expect(campos.filter((l) => !piezasDe(l).some((p) => /^(input|textarea|CampoTexto|CampoArea|CampoDinero)$/.test(p)))).toEqual([]);
+    expect(campos.filter((l) => !piezasDe(l).some((p) => /^(input|textarea|CampoTexto|CampoArea|CampoDictado|CampoDinero)$/.test(p)))).toEqual([]);
   });
 
   it("cada pantalla que menciona existe", () => {

@@ -109,7 +109,8 @@ export function Tabla({
       if (v) u.searchParams.set(p(k), v);
       else u.searchParams.delete(p(k));
     }
-    window.history.replaceState(window.history.state, "", u);
+    // Con `null`, Next se entera de la dirección nueva; si no, al guardar algo vuelve a poner la de antes, sin los filtros.
+    window.history.replaceState(null, "", u);
   };
 
   const visibles = useMemo(() => {

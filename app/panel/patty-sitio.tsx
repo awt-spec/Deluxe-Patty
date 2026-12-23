@@ -129,7 +129,8 @@ export function SubirAlSitio({
         setE((x) => ({ ...x, casa: null, paso: "casa" }));
         return;
       }
-      if (listas.length < e.fotos.length) setNota(`${e.fotos.length - listas.length} no se pudieron preparar; sigo con ${listas.length}.`);
+      const fallaron = e.fotos.length - listas.length;
+      if (fallaron) setNota(`${fallaron === 1 ? "Una foto no se pudo preparar" : `${fallaron} fotos no se pudieron preparar`}: sigo con ${listas.length === 1 ? "la otra" : `las otras ${listas.length}`}.`);
       setE((x) => ({ ...x, fotos: listas, paso: "mejorar" }));
     } catch {
       setNota("No pude preparar las fotos. Revisa la conexión e inténtalo de nuevo.");

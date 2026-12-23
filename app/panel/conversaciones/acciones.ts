@@ -9,7 +9,8 @@ import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { aprobarBorrador, descartarBorrador, devolverControl, escribirComoCorredor, mensajeParaCliente, tomarControl, type ResultadoEnvio } from "@/lib/panel/acciones";
 import { sinContestarPorChat } from "@/lib/panel/bandeja";
 import { contextosDe, esCodigo } from "@/lib/panel/chat";
-import { aQuien, citar, cuerpoDe, dudaPorVisita, enviadoA, resumenCuerpo, tocaVisita, visitaHecha, visitaSinHacer, type Entrega, type EstadoBorrador, type FilaMensaje } from "@/lib/panel/chat-reglas";
+import { aQuien, citar, cuerpoDe, dudaPorVisita, dudaSinConfirmar, enviadoA, resumenCuerpo, tocaVisita, visitaHecha, visitaSinHacer, type Entrega, type EstadoBorrador, type FilaMensaje } from "@/lib/panel/chat-reglas";
+import { dejoDeConfirmar } from "@/lib/panel/confirma-visita";
 import { NO_LO_MANDES_OTRA_VEZ, conVisita, leerChatPropio, quitarDeHistoria, retirar, sinCortar, yaSeLeContesto, type ChatPropio } from "@/lib/panel/resolver-chat";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -140,27 +141,32 @@ async function loDeDespues(supabase: SupabaseClient, corredorId: string, r: Resp
   return (data ?? []) as Pick<FilaMensaje, "direccion" | "tipo" | "contenido" | "created_at">[];
 }
 
+interface Duda {
+  dice: string;
+  /** El botón para mandarla de todos modos. */
+  boton: string;
+}
+
 /** Por qué conviene mirarla otra vez antes de mandarla: el cliente siguió escribiendo o ya no era la que valía. */
-async function dudaAlMandar(supabase: SupabaseClient, corredor: Corredor, chat: ChatPropio, r: Respuesta): Promise<Resultado | null> {
+async function dudaAlMandar(supabase: SupabaseClient, corredor: Corredor, chat: ChatPropio, r: Respuesta): Promise<Duda | null> {
   const quien = mayuscula(aQuien(chat.cliente));
   if (r.estado_borrador === "descartado") {
     const otra = chat.porMandar[0];
-    if (!otra) return mal("Esta respuesta ya se había quitado.", undefined, { seguir: "Mandarla igual" });
+    if (!otra) return { dice: "Esta respuesta ya se había quitado.", boton: "Mandarla igual" };
     const dice = tocaVisita(otra.accion, new Date())
       ? `${quien} volvió a escribir. ${dudaPorVisita(otra.accion, (await contextosDe(supabase, corredor, [otra.accion]))(otra.accion), ella(corredor), "mandas esta")}`
       : `${quien} volvió a escribir y ${ella(corredor)} dejó otra respuesta: ${citar(otra.contenido)}`;
-    return mal(dice, undefined, { seguir: "Mandar esta igual" });
+    return { dice, boton: "Mandar esta igual" };
   }
   if (r.estado_borrador !== "pendiente") return null;
   const despues = await loDeDespues(supabase, corredor.id, r);
   const ultimo = despues.at(-1);
   if (!ultimo) return null;
   const dijo = citar(resumenCuerpo(cuerpoDe(ultimo)));
-  return mal(
-    despues.length === 1 ? `${quien} escribió después de esta respuesta: ${dijo}` : `${quien} escribió ${despues.length} veces después de esta respuesta. Lo último: ${dijo}`,
-    undefined,
-    { seguir: "Mandarla igual" },
-  );
+  return {
+    dice: despues.length === 1 ? `${quien} escribió después de esta respuesta: ${dijo}` : `${quien} escribió ${despues.length} veces después de esta respuesta. Lo último: ${dijo}`,
+    boton: "Mandarla igual",
+  };
 }
 
 export async function aprobar(f: FormData): Promise<Resultado> {
@@ -169,15 +175,26 @@ export async function aprobar(f: FormData): Promise<Resultado> {
   const texto = f.has("texto") ? String(f.get("texto")) : undefined;
   const revisado = texto === undefined ? null : mensajeParaCliente(texto);
   if (revisado && !revisado.ok) return mal(revisado.motivo, "texto");
-  const duda = esSeguro(f) ? null : await dudaAlMandar(supabase, corredor, chat, respuesta);
-  if (duda) return duda;
-
+  const ahora = new Date();
+  const { accion } = respuesta;
   // De qué visita habla se lee antes: al moverla cambia su hora.
-  const contexto = await contextosDe(supabase, corredor, [respuesta.accion]);
+  const contexto = await contextosDe(supabase, corredor, [accion]);
+  const yaHabiaSalido = respuesta.estado_borrador === "aprobado" || respuesta.estado_borrador === "corregido";
+  const agenda = !yaHabiaSalido && tocaVisita(accion, ahora) && accion.tipo === "crear_cita" ? accion : null;
+  // Si al corregirla ya no le confirma esa hora, la visita no se hace: quedaría en la agenda una que el cliente no espera.
+  const suelta = agenda && texto !== undefined && dejoDeConfirmar(respuesta.contenido ?? "", texto, new Date(agenda.inicio), corredor.zona_horaria, ahora) ? agenda : null;
+  if (!esSeguro(f)) {
+    const alMandar = await dudaAlMandar(supabase, corredor, chat, respuesta);
+    const deLaVisita = suelta && dudaSinConfirmar(suelta, contexto(suelta));
+    // Las dos de una vez: con un solo sí sale.
+    const boton = (deLaVisita ?? alMandar)?.boton;
+    if (boton) return mal(frases(alMandar?.dice, deLaVisita?.dice), undefined, { seguir: boton });
+  }
+
   const deps = dependenciasPara(corredor);
   const quitada = respuesta.estado_borrador === "descartado";
   if (quitada) await deps.repo.resolverBorrador(corredor.id, respuesta.id, { estado_borrador: "pendiente" }, "descartado");
-  const r = await aprobarBorrador(deps, corredor, respuesta.id, texto);
+  const r = await aprobarBorrador(deps, corredor, respuesta.id, texto, { sinVisita: suelta !== null });
   if (!r.ok) {
     // La que ya no valía no vuelve a la fila: ahí está la otra.
     if (quitada) await deps.repo.resolverBorrador(corredor.id, respuesta.id, { estado_borrador: "descartado" });
@@ -187,11 +204,10 @@ export async function aprobar(f: FormData): Promise<Resultado> {
   const sobran = chat.porMandar.filter((p) => p.id !== respuesta.id && (quitada || Date.parse(p.created_at) < Date.parse(respuesta.created_at)));
   const guardado = await sinCortar(corredor.id, () => retirar(deps, corredor.id, sobran));
   refrescar();
-  const yaHabiaSalido = respuesta.estado_borrador === "aprobado" || respuesta.estado_borrador === "corregido";
   return bien(
     frases(
       enviadoA(chat.cliente),
-      respuesta.accion && !yaHabiaSalido && visitaHecha(respuesta.accion, contexto(respuesta.accion)),
+      accion && !yaHabiaSalido && (suelta ? visitaSinHacer : visitaHecha)(accion, contexto(accion)),
       chat.estado === "escalada" && "Sigue esperando hablar contigo.",
       (r.sinAnotar || !guardado) && NO_LO_MANDES_OTRA_VEZ,
     ),

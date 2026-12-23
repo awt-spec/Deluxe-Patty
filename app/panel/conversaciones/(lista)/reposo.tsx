@@ -26,7 +26,7 @@ export function Reposo({ chats, ahora, zona, asistente }: { chats: ChatEnLista[]
     <div className="u-chat-reposo-caja">
       <Tarjeta
         titulo={esperan.length === 1 ? "Un cliente espera respuesta tuya" : `${esperan.length} clientes esperan respuesta tuya`}
-        apoyo="Primero quien más lleva esperando"
+        apoyo={esperan.length > CUANTOS ? `Estos ${CUANTOS} son los que más llevan esperando` : "Primero quien más lleva esperando"}
         sinRelleno
         pie={
           <div className="u-chat-reposo-botones">

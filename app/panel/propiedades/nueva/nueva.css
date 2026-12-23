@@ -310,12 +310,15 @@
   .u-casanueva-opciones > .u-boton {
     min-width: 44px;
   }
-  /* A pantalla completa: la caja de escribir queda abajo desde el primer mensaje (188 px: el título y las tres formas). Con el teclado
+  /* A pantalla completa: la caja de escribir queda abajo desde el primer mensaje (32 px: los márgenes de la pantalla). Con el teclado
      abierto sube hasta lo último que se dijo. */
-  html:not([data-teclado="abierto"]) .u-casanueva-alta:has(.u-casanueva-charla) {
+  html:not([data-teclado="abierto"]) .u-casanueva:has(.u-casanueva-charla) {
+    grid-template-rows: auto auto 1fr;
+    min-height: calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - 32px);
+  }
+  .u-casanueva-alta {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--u-barra-alto) - 188px - var(--nav-alto) - 16px);
   }
   .u-casanueva-alta > .u-rejilla {
     flex: 1;

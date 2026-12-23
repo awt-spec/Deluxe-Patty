@@ -305,7 +305,7 @@
   border-radius: 999px;
   background: var(--u-verde);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--u-letra-mini);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

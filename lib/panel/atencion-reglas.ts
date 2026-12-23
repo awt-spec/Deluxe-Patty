@@ -250,7 +250,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       urgencia: faltan <= 0 ? "hoy" : "pronto",
       titulo: faltan < 0 ? "Un anuncio ya venció" : faltan === 0 ? "Un anuncio vence hoy" : faltan === 1 ? "Un anuncio vence mañana" : `Un anuncio vence en ${faltan} días`,
       detalle: a.titulo,
-      href: `/panel/anuncios/${a.id}/publicar`,
+      href: `/panel/anuncios/${a.id}`,
       accion: "Renovar",
     });
   }

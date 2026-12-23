@@ -5,7 +5,7 @@ import { faltaParaPublicar } from "@/lib/anuncios/falta";
 
 const texto_preparado = { es: { titulo: "Casa en Escazú", descripcion: "Amplia" } };
 const casa = { id: "p1", estado: "activa", fotos: [{ url: "https://x/1.jpg" }] };
-const falta = (x: Partial<Parameters<typeof faltaParaPublicar>[0]> = {}) => faltaParaPublicar({ texto_preparado, casa, whatsapp_numero: "+50660000000", ...x });
+const falta = (x: Partial<Parameters<typeof faltaParaPublicar>[0]> = {}) => faltaParaPublicar({ texto_preparado, casa, whatsapp_numero: "+50660000000", asistente: "Patty", ...x });
 
 describe("qué falta para publicar", () => {
   it("con texto, fotos y número no falta nada", () => {
@@ -26,7 +26,7 @@ describe("qué falta para publicar", () => {
     expect(mas).toEqual([]);
     expect(f).toEqual({
       clave: "whatsapp",
-      texto: "Falta el número de WhatsApp de tu asistente: el texto sale sin tu enlace, así que no vas a saber quién escribió por este anuncio y la extensión no lo va a reconocer. Pídeselo a soporte.",
+      texto: "Falta el número de WhatsApp de Patty: el texto sale sin tu enlace, así que no vas a saber quién escribió por este anuncio y la extensión no lo va a reconocer. Pídeselo a soporte.",
       bloquea: false,
       href: null,
       boton: null,
@@ -37,7 +37,7 @@ describe("qué falta para publicar", () => {
     expect(falta({ casa: { ...casa, estado: "inactiva" } })).toEqual([
       {
         clave: "casa",
-        texto: "La casa está pausada en Mis casas: tu asistente no la conoce mientras tanto y no puede contestarle a quien escriba. Vuelve a ofrecerla antes de publicar.",
+        texto: "La casa está pausada en Mis casas: Patty no la conoce mientras tanto y no puede contestarle a quien escriba. Vuelve a ofrecerla antes de publicar.",
         bloquea: false,
         href: "/panel/propiedades/p1",
         boton: "Ver la casa",

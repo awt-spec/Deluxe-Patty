@@ -5,7 +5,9 @@ import type { Corredor } from "@/lib/datos/tipos";
 import { comoSuena, cuentasCerebro, datosActividad, datosMapa, datosProbarla, datosResumen, datosSaber, leerCorrecciones, porTandas } from "@/lib/panel/cerebro-datos";
 import { CORRECCIONES_EN_USO, MAX_AL_CONTESTAR } from "@/lib/panel/cerebro-saber";
 import { ESTADO_INICIAL, simularTurno } from "@/lib/simulador/simulador";
+import { baseFalsa } from "./base-falsa";
 import { corredorBase, repoEnMemoria } from "./dobles";
+import { AHORA, conChat, corredor as corredorConChats, dePatty, MIO, msj, propuesta, tablas } from "./filas-chat";
 
 // Lo que lee el Cerebro de IA: siempre lo del corredor de la sesión, y si algo no se puede leer se dice (no sale en cero).
 
@@ -67,6 +69,17 @@ describe("Lo que lee el Cerebro", () => {
     expect(await porTandas(pedir, "prueba")).toHaveLength(2300);
     expect(pedir).toHaveBeenCalledTimes(3);
   });
+});
+
+it("una respuesta que se retiró sola porque el cliente volvió a escribir no es una que no quiso mandar: ni en la cifra ni en su lista", async () => {
+  const t = tablas();
+  const noMandada = (min: number, x = {}) => propuesta(min, { estado_borrador: "descartado", ...x });
+  conChat(t, 1, [msj(95), noMandada(90, { contenido: "La que no quiso mandar" }), msj(85), noMandada(80, { wa_message_id: "retirada:m1" }), msj(75), dePatty(60, { estado_borrador: "aprobado" })]);
+  const { supabase } = baseFalsa(t, { sesion: MIO });
+  const { actual, ultimos } = await datosResumen(supabase, corredorConChats(), "7", AHORA);
+  const { hechos } = await datosActividad(supabase, corredorConChats(), "7", AHORA);
+  expect(actual).toMatchObject({ iguales: 1, noMandadas: 1, revisadas: 2 });
+  for (const lista of [ultimos, hechos]) expect(lista.map((h) => [h.que, h.que === "no_mandada" && h.texto])).toEqual([["igual", false], ["no_mandada", "La que no quiso mandar"]]);
 });
 
 it("«En uso» dice lo que de verdad recibe al contestar: los mismos topes", async () => {

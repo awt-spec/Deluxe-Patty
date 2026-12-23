@@ -345,6 +345,7 @@ describe("lo que hizo la asistente", () => {
       suya("a", "2026-12-10T16:08:00Z", "pendiente"),
       suya("a", "2026-12-10T16:09:00Z", null),
       suya("a", "2026-12-10T16:10:00Z", null, { estado_entrega: "fallido" }),
+      suya("a", "2026-12-10T16:11:00Z", "aprobado", { estado_entrega: "fallido" }),
       suya("a", "2026-11-10T16:10:00Z"),
       mensaje("a", "2026-12-10T17:00:00Z", { direccion: "saliente", autor: "corredor" }),
     ]);

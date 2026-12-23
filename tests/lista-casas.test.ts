@@ -174,11 +174,18 @@ describe("lo que pide atención", () => {
     expect(Object.fromEntries(contarAtencion(casas, new Set(["k2"])).map((g) => [g.id, g.pista]))).toEqual({
       oferta: "1 por contestar",
       fria: "30 días sin visitas",
-      anuncio: "1 vencido · 2 sin anuncio",
+      anuncio: "1 vencido",
       falta: "Fotos o precio",
       cierre: "Anota a quién",
       ubicacion: "Contéstala aquí",
     });
+  });
+
+  it("de los anuncios, lo que más urge: vencidos, por publicar o, si a todas les falta, prepararlos", () => {
+    const pista = (...anuncios: ReturnType<typeof anuncio>[]) => contarAtencion(armar({ casas: [casa()], anuncios }), NADIE).find((g) => g.id === "anuncio")?.pista;
+    expect(pista(anuncio({ estado: "vencido", vence_en: dia(3) }))).toBe("1 vencido");
+    expect(pista(anuncio({ estado: "borrador", url: null, publicado_en: null, vence_en: null }))).toBe("1 por publicar");
+    expect(pista()).toBe("Prepáralos");
   });
 
   it("lo que falta se junta por cosa: pocas fotos y ninguna son lo mismo", () => {
@@ -276,7 +283,8 @@ describe("lo que dice cada columna", () => {
   });
 
   it("el anuncio lleva al suyo o a preparar uno, y la pausada dice qué quedó abierto", () => {
-    expect(rutaDelAnuncio(una({ anuncios: [anuncio()] }))).toBe("/panel/anuncios/a1/publicar");
+    expect(rutaDelAnuncio(una({ anuncios: [anuncio()] }))).toBe("/panel/anuncios/a1");
+    expect(rutaDelAnuncio(una({ anuncios: [anuncio({ estado: "borrador", url: null, publicado_en: null, vence_en: null })] }))).toBe("/panel/anuncios/a1/publicar");
     expect(rutaDelAnuncio(una({}))).toBe("/panel/anuncios?preparar=k1");
     const pausada = una({ casas: [casa({ estado: "inactiva" })], clientes: [cliente("c1", { propiedad_interes_id: "k1" })], visitas: [visita("v1", "c1", -2, "agendada")] });
     expect(quedoAbierto(pausada)).toBe("1 visita por venir · 1 interesado");

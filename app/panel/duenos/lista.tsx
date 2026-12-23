@@ -83,24 +83,32 @@ export function ListaDeDuenos({ embudo, lista, tablero, vuelta }: { embudo: Paso
             </Vacio>
           ) : (
             <div className="u-duenos-tabla" data-filtros={filtros ? "si" : "no"}>
-              <Tabla
-                // La tabla lee la dirección al empezar: con otra lista, o al volver con «Atrás», empieza otra vez.
-                key={`${lista}-${vuelta}`}
-                etiqueta={`Dueños: ${nombreLista(lista)}`}
-                unidad={["dueño", "dueños"]}
-                buscar="Buscar casa, zona o dueño"
-                sinResultados="No hay ningún dueño así."
-                porPagina={25}
-                filtros={filtrosPara(duenos)}
-                ordenInicial={{ clave: "etapa", direccion: ordenDeLista(lista) }}
-                columnas={COLUMNAS}
-                filas={visibles.map((d) => fila(d, ahora, zona))}
-              />
+              {/* La tabla lee la dirección al empezar: con otra lista, o al volver con «Atrás», empieza otra vez. */}
+              <TablaDuenos key={`${lista}-${vuelta}`} lista={lista} visibles={visibles} />
             </div>
           )}
         </>
       )}
     </Tarjeta>
+  );
+}
+
+function TablaDuenos({ lista, visibles }: { lista: ListaDuenos; visibles: DuenoVista[] }) {
+  const { duenos, ahora, zona } = useDuenos();
+  // Se ordena con la fecha que cada uno tenía al abrir la lista: así, al moverlo de etapa, su renglón no salta a otra parte.
+  const [alAbrir] = useState(() => new Map(visibles.map((d) => [d.id, d.estadoAt])));
+  return (
+    <Tabla
+      etiqueta={`Dueños: ${nombreLista(lista)}`}
+      unidad={["dueño", "dueños"]}
+      buscar="Buscar casa, zona o dueño"
+      sinResultados="No hay ningún dueño así."
+      porPagina={25}
+      filtros={filtrosPara(duenos)}
+      ordenInicial={{ clave: "etapa", direccion: ordenDeLista(lista) }}
+      columnas={COLUMNAS}
+      filas={visibles.map((d) => fila(d, ahora, zona, alAbrir.get(d.id)))}
+    />
   );
 }
 
@@ -158,7 +166,7 @@ function filtrosPara(duenos: DuenoVista[]): FiltroTabla[] {
   ];
 }
 
-function fila(d: DuenoVista, ahora: number, zona: string): FilaTabla {
+function fila(d: DuenoVista, ahora: number, zona: string, desde = d.estadoAt): FilaTabla {
   const m = medidorConfianza(d.puntaje, d.esDueno);
   const medidas = medidasDueno(d);
   const precio = precioDueno(d);
@@ -236,7 +244,7 @@ function fila(d: DuenoVista, ahora: number, zona: string): FilaTabla {
       precio: d.precio ? (d.moneda === "CRC" ? 0 : 1e13) + d.precio : null,
       dueno: d.nombre?.trim() || null,
       seguro: m.pct,
-      etapa: d.estadoAt,
+      etapa: desde,
     },
     texto: paraBuscar([d.titulo, d.lugar, ...d.zonas, d.nombre, d.telefono, d.telefono?.replace(/\D/g, ""), d.notas].filter(Boolean).join(" ")),
     filtros: {

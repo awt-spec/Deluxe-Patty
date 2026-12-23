@@ -4,9 +4,10 @@ import { useState } from "react";
 import { CUENTA_MAX, esResultado, fraseComoFue, leerComoFue, notaDespues, OPINIONES, RESULTADOS, type Opinion, type Resultado, type VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAlerta, IconoCheck, IconoCerrar } from "../iconos";
-import { CampoArea, CampoFichas } from "../ui/campos";
+import { CampoFichas } from "../ui/campos";
 import { Formulario } from "../ui/formulario";
 import { Hoja } from "../ui/hoja";
+import { CampoDictado } from "./dictado";
 import { anotarComoFue, deshacerComoFue } from "./visita/acciones";
 import "./como-te-fue.css";
 
@@ -78,6 +79,8 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
   const [antes] = useState(() => leerComoFue(visita.comoFue));
   const [resultado, setResultado] = useState<Resultado | null>(corrige ? (visita.estado as Resultado) : null);
   const [opinion, setOpinion] = useState<Opinion | null>(antes.opinion);
+  const [cuenta, setCuenta] = useState(antes.cuenta);
+  const [dictando, setDictando] = useState(false);
   const [dias, setDias] = useState(false);
   const quien = visita.cliente.nombre ?? "tu cliente";
   const nota = resultado && notaDespues(resultado, opinion, visita.casa);
@@ -113,14 +116,15 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
       {resultado && (
         <>
           {resultado === "realizada" && <CampoFichas nombre="opinion" etiqueta="¿Qué le pareció?" opciones={OPINIONES} valor={antes.opinion ?? undefined} alCambiar={(v) => setOpinion(v as Opinion)} />}
-          <CampoArea
+          <CampoDictado
             nombre="como_fue"
             etiqueta={resultado === "realizada" ? "Cuéntalo en una frase" : "¿Qué pasó?"}
             opcional
-            valor={antes.cuenta}
+            texto={cuenta}
+            alEscribir={setCuenta}
+            alDictar={setDictando}
             marcador={resultado === "realizada" ? "Le encantó la cocina, pero el patio le pareció chico" : "Se le enfermó el hijo"}
             maximo={CUENTA_MAX}
-            renglones={2}
             ayuda="Queda en su Historia. Al cliente no le llega nada."
           />
           <CampoFichas
@@ -130,7 +134,14 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
             alCambiar={() => setDias(true)}
             ayuda={dias ? `El recordatorio dirá: «${nota}».` : resultado === "realizada" && !corrige ? "Si no eliges, queda para mañana, o para el día que ya tenías." : "Si no eliges, no pongo recordatorio."}
           />
-          <BotonEnviar texto="Guardar" pendiente="Guardando…" tipo="primario" ancho="todo" />
+          {dictando ? (
+            // Lo que está diciendo todavía no está escrito: guardar ahora lo perdería.
+            <button type="button" className="u-boton" data-tipo="primario" data-ancho="todo" disabled>
+              Guardar
+            </button>
+          ) : (
+            <BotonEnviar texto="Guardar" pendiente="Guardando…" tipo="primario" ancho="todo" />
+          )}
         </>
       )}
     </Formulario>

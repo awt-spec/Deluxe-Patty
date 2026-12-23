@@ -100,6 +100,12 @@ describe("lo que hizo la asistente", () => {
     expect(consultas.filter((c) => !c.filtros.includes(`corredor_id eq ${YO}`))).toEqual([]);
   });
 
+  it("no cuenta como «no enviada» la respuesta que se retiró sola porque el cliente volvió a escribir", async () => {
+    const filas = t();
+    filas.mensajes!.push(suya("e1", "chat-Robert", "2026-12-01T18:20:00Z", "descartado", { wa_message_id: null }), suya("e2", "chat-Robert", "2026-12-01T18:30:00Z", "descartado", { wa_message_id: "retirada:e2" }));
+    expect((await pedir("mes", "todos", filas)).d.cuentas).toMatchObject({ enviados: 2, recibidos: 3, sinCambios: 1, corregidas: 1, descartadas: 1 });
+  });
+
   it("sigue el filtro de ventas o alquileres", async () => {
     // Valeria alquiló: es la única de alquileres con chat.
     expect((await pedir("mes", "alquileres")).d.cuentas).toMatchObject({ enviados: 1, recibidos: 1 });

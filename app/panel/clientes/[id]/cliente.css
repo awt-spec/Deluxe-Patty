@@ -56,6 +56,7 @@
 }
 .u-cliente-cabeza > .u-cliente-chips {
   grid-area: chips;
+  flex-wrap: nowrap;
 }
 .u-cliente-apoyo {
   grid-area: contacto;
@@ -69,15 +70,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 14px;
   min-width: 0;
+  margin-left: -14px;
   color: var(--u-tinta-2);
   font-size: var(--u-letra-chica);
+  /* El punto de lo que cae al principio de un renglón no separa nada: queda en el margen, que no se ve. */
+  clip-path: inset(-6px -6px -6px 9px);
 }
-.u-cliente-contacto-dato + .u-cliente-contacto-dato {
+.u-cliente-contacto-dato {
   position: relative;
+  margin-left: 14px;
 }
-.u-cliente-contacto-dato + .u-cliente-contacto-dato::before {
+.u-cliente-contacto-dato::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -133,7 +137,7 @@ a.u-cliente-contacto-dato:hover {
     z-index: 20;
     top: var(--u-barra-alto);
     /* Con quién, entero; debajo, cómo hablarle y lo que se puede hacer. */
-    grid-template: "nombre etapa chips" auto "contacto contacto contacto" auto / minmax(0, max-content) auto minmax(0, 1fr);
+    grid-template: "nombre etapa chips ." auto "contacto contacto contacto contacto" auto / minmax(0, max-content) auto auto 1fr;
     padding-block: 10px 12px;
     /* El fondo y la raya, de lado a lado de la pantalla: lo que pasa por debajo al bajar no se ve a los costados. */
     border-image: linear-gradient(var(--u-fondo) calc(100% - 1px), var(--u-borde) 0) fill 0 / 0 / 0 100vw;
@@ -183,6 +187,13 @@ a.u-cliente-contacto-dato:hover {
 @media (min-width: 900px) and (max-width: 1179px) {
   .u-cliente-cuerpo {
     grid-template-columns: minmax(0, 1fr) 284px;
+  }
+  /* Sale en «Quién es». */
+  .u-cliente-contacto-llego {
+    display: none;
+  }
+  .u-cliente-filtros > .u-segmento-opcion {
+    padding-inline: 8px;
   }
 }
 @media (min-width: 1360px) {
@@ -466,6 +477,11 @@ a.u-cliente-contacto-dato:hover {
 .u-cliente-notas-caja {
   width: 100%;
 }
+/* Lo que ella escribió se ve entero. */
+.u-cliente-notas-caja .u-entrada {
+  field-sizing: content;
+  max-height: 320px;
+}
 .u-cliente-recordatorio-que {
   font-weight: 600;
 }
@@ -537,6 +553,11 @@ a.u-cliente-contacto-dato:hover {
 /* La fecha se queda a la derecha aunque lo que pasó ocupe dos renglones. */
 .u-cliente .u-tiempo-cabeza {
   flex-wrap: nowrap;
+}
+.u-cliente a.u-tiempo-titulo:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .u-cliente-filtros {
   justify-self: start;
@@ -619,19 +640,30 @@ a.u-cliente-contacto-dato:hover {
 
 @media (max-width: 899px) {
   .u-cliente {
-    --rotulo: 76px;
+    --rotulo: 78px;
     gap: var(--u-hueco);
   }
   .u-cliente-tarjetas,
   .u-cliente-ahora {
     gap: var(--u-hueco);
   }
+  /* Cada renglón reparte su ancho: lo que ocupan los de abajo no le quita sitio al nombre. */
   .u-cliente-cabeza {
-    grid-template: "volver nombre etapa" auto "volver contacto chips" auto / auto minmax(0, 1fr) auto;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 0 6px;
+    padding-left: 36px;
   }
-  .u-cliente-cabeza > .u-menu {
-    justify-self: end;
+  .u-cliente-titulo {
+    flex: 1 1 50%;
+  }
+  .u-cliente-apoyo {
+    order: 1;
+  }
+  .u-cliente-cabeza > .u-cliente-chips {
+    order: 2;
   }
   /* Aquí el nombre no se corta en el primer renglón: ocupa dos. */
   .u-cliente-nombre {
@@ -642,17 +674,14 @@ a.u-cliente-contacto-dato:hover {
     white-space: normal;
   }
   .u-cliente-volver {
-    grid-area: volver;
+    position: absolute;
+    top: 0;
+    left: -14px;
     display: grid;
     place-items: center;
     width: 44px;
-    height: 48px;
-    margin-left: -14px;
+    height: 44px;
     color: var(--u-verde-fuerte);
-  }
-  .u-cliente-cabeza > .u-cliente-chips {
-    flex-wrap: nowrap;
-    justify-content: flex-end;
   }
   .u-cliente-chip {
     display: inline-flex;
@@ -666,6 +695,18 @@ a.u-cliente-contacto-dato:hover {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+  @media (max-width: 379px) {
+    /* Teléfono, compra o alquila e interés, en un solo renglón también aquí. */
+    .u-cliente-contacto {
+      font-size: var(--u-letra-chica);
+    }
+    .u-cliente-chips {
+      gap: 4px;
+    }
+    .u-cliente-chips .u-chip {
+      padding-inline: 7px;
+    }
   }
 
   /* Todo en una sola columna, en el orden en que sirve; lo de cada pestaña, debajo de las pestañas. */
@@ -727,9 +768,6 @@ a.u-cliente-contacto-dato:hover {
     grid-template-columns: var(--rotulo) minmax(0, 1fr);
     gap: 10px;
   }
-  .u-cliente-antes-renglon .u-cliente-abajo {
-    font-size: inherit;
-  }
   /* Es un repaso: lo entero está en la Historia y en las notas. */
   .u-cliente-antes-que {
     display: -webkit-box;
@@ -783,8 +821,40 @@ a.u-cliente-contacto-dato:hover {
     padding-block: 11px;
   }
   .u-cliente :is(.u-cliente-quien-que, .u-dato-valor) > .u-enlace {
-    display: inline-flex;
+    display: block;
+    width: fit-content;
+    min-height: 0;
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+  /* Dos datos cortos: cada uno del ancho de su nombre. */
+  .u-cliente-cierre-datos > .u-datos {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  /* Los cinco filtros a la vista. */
+  .u-cliente-filtros {
+    display: flex;
+    justify-self: stretch;
+    gap: 0;
+  }
+  .u-cliente-filtros > .u-segmento-opcion {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+  }
+  /* Se toca con holgura sin separar los renglones. */
+  .u-cliente a.u-tiempo-titulo {
     margin-block: -11px;
+    padding-block: 11px;
+  }
+  .u-cliente-visita-cuando {
+    min-width: 44px;
+  }
+  .u-cliente-casa {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .u-cliente-casa-foto {
+    width: 64px;
+    height: 48px;
   }
 
   /* Lo de abajo se abre hacia arriba. */

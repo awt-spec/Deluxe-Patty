@@ -153,7 +153,7 @@ export interface Paso {
   nombre: string;
 }
 
-/** Qué se está viendo y a dónde llevan las flechas. En Mi día mueven la tira de siete días: el día se elige ahí. */
+/** Qué se está viendo y a dónde llevan las flechas: mueven lo que dice el título, sea un día, una semana o un mes. */
 export function comoMoverse({ vista, fecha }: Pick<Pedido, "vista" | "fecha">, hoy: string, zona: string): { titulo: string; antes: Paso | null; despues: Paso | null; hoy: string | null } {
   const a = (otra: string) => enlaceAgenda({ vista, fecha: otra });
   if (vista === "lista") return { titulo: tituloDeDia(hoy, hoy, zona), antes: null, despues: null, hoy: null };
@@ -166,13 +166,27 @@ export function comoMoverse({ vista, fecha }: Pick<Pedido, "vista" | "fecha">, h
       hoy: mes === hoy.slice(0, 7) ? null : a(hoy),
     };
   }
+  if (vista === "dia")
+    return {
+      titulo: tituloDeDia(fecha, hoy, zona),
+      antes: { href: a(correr(fecha, -1)), nombre: "Día anterior" },
+      despues: { href: a(correr(fecha, 1)), nombre: "Día siguiente" },
+      hoy: fecha === hoy ? null : a(hoy),
+    };
   const semana = semanaDe(fecha);
   return {
-    titulo: vista === "dia" ? tituloDeDia(fecha, hoy, zona) : tituloDeSemana(semana, hoy),
+    titulo: tituloDeSemana(semana, hoy),
     antes: { href: a(correr(fecha, -7)), nombre: "Semana anterior" },
     despues: { href: a(correr(fecha, 7)), nombre: "Semana siguiente" },
-    hoy: (vista === "dia" ? fecha === hoy : semana.includes(hoy)) ? null : a(hoy),
+    hoy: semana.includes(hoy) ? null : a(hoy),
   };
+}
+
+/** El nombre de la pestaña del navegador. Lleva el día que se ve, si no es el de hoy: así el historial y el lector de pantalla dicen a dónde se llegó. */
+export function tituloDePestana(pedido: Pedido, hoy: string, zona: string): string {
+  if (pedido.vista === "lista") return "Todas las visitas";
+  const { titulo, hoy: volver } = comoMoverse(pedido, hoy, zona);
+  return `${volver ? titulo : VISTAS.find((v) => v.id === pedido.vista)!.nombre} · Agenda`;
 }
 
 /** 25 → "25 min", 60 → "1 h", 80 → "1 h 20 min": para lo que va apretado. */

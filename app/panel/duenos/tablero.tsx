@@ -27,7 +27,7 @@ export function Tablero() {
 
   return (
     <div className="u-duenos-tablero">
-      <p className="u-suave u-chico">Arrastra una casa a otra columna, o muévela desde su botón «Más».</p>
+      <p className="u-suave u-chico">Arrastra una casa a otra columna, o muévela con sus tres puntos.</p>
       <div className="u-duenos-columnas">
         {ETAPAS_DUENO.map(({ clave }, i) => {
           const signo = ordenDeLista(clave) === "asc" ? 1 : -1;

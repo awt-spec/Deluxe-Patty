@@ -39,6 +39,7 @@ import {
   sinRatosLibres,
   tiraDeDias,
   tituloDeDia,
+  tituloDePestana,
   tituloDeSemana,
   trozoDelDia,
   vecesQueSeEnseno,
@@ -138,14 +139,28 @@ describe("Fechas para leer", () => {
     const de = (q: Record<string, string>) => comoMoverse(leerPedido(q, HOY), HOY, CR);
     expect(de({})).toEqual({
       titulo: "Hoy, miércoles 23 de diciembre",
-      antes: { href: "/panel/agenda?vista=dia&fecha=2026-12-16", nombre: "Semana anterior" },
-      despues: { href: "/panel/agenda?vista=dia&fecha=2026-12-30", nombre: "Semana siguiente" },
+      antes: { href: "/panel/agenda?vista=dia&fecha=2026-12-22", nombre: "Día anterior" },
+      despues: { href: "/panel/agenda?vista=dia&fecha=2026-12-24", nombre: "Día siguiente" },
       hoy: null,
     });
+    // El domingo, «mañana» está en la otra semana: igual queda a un toque.
+    expect(de({ fecha: "2026-12-27" }).despues!.href).toBe("/panel/agenda?vista=dia&fecha=2026-12-28");
     expect(de({ fecha: "2026-12-24" }).hoy).toBe("/panel/agenda?vista=dia&fecha=2026-12-23");
-    expect(de({ vista: "semana", fecha: "2026-12-27" })).toMatchObject({ titulo: "Del 21 al 27 de diciembre", hoy: null });
+    expect(de({ vista: "semana", fecha: "2026-12-27" })).toMatchObject({
+      titulo: "Del 21 al 27 de diciembre",
+      antes: { href: "/panel/agenda?vista=semana&fecha=2026-12-20", nombre: "Semana anterior" },
+      despues: { href: "/panel/agenda?vista=semana&fecha=2027-01-03", nombre: "Semana siguiente" },
+      hoy: null,
+    });
     expect(de({ vista: "mes", fecha: "2026-11-05" })).toMatchObject({ titulo: "Noviembre de 2026", despues: { href: "/panel/agenda?vista=mes&fecha=2026-12-23" }, hoy: "/panel/agenda?vista=mes&fecha=2026-12-23" });
     expect(de({ vista: "lista", fecha: "2026-11-05" })).toEqual({ titulo: "Hoy, miércoles 23 de diciembre", antes: null, despues: null, hoy: null });
+  });
+  it("la pestaña del navegador dice qué día se ve, si no es el de hoy", () => {
+    const de = (q: Record<string, string>) => tituloDePestana(leerPedido(q, HOY), HOY, CR);
+    expect([{}, { vista: "semana" }, { vista: "mes" }, { vista: "lista", ver: "pasadas" }].map((q) => de(q as Record<string, string>))).toEqual(["Mi día · Agenda", "Semana · Agenda", "Mes · Agenda", "Todas las visitas"]);
+    expect(de({ fecha: "2026-12-24" })).toBe("Mañana, jueves 24 de diciembre · Agenda");
+    expect(de({ vista: "semana", fecha: "2026-12-24" })).toBe("Semana · Agenda");
+    expect(de({ vista: "mes", fecha: "2027-01-05" })).toBe("Enero de 2027 · Agenda");
   });
   it("qué días se leen para cada vista", () => {
     const de = (q: Record<string, string>) => rangoDe(leerPedido(q, HOY), HOY);

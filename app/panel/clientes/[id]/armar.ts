@@ -97,6 +97,11 @@ export function haceTiempo(dias: number): string {
   if (dias < 45) return haceDias(Math.max(0, dias));
   return dias < 365 ? `hace ${Math.max(2, Math.floor(dias / 30))} meses` : dias < 730 ? "hace más de un año" : `hace ${Math.floor(dias / 365)} años`;
 }
+/** Lo mismo de un momento: "hace 19 min", "ayer", "hace 4 meses". */
+function haceCuanto(iso: string, ahora: Date, zona: string): string {
+  const dias = diasEntreFechas(fechaIso(fechaLocal(new Date(iso), zona)), fechaIso(fechaLocal(ahora, zona)));
+  return dias < 45 ? haceRato(iso, ahora, zona) : haceTiempo(dias);
+}
 
 export function armarFicha(l: Leido, ahora: Date) {
   const { cliente: c, corredor } = l;
@@ -213,7 +218,7 @@ export type Ficha = ReturnType<typeof armarFicha>;
 function loUltimoQueDijo(l: Leido, ahora: Date): { texto: string; cuando: string } | null {
   const suyos = l.chats.flatMap((c) => c.mensajes.filter((m) => m.direccion === "entrante"));
   const [ultimo] = suyos.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  return ultimo ? { texto: citar(resumenCuerpo(cuerpoDe(ultimo)), 160), cuando: haceRato(ultimo.created_at, ahora, l.corredor.zona_horaria) } : null;
+  return ultimo ? { texto: citar(resumenCuerpo(cuerpoDe(ultimo)), 160), cuando: haceCuanto(ultimo.created_at, ahora, l.corredor.zona_horaria) } : null;
 }
 
 function loQueEstaEnJuego(l: Leido, aviso: string | null, ofrecio: string | null, ahora: Date): Juego | null {
@@ -232,7 +237,7 @@ function loQueEstaEnJuego(l: Leido, aviso: string | null, ofrecio: string | null
     casa: casa && { id: casa.id, titulo: casa.titulo.trim(), foto: casa.foto, zona: casa.zona ?? casa.canton, aviso: aviso ?? COMO_ESTA[casa.estado] ?? null, pide: lista > 0 ? montoClaro(lista, monedaDe(casa.moneda)) : null },
     segura: !!casa && c.propiedad_interes_id === casa.id,
     yaCerrada: cerrada,
-    oferta: actual ? { monto: actual, contra: lista > 0 && moneda === monedaDe(casa?.moneda) ? contraLista((monto - lista) / lista) : null, cuando: ofrecio && haceRato(ofrecio, ahora, zona) } : null,
+    oferta: actual ? { monto: actual, contra: lista > 0 && moneda === monedaDe(casa?.moneda) ? contraLista((monto - lista) / lista) : null, cuando: ofrecio && haceCuanto(ofrecio, ahora, zona) } : null,
     comision:
       c.comision.monto > 0 && !cerrada
         ? { monto: montoClaro(c.comision.monto, c.comision.moneda), regla: c.operacion === "alquiler" ? "un mes de renta" : `${porcentaje(corredor.comision_pct ?? 5)} de ${actual ? "lo que ofreció" : "lo que pide"}` }
@@ -285,7 +290,7 @@ function comoSePerdio(l: Leido, ahora: Date): Perdida | null {
     motivo: c.motivo_perdida?.trim() || null,
     cuando: nombreDelDia(fechaIso(fechaLocal(new Date(c.etapa_at), zona)), fechaIso(fechaLocal(ahora, zona))),
     casa: c.casa ? { id: c.casa.id, titulo: c.casa.titulo.trim() } : null,
-    volvio: volvio && haceRato(volvio, ahora, zona),
+    volvio: volvio && haceCuanto(volvio, ahora, zona),
     nuevas: nuevas.slice(0, 3).map((x) => ({ id: x.id, titulo: x.titulo.trim(), precio: precioDeCasa(x) })),
   };
 }

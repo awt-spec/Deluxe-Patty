@@ -124,7 +124,7 @@ function elAnuncioQueVence(c: CasaSinFrases): SigueCasa | null {
   const a = c.anuncio;
   if (!a.id || (a.situacion !== "vencido" && a.situacion !== "por_vencer")) return null;
   const texto = a.texto === "Anuncio vencido" ? "El anuncio está vencido" : `El anuncio ${alInicio(a.texto)}`;
-  return { tipo: "anuncio", texto, boton: "Renovar", href: `/panel/anuncios/${a.id}/publicar`, urgente: a.situacion === "vencido" || a.faltan === 0, anuncioId: a.id };
+  return { tipo: "anuncio", texto, boton: "Renovar", href: `/panel/anuncios/${a.id}`, urgente: a.situacion === "vencido" || a.faltan === 0, anuncioId: a.id };
 }
 
 /** Quien espera respuesta, a quien tocaba llamar o de quien no se sabe nada hace días y no tiene nada por delante. */
@@ -159,7 +159,7 @@ function publicarla(c: CasaSinFrases): SigueCasa | null {
     tipo: "anuncio",
     texto: listo ? "El anuncio está escrito y falta publicarlo" : "El anuncio está pausado",
     boton: listo ? "Publicarlo" : "Ver el anuncio",
-    href: `/panel/anuncios/${a.id}/publicar`,
+    href: `/panel/anuncios/${a.id}${listo ? "/publicar" : ""}`,
     urgente: false,
     anuncioId: a.id,
   };
@@ -195,7 +195,7 @@ function loQueQuedoAbierto(c: CasaSinFrases, comoEsta: string): SigueCasa | null
       ...(v.id ? { visitaId: v.id } : {}),
     };
   if (puesto(c) && c.anuncio.id && c.anuncio.situacion !== "vencido")
-    return { tipo: "anuncio", texto: `${comoEsta} y el anuncio sigue puesto en Encuentra24`, boton: "Ver el anuncio", href: `/panel/anuncios/${c.anuncio.id}/publicar`, urgente: true, anuncioId: c.anuncio.id };
+    return { tipo: "anuncio", texto: `${comoEsta} y el anuncio sigue puesto en Encuentra24`, boton: "Ver el anuncio", href: `/panel/anuncios/${c.anuncio.id}`, urgente: true, anuncioId: c.anuncio.id };
   return null;
 }
 

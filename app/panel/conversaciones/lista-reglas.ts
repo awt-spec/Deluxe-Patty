@@ -55,6 +55,13 @@ export interface Hallado {
   cuando: string;
 }
 
+/** Letras que caben en una fila delante de lo buscado: con más, la palabra encontrada quedaría cortada en el borde. */
+const ANTES_EN_FILA = 16;
+export function enUnaFila(trozo: Trozo): Trozo {
+  const antes = Array.from(trozo.antes);
+  return antes.length > ANTES_EN_FILA ? { ...trozo, antes: `…${antes.slice(-ANTES_EN_FILA).join("").replace(/^\S*\s/, "")}` } : trozo;
+}
+
 const deQuien = ({ contacto, casa }: ChatEnLista) => paraBuscar(`${contacto.nombre ?? ""} ${contacto.telefono} ${casa ? `${casa.titulo} ${casa.codigo}` : ""}`);
 
 /** Lo que se encuentra sin preguntarle al servidor, en los chats que ya están en la pantalla: sale mientras ella escribe. */

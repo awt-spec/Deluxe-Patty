@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { esHora, fechaDeIso, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
+import { yaPaso } from "@/lib/agenda/revisar-hora";
+import { esHora, fechaDeIso, fechaIso, fechaLocal, instanteLocal } from "@/lib/agenda/tiempo";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { nuevoEnvio } from "@/lib/panel/una-vez";
 import { casasParaElegir, clienteDelChat, clientesParaElegir, horasParaElegirDe, visitasPorDelante } from "@/lib/panel/visita-datos";
@@ -42,9 +43,10 @@ export default async function NuevaVisita({ searchParams }: { searchParams: Prom
   // Sin casa en el enlace, la que le interesa a ese cliente.
   const casa = casas.find((c) => c.id === (q.casa ?? cliente?.interes)) ?? null;
   const minutos = Math.min(240, Math.max(15, Math.round(Number(q.minutos)) || corredor.duracion_visita_min));
-  // Un día que ya pasó o que no existe no se propone.
+  // Un día o una hora que ya pasó, o que no existe, no se propone.
   const dia = q.fecha && fechaDeIso(q.fecha) && q.fecha >= hoy ? q.fecha : null;
-  const hora = dia && q.hora && esHora(q.hora) ? q.hora : "";
+  const inicio = dia && q.hora && esHora(q.hora) ? instanteLocal(dia, q.hora, zona) : null;
+  const hora = inicio && !yaPaso(inicio, ahora) ? q.hora! : "";
   const horas = await horasParaElegirDe(corredor, { casa, minutos, fecha: dia, ahora });
 
   return (

@@ -21,6 +21,23 @@ export interface Confirmacion {
   tono?: "peligro";
 }
 
+/** Vuelve a poner en el formulario lo que se había escrito. */
+function reponer(form: HTMLFormElement, f: FormData) {
+  const van = new Map<string, number>();
+  for (const c of form.elements) {
+    if (!(c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement || c instanceof HTMLSelectElement) || !c.name || c.disabled) continue;
+    const suyos = f.getAll(c.name);
+    if (c.type === "radio" || c.type === "checkbox") {
+      if (c instanceof HTMLInputElement) c.checked = suyos.includes(c.value);
+      continue;
+    }
+    const i = van.get(c.name) ?? 0;
+    van.set(c.name, i + 1);
+    const valor = suyos[i];
+    if (typeof valor === "string") c.value = valor;
+  }
+}
+
 export function Formulario({
   accion,
   alDeshacer,
@@ -56,6 +73,8 @@ export function Formulario({
   const [datos, setDatos] = useState<FormData | null>(null);
   const [error, setError] = useState<EstadoFormularioU["error"]>(null);
   const [pregunta, setPregunta] = useState<{ c: Confirmacion; f: FormData } | null>(null);
+  /** Lo que se mandó antes de que la página terminara de cargar. */
+  const [repetido, setRepetido] = useState<FormData | null>(null);
 
   const mandar = (f: FormData) => {
     if (ocupado.current) return;
@@ -92,6 +111,13 @@ export function Formulario({
     });
   };
 
+  /** Pregunta si hace falta y, si no, manda. */
+  const pedir = (f: FormData) => {
+    const c = typeof confirmar === "function" ? confirmar(f) : confirmar;
+    if (c) setPregunta({ c, f });
+    else mandar(f);
+  };
+
   /** «Moverla igual»: lo mismo, ya con el sí. Si después de la duda se cambió un campo, se manda lo nuevo y se vuelve a revisar. */
   const seguir = () => {
     const form = ref.current;
@@ -100,6 +126,11 @@ export function Formulario({
     if (!datos || mismosDatos(f, datos)) f.set("seguro", "si");
     mandar(f);
   };
+
+  // React vacía el formulario después de repetir ese toque: lo escrito vuelve a su sitio.
+  useEffect(() => {
+    if (repetido && ref.current) reponer(ref.current, repetido);
+  }, [repetido]);
 
   // El error se ve: se abre lo plegado, se enfoca el campo y queda a media pantalla.
   useEffect(() => {
@@ -127,15 +158,15 @@ export function Formulario({
         className={className}
         aria-label={etiqueta}
         data-patty={dataPatty}
-        // Solo si se toca antes de que la página termine de cargar: después manda onSubmit.
-        action={async (f) => mandar(f)}
+        // Solo si se toca antes de que la página termine de cargar (React repite ese toque aquí, sin pasar por onSubmit): también pregunta.
+        action={async (f) => {
+          setRepetido(f);
+          pedir(f);
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           boton.current = (e.nativeEvent as SubmitEvent).submitter;
-          const f = new FormData(e.currentTarget, boton.current);
-          const c = typeof confirmar === "function" ? confirmar(f) : confirmar;
-          if (c) setPregunta({ c, f });
-          else mandar(f);
+          pedir(new FormData(e.currentTarget, boton.current));
         }}
       >
         {children}

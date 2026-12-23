@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { precioEnTexto } from "@/lib/propiedades/datos-casa";
 import { avisoDeCasa, casasPara, opcionesDeCasa, type CasaParaElegir, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
 import { IconoCasa } from "../../iconos";
@@ -35,9 +35,12 @@ export function ElegirCasa({
   const opciones = useMemo(() => opcionesDeCasa(cliente, casas), [cliente, casas]);
   const elegida = casas.find((c) => c.id === valor) ?? null;
   const aviso = elegida && avisoDeCasa(elegida.estado);
-  const otras = (de: CasaParaElegir[], cuantas: number) => de.filter((c) => c.id !== valor).slice(0, cuantas);
+  // Al cambiarla, la lista no se mueve al tocar una: queda marcada en su lugar.
+  const [deAntes] = useState(valor);
+  const otras = (de: CasaParaElegir[], cuantas: number) => de.filter((c) => c.id !== deAntes).slice(0, cuantas);
   const suyas = cambiando ? otras(leSirven, AL_CAMBIAR) : elegida ? [] : leSirven.slice(0, AL_ELEGIR);
   const demas = cambiando ? otras(lasDemas, AL_CAMBIAR - suyas.length) : [];
+  const marcada = cambiando ? valor : null;
   return (
     <div className="u-visita-elegir">
       <CampoElegir
@@ -52,18 +55,19 @@ export function ElegirCasa({
         ayuda={elegida ? opciones.find((o) => o.valor === elegida.id)?.detalle : "Si todavía no sabes cuál, déjalo vacío."}
       />
       {aviso && <Nota tono={elegida.estado === "reservada" ? "ambar" : "rojo"}>{aviso}</Nota>}
-      {suyas.length > 0 && <AUnToque titulo={`Le sirven a ${cliente!.nombre}`} casas={suyas} alElegir={alCambiar} />}
-      {demas.length > 0 && <AUnToque titulo={suyas.length ? "Las demás" : "Tus otras casas"} casas={demas} alElegir={alCambiar} />}
+      {suyas.length > 0 && <AUnToque titulo={`Le sirven a ${cliente!.nombre}`} casas={suyas} marcada={marcada} alElegir={alCambiar} />}
+      {demas.length > 0 && <AUnToque titulo={suyas.length ? "Las demás" : deAntes ? "Tus otras casas" : "Tus casas"} casas={demas} marcada={marcada} alElegir={alCambiar} />}
     </div>
   );
 }
 
-function AUnToque({ titulo, casas, alElegir }: { titulo: string; casas: CasaParaElegir[]; alElegir: (id: string) => void }) {
+/** `marcada`: la elegida, si las casas se quedan a la vista después de tocar una. */
+function AUnToque({ titulo, casas, marcada, alElegir }: { titulo: string; casas: CasaParaElegir[]; marcada: string | null; alElegir: (id: string) => void }) {
   return (
     <div className="u-visita-sugeridas" role="group" aria-label={titulo}>
       <p className="u-visita-sugeridas-titulo">{titulo}</p>
       {casas.map((c) => (
-        <button key={c.id} type="button" className="u-visita-sugerida" onClick={() => alElegir(c.id)}>
+        <button key={c.id} type="button" className="u-visita-sugerida" aria-pressed={marcada === null ? undefined : c.id === marcada} onClick={() => alElegir(c.id)}>
           <span className="u-visita-sugerida-foto">{c.foto ? <Miniatura src={c.foto} ancho={120} /> : <IconoCasa tamano={20} />}</span>
           <span className="u-visita-sugerida-texto">
             <span className="u-visita-sugerida-nombre">{c.titulo}</span>

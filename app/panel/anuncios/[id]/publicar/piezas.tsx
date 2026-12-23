@@ -4,21 +4,38 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 /**
- * Mientras el anuncio siga por publicar: vuelve a leer la página cada 15 s con la pestaña a la vista, y un botón para no esperar.
- * Cuando la extensión lo lee, la página llega con el anuncio publicado y la guía pasa sola al final.
+ * Mientras el anuncio siga por publicar, en cualquier paso: al volver a esta pestaña (de publicarlo o leerlo en Encuentra24) lee la
+ * página otra vez. Si la extensión ya lo leyó, llega publicado y la guía pasa sola al final.
  */
-export function Comprobar({ activo }: { activo: boolean }) {
+export function AlVolver() {
+  const router = useRouter();
+  const [leyendo, leer] = useTransition();
+  useEffect(() => {
+    if (leyendo) return;
+    const mirar = () => {
+      if (document.visibilityState === "visible") leer(() => router.refresh());
+    };
+    document.addEventListener("visibilitychange", mirar);
+    return () => document.removeEventListener("visibilitychange", mirar);
+  }, [leyendo, router]);
+  return null;
+}
+
+/** En el último paso: revisa sola cada 15 segundos con la pestaña a la vista, y un botón para no esperar. */
+export function Comprobar() {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
+  // Aparte de la del botón, que solo dice «Comprobando…» si lo tocaron.
+  const [revisando, revisar] = useTransition();
   const [revisado, setRevisado] = useState(false);
   useEffect(() => {
-    if (activo) return;
+    // Hasta que llegue la anterior no sale otra: con mala señal se irían pisando y ninguna terminaría.
+    if (pendiente || revisando) return;
     const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") revisar(() => router.refresh());
     }, 15_000);
     return () => window.clearInterval(id);
-  }, [activo, router]);
-  if (activo) return null;
+  }, [pendiente, revisando, router]);
   return (
     <div className="u-anuncios-comprobar">
       <button

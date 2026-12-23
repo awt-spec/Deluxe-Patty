@@ -1,3 +1,4 @@
+import { paraBuscar } from "../panel/formato-panel";
 import { traeCifra } from "./cifras";
 import { armarVersion, type CasaEstratega, type Contacto, type Estrategia, type Pauta, type ResultadoPost, type VersionPostCruda } from "./estratega";
 import { datosCortos, etiquetaCasa, precioCasa } from "./texto";
@@ -15,6 +16,12 @@ const estaDe = (c: CasaEstratega | null) => ESTA[c?.tipo ?? "casa"] ?? "esta pro
 
 const lugar = (c: CasaEstratega | null) => c?.zona ?? c?.canton ?? null;
 const extras = (c: CasaEstratega | null) => (c?.amenidades ?? []).slice(0, 3);
+const enPalabras = (t: string) => ` ${paraBuscar(t).replace(/[^a-z0-9]+/g, " ").trim()} `;
+/** «Casa con vista en Escazú». Si el título ya dice la zona, no se repite. */
+const conZona = (c: CasaEstratega) => {
+  const zona = lugar(c);
+  return zona && !enPalabras(c.titulo).includes(enPalabras(zona)) ? `${c.titulo} en ${zona}` : c.titulo;
+};
 
 const POR_CLASE = {
   vivienda: {
@@ -76,7 +83,7 @@ export function postDemo(caption: string, casa: CasaEstratega | null, contacto: 
     },
     {
       nombre: "Directa con datos",
-      gancho: casa ? `${casa.titulo}${zona ? ` en ${zona}` : ""}.` : "Una propiedad que vale la pena ver en persona.",
+      gancho: casa ? `${conZona(casa)}.` : "Una propiedad que vale la pena ver en persona.",
       cuerpo: datos || caption.split("\n").filter(Boolean).slice(0, 3).join("\n"),
       cta: "¿Te la muestro? Escríbeme por WhatsApp.",
       hashtags: ["BienesRaicesCR", "CostaRica", zona ?? "Venta"],
@@ -112,9 +119,9 @@ export function pautaDemo(casa: CasaEstratega): Pauta {
       radioKm: 15,
     },
     ubicaciones: ["reels_instagram", "historias_instagram", "feed_instagram", "feed_facebook"],
-    creativo: `El reel de recorrido con la mejor foto de portada (${palabras.portada}), y un carrusel con las fotos reales para el feed.`,
+    creativo: `El reel de recorrido con la mejor foto de portada (${palabras.portada}), y un carrusel con las fotos reales.`,
     titular: textoCorto(casa.titulo, 80),
-    textoAnuncio: `${casa.titulo}${zona ? ` en ${zona}` : ""}. Escríbeme por WhatsApp y coordinamos una visita privada.`,
+    textoAnuncio: `${conZona(casa)}. Escríbeme por WhatsApp y coordinamos una visita privada.`,
     consejos: [
       "Impulsa la pieza que ya funcionó gratis, no una nueva.",
       "Contesta cada mensaje en menos de una hora: la pauta paga por la conversación.",

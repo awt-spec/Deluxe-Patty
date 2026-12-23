@@ -10,9 +10,9 @@ import { useBorradorTexto } from "../../conservar-borrador";
 import { Formulario } from "../../ui/formulario";
 import { Tarjeta } from "../../ui/piezas";
 import { bloquearDesdeAgenda, quitarBloqueoAgenda } from "../acciones";
+import { CampoDictado } from "../dictado";
 import { entenderApartadoPanel, type Propuesta } from "./acciones";
 import { ConBotones, NADA_ELEGIDO, type DiaDeLaTira } from "./con-botones";
-import { ConPalabras, MAX_TEXTO } from "./con-palabras";
 import { EnviarApartado } from "./enviar";
 import { EstoEntendi, Listo, type Guardado } from "./esto-entendi";
 import "./apartar.css";
@@ -20,6 +20,8 @@ import "./apartar.css";
 // Apartar tiempo: una sola tarjeta y un solo botón. Se escribe (o se dicta) con las palabras de uno, o se eligen el día y el rato. Apenas
 // hay algo escrito, los botones se quitan de la vista: así el botón de abajo siempre habla de lo que se ve, y lo escrito que no se
 // entendió nunca termina apartando otra cosa.
+
+const MAX_TEXTO = 500;
 
 export function Apartar({
   asistente,
@@ -124,7 +126,21 @@ export function Apartar({
         className="u-horario-apartar"
         etiqueta="Apartar tiempo"
       >
-        <ConPalabras asistente={asistente} caja={caja} texto={texto} alEscribir={setTexto} alDictar={setDictando} />
+        <CampoDictado
+          nombre="texto"
+          etiqueta={`Escríbelo o dilo como se lo dirías a ${asistente}`}
+          caja={caja}
+          texto={texto}
+          alEscribir={setTexto}
+          alDictar={setDictando}
+          maximo={MAX_TEXTO}
+          renglones={3}
+          marcador="El martes tengo dentista de 2 a 4 y el viernes no trabajo"
+          ayuda="También entiende «la otra semana estoy de vacaciones» o «quita lo del viernes»."
+          enterManda
+          dataPatty="apartar-ia-campo"
+          dataMicrofono="apartar-ia-microfono"
+        />
         <ConBotones oculto={!!escrito} zona={zona} dias={dias} elegido={elegido} alElegir={setElegido} encima={leido.ok ? visitasEncima(leido.filas, visitas) : []} />
         <EnviarApartado
           texto={escrito ? "Revisar lo que escribí" : rato ? `Apartar ${apartarEnUnaFrase(rato)}` : "Apartar"}

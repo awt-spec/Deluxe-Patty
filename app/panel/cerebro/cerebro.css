@@ -32,7 +32,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
-  .u-cerebro-columnas > .u-columna {
+  .u-cerebro-resumen:not([data-orden="quieta"]) .u-columna {
     display: contents;
   }
   .u-cerebro-de-preguntas {
@@ -50,6 +50,12 @@
   }
   .u-cerebro-completa {
     order: 5;
+  }
+  [data-orden="quieta"] .u-cerebro-columnas {
+    align-items: start;
+  }
+  [data-orden="quieta"] :is(.u-cerebro-completa, .u-cerebro-fue) {
+    order: 0;
   }
 }
 .u-cerebro-periodo {
@@ -640,7 +646,7 @@
   .u-cerebro-de-preguntas {
     order: 1;
   }
-  .u-cerebro-resumen[data-preguntas="no"] > .u-cerebro-tablero {
+  .u-cerebro-resumen:not([data-orden="preguntas"]) > .u-cerebro-tablero {
     order: 0;
   }
   .u-cerebro-fue {
@@ -657,6 +663,12 @@
   }
   .u-cerebro-completa {
     order: 7;
+  }
+  [data-orden="quieta"] .u-cerebro-completa {
+    order: 0;
+  }
+  [data-orden="quieta"] .u-cerebro-de-preguntas {
+    order: 4;
   }
   .u-cerebro-ultimos .u-tabla[data-movil="tarjetas"] .u-tabla-fila:nth-child(n + 6) {
     display: none;

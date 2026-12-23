@@ -7,7 +7,7 @@ import { Aviso } from "../aviso";
 import { IconoCerrar, IconoPantalla, IconoPersonas } from "../iconos";
 import { suavidad } from "../redes/navegador";
 import { Menu, OpcionMenu } from "../ui/menu";
-import { Cabecera, Rejilla } from "../ui/piezas";
+import { Cabecera, Columna, Rejilla } from "../ui/piezas";
 import { BotonBuscador, EstadoBuscador, ProveedorBuscador, type UltimaBusqueda } from "./buscador";
 import { CifrasDeDuenos } from "./cifras";
 import { ProveedorDuenos } from "./contexto";
@@ -137,6 +137,15 @@ export function PantallaDuenos({
           </div>
           {sinNadie ? (
             <LoQuePiden piden={datos.piden} />
+          ) : datos.piden?.pedidos.length === 0 ? (
+            // Nada que conseguir: su lugar lo toman las cifras y la lista queda más arriba.
+            <Rejilla columnas="ancha" igual className="u-duenos-arriba">
+              <HablarHoy hoy={datos.hoy} />
+              <Columna className="u-duenos-lado">
+                <CifrasDeDuenos c={cifras} mes={mes} />
+                <LoQuePiden piden={datos.piden} />
+              </Columna>
+            </Rejilla>
           ) : (
             <>
               <Rejilla columnas="ancha" igual className="u-duenos-arriba">

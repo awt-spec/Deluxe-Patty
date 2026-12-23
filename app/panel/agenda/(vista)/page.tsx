@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { diaDe, leerPedido, VISTAS } from "@/lib/panel/agenda-vista";
+import { diaDe, leerPedido, tituloDePestana } from "@/lib/panel/agenda-vista";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Pantalla } from "./pantalla";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { vista } = leerPedido(await searchParams, "");
-  return { title: vista === "lista" ? "Todas las visitas" : `${VISTAS.find((v) => v.id === vista)!.nombre} · Agenda` };
+  const [q, { corredor }] = await Promise.all([searchParams, sesionConCorredor()]);
+  const hoy = diaDe(new Date(), corredor.zona_horaria);
+  return { title: tituloDePestana(leerPedido(q, hoy), hoy, corredor.zona_horaria) };
 }
 
 export default async function PaginaAgenda({ searchParams }: Props) {

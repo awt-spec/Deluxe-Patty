@@ -619,6 +619,21 @@
     color: var(--u-verde-fuerte);
   }
 }
+/* En los teléfonos más angostos, un punto menos: así un nombre con apellido cabe entero al lado de sus colones. */
+@media (max-width: 374px) {
+  .u-clientes-tel-texto {
+    padding-right: 0;
+  }
+  .u-clientes-tel-nombre {
+    gap: 8px;
+  }
+  .u-clientes-tel-nombre > .u-tabla-principal-enlace {
+    font-size: 14.5px;
+  }
+  .u-clientes-tel-vale {
+    font-size: 13.5px;
+  }
+}
 
 /* ---- Totales y vacíos ---- */
 .u-clientes-lista > .u-vacio {

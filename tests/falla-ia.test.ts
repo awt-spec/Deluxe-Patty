@@ -5,6 +5,7 @@ import { MARCA_MUESTRA, cerebroDemo, respuestaPattyDemo } from "../lib/asistente
 import { causaFallaIA, esFallaDeConfiguracion, mensajeFallaIA } from "../lib/asistente/falla-ia";
 import { motivoSinPresupuesto } from "../lib/asistente/limites";
 import type { Corredor } from "../lib/datos/tipos";
+import { pantallaDe } from "../lib/panel/patty-pantalla";
 import { hablarConPatty } from "../lib/panel/patty";
 import { ESTADO_INICIAL, simularTurno } from "../lib/simulador/simulador";
 import { corredorBase, repoEnMemoria } from "./dobles";
@@ -114,9 +115,23 @@ describe("La demo funciona aunque la IA falle", () => {
 
   it("«¿dónde cambio mi horario?» lleva a la pantalla con un paso de la guía", () => {
     const t = respuestaPattyDemo("Plan de hoy:\n- nada\n\nVisitas…", "¿Dónde cambio mi horario de visitas?");
-    expect(t).toContain("[Horario de visitas](/panel/agenda/horario)");
+    expect(t).toContain("[Mi horario](/panel/agenda/horario)");
     expect(t).toContain("<<ir /panel/agenda/horario>>");
     expect(respuestaPattyDemo("Plan de hoy:\n• 10:00 visita en Escazú\n\nVisitas de los próximos 7 días:\n- x", "¿Qué tengo hoy?")).toContain("• 10:00 visita en Escazú");
+  });
+
+  it.each([
+    ["¿Dónde aparto mis vacaciones?", "/panel/agenda/bloquear"],
+    ["¿Dónde veo mis visitas?", "/panel/agenda"],
+    ["¿Cómo veo mis anuncios?", "/panel/anuncios"],
+    ["¿Dónde están los dueños?", "/panel/duenos"],
+    ["¿Cómo agrego un cliente?", "/panel/clientes"],
+    ["¿Dónde están mis casas?", "/panel/propiedades"],
+    ["¿Dónde leo los mensajes?", "/panel/conversaciones"],
+    ["¿Dónde veo cuánto gané?", "/panel/negocio"],
+    ["¿Cómo cambio tu nombre?", "/panel/ajustes"],
+  ])("«%s»: la pantalla, con el nombre que dice arriba", (pregunta, ruta) => {
+    expect(respuestaPattyDemo("", pregunta)).toContain(`Lo encuentras en [${pantallaDe(ruta).nombre}](${ruta}).`);
   });
 
   it("Probar la asistente contesta como un cliente con una muestra, sin error ni gasto", async () => {

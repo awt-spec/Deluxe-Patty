@@ -180,7 +180,7 @@ export function PideseloAPatty(p: PropsPideselo) {
         </div>
       )}
       <div className="u-estudio-chat-pie">
-        {!pensando && !confirmar && (
+        {!pensando && !confirmar && p.sugerencias.length > 0 && (
           <div className="u-estudio-chat-ideas" role="group" aria-label="Ideas para pedir">
             {p.sugerencias.map((s) => (
               <button key={s} type="button" className="u-boton" data-tamano="chico" onClick={() => enviar(s)} disabled={ocupado}>

@@ -114,7 +114,9 @@ describe("la misma cuenta que Cerebro de IA", () => {
   it("una respuesta que se retiró sola no es una que el corredor no quiso mandar", async () => {
     const t = tablas();
     conChat(t, 1, [noMandada(90), noMandada(80, { wa_message_id: "retirada:m1" }), noMandada(70, { wa_message_id: "retirada:m2" }), aprobada(60)]);
-    expect((await cuentas(t)).aqui).toEqual({ aprobadas: 1, corregidas: 0, descartadas: 1, solas: 0 });
+    const { aqui, cerebro } = await cuentas(t);
+    expect(aqui).toEqual({ aprobadas: 1, corregidas: 0, descartadas: 1, solas: 0 });
+    expect(cerebro).toEqual(aqui);
   });
 });
 

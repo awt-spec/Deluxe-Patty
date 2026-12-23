@@ -218,7 +218,7 @@ export function Conversacion({ alta, charla, zonas, asistente, demo, alRevisar }
             value={texto}
             maxLength={MAX_MENSAJE}
             enterKeyHint="send"
-            placeholder={voz.estado === "grabando" ? "Grabando… toca el cuadro para terminar" : voz.estado === "transcribiendo" ? "Pasando tu voz a texto…" : a.pregunta ? "Escribe tu respuesta" : "Casa en venta en Escazú…"}
+            placeholder={voz.estado === "grabando" ? "Grabando… toca el cuadro para terminar" : voz.estado === "transcribiendo" ? "Pasando tu voz a texto…" : a.pregunta || a.duda ? "Escribe tu respuesta" : cuantas ? "Agrega o corrige algo" : "Vendo casa en Escazú…"}
             disabled={voz.estado !== "libre"}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => {

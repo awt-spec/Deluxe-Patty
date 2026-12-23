@@ -1027,7 +1027,7 @@
     right: 0;
     display: grid;
     place-items: center;
-    width: 40px;
+    width: var(--u-control);
     height: var(--u-control);
     border-radius: 9px;
     color: var(--u-tinta-3);
@@ -2281,7 +2281,7 @@
     align-items: center;
     gap: 11px;
     width: 100%;
-    min-height: 42px;
+    min-height: max(42px, var(--u-control));
     padding: 7px 10px;
     border-radius: 8px;
     color: var(--u-tinta);

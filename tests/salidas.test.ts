@@ -21,6 +21,7 @@ describe("la lista de donde salió lo que no se encontró", () => {
     const pila = ["/panel", "/panel/clientes?tipo=alquiler", "/panel/clientes/x"];
     expect(destinoDeVolver(pila, listaDe("/panel/clientes/x"))).toEqual({ href: "/panel/clientes?tipo=alquiler", texto: "Clientes" });
     expect(destinoDeVolver(["/panel/revisar", "/panel/clientes/x"], listaDe("/panel/clientes/x"))).toEqual({ href: "/panel/revisar", texto: "Revisar" });
+    expect(destinoDeVolver(["/panel/anuncios/a", "/panel/clientes/x"], listaDe("/panel/clientes/x"))).toEqual({ href: "/panel/anuncios/a", texto: "El anuncio" });
   });
 });
 
@@ -29,6 +30,7 @@ describe("volverA", () => {
     ["Clientes", "Volver a Clientes"],
     ["La casa", "Volver a la casa"],
     ["El chat", "Volver al chat"],
+    ["El anuncio", "Volver al anuncio"],
     ["Inicio", "Volver a Inicio"],
   ])("%s", (nombre, dice) => {
     expect(volverA(nombre)).toBe(dice);

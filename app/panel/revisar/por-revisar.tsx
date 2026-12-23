@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import type { Contacto, Tarjeta as Espera } from "@/lib/panel/pendientes";
-import { abrirEnFila, conEscrito, listaDeCodigos, textosPorChat, type Escritos } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, conEscrito, cuantoBaja, listaDeCodigos, textosPorChat, type Escritos } from "@/lib/panel/revisar-reglas";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { IconoDesplegar, IconoFlecha } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
@@ -21,6 +21,27 @@ import { Sobre } from "./sobre";
 
 const NADA_ESCRITO: Escritos = {};
 const NADIE: string[] = [];
+
+/**
+ * Al abrir a alguien se ve lo último que dijo y los botones, aunque la ventana sea chica. Lo que no se esconde al bajar: al llegar, las
+ * pestañas; después, quién es.
+ */
+function acomodar(aqui: HTMLElement, alLlegar: boolean) {
+  const { top } = aqui.getBoundingClientRect();
+  const pestanas = alLlegar ? aqui.closest(".u-revisar")?.querySelector(".u-revisar-pestanas") : null;
+  const tope = (pestanas?.getBoundingClientRect().top ?? top) - parseFloat(getComputedStyle(aqui).scrollMarginTop);
+  const dicho = aqui.querySelector(".u-revisar-dicho")?.getBoundingClientRect();
+  const pie = aqui.querySelector(".u-revisar-pie");
+  let baja = 0;
+  // Su principio quedó más arriba de lo que se ve: se vuelve ahí.
+  if (top < 0) baja = tope;
+  else if (dicho && pie) {
+    const p = pie.getBoundingClientRect();
+    // La caja monta 1 px sobre lo de arriba: el borde es uno solo.
+    baja = cuantoBaja({ dicho: dicho.bottom - 1, pie: { arriba: p.top, abajo: p.bottom }, libre: window.innerHeight - parseFloat(getComputedStyle(pie).bottom), tope });
+  }
+  if (baja) window.scrollBy({ top: baja, behavior: "instant" });
+}
 
 export function PorRevisar({
   tarjetas,
@@ -48,7 +69,9 @@ export function PorRevisar({
   acciones: AccionesChat;
 }) {
   const ahora = new Date(iso);
-  const pedida = useSearchParams().get("chat");
+  const direccion = useSearchParams();
+  const pedida = direccion.get("chat");
+  const ver = direccion.get("ver");
   const [fila, setFila] = useState<{ tarjetas: Espera[]; pedida: string | null; elegida: string | null; seFue: Contacto | null }>({ tarjetas, pedida, elegida: primera, seFue: yaNoEspera });
   const [tocada, setTocada] = useState<string | null>(null);
   /** A quién se vuelve al deshacer: se abre cuando ya está otra vez en la fila. */
@@ -83,21 +106,21 @@ export function PorRevisar({
     setFila((f) => ({ ...f, elegida: id, seFue: null }));
   };
 
-  // Al cambiar de persona: la dirección queda al día (volver o recargar abre a la misma), el foco no se pierde y se ve desde el principio.
-  const anterior = useRef(abierta);
+  // Al cambiar de persona: la dirección queda al día (volver o recargar abre a la misma), el foco no se pierde y la pantalla se acomoda.
+  const anterior = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (anterior.current === abierta) return;
-    anterior.current = abierta;
     const aqui = caja.current;
-    // Está viendo las casas: que alguien deje de esperar no la trae para acá.
-    if (!aqui?.offsetParent) return;
-    window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
-    if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
+    // Está viendo las casas: que alguien deje de esperar no la trae para acá. Se hace cuando vuelva a esta pestaña (`ver`).
+    if (!aqui?.offsetParent || anterior.current === abierta) return;
+    const alLlegar = anterior.current === undefined;
+    anterior.current = abierta;
+    if (!alLlegar) {
+      window.history.replaceState(null, "", `/panel/revisar?ver=respuestas${abierta ? `&chat=${abierta}` : ""}`);
+      if (!document.activeElement || document.activeElement === document.body) aqui.querySelector<HTMLElement>("[data-titulo]")?.focus({ preventScroll: true });
+    } else if (window.scrollY > 0) return; // Volvió con «atrás»: el navegador la deja donde estaba.
     // Un momento después: primero la pantalla se queda donde estaba (vistas.tsx).
-    requestAnimationFrame(() => {
-      if (aqui.getBoundingClientRect().top < 0) aqui.scrollIntoView({ block: "start" });
-    });
-  }, [abierta]);
+    requestAnimationFrame(() => acomodar(aqui, alLlegar));
+  }, [abierta, ver]);
 
   const accionesDe = ({ id, tipo, cliente, propuesta }: Espera): AccionesChat => {
     const cajas = [id, propuesta?.mensaje];
@@ -147,26 +170,26 @@ export function PorRevisar({
         {tarjetas.length === 0 ? "Nadie por revisar" : tarjetas.length === 1 ? "Queda 1 por revisar" : `Quedan ${tarjetas.length} por revisar`}
       </p>
       {tarjetas.length > 1 && <div className="u-tarjeta u-revisar-cola u-solo-pc">{cola(elegir)}</div>}
+      {t && tarjetas.length > 1 && (
+        <nav className="u-revisar-paso u-solo-tel" aria-label="Quiénes esperan">
+          <button type="button" className="u-boton-icono u-revisar-paso-atras" disabled={i === 0} aria-label="La persona de antes" onClick={() => elegir(tarjetas[i - 1]!.id)}>
+            <IconoFlecha tamano={20} />
+          </button>
+          <button type="button" className="u-boton u-revisar-paso-cual" data-tipo="liso" onClick={() => setViendoFila(true)}>
+            {i + 1} de {tarjetas.length}
+            <span className="u-oculto">. Ver a todos los que esperan</span>
+            <IconoDesplegar tamano={16} />
+          </button>
+          <button type="button" className="u-boton-icono" disabled={i === tarjetas.length - 1} aria-label="La persona que sigue" onClick={() => elegir(tarjetas[i + 1]!.id)}>
+            <IconoFlecha tamano={20} />
+          </button>
+        </nav>
+      )}
       <div className="u-revisar-detalle" ref={caja}>
         {fila.seFue && (
           <Nota>
             {mayuscula(aQuien(fila.seFue))} ya no espera nada. <Enlace href={`/panel/conversaciones/${fila.seFue.id}`}>Ver su chat</Enlace>
           </Nota>
-        )}
-        {t && tarjetas.length > 1 && (
-          <nav className="u-revisar-paso u-solo-tel" aria-label="Quiénes esperan">
-            <button type="button" className="u-boton-icono u-revisar-paso-atras" disabled={i === 0} aria-label="La persona de antes" onClick={() => elegir(tarjetas[i - 1]!.id)}>
-              <IconoFlecha tamano={20} />
-            </button>
-            <button type="button" className="u-boton u-revisar-paso-cual" data-tipo="liso" onClick={() => setViendoFila(true)}>
-              {i + 1} de {tarjetas.length}
-              <span className="u-oculto">. Ver a todos los que esperan</span>
-              <IconoDesplegar tamano={16} />
-            </button>
-            <button type="button" className="u-boton-icono" disabled={i === tarjetas.length - 1} aria-label="La persona que sigue" onClick={() => elegir(tarjetas[i + 1]!.id)}>
-              <IconoFlecha tamano={20} />
-            </button>
-          </nav>
         )}
         {t ? (
           <div className="u-revisar-dos">

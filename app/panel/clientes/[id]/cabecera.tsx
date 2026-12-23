@@ -76,7 +76,7 @@ export function Encabezado({ f }: { f: DeLaCabecera }) {
                 {f.email}
               </a>
             )}
-            <span className="u-cliente-contacto-dato u-solo-pc">
+            <span className="u-cliente-contacto-dato u-cliente-contacto-llego u-solo-pc">
               {f.llego.frase} {f.llego.hace}
             </span>
           </p>

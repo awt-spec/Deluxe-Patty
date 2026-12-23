@@ -267,6 +267,15 @@
     align-items: center;
     min-height: 44px;
   }
+  /* Dentro de una frase se toca a 44 px sin abrir los renglones. */
+  .u-visita-camino p > .u-enlace,
+  .u-visita-falta > .u-enlace,
+  .u-visita-nota-estado > .u-enlace,
+  .u-visita p.u-suave > .u-enlace {
+    display: inline;
+    min-height: 0;
+    padding-block: 14px;
+  }
   .u-visita-casa-caja {
     grid-template-columns: 112px minmax(0, 1fr);
     align-items: start;
