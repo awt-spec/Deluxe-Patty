@@ -93,7 +93,9 @@ describe("cambio contra el tramo anterior", () => {
     expect(cambioEntre(1200, 1000)).toMatchObject({ texto: "20 %" });
   });
   it("sin nada antes no inventa un porcentaje", () => {
-    expect(cambioEntre(5, 0).texto).toBe("antes 0");
+    expect(cambioEntre(5, 0).texto).toBe("5 más");
+    expect(cambioEntre(14, 0).texto).toBe("14 más");
+    expect(cambioEntre(3400, 0, { dinero: "USD" }).texto).toBe("$3.400 más");
     expect(cambioEntre(0, 0)).toMatchObject({ texto: "igual", tono: "igual" });
     expect(cambioEntre(0, 20)).toMatchObject({ texto: "100 %", tono: "mal" });
   });

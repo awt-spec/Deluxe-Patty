@@ -41,31 +41,34 @@ function Leyenda({ series }: { series: Serie[] }) {
   );
 }
 
+/** Los mismos datos en una tabla, para quien usa lector de pantalla. La caja es la que se esconde: una tabla no se deja encoger. */
 function TablaOculta({ datos, series, etiqueta }: { datos: PuntoGrafico[]; series: Serie[]; etiqueta: string }) {
   return (
-    <table className="u-oculto">
-      <caption>{etiqueta}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Cuándo</th>
-          {series.map((s) => (
-            <th key={s.nombre} scope="col">
-              {s.nombre}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {datos.map((d) => (
-          <tr key={d.clave}>
-            <th scope="row">{d.titulo ?? d.nombre}</th>
-            {series.map((s, i) => (
-              <td key={s.nombre}>{textoDe(d, i)}</td>
+    <div className="u-oculto">
+      <table>
+        <caption>{etiqueta}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Cuándo</th>
+            {series.map((s) => (
+              <th key={s.nombre} scope="col">
+                {s.nombre}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {datos.map((d) => (
+            <tr key={d.clave}>
+              <th scope="row">{d.titulo ?? d.nombre}</th>
+              {series.map((s, i) => (
+                <td key={s.nombre}>{textoDe(d, i)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

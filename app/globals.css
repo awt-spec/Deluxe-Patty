@@ -11934,11 +11934,16 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
     flex: 1;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
+  /* Un nombre de asistente largo se corta aquí: el porcentaje siempre se ve. */
   .marco.tema .lateral .tk-menu .tk-titulo {
     flex: 1;
     min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .marco.tema .lateral .tk-menu .tk-bat-menu {
     display: inline-flex;
@@ -11946,7 +11951,6 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
   .marco.tema .lateral .tk-menu .tk-linea {
     display: flex;
     align-items: center;
-    gap: 6px;
     gap: 8px;
     font-size: 13px;
     line-height: 18px;

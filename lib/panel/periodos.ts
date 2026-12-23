@@ -150,17 +150,16 @@ export interface CambioEntre {
 
 /**
  * Cuánto cambió contra el tramo anterior. Con pocas unidades un porcentaje engaña ("+100 %" de 1 a 2), así que con menos de
- * 10 se dice la diferencia ("2 más"); sin nada antes, "antes 0". `menosEsMejor`: que baje es bueno (clientes perdidos). El dinero se dice en dinero ("$1.400 más"): con dos o tres cierres al
- * mes, un porcentaje no significa nada.
+ * 10, o sin nada antes, se dice la diferencia ("2 más"). El dinero se dice en dinero ("$1.400 más"): con dos o tres cierres
+ * al mes, un porcentaje no significa nada. `menosEsMejor`: que baje es bueno (clientes perdidos).
  */
 export function cambioEntre(actual: number, antes: number, opciones: { menosEsMejor?: boolean; dinero?: Moneda; contra?: string } = {}): CambioEntre {
   const contra = opciones.contra;
   if (actual === antes) return { texto: "igual", tono: "igual", contra };
   const sube = actual > antes;
   const base = { sentido: sube ? ("sube" as const) : ("baja" as const), tono: sube === !opciones.menosEsMejor ? ("bien" as const) : ("mal" as const), contra };
-  if (antes === 0) return { ...base, texto: "antes 0" };
   if (opciones.dinero) return { ...base, texto: `${montoExacto(Math.abs(actual - antes), opciones.dinero)} ${sube ? "más" : "menos"}` };
-  if (Math.max(actual, antes) < 10) return { ...base, texto: `${miles(Math.abs(actual - antes))} ${sube ? "más" : "menos"}` };
+  if (antes === 0 || Math.max(actual, antes) < 10) return { ...base, texto: `${miles(Math.abs(actual - antes))} ${sube ? "más" : "menos"}` };
   const pct = Math.round((Math.abs(actual - antes) / antes) * 100);
   return pct === 0 ? { texto: "casi igual", tono: "igual", contra } : { ...base, texto: `${miles(pct)} %` };
 }
