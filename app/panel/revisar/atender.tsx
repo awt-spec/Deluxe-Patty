@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { haceRato } from "@/lib/panel/atencion-reglas";
 import { aQuien, citar } from "@/lib/panel/chat-reglas";
@@ -193,7 +194,7 @@ export function Atender({
               {sugerida?.pasa && (
                 <div className="u-revisar-sugerida">
                   <p className="u-revisar-sugerida-texto">
-                    {asistente} le quería decir: {citar(sugerida.texto, 260)} {sugerida.pasa}
+                    {asistente} le quería decir: {sinPartirHora(`${citar(sugerida.texto, 260)} ${sugerida.pasa}`)}
                   </p>
                   {ventana.abierta && <BotonEnviar tipo="suave" chico name="que" value="sugerida" texto={`Mandar la de ${asistente}`} pendiente="Mandando…" />}
                 </div>

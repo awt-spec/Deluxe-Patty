@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { precioEnTexto } from "@/lib/propiedades/datos-casa";
-import { avisoDeCasa, casasPara, opcionesDeCasa, type CasaParaElegir, type ClienteParaElegir } from "@/lib/panel/visita-reglas";
+import { avisoDeCasa, casasPara, opcionesDeCasa, type CasaParaElegir, type QuienLaVe } from "@/lib/panel/visita-reglas";
 import { IconoCasa } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { CampoElegir } from "../../ui/elegir";
@@ -23,7 +23,7 @@ export function ElegirCasa({
 }: {
   casas: CasaParaElegir[];
   /** Para quién es, si ya se sabe: `nombre` como se le dice ("Laura"). */
-  cliente: (Pick<ClienteParaElegir, "busca" | "interes"> & { nombre: string }) | null;
+  cliente: (QuienLaVe & { nombre: string }) | null;
   valor: string;
   alCambiar: (id: string) => void;
   /** Cuando el título de la tarjeta ya lo pregunta. */
@@ -34,7 +34,7 @@ export function ElegirCasa({
   const { leSirven, lasDemas } = useMemo(() => casasPara(cliente, casas), [cliente, casas]);
   const opciones = useMemo(() => opcionesDeCasa(cliente, casas), [cliente, casas]);
   const elegida = casas.find((c) => c.id === valor) ?? null;
-  const aviso = elegida && avisoDeCasa(elegida.estado);
+  const aviso = elegida && avisoDeCasa(elegida, cliente);
   // Al cambiarla, la lista no se mueve al tocar una: queda marcada en su lugar.
   const [deAntes] = useState(valor);
   const otras = (de: CasaParaElegir[], cuantas: number) => de.filter((c) => c.id !== deAntes).slice(0, cuantas);
@@ -54,7 +54,7 @@ export function ElegirCasa({
         sinResultados="No tienes una casa así. Revisa que no esté pausada."
         ayuda={elegida ? opciones.find((o) => o.valor === elegida.id)?.detalle : "Si todavía no sabes cuál, déjalo vacío."}
       />
-      {aviso && <Nota tono={elegida.estado === "reservada" ? "ambar" : "rojo"}>{aviso}</Nota>}
+      {aviso && <Nota tono={aviso.tono}>{aviso.texto}</Nota>}
       {suyas.length > 0 && <AUnToque titulo={`Le sirven a ${cliente!.nombre}`} casas={suyas} marcada={marcada} alElegir={alCambiar} />}
       {demas.length > 0 && <AUnToque titulo={suyas.length ? "Las demás" : deAntes ? "Tus otras casas" : "Tus casas"} casas={demas} marcada={marcada} alElegir={alCambiar} />}
     </div>

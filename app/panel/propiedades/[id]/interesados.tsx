@@ -71,7 +71,7 @@ function Escribirle({ c }: { c: FilaDeInteresado }) {
     </>
   );
   return c.chat ? (
-    <BotonEnlace href={`/panel/conversaciones/${c.chat}`} chico etiqueta={`Escribirle a ${c.nombre}`} className="u-casa-escribir">
+    <BotonEnlace href={`/panel/conversaciones/${c.chat}`} chico etiqueta={`WhatsApp con ${c.nombre}`} className="u-casa-escribir">
       {dentro}
     </BotonEnlace>
   ) : (

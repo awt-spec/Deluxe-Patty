@@ -573,9 +573,10 @@
   gap: 6px;
 }
 .u-patty-mejorar-pie {
-  display: flex;
+  display: grid;
   min-height: 32px;
-  align-items: center;
+  justify-items: start;
+  gap: 5px;
 }
 .u-patty-ficha {
   display: flex;

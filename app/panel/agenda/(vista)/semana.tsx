@@ -17,6 +17,7 @@ import {
   mayuscula,
   nombreDe,
   ponerEnElDia,
+  sinMitad,
   tituloDeDia,
   trozoDelDia,
   type Trozo,
@@ -67,10 +68,12 @@ export async function VistaSemana({ supabase, corredor, pedido, ahora, hoy }: Pr
 
 function armarDia(fecha: string, agenda: Agenda, corredor: PropsVista["corredor"], ahora: Date): DiaDeSemana {
   const zona = corredor.zona_horaria;
+  const ruta = rutaDelDia({ fecha, corredor, ahora, ...agenda });
+  const libres = ruta.huecos.flatMap((h) => trozoDelDia({ inicio: h.desde.toISOString(), fin: h.hasta.toISOString() }, fecha, zona) ?? []);
   return {
     fecha,
-    ruta: rutaDelDia({ fecha, corredor, ahora, ...agenda }),
-    ...ponerEnElDia(agenda.visitas, fecha, zona),
+    ruta,
+    ...ponerEnElDia(agenda.visitas, fecha, zona, libres),
     recibe: agenda.horarios.filter((h) => h.dia_semana === fechaDeIso(fecha)!.diaSemana).map((h) => ({ desde: minutosDe(h.hora_inicio), hasta: minutosDe(h.hora_fin) })),
     apartado: agenda.apartado.flatMap((b) => {
       const t = trozoDelDia(b, fecha, zona);
@@ -166,6 +169,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
                   key={desde}
                   href={enlaceNueva(inicio, zona)}
                   className="u-agenda-libre"
+                  data-junto={d.trozos.some((t) => t.tira && t.desde < hasta && t.hasta > desde) ? "si" : undefined}
                   style={minutos(desde, hasta)}
                   aria-label={`Agendar el ${tituloDeDia(d.fecha, hoy, zona).replace(/^(Hoy|Mañana), /, "").toLowerCase()} a las ${hora(inicio, zona)}`}
                 >
@@ -176,17 +180,23 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
           )}
           {/* En orden de hora: cada visita con el camino para llegar, en el espacio que queda antes de ella. */}
           {d.trozos.map((t, i) => {
-            const previo = Math.max(vista.desde, ...d.trozos.slice(0, i).map((x) => x.hasta), ...d.apartado.filter((b) => b.desde < t.desde).map((b) => b.hasta));
+            const previo = Math.max(vista.desde, ...d.trozos.slice(0, i).flatMap((x) => (x.tira ? [] : [x.hasta])), ...d.apartado.filter((b) => b.desde < t.desde).map((b) => b.hasta));
             const { traslado } = d.ruta.paradas.find((p) => p.visita.id === t.visita.id) ?? { traslado: null };
             return (
-              <div key={t.visita.id} className="u-agenda-puesta" style={{ ...minutos(t.desde, t.hasta), "--carril": t.carril, "--carriles": t.carriles } as CSSProperties}>
+              <div
+                key={t.visita.id}
+                className="u-agenda-puesta"
+                data-tira={t.tira ? "si" : undefined}
+                data-junto={t.tiras && !t.tira ? "si" : undefined}
+                style={{ ...minutos(t.desde, t.hasta), "--carril": t.carril, "--carriles": t.carriles, "--tiras": t.tiras } as CSSProperties}
+              >
                 {traslado && t.carriles === 1 && t.desde - previo >= 17 && (
                   <span className="u-agenda-trayecto" data-mal={traslado.tarde > 0 ? "si" : undefined} title={`${traslado.minutos} min desde ${traslado.desde}`}>
                     <IconoCarro tamano={13} /> {traslado.minutos} min
                     <span className="u-oculto"> de carro desde {traslado.desde}</span>
                   </span>
                 )}
-                <Bloque v={t.visita} ahora={ahora} zona={zona} alto={altoDe(t.hasta - t.desde)} tarde={traslado?.tarde} />
+                <Bloque v={t.visita} ahora={ahora} zona={zona} alto={t.tira ? "tira" : altoDe(t.hasta - t.desde)} tarde={traslado?.tarde} />
               </div>
             );
           })}
@@ -197,14 +207,18 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
   );
 }
 
-/** Qué cabe en el bloque según lo que dura: un renglón, dos o todo. */
-const altoDe = (min: number) => (min < 35 ? "chico" : min < 55 ? "medio" : "entero");
+/** Qué cabe en el bloque según lo que dura: un renglón, dos o todo. En una tira angosta, solo su estado, a lo alto. */
+type Alto = "chico" | "medio" | "entero" | "tira";
+const altoDe = (min: number): Alto => (min < 30 ? "chico" : min < 60 ? "medio" : "entero");
 
 /** Una visita en la semana: el color es su estado; la zona va escrita. Lo que no cabe a la vista lo dice al lector de pantalla. */
-function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: VisitaAgenda; ahora: Date; zona: string; alto: "chico" | "medio" | "entero"; tarde?: number; /** Empezó el día anterior. */ deAnoche?: boolean }) {
+function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: VisitaAgenda; ahora: Date; zona: string; alto: Alto; tarde?: number; /** Empezó el día anterior. */ deAnoche?: boolean }) {
   const { tono, texto } = estadoDeVisita(v, ahora);
   const nombre = nombreDe(v.cliente);
   const donde = v.casa ? (zonaDeCasa(v.casa) ?? "Falta la zona") : "Sin casa todavía";
+  const cuando = deAnoche ? `Hasta ${horaConArticulo(new Date(v.fin), zona)}` : hora(v.inicio, zona);
+  const aLaVista = alto === "chico" ? sinMitad(cuando) : cuando;
+  const enTira = alto === "tira";
   return (
     <EnlaceRapido
       href={`/panel/agenda/visita/${v.id}`}
@@ -214,10 +228,13 @@ function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: Visi
       data-paso={!activa(v.estado) || faltaAnotar(v, ahora) ? "si" : undefined}
       title={`${hora(v.inicio, zona)} · ${nombre} · ${donde} · ${texto}`}
     >
-      <span className="u-agenda-bloque-hora">{deAnoche ? `Hasta ${horaConArticulo(new Date(v.fin), zona)}` : hora(v.inicio, zona)}</span>
-      <span className="u-agenda-bloque-nombre">{nombre}</span>
+      <span className={enTira ? "u-oculto" : "u-agenda-bloque-hora"}>
+        {aLaVista}
+        {aLaVista !== cuando && <span className="u-oculto">{cuando.slice(aLaVista.length)}</span>}
+      </span>
+      <span className={enTira ? "u-oculto" : "u-agenda-bloque-nombre"}>{nombre}</span>
       <span className={alto === "entero" ? "u-agenda-bloque-dato" : "u-oculto"}>{donde}</span>
-      <span className={alto === "entero" ? "u-agenda-bloque-estado" : "u-oculto"} data-mal={tarde > 0 ? "si" : undefined}>
+      <span className={alto === "entero" || enTira ? "u-agenda-bloque-estado" : "u-oculto"} data-mal={tarde > 0 ? "si" : undefined}>
         {tarde > 0 ? `${tarde} min tarde` : texto}
       </span>
     </EnlaceRapido>

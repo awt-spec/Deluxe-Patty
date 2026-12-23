@@ -1,0 +1,79 @@
+/* Una página que no existe o que falló, fuera del panel (app/aparte.tsx). Se carga en todas las páginas: por eso es corta y trae sus
+   colores, los mismos de las piezas del panel (app/panel/ui/ui.css), que aquí no llegan. */
+@layer legado, u-base, u-kit;
+
+.u-aparte {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 20px;
+  background: #f3f6f4;
+  color: #3b4a54;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+}
+.u-aparte-icono {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: #e3f5ee;
+  color: #00664f;
+}
+.u-aparte-titulo {
+  margin: 0;
+  color: #111b21;
+  font-family: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.u-aparte-texto,
+.u-aparte-nota {
+  max-width: 44ch;
+  margin: 0;
+}
+.u-aparte-nota {
+  margin-top: 8px;
+  color: #54656f;
+  font-size: 14px;
+}
+.u-aparte-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.u-aparte-boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #c9d3cd;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #111b21;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.u-aparte-boton[data-tipo="primario"] {
+  border-color: #008069;
+  background: #008069;
+  color: #ffffff;
+}
+.u-aparte-boton[data-tipo="primario"]:hover {
+  background: #00664f;
+}
+.u-aparte-boton:focus-visible {
+  outline: 3px solid #008069;
+  outline-offset: 2px;
+}

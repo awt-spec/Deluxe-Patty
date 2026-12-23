@@ -201,19 +201,6 @@ export function agregarFotos(fotos: Foto[], urls: string[]): Foto[] {
   );
 }
 
-export function moverFoto(fotos: Foto[], url: string, accion: "principal" | "subir" | "bajar" | "quitar"): Foto[] {
-  const lista = ordenarFotos(fotos);
-  const i = lista.findIndex((f) => f.url === url);
-  if (i < 0) return lista;
-  if (accion === "quitar") lista.splice(i, 1);
-  else {
-    const destino = accion === "principal" ? 0 : accion === "subir" ? Math.max(0, i - 1) : Math.min(lista.length - 1, i + 1);
-    const [foto] = lista.splice(i, 1);
-    lista.splice(destino, 0, foto);
-  }
-  return lista.map((f, n) => ({ ...f, orden: n + 1 }));
-}
-
 /** Ruta de una foto original en el bucket: siempre dentro de la carpeta del corredor y la propiedad. */
 export function rutaFotoOriginal(propiedadId: string, nombreArchivo: string, ahora = Date.now()): string {
   const extension = /\.(jpe?g|png|webp|heic)$/i.exec(nombreArchivo)?.[1]?.toLowerCase().replace("jpeg", "jpg") ?? "jpg";

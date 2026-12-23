@@ -3,7 +3,7 @@ import { NOMBRE_ESTADO } from "@/lib/agenda/estado-visita";
 import { diaConAnio, diaLargo } from "@/lib/agenda/formato";
 import { fechaLocal } from "@/lib/agenda/tiempo";
 import type { TipoActividad } from "@/lib/crm/actividades";
-import { porcentaje } from "@/lib/crm/contable";
+import { contraElPrecio } from "@/lib/crm/casas-reglas";
 import { montoExacto } from "@/lib/crm/dinero";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { buscaVacia, resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
@@ -12,7 +12,7 @@ import { hora } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import type { Preparacion } from "@/lib/panel/preparar-visita";
 import type { FichaDeVisita } from "@/lib/panel/visita-datos";
-import { avisoDeCasa, comoSeLlama, contraSuPresupuesto, primerNombre } from "@/lib/panel/visita-reglas";
+import { avisoDeCasa, comoSeLlama, contraSuPresupuesto, primerNombre, type QuienLaVe } from "@/lib/panel/visita-reglas";
 import { datosDeLaCasa, precioEnTexto, precioPorMetro } from "@/lib/propiedades/datos-casa";
 import { anotarActividad, deshacerCambio } from "../../../clientes/acciones";
 import { EnlaceWhatsApp } from "../../../conversaciones/enlace-whatsapp";
@@ -26,6 +26,9 @@ import { CambiarCasa, FichaPdf } from "../piezas";
 // Las tarjetas de la hoja de una visita. Solo forma: lo que dicen sale de lib/panel/agenda-datos.ts y visita-reglas.ts.
 
 type Con = { v: VisitaAgenda; ficha: FichaDeVisita; zona: string; ahora: Date };
+
+/** Para elegirle otra casa y para saber si esta ya es suya. */
+export const quienLaVe = (v: VisitaAgenda, ficha: FichaDeVisita): QuienLaVe => ({ busca: v.cliente.busca, etapa: v.cliente.etapa, interes: ficha.interes, cerro: ficha.cerro });
 
 /** "12 de diciembre"; con el año si no es el de hoy. */
 const dia = (iso: string, ahora: Date, zona: string) => {
@@ -69,7 +72,7 @@ export function ConQuien({ v, ficha, pregunta, children }: Con & { /** Para Patt
   const oferta = c.oferta_monto;
   // Su oferta es por la casa que le interesa, que puede no ser la que va a ver hoy.
   const porEsta = !!v.casa && ficha.interes === v.casa.id;
-  const falta = oferta && porEsta && v.casa!.precio && v.casa!.moneda === c.oferta_moneda ? 100 - (oferta / Number(v.casa!.precio)) * 100 : null;
+  const contra = oferta && porEsta && v.casa!.moneda === c.oferta_moneda ? contraElPrecio(oferta, Number(v.casa!.precio) || null) : null;
   return (
     <Tarjeta titulo="Con quién" className="u-visita-quien" accion={<Enlace href={suFicha}>Ver su ficha</Enlace>} pie={<Preguntar pregunta={pregunta} />}>
       <div className="u-visita-persona">
@@ -112,7 +115,7 @@ export function ConQuien({ v, ficha, pregunta, children }: Con & { /** Para Patt
         {oferta ? (
           <Dato nombre="Su oferta">
             {montoExacto(oferta, c.oferta_moneda)}
-            <small>{[porEsta ? "Por esta casa" : ficha.interes ? "Por otra casa" : null, falta && falta > 0 ? `${porcentaje(falta)} menos que el precio` : null].filter(Boolean).join(", ")}</small>
+            <small>{[porEsta ? "Por esta casa" : ficha.interes ? "Por otra casa" : null, contra].filter(Boolean).join(", ")}</small>
           </Dato>
         ) : null}
       </Datos>
@@ -201,7 +204,7 @@ export function LoUltimoQuePaso({ v, historia, zona, ahora }: { v: VisitaAgenda;
 
 export function QueCasa({ v, ficha, cambiable }: Con & { /** Todavía no pasa: la casa se puede cambiar. */ cambiable: boolean }) {
   const quien = primerNombre(v.cliente);
-  const cliente = { busca: v.cliente.busca, interes: ficha.interes };
+  const cliente = quienLaVe(v, ficha);
   const c = v.casa;
   if (!c)
     return (
@@ -226,7 +229,7 @@ export function QueCasa({ v, ficha, cambiable }: Con & { /** Todavía no pasa: l
   const faltan = datos.filter((d) => d.texto === null && d.bloque !== "descripcion").map((d) => d.nombre.toLowerCase());
   const suPagina = `/panel/propiedades/${c.id}`;
   const metro = precioPorMetro(casa);
-  const aviso = avisoDeCasa(c.estado);
+  const aviso = avisoDeCasa(c, { ...cliente, nombre: quien });
   return (
     <Tarjeta
       titulo="Qué casa"
@@ -264,7 +267,7 @@ export function QueCasa({ v, ficha, cambiable }: Con & { /** Todavía no pasa: l
           {de("zona") && <p>{de("zona")}</p>}
         </div>
       </div>
-      {aviso && <Nota tono={c.estado === "reservada" ? "ambar" : "rojo"}>{aviso}</Nota>}
+      {aviso && <Nota tono={aviso.tono}>{aviso.texto}</Nota>}
       {medidas.length > 0 && (
         <Datos columnas={medidas.length > 3 ? 4 : medidas.length === 3 ? 3 : 2}>
           {medidas.map((m) => (

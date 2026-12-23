@@ -84,11 +84,12 @@ export async function guardarBloqueCasa(f: FormData): Promise<Resultado> {
   const { cambios } = leido;
   if (Object.keys(cambios).length === 0) return bien("No había cambios.");
 
-  // Mientras tenga el código del sitio, el estado sigue las mismas reglas que en los botones (cambiarEstadoDeCasa).
+  // Mientras tenga el código del sitio, el estado sigue las mismas reglas que en los botones (cambiarEstadoDeCasa): primero la marca,
+  // para que una casa que hoy no se puede ofrecer vuelva sola cuando el sitio la publique otra vez.
   if (cambios.estado && esCodigoDelSitio(cambios.codigo ?? casa.codigo)) {
+    if (!(await marcarEstado(createAdminClient(), corredor.id, id, cambios.estado))) return mal(NO_SE_PUDO_EL_ESTADO, "estado");
     const porQueNo = cambios.estado === "activa" ? porQueNoSeOfrece(enElSitio) : null;
     if (porQueNo) return mal(porQueNo, "estado");
-    if (!(await marcarEstado(createAdminClient(), corredor.id, id, cambios.estado))) return mal(NO_SE_PUDO_EL_ESTADO, "estado");
   }
   const listo = esVuelta ? bien("Listo, quedó como estaba.") : bien(avisoDeCambios(cambios, casa, leido.nota), { deshacer: { id, ...deshacerBloque(bloque, cambios, casa) } });
   const { error } = await supabase.from("propiedades").update(cambios).eq("corredor_id", corredor.id).eq("id", id);

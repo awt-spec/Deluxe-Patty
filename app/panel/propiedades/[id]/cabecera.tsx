@@ -191,9 +191,8 @@ function Promocionar() {
 }
 
 function MenuMas({ enTelefono = false }: { enTelefono?: boolean }) {
-  const { f, abrir, irA } = useFicha();
-  const { casa, llegar } = f;
-  const enElSitio = casa.delSitio && casa.estado === "activa";
+  const { f, abrir, irA, enElSitio } = useFicha();
+  const { llegar } = f;
   return (
     <Menu
       etiqueta="Más para esta casa"

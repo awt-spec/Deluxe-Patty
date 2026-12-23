@@ -54,11 +54,11 @@ export function estadoFallaIA(error: unknown): number | null {
 }
 
 /** Lo que ve el corredor, con sus palabras. */
-export function mensajeFallaIA(causa: CausaFallaIA, nombre?: string | null): string {
+export function mensajeFallaIA(causa: CausaFallaIA, nombre?: string | null, que = "contestar"): string {
   const n = (nombre ?? "").trim() || "Patty";
   if (esFallaDeConfiguracion(causa)) return `Falta configurar la IA de ${n}: avisa a soporte. Ya les dejé el aviso.`;
   if (causa === "ocupada") return `${n} está muy ocupada en este momento. Inténtalo de nuevo en un minuto.`;
-  return "No pude contestar ahora. Inténtalo de nuevo en un momento.";
+  return `No pude ${que} ahora. Inténtalo de nuevo en un momento.`;
 }
 
 /** Texto corto para la alerta a soporte: causa y código, sin datos del corredor ni de clientes. */

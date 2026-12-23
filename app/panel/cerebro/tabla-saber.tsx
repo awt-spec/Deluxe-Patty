@@ -88,12 +88,14 @@ export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
             tema: (
               <span className="u-cerebro-cosa">
                 {c.casaId ? (
-                  <Enlace href={`/panel/propiedades/${c.casaId}`}>{c.tema}</Enlace>
+                  <Enlace href={`/panel/propiedades/${c.casaId}`}>
+                    <span className="u-cerebro-tres">{c.tema}</span>
+                  </Enlace>
                 ) : c.origen === "casa" ? (
-                  <strong>{c.tema}</strong>
+                  <strong className="u-cerebro-tres">{c.tema}</strong>
                 ) : (
                   <button type="button" className="u-cerebro-cosa-tema" onClick={abrir(c.id)}>
-                    {c.tema}
+                    <span className="u-cerebro-tres">{c.tema}</span>
                   </button>
                 )}
                 <span className="u-cerebro-dos">{c.respuesta}</span>
@@ -151,7 +153,7 @@ export function Olvidadas({ cosas }: { cosas: { id: string; tema: string; respue
         {visibles.map((c) => (
           <li key={c.id} onSubmitCapture={(e) => tocar(c.id, e.currentTarget)}>
             <span className="u-cerebro-cosa">
-              <strong>{c.tema}</strong>
+              <strong className="u-cerebro-tres">{c.tema}</strong>
               <span className="u-cerebro-dos">{c.respuesta || "Una pregunta que quitaste sin contestar"}</span>
               <span className="u-suave u-chico">Desde: {c.dia}</span>
             </span>

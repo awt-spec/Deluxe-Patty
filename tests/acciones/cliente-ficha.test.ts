@@ -207,8 +207,21 @@ describe("según la etapa", () => {
   it("cerró sin el precio: lo dice en vez de poner ceros", async () => {
     conCliente(1, { etapa: "cerrado", etapa_at: hace(DIA * 5) });
     const f = await ficha();
-    expect(f.cierre).toMatchObject({ cuenta: null, sigueEnOferta: null, datos: [] });
+    expect(f.cierre).toMatchObject({ casa: null, cuenta: null, sigueEnOferta: null, datos: [] });
     expect(todo(f)).not.toMatch(/\$0/u);
+  });
+
+  it("la tarjeta y sus casas dicen lo mismo: sin el precio, compró la que le interesaba; con el precio y sin casa, no se adivina cuál", async () => {
+    const sinPrecio = { etapa: "cerrado", etapa_at: hace(DIA * 5), propiedad_interes_id: id(5, 1) };
+    conCliente(1, sinPrecio);
+    const una = await ficha();
+    expect(una.cierre).toMatchObject({ casa: { titulo: "Casa en Escazú" }, cuenta: null });
+    expect(una.casas.suyas).toMatchObject([{ id: id(5, 1), relacion: "cerro" }]);
+
+    conCliente(2, { ...sinPrecio, cierre_precio: 480_000, cierre_moneda: "USD", cierre_at: hace(DIA * 5) });
+    const otra = await ficha(id(2, 2));
+    expect(otra.cierre!.casa).toBeNull();
+    expect(otra.casas.suyas.filter((c) => c.relacion === "cerro")).toEqual([]);
   });
 
   it("se perdió: por qué, la casa que miraba, si volvió a escribir y las que entraron después y le sirven", async () => {
@@ -230,9 +243,30 @@ describe("sus casas y sus visitas", () => {
     const ids = [...f.casas.suyas, ...f.casas.sirven, ...f.casas.no].map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(f.casas.suyas.map((c) => c.id).sort()).toEqual([id(5, 1), id(5, 2)]);
-    expect(f.visitas.vienen[0]).toMatchObject({ titulo: "Casa en Escazú", porConfirmar: true, cuando: "Mañana, 10:00 a. m." });
+    expect(f.visitas.vienen[0]).toMatchObject({ titulo: "Casa en Escazú", porConfirmar: true, cuando: "Mañana, 10:00\u00a0a.\u00a0m." });
     expect(f.visitas.pasadas[0]).toMatchObject({ titulo: "Casa en Jacó", falta: true });
     expect(f.porCancelar).toEqual(["jueves 24 de diciembre, 10:00 a. m."]);
+  });
+
+  it("mientras pasa la visita ya no se pide confirmarla ni anotar cómo salió", async () => {
+    conCliente(1);
+    t.citas.push(visita(1, { inicio: hace(20), fin: hace(-40) }));
+    const f = await ficha();
+    expect(f.pasos[0]).toMatchObject({ tipo: "visita", detalle: "Es ahora", tono: "verde", porConfirmar: false, ahora: true, anotar: null });
+    expect(f.visitas.vienen[0]).toMatchObject({ porConfirmar: false, falta: false, estado: { texto: "Ahora" } });
+    expect(f.porCancelar).toEqual([]);
+  });
+
+  it("una visita cancelada dice el día que iba a ser, aunque ese día no haya llegado", async () => {
+    conCliente(1);
+    t.citas.push(
+      visita(1, { estado: "cancelada", inicio: "2026-12-31T21:15:00Z", fin: "2026-12-31T22:15:00Z" }),
+      visita(2, { estado: "cancelada", inicio: hace(DIA), fin: hace(DIA - 60) }),
+    );
+    const { vienen, pasadas } = (await ficha()).visitas;
+    expect(vienen).toEqual([]);
+    expect(pasadas.map((v) => v.cuando)).toEqual(["El 31 dic, 3:15\u00a0p.\u00a0m.", "Ayer"]);
+    expect(pasadas[0]).toMatchObject({ porConfirmar: false, falta: false, estado: { texto: "Cancelada" } });
   });
 });
 

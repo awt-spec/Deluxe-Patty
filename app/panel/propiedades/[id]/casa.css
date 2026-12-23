@@ -182,6 +182,14 @@
 .u-casa-cifras {
   container-type: inline-size;
 }
+/* Con nombres larguísimos, la nota no estira la fila entera. */
+.u-casa-cifras .u-cifra-nota {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 @media (min-width: 900px) {
   .u-casa-cifras > .u-cifras {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -257,6 +265,17 @@
 .u-casa-gente .u-tabla-titulo:last-child {
   text-align: right;
 }
+/* Un nombre larguísimo baja a dos renglones: ni empuja las demás columnas ni se mete debajo de la etapa. */
+.u-casa-gente .u-tabla-principal-enlace {
+  min-width: 0;
+}
+.u-casa-gente .u-tabla-principal-enlace > .u-corto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .u-casa-monto-de {
   white-space: nowrap;
 }
@@ -265,6 +284,10 @@
   display: none;
 }
 @media (min-width: 900px) {
+  .u-casa-gente .u-tabla-celda:first-child {
+    min-width: 150px;
+    max-width: 270px;
+  }
   @container (max-width: 859px) {
     .u-casa-gente :is(.u-tabla-celda, .u-tabla-titulo):not(:first-child) {
       padding-left: 8px;
@@ -1100,6 +1123,10 @@ a.u-casa-persona-nombre:hover {
   .u-casa-chico {
     min-height: 44px;
   }
+  :is(.u-casa-tiempo, .u-casa-historia) a.u-tiempo-titulo {
+    margin-block: -11px;
+    padding-block: 11px;
+  }
 
   .u-casa-fotos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1164,6 +1191,7 @@ a.u-casa-persona-nombre:hover {
   }
   .u-casa > .u-acciones-fijas .u-boton {
     gap: 5px;
+    min-width: 44px;
     padding-inline: 8px;
   }
 }

@@ -122,7 +122,7 @@ function cifraOferta(c: Casa): CifraDeCasa {
   const contra = contraLaLista(mejor.pctDelPrecio);
   // Dólares y colones nunca se suman ni se comparan: la mejor en la otra moneda va aparte.
   const aparte = otra ? `Otra de ${montoClaro(otra.monto, otra.moneda)}` : null;
-  return { ...base, valor: montoClaro(mejor.monto, mejor.moneda), nota: [mejor.cliente, contra, aparte].filter(Boolean).join(" · ") };
+  return { ...base, valor: montoClaro(mejor.monto, mejor.moneda), nota: [contra, mejor.cliente, aparte].filter(Boolean).join(" · ") };
 }
 
 const enDias = (n: number) => (n === 0 ? "Hoy" : n === 1 ? "Mañana" : `${n} días`);

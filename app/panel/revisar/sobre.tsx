@@ -1,6 +1,7 @@
 import { etiquetaHorario } from "@/lib/agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { montoExacto } from "@/lib/crm/dinero";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { resumenBusca, telefonoBonito } from "@/lib/crm/perfil";
 import { precio } from "@/lib/formato";
 import { haceDias, haceRato } from "@/lib/panel/atencion-reglas";
@@ -54,7 +55,7 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
         {visita && (
           <Dato nombre={visita.confirmada ? "Próxima visita" : "Próxima visita, sin confirmar"}>
             <EnlaceRapido href={`/panel/agenda/visita/${visita.id}`} className="u-revisar-sobre-enlace">
-              {etiquetaHorario(new Date(visita.inicio), zona)}
+              {sinPartirHora(etiquetaHorario(new Date(visita.inicio), zona))}
               {visita.casa && <span className="u-revisar-sobre-menor">{visita.casa}</span>}
             </EnlaceRapido>
           </Dato>
@@ -75,7 +76,7 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
             <ul className="u-revisar-sobre-historia">
               {t.historia.slice(0, HISTORIA_A_LA_VISTA).map((h) => (
                 <li key={h.id} className="u-revisar-sobre-paso">
-                  <span className="u-revisar-sobre-dicho">{enUnaLinea(h.texto)}</span>
+                  <span className="u-revisar-sobre-dicho">{sinPartirHora(enUnaLinea(h.texto))}</span>
                   <span className="u-revisar-sobre-cuando">{haceRato(h.cuando, ahora, zona)}</span>
                 </li>
               ))}
@@ -84,7 +85,7 @@ export function Sobre({ t, ahora, zona }: { t: Espera; ahora: Date; zona: string
         )}
         <Dato nombre="Teléfono">
           <span className="u-num">{telefonoBonito(cliente.telefono)}</span>
-          {t.ventana.abierta && <span className="u-revisar-sobre-menor">{t.ventana.dice}</span>}
+          {t.ventana.abierta && <span className="u-revisar-sobre-menor">{sinPartirHora(t.ventana.dice)}</span>}
         </Dato>
       </Datos>
     </TarjetaPlegable>

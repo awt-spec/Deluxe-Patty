@@ -95,7 +95,7 @@ const fichaDe = (c: Casa) => `/panel/propiedades/${c.id}`;
 function aFila(c: Casa, cuales: VerCasas, hoy: Hoy): FilaTabla {
   const medidas = medidasCortas(c);
   const comunes = {
-    casa: <LaCasa c={c} />,
+    casa: <LaCasa c={c} pausa={cuales === "pausadas" ? motivoDePausa(c) : null} />,
     precio: <Precio c={c} />,
     falta: <Falta c={c} />,
     mas: <TresPuntos c={c} />,
@@ -164,8 +164,8 @@ function deCerrada(c: Casa, hoy: Hoy): Record<string, React.ReactNode> {
 
 // ---- Las celdas
 
-/** Foto, título y dónde queda. Con menos espacio, sus medidas y su estado bajan aquí en vez de apretarse en su columna. */
-function LaCasa({ c }: { c: Casa }) {
+/** Foto, título y dónde queda. Con menos espacio, sus medidas, su estado y por qué está pausada bajan aquí en vez de apretarse en su columna. */
+function LaCasa({ c, pausa }: { c: Casa; pausa: string | null }) {
   const { corta } = medidasCortas(c);
   return (
     <span className="u-tabla-principal">
@@ -174,10 +174,18 @@ function LaCasa({ c }: { c: Casa }) {
         <EnlaceRapido href={fichaDe(c)} className="u-tabla-principal-enlace" title={c.titulo}>
           <span className="u-casas-dos">{c.titulo}</span>
         </EnlaceRapido>
-        <span className="u-fila-detalle">
-          {c.codigo} · {c.zona ?? c.canton ?? "sin zona"}
+        <span className="u-fila-detalle u-casas-partes">
+          <span>{c.zona ?? c.canton ?? "Sin zona"}</span>
+          <span>{c.codigo}</span>
         </span>
-        {corta && <span className="u-fila-detalle u-casas-medidas-aqui">{corta}</span>}
+        {corta && (
+          <span className="u-fila-detalle u-casas-partes u-casas-medidas-aqui">
+            {corta.split(" · ").map((parte) => (
+              <span key={parte}>{parte}</span>
+            ))}
+          </span>
+        )}
+        {pausa && <span className="u-fila-detalle u-casas-pausa-aqui">{pausa}</span>}
         {!c.enOferta || c.estado === "reservada" ? (
           <span className="u-casas-estado-aqui">
             <Chip tono={TONO_ESTADO[c.estado]}>{nombreEstado(c.estado)}</Chip>
@@ -197,6 +205,7 @@ const Monto = ({ children, fuerte = false }: { children: string; fuerte?: boolea
 function Precio({ c }: { c: Casa }) {
   const { abrir } = useAccionesDeCasa();
   const precio = precioDe(c);
+  const mejor = c.enOferta ? c.mejoresOfertas[0] : undefined;
   if (!precio) {
     // En una del sitio el precio se pone allá: la ventana lo explica.
     if (cerrada(c)) return <span className="u-suave">Sin precio</span>;
@@ -211,7 +220,12 @@ function Precio({ c }: { c: Casa }) {
     <span className="u-casas-linea">
       <Monto fuerte={!cerrada(c)}>{precio.monto}</Monto>
       {precio.alMes && <small>al mes</small>}
-      {!precio.alMes && !cerrada(c) && c.porM2.texto && <small title={c.porM2.comparacion?.texto}>{c.porM2.texto}</small>}
+      {!precio.alMes && !cerrada(c) && c.porM2.texto && <small title={c.porM2.comparacion?.texto}>{c.porM2.texto.replace("por m²", "por\u00a0m²")}</small>}
+      {mejor && (
+        <small className="u-casas-oferta-aqui u-casas-ojo">
+          Ofrecen <Monto>{montoClaro(mejor.monto, mejor.moneda)}</Monto>
+        </small>
+      )}
     </span>
   );
 }
@@ -279,7 +293,7 @@ function Visitas({ c, hoy }: { c: Casa; hoy: Hoy }) {
       <>
         <span className="u-casas-dos">{v.texto}</span>
         {v.detalle && visitas.length === 1 && (
-          <small className="u-corto" title={v.detalle}>
+          <small className="u-casas-dos" title={v.detalle}>
             {v.detalle}
           </small>
         )}

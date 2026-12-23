@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { EJEMPLOS_TONO, enLista, mismoTema, nombreDeTema, opcionesDeTemas, TONO_DE_SIEMPRE, TONO_VEREDICTO } from "@/lib/panel/ajustes-reglas";
+import { enLista } from "@/lib/formato";
+import { EJEMPLOS_TONO, mismoTema, nombreDeTema, opcionesDeTemas, TONO_DE_SIEMPRE, TONO_VEREDICTO } from "@/lib/panel/ajustes-reglas";
 import type { Veredicto } from "@/lib/panel/puesta";
 import { CampoArea, CampoTexto, Casilla } from "../ui/campos";
 import { Formulario } from "../ui/formulario";

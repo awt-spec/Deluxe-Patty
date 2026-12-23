@@ -3,8 +3,10 @@ import type { Cliente } from "@/lib/crm/cartera";
 import { leerDeCasa } from "@/lib/crm/casas-historia";
 import { montoClaro } from "@/lib/crm/contable";
 import { monedaDe } from "@/lib/crm/dinero";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { encaja, type Busca } from "@/lib/crm/perfil";
 import { porQueEncaja, puntajeEncaje } from "@/lib/crm/propuestas";
+import { mayuscula } from "@/lib/panel/agenda-vista";
 import { haceDias } from "@/lib/panel/atencion-reglas";
 import { contraLista, cuandoCorto } from "@/lib/panel/inicio-reglas";
 import { textoPaso } from "@/lib/panel/paso";
@@ -68,8 +70,12 @@ export interface CasasDelCliente {
 export const casaParaReglas = (c: CasaCompleta) => ({ ...c, precio: c.precio === null ? null : Number(c.precio), moneda: monedaDe(c.moneda) as string });
 export const precioDeCasa = (c: Pick<CasaCompleta, "precio" | "moneda" | "operacion">): string | null => (Number(c.precio ?? 0) > 0 ? precioEnTexto(Number(c.precio), c.moneda, c.operacion) : null);
 
+/** La casa con la que cerró: la anotada en el cierre y, mientras no se anote en cuánto, la que le interesaba. */
+export const casaQueCerro = (c: Pick<Cliente, "etapa" | "cierre_propiedad_id" | "cierre_precio" | "propiedad_interes_id">): string | null =>
+  c.etapa === "cerrado" ? (c.cierre_propiedad_id ?? (c.cierre_precio === null ? c.propiedad_interes_id : null)) : null;
+
 export function casasDelCliente(e: {
-  cliente: Pick<Cliente, "activo" | "etapa" | "busca" | "propiedad_interes_id" | "cierre_propiedad_id" | "oferta_monto" | "oferta_moneda">;
+  cliente: Pick<Cliente, "activo" | "etapa" | "busca" | "propiedad_interes_id" | "cierre_propiedad_id" | "cierre_precio" | "oferta_monto" | "oferta_moneda">;
   casas: CasaCompleta[];
   visitas: VisitaSuya[];
   /** Sus renglones de la Historia: ahí quedan las casas que se le propusieron. */
@@ -90,7 +96,7 @@ export function casasDelCliente(e: {
   };
   const { vienen, pasadas } = repartirVisitas(e.visitas, ahora);
   const interes = c.activo ? c.propiedad_interes_id : null;
-  const cerro = c.etapa === "cerrado" ? (c.cierre_propiedad_id ?? c.propiedad_interes_id) : null;
+  const cerro = casaQueCerro(c);
 
   // Las propuestas viejas quedaron solo en la Historia, con el código de la casa.
   const porCodigo = new Map(e.casas.map((x) => [x.codigo.trim().toUpperCase(), x.id]));
@@ -153,7 +159,7 @@ export function casasDelCliente(e: {
       zona: casa.zona ?? casa.canton,
       relacion,
       chip: relacion === "cerro" && casa.operacion === "alquiler" ? { ...COMO.cerro, nombre: "La alquiló" } : COMO[relacion],
-      detalle: partes.length ? partes[0]!.charAt(0).toUpperCase() + partes[0]!.slice(1) + partes.slice(1).map((p) => ` · ${p}`).join("") : null,
+      detalle: partes.length ? sinPartirHora(mayuscula(partes.join(" · "))) : null,
       dijo: vio?.comoFue ?? null,
       aviso: relacion === "cerro" ? null : (COMO_ESTA[casa.estado] ?? null),
       activa: casa.estado === "activa",

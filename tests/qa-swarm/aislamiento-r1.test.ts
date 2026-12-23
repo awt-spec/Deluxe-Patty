@@ -44,7 +44,7 @@ vi.mock("@/lib/asistente/dependencias", async () => {
 });
 vi.mock("@/lib/fichas/comando", () => ({ fichaDePropiedad: espias.fichaDePropiedad }));
 vi.mock("@/lib/anuncios/preparar", () => ({ prepararAnuncio: espias.prepararAnuncio }));
-vi.mock("@/lib/fotos/variantes", () => ({ crearVariante: espias.crearVariante, puedeUsarImagenes: async () => null, sinVariante: () => {} }));
+vi.mock("@/lib/fotos/variantes", () => ({ crearVariante: espias.crearVariante, puedeUsarImagenes: async () => null, sinVariante: () => {}, MAX_VARIANTES: 4 }));
 
 const panel = {
   ...(await import("@/app/panel/acciones")),
@@ -58,7 +58,12 @@ const cerebro = await import("@/app/panel/cerebro/acciones");
 const clientes = await import("@/app/panel/clientes/acciones");
 const duenos = await import("@/app/panel/duenos/acciones");
 const conocidos = await import("@/app/panel/duenos/corredores/acciones");
-const casas = await import("@/app/panel/propiedades/acciones");
+const casas = {
+  ...(await import("@/app/panel/propiedades/nueva/acciones")),
+  ...(await import("@/app/panel/propiedades/[id]/acciones")),
+  ...(await import("@/app/panel/propiedades/[id]/redes/acciones")),
+  ...(await import("@/app/panel/anuncios/preparar-acciones")),
+};
 const patty = await import("@/app/panel/patty-acciones");
 const anuncios = await import("@/app/panel/anuncios/acciones");
 const apartar = await import("@/app/panel/agenda/bloquear/acciones");
@@ -197,34 +202,39 @@ describe("Panel: acciones sin prueba de otro corredor (con ids ajenos no tocan n
     soloPropias();
   });
 
-  it("casas: guardarPropiedad, ordenarFoto, generarFicha, prepararAnuncioPanel, amueblar/limpiar/quitarVariante con casa ajena no hacen nada", async () => {
-    const f = formulario({ id: ID.casaAjena, codigo: "X-1", titulo: "Robada", tipo: "casa", operacion: "venta", precio: "100000", url: "https://f/ajena.jpg", accion: "quitar", variante: "https://f/v.jpg" });
+  it("casas: cambiar sus datos, las fotos, la ficha, el anuncio o una imagen con IA, con casa ajena, no hace nada", async () => {
+    const foto = "https://f/ajena.jpg";
+    const f = formulario({ id: ID.casaAjena, casa: ID.casaAjena, bloque: "precio", precio: "100000", seguro: "si", orden: JSON.stringify([foto]), urls: JSON.stringify([foto]), url: foto, variante: "https://f/v.jpg" });
     const acciones = [
-      () => casas.guardarPropiedad(null, f),
-      () => casas.ordenarFoto(f),
-      () => casas.generarFicha(f),
-      () => casas.prepararAnuncioPanel(f),
-      () => casas.amueblarFoto(f),
-      () => casas.limpiarFoto(f),
-      () => casas.quitarVariante(f),
+      () => casas.guardarBloqueCasa(f),
+      () => casas.completarCasa(f),
+      () => casas.ordenarFotosCasa(f),
+      () => casas.quitarFotosCasa(f),
+      () => casas.quitarIlustrativa(f),
+      () => casas.mandarFichaOEnlace(f),
+      () => casas.prepararAnuncioDeCasa(f),
+      () => casas.mejorarFotoRedes(ID.casaAjena, foto),
+      () => casas.editarFotoRedes(ID.casaAjena, foto, { tipo: "quitar_objetos", que: "las cajas" }),
     ];
-    for (const a of acciones) expect(decodeURIComponent(await redirigeA(a()))).toMatch(/No encontré la propiedad/);
-    expect(escrituras()).toEqual([]);
+    for (const a of acciones) expect(await a()).toMatchObject({ ok: false });
+    expect(escrituras().filter((e) => e.tabla !== "alertas")).toEqual([]);
     expect(espias.fichaDePropiedad).not.toHaveBeenCalled();
     expect(espias.prepararAnuncio).not.toHaveBeenCalled();
     expect(espias.crearVariante).not.toHaveBeenCalled();
     expect(espias.fusionarFotos).not.toHaveBeenCalled();
   });
 
-  it("casas: crearPropiedad con corredor_id ajeno en el formulario la guarda en el propio", async () => {
-    await redirigeA(casas.crearPropiedad(null, formulario({ codigo: "DLX 9", titulo: "Nueva", tipo: "casa", operacion: "venta", precio: "100000", corredor_id: ID.otro })));
+  it("casas: crearCasa con corredor_id ajeno en el formulario la guarda en el propio", async () => {
+    expect(await casas.crearCasa(formulario({ codigo: "DLX 9", titulo: "Nueva", tipo: "casa", operacion: "venta", zona: "Escazú", precio: "100.000", seguro: "si", corredor_id: ID.otro }))).toMatchObject({ ok: true });
     expect(estado.sesion!.supabase.escrituras).toHaveLength(1);
+    expect(estado.sesion!.supabase.escrituras[0].valores).toMatchObject({ corredor_id: ID.deluxe, codigo: "DLX-9" });
     soloPropias();
   });
 
-  it("casas: guardarPropiedad de la propia no deja cambiar corredor_id ni fotos desde el formulario", async () => {
-    await redirigeA(casas.guardarPropiedad(null, formulario({ id: ID.casa, codigo: "DLX-001", titulo: "Casa propia", tipo: "casa", operacion: "venta", precio: "100000", corredor_id: ID.otro, fotos: "[]" })));
+  it("casas: guardarBloqueCasa de la propia no deja cambiar corredor_id ni fotos desde el formulario", async () => {
+    expect(await casas.guardarBloqueCasa(formulario({ id: ID.casa, bloque: "precio", precio: "100.000", seguro: "si", corredor_id: ID.otro, fotos: "[]" }))).toMatchObject({ ok: true });
     const e = estado.sesion!.supabase.escrituras[0];
+    expect(e.valores).toMatchObject({ precio: 100000 });
     expect(e.valores).not.toHaveProperty("corredor_id");
     expect(e.valores).not.toHaveProperty("fotos");
     soloPropias();

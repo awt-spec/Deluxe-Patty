@@ -1,6 +1,7 @@
 import { telefonoBonito } from "@/lib/crm/perfil";
+import { enLista } from "@/lib/formato";
 import type { Conexion } from "@/lib/panel/ajustes-estado";
-import { enLista, horaEnQueLlega, horaPlanTexto } from "@/lib/panel/ajustes-reglas";
+import { horaEnQueLlega, horaPlanTexto } from "@/lib/panel/ajustes-reglas";
 import { rutaAjustes } from "@/lib/panel/ajustes-secciones";
 import { datosPuesta, estadoPuesta, leFalta, renglonesPuesta } from "@/lib/panel/puesta";
 import { EnergiaTarjeta } from "../energia";

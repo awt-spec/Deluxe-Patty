@@ -5,7 +5,6 @@ import {
   leerNumero,
   leerPrecioCasa,
   leerPropiedad,
-  moverFoto,
   normalizarTelefono,
   rutaDePropiedad,
   rutaFotoOriginal,
@@ -121,17 +120,6 @@ describe("fotos de una propiedad", () => {
       { url: "a", orden: 1 },
       { url: "b", orden: 2, mejorada_url: "b2" },
       { url: "c", orden: 3 },
-    ]);
-  });
-
-  it("cambia la principal, reordena y quita sin perder la mejorada", () => {
-    const tres = agregarFotos(fotos, ["c"]);
-    expect(moverFoto(tres, "c", "principal").map((f) => f.url)).toEqual(["c", "a", "b"]);
-    expect(moverFoto(tres, "b", "subir").map((f) => f.url)).toEqual(["b", "a", "c"]);
-    expect(moverFoto(tres, "c", "bajar").map((f) => f.url)).toEqual(["a", "b", "c"]);
-    expect(moverFoto(tres, "a", "quitar")).toEqual([
-      { url: "b", orden: 1, mejorada_url: "b2" },
-      { url: "c", orden: 2 },
     ]);
   });
 

@@ -218,7 +218,8 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
 
         {a.escribieron > 0 && <CifrasDelAnuncio a={a} ruta={ruta} />}
 
-        <Quieta>
+        {/* Mientras el título y su consejo se vean, son ellos los que no se mueven. */}
+        <Quieta hasta={70}>
           <Rejilla columnas="lateral">
             <Columna>
               {borrador && !cerrada && <ParaPublicarlo falta={texto.falta} casa={a.casa?.id ?? null} asistente={asistente} />}

@@ -1537,7 +1537,7 @@
   .u-foto-redonda[data-tamano="chico"] {
     width: 28px;
     height: 28px;
-    font-size: 12px;
+    font-size: var(--u-letra-mini);
   }
   .u-foto-redonda[data-tamano="grande"] {
     width: 56px;

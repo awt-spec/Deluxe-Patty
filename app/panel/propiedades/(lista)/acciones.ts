@@ -6,11 +6,12 @@ import { esId } from "@/app/panel/clientes/guardar";
 import type { Propiedad } from "@/lib/datos/tipos";
 import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { restaurar, type FilaSaber } from "@/lib/panel/cerebro";
-import { bien, mal, type Resultado } from "@/lib/panel/resultado";
+import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { abrir, sellar } from "@/lib/panel/sello";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { clientesParaElegir } from "@/lib/panel/visita-datos";
 import { opcionesDeCliente, type Opcion } from "@/lib/panel/visita-reglas";
+import { enLaLista } from "@/lib/propiedades/datos-casa";
 import { COLUMNAS_POR_UBICAR, guardarZona, NO_SE_PUDO_LA_ZONA, zonaElegida, type CasaPorUbicar } from "@/lib/sitio/confirmar-zona";
 import { PREFIJO_UBICACION } from "@/lib/sitio/ubicacion";
 import { campo, falla, NO_ENCONTRE_CASA } from "../ciclo-guardar";
@@ -49,11 +50,19 @@ async function lugarGuardado(supabase: SupabaseClient, corredorId: string, id: s
   return data ? lugarDe(data as Lugar) : null;
 }
 
+const MENUDAS = new Set(["de", "del", "la", "las", "el", "los", "y"]);
+/** Una que no está en la lista la va a ver un cliente tal cual: «san mateo de orotina» → «San Mateo de Orotina». */
+const conMayusculas = (zona: string) =>
+  zona === zona.toLowerCase() ? zona.replace(/\S+/g, (p, i: number) => (i > 0 && MENUDAS.has(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))) : zona;
+
 /** La zona elegida (`casa`, `zona`) queda en la casa y como algo que la asistente ya sabe: la importación del sitio la respeta. */
 export async function confirmarDondeQueda(f: FormData): Promise<Resultado> {
   const id = campo(f, "casa");
-  const zona = zonaElegida(f.get("zona"));
-  if (!zona) return mal("Elige la zona.", "zona");
+  // Si además de la caja viene un botón («¿Quisiste decir Escazú?»), vale lo que se tocó.
+  const elegida = zonaElegida(f.getAll("zona").at(-1));
+  if (!elegida) return mal("Elige la zona.", "zona");
+  const conocida = enLaLista(elegida);
+  const zona = conocida ? elegida : conMayusculas(elegida);
   if (!esId(id)) return mal(NO_ENCONTRE_CASA);
   const { supabase, corredor } = await sesionConCorredor();
   try {
@@ -61,6 +70,7 @@ export async function confirmarDondeQueda(f: FormData): Promise<Resultado> {
     if (error) throw new ErrorDatos("leer_casa", error.code, "");
     if (!data) return mal(NO_ENCONTRE_CASA);
     const casa = data as unknown as CasaPorUbicar & Lugar;
+    if (!conocida && zona !== casa.zona && !esSeguro(f)) return mal(`«${zona}» no está en la lista de zonas: no se podrá calcular cuánto se tarda en llegar.`, "zona", { seguir: "Guardarla así" });
     const prefijo = `${PREFIJO_UBICACION}${casa.codigo}`;
     const preguntas = await supabase.from("conocimiento").select("id, tema, respuesta, estado, updated_at").eq("corredor_id", corredor.id).like("tema", `${prefijo}%`).limit(10);
     if (preguntas.error) throw new ErrorDatos("leer_pregunta", preguntas.error.code, "");

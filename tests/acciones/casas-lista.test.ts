@@ -88,6 +88,21 @@ describe("¿Dónde queda esta casa?, sin salir de la lista", () => {
     expect(todoConCorredor()).toBe(true);
   });
 
+  it("una zona que no está en la lista se guarda, pero primero se avisa qué se pierde", async () => {
+    expect(await confirmar("orotina")).toEqual({ ok: false, error: expect.stringMatching(/^«Orotina» no está en la lista de zonas/), campo: "zona", seguir: "Guardarla así" });
+    expect(db.escrituras).toEqual([]);
+    expect(await confirmarDondeQueda(formulario({ casa: ID.casa, zona: "orotina", seguro: "si" }))).toMatchObject({ ok: true, aviso: "DP-LHD6L0 queda en Orotina." });
+    expect(casa().zona).toBe("Orotina");
+    expect(pregunta()).toMatchObject({ estado: "activo", respuesta: "Orotina" });
+    expect(todoConCorredor()).toBe(true);
+  });
+
+  it("si tocó «¿Quisiste decir Escazú?», vale eso y no lo que dejó escrito", async () => {
+    const f = formulario({ casa: ID.casa, zona: "escasu" });
+    f.append("zona", "Lindora");
+    expect(await confirmarDondeQueda(f)).toMatchObject({ ok: true, aviso: "DP-LHD6L0 queda en Lindora." });
+  });
+
   it("si no se pudo guardar, lo dice y la casa sigue igual", async () => {
     db.errorEn.conocimiento = { code: "XX000" };
     expect(await confirmar("Lindora")).toEqual({ ok: false, error: "No se pudo guardar la zona. Inténtalo de nuevo." });

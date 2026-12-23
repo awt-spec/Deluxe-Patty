@@ -2,6 +2,8 @@ import { etiquetaHorario, horaCorta } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { textoDeHistoria } from "@/lib/crm/actividades";
 import { esComoFue, leerDeCasa, loQueAnoto, montoDeOferta, seCancelo, tituloDeOferta } from "@/lib/crm/casas-historia";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
+import { mayuscula } from "@/lib/panel/agenda-vista";
 import { citar, cuerpoDe, resumenCuerpo } from "@/lib/panel/chat-reglas";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import type { Filtro } from "../opciones";
@@ -31,7 +33,6 @@ export interface Hecho {
 type SinFecha = Omit<Hecho, "fecha">;
 
 const ms = (iso: string) => Date.parse(iso);
-const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Lo que sigue a «Lo llamé: ». null si se tocó el botón y nada más. */
 const despuesDe = (texto: string, prefijo: RegExp) => mayuscula(texto.replace(prefijo, "").trim()) || null;
 /** "Casa en Escazú" de «Le propuse Casa en Escazú (P-001)». */
@@ -161,7 +162,7 @@ export function historiaDe(e: {
   return [
     ...hechos.sort((a, b) => ms(b.cuando) - ms(a.cuando)),
     { clave: "llego", clase: "llego", grupos: [], titulo: e.llego.frase, detalle: e.llego.detalle, cuando: e.llego.cuando, href: null } satisfies SinFecha,
-  ].map((h) => ({ ...h, fecha: cuandoCorto(h.cuando, ahora, zona, (d) => horaCorta(d, zona)) }));
+  ].map((h) => ({ ...h, titulo: sinPartirHora(h.titulo), detalle: h.detalle && sinPartirHora(h.detalle), fecha: cuandoCorto(h.cuando, ahora, zona, (d) => horaCorta(d, zona)) }));
 }
 
 /** Cuándo hizo la oferta que está en pie: la última que quedó anotada. */

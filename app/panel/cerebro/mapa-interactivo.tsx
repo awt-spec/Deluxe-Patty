@@ -6,7 +6,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { acomodar, ANCHO_TELEFONO, armar, DIBUJO, haciaLaDerecha, nombreCorto, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
+import { acomodar, ANCHO_TELEFONO, armar, DIBUJO, haciaLaDerecha, nombreCorto, nombreEntero, paso, vistaInicial, VISTA_SIN_MEDIR, type Arista, type Nodo, type Rama } from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe: la asistente al centro y alrededor cada fuente de la que aprende con sus elementos. Se arrastran los
 // círculos, se mueve y se acerca (rueda, dos dedos, botones o teclado), se prenden o apagan fuentes y cada una se abre o se recoge.
@@ -300,7 +300,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
                   tabIndex: 0,
                   role: n.href ? "link" : "button",
                   "aria-expanded": n.href ? undefined : abiertas.has(n.rama!),
-                  "aria-label": n.tipo === "rama" ? `${n.total} ${n.texto}` : n.texto,
+                  "aria-label": n.tipo === "rama" ? `${n.total} ${n.texto}` : nombreEntero(n.texto, n.letras ?? DIBUJO.letras),
                   onKeyDown: (e: React.KeyboardEvent) => {
                     if (e.key !== "Enter" && (e.key !== " " || n.href)) return;
                     e.preventDefault();

@@ -22,6 +22,8 @@ import { BotonEnlace, Nota } from "./ui/piezas";
 // resultado queda ahí mismo: fotos para descargar o reenviar, post e historia con la marca, ficha PDF o el video.
 
 type Resultado = { tipo: "fotos"; fotos: string[] } | { tipo: "ficha"; url: string; nombre: string };
+/** Cómo va una foto que se mandó a mejorar: en camino, lista, o por qué no se pudo. */
+type Mejora = { url?: string; falla?: string };
 
 const SIN_RED = "No se pudo. Revisa la conexión e inténtalo de nuevo.";
 const VER_CASAS = 30;
@@ -46,8 +48,8 @@ export function TarjetaHerramienta({
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [trabajando, setTrabajando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  // Mejorar con IA, foto por foto: la original → la mejorada (o "trabajando").
-  const [mejoradas, setMejoradas] = useState<Record<string, string | "trabajando">>({});
+  /** Mejorar con IA, foto por foto: por la dirección de la original. */
+  const [mejoras, setMejoras] = useState<Record<string, Mejora>>({});
   /** Cada elección lleva su número: lo que llega de una anterior (se tocó otra casa) se descarta. */
   const pedido = useRef(0);
 
@@ -96,6 +98,7 @@ export function TarjetaHerramienta({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir la tarjeta: la casa que nombra el mensaje se elige una vez
   }, []);
 
+  const fotos = resultado?.tipo === "fotos" ? resultado.fotos : null;
   const encontradas = useMemo(() => (casas ? filtrarCasas(casas, busqueda) : []), [casas, busqueda]);
 
   function cerrar() {
@@ -105,8 +108,8 @@ export function TarjetaHerramienta({
     const hecho: Record<string, () => string> = {
       fotos: () => `Te mostré las fotos de ${cual}.`,
       mejorar: () => {
-        // Las que siguen en camino también terminan y quedan en la casa.
-        const n = Object.keys(mejoradas).length;
+        // Las de esta casa, no las de otra que se haya abierto antes. Las que siguen en camino también terminan y quedan en ella.
+        const n = (fotos ?? []).filter((u) => mejoras[u] && !mejoras[u].falla).length;
         if (n === 0) return `No mejoré ninguna foto de ${cual}.`;
         return n === 1
           ? `Mejoré 1 foto de ${cual}. Queda junto a la original: revísala en la casa antes de publicarla.`
@@ -123,19 +126,14 @@ export function TarjetaHerramienta({
 
   /** La misma mejora de la casa (la original nunca se reemplaza); cada foto se paga una vez. */
   async function mejorarUna(url: string) {
-    if (!casa || mejoradas[url]) return;
-    setAviso(null);
-    setMejoradas((m) => ({ ...m, [url]: "trabajando" }));
-    const soltar = (motivo: string) => {
-      setAviso(motivo);
-      setMejoradas(({ [url]: _, ...resto }) => resto);
-    };
+    if (!casa || (mejoras[url] && !mejoras[url].falla)) return;
+    const poner = (m: Mejora) => setMejoras((todas) => ({ ...todas, [url]: m }));
+    poner({});
     try {
       const r = await mejorarFotoRedes(casa.id, url);
-      if (r.ok) setMejoradas((m) => ({ ...m, [url]: r.url }));
-      else soltar(r.motivo);
+      poner(r.ok ? { url: r.url } : { falla: r.motivo });
     } catch {
-      soltar("No pude mejorar la foto ahora. Inténtalo de nuevo en un rato.");
+      poner({ falla: "No pude mejorar la foto ahora. Inténtalo de nuevo en un rato." });
     }
   }
 
@@ -166,7 +164,6 @@ export function TarjetaHerramienta({
     }
   }
 
-  const fotos = resultado?.tipo === "fotos" ? resultado.fotos : null;
   return (
     <MarcoTarjeta titulo={NOMBRE_HERRAMIENTA[que]} detalle={casa?.titulo} alCerrar={cerrar} noEraEso={noEraEso}>
       {!casa && (
@@ -222,8 +219,9 @@ export function TarjetaHerramienta({
           <p className="u-suave">Más luz y color, sin cambiar nada de la casa. Revisa cada una antes de publicarla.</p>
           <div className="u-patty-galeria" data-ancha="si">
             {fotos.map((u, i) => {
-              const m = mejoradas[u];
-              const lista = m && m !== "trabajando" ? m : null;
+              const m = mejoras[u];
+              const lista = m?.url;
+              const enCamino = m !== undefined && !lista && !m.falla;
               return (
                 <figure key={u} className="u-patty-mejorar">
                   <a href={lista ?? u} target="_blank" rel="noreferrer" className="u-patty-foto" aria-label={`Abrir la foto ${i + 1}${lista ? ", mejorada" : ""}`}>
@@ -235,9 +233,14 @@ export function TarjetaHerramienta({
                         Mejorada: revísala
                       </span>
                     ) : (
-                      <button type="button" className="u-boton" data-tamano="chico" onClick={() => void mejorarUna(u)} disabled={m === "trabajando"} aria-label={`Mejorar la foto ${i + 1}`}>
-                        {m === "trabajando" ? "Mejorando…" : "Mejorar"}
+                      <button type="button" className="u-boton" data-tamano="chico" onClick={() => void mejorarUna(u)} disabled={enCamino} aria-label={`Mejorar la foto ${i + 1}`}>
+                        {enCamino ? "Mejorando…" : "Mejorar"}
                       </button>
+                    )}
+                    {m?.falla && (
+                      <p className="u-campo-error" role="alert">
+                        {m.falla}
+                      </p>
                     )}
                   </figcaption>
                 </figure>

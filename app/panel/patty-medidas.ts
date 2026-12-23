@@ -20,6 +20,7 @@ export function useTelefono(): boolean {
 
 /** Lo que va arriba, fijo o no: el chat empieza donde termina lo que se ve de esto. */
 const ARRIBA = [".marco.tema > .banda-demo", ".marco.tema > .u-barra"];
+export const finDeArriba = () => Math.max(0, ...ARRIBA.map((s) => document.querySelector(s)?.getBoundingClientRect()).map((r) => (r?.height ? r.bottom : 0)));
 const NOMBRES = ["--patty-arriba", "--patty-teclado", "--patty-corrido"] as const;
 
 /**
@@ -35,12 +36,11 @@ export function useMedidas(activo: boolean, ruta: string) {
     let cuadro = 0;
     const medir = () => {
       cuadro = 0;
-      const arriba = Math.max(0, ...ARRIBA.map((s) => document.querySelector(s)?.getBoundingClientRect()).map((r) => (r?.height ? r.bottom : 0)));
       // Con la página ampliada con los dedos, lo que falta no es teclado.
       const sinAmpliar = !vista || Math.abs(vista.scale - 1) < 0.05;
       const teclado = vista && sinAmpliar ? Math.max(0, window.innerHeight - vista.height - vista.offsetTop) : 0;
       const corrido = vista && sinAmpliar ? Math.max(0, vista.offsetTop) : 0;
-      [arriba, teclado, corrido].forEach((v, i) => raiz.style.setProperty(NOMBRES[i]!, `${Math.round(v)}px`));
+      [finDeArriba(), teclado, corrido].forEach((v, i) => raiz.style.setProperty(NOMBRES[i]!, `${Math.round(v)}px`));
     };
     const pedir = () => {
       cuadro ||= requestAnimationFrame(medir);

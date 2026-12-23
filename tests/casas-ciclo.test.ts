@@ -6,6 +6,7 @@ import {
   avisoDeRecordatorios,
   avisoDeVisitas,
   dudaDeOtraVenta,
+  dudaDePausar,
   dudaDePrecio,
   leerHasta,
   mensajeYaNoEsta,
@@ -155,6 +156,34 @@ describe("cómo se cuentan las visitas", () => {
     expect(avisoDeVisitas({ ...nada, fallaron: [ana] })).toBe("No pude cancelar la visita de Ana Mora: revísala en la agenda.");
     expect(avisoDeVisitas(nada)).toBe("");
   });
+
+  // Se nombra a las personas, no a las visitas.
+  const otraDeAna = { ...ana, id: "v3" };
+  it("quien tiene dos visitas sale una sola vez, y en singular", () => {
+    const deAna = (aviso: "si" | "no" | "no_se" | null, x: Partial<typeof ana> = {}) => [ana, otraDeAna].map((v) => ({ ...v, ...x, aviso }));
+    expect(avisoDeVisitas({ ...nada, canceladas: deAna("si") })).toBe("Cancelé las 2 visitas de Ana Mora y le avisé por WhatsApp.");
+    expect(avisoDeVisitas({ ...nada, canceladas: deAna("no") })).toBe("Cancelé las 2 visitas de Ana Mora. No le pude avisar: escríbele tú.");
+    expect(avisoDeVisitas({ ...nada, canceladas: deAna("no_se") })).toBe("Cancelé las 2 visitas de Ana Mora. No sé si le llegó el aviso: míralo en su chat.");
+    expect(avisoDeVisitas({ ...nada, canceladas: deAna(null) })).toBe("Cancelé las 2 visitas de Ana Mora: no le escribí.");
+    expect(avisoDeVisitas({ ...nada, canceladas: deAna(null, { porGoogle: true }) })).toBe("Cancelé las 2 visitas de Ana Mora: no le escribí, pero Google le manda la cancelación por correo.");
+    expect(avisoDeVisitas({ ...nada, canceladas: [...deAna("no"), { ...luis, aviso: "no" }] })).toBe("Cancelé 3 visitas. No les pude avisar a Ana Mora y Luis Solano: escríbeles tú.");
+    expect(avisoDeVisitas({ ...nada, fallaron: [ana, otraDeAna] })).toBe("No pude cancelar las 2 visitas de Ana Mora: revísalas en la agenda.");
+    expect(avisoDeVisitas({ ...nada, quedan: [ana, otraDeAna] })).toBe("Siguen en la agenda las 2 visitas de Ana Mora.");
+    expect(avisoDeVisitas({ ...nada, quedan: [ana, otraDeAna, luis] })).toBe("Siguen en la agenda 3 visitas a esta casa: Ana Mora y Luis Solano.");
+    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana, otraDeAna] })).toBe("Sigue en la agenda la visita de Luis Solano. Las de Ana Mora, que se queda con la casa, no las toqué.");
+    expect(avisoDeVisitas({ ...nada, suyas: [ana, otraDeAna] })).toBe("Las 2 visitas de Ana Mora siguen en la agenda.");
+  });
+  it("dos que se llaman igual son dos personas", () => {
+    const tocaya = { ...ana, clienteId: "ana2" };
+    expect(avisoDeVisitas({ ...nada, canceladas: [ana, tocaya].map((v) => ({ ...v, aviso: "si" as const })) })).toBe("Cancelé 2 visitas y les avisé por WhatsApp.");
+    expect(avisoDeVisitas({ ...nada, quedan: [ana, tocaya] })).toBe("Siguen en la agenda 2 visitas a esta casa: Ana Mora y Ana Mora.");
+    expect(avisoAlDeshacer({ avisados: [ana, tocaya] })).toMatch(/ya les había avisado\.$/);
+  });
+  it("antes de pausarla dice de quién son y que no se cancelan", () => {
+    expect(dudaDePausar([ana])).toBe("Tiene una visita por venir, la de Ana Mora. Pausarla no la cancela.");
+    expect(dudaDePausar([ana, otraDeAna])).toBe("Tiene 2 visitas por venir, las de Ana Mora. Pausarla no las cancela.");
+    expect(dudaDePausar([ana, luis])).toBe("Tiene 2 visitas por venir: Ana Mora y Luis Solano. Pausarla no las cancela.");
+  });
 });
 
 describe("los recordatorios para ofrecerles otra", () => {
@@ -244,8 +273,10 @@ describe("al deshacer", () => {
   it("dice lo que no volvió a como estaba", () => {
     expect(avisoAlDeshacer({})).toBe("Listo, quedó como estaba.");
     expect(avisoAlDeshacer({ nuevo: "Rosa Vega" })).toBe("Listo, quedó como estaba. Rosa Vega sigue en tus clientes.");
-    expect(avisoAlDeshacer({ avisados: ["Ana Mora"] })).toBe("Listo, quedó como estaba. La visita de Ana Mora sigue cancelada: ya le había avisado.");
-    expect(avisoAlDeshacer({ avisados: ["Ana Mora", "Luis Solano"] })).toBe("Listo, quedó como estaba. Las visitas de Ana Mora y Luis Solano siguen canceladas: ya les había avisado.");
+    const ana = { clienteId: "ana", cliente: "Ana Mora" };
+    expect(avisoAlDeshacer({ avisados: [ana] })).toBe("Listo, quedó como estaba. La visita de Ana Mora sigue cancelada: ya le había avisado.");
+    expect(avisoAlDeshacer({ avisados: [ana, ana] })).toBe("Listo, quedó como estaba. Las 2 visitas de Ana Mora siguen canceladas: ya le había avisado.");
+    expect(avisoAlDeshacer({ avisados: [ana, ana, { clienteId: "luis", cliente: "Luis Solano" }] })).toBe("Listo, quedó como estaba. Las visitas de Ana Mora y Luis Solano siguen canceladas: ya les había avisado.");
     expect(avisoAlDeshacer({ sinReponer: [{ cliente: "Luis Solano", motivo: "A la hora de antes ya hay otra visita." }], anuncioSigue: true })).toBe(
       "Listo, quedó como estaba. La visita de Luis Solano sigue cancelada. A la hora de antes ya hay otra visita. El anuncio sigue pausado: cámbialo en Anuncios.",
     );

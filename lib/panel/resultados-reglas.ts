@@ -5,6 +5,7 @@ import { porcentaje } from "../crm/contable";
 import { hayMonto, montoExacto, type Moneda, type Montos } from "../crm/dinero";
 import { telefonoBonito, type Etapa } from "../crm/perfil";
 import { filasDeCierre, NOMBRE_ORIGEN, type FilaCierre, type Resultados, type Tipo, type Trato } from "../crm/resultados";
+import { enLista } from "../formato";
 import { compacto, miles } from "./formato-panel";
 import { contraLista } from "./inicio-reglas";
 import type { CeldaExcel } from "./lista-excel";
@@ -17,8 +18,6 @@ import { MINIMO_REVISADAS } from "./puesta";
 
 /** "1 cierre", "4 cierres". `ninguno`: cómo se dice el cero donde "0 cerraron" suena a máquina. */
 export const cuantos = (n: number, uno: string, varios: string, ninguno?: string) => (n === 0 && ninguno ? ninguno : `${miles(n)} ${n === 1 ? uno : varios}`);
-/** "a, b y c". */
-export const enLista = (partes: string[]) => (partes.length < 2 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)!}`);
 export const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export const nombreDe = (c: { nombre: string | null; telefono: string }) => c.nombre?.trim() || telefonoBonito(c.telefono);
 

@@ -91,12 +91,12 @@ function Visita({ v }: { v: VisitaEnPantalla }) {
               </button>
             )}
             {v.situacion === "por_venir" && (
-              <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`} chico etiqueta={`Mover la visita de ${v.cliente}`}>
+              <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`} chico etiqueta={`Moverla: visita de ${v.cliente}`}>
                 Moverla
               </BotonEnlace>
             )}
             {v.anotar && (
-              <ComoTeFue visita={v.anotar} chico tipo={v.situacion === "sin_anotar" ? "suave" : undefined} etiqueta={`¿Cómo te fue con ${v.cliente}?`}>
+              <ComoTeFue visita={v.anotar} chico tipo={v.situacion === "sin_anotar" ? "suave" : undefined} etiqueta={`${hecha ? "Anotar qué dijo" : "¿Cómo te fue?"} Visita de ${v.cliente}`}>
                 {hecha ? "Anotar qué dijo" : "¿Cómo te fue?"}
               </ComoTeFue>
             )}

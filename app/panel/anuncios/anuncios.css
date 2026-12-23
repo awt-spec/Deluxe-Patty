@@ -592,3 +592,17 @@
     min-height: 0;
   }
 }
+/* A 320 px, con la foto, al motivo le quedaban 60 y se partían las palabras. */
+@media (max-width: 344px) {
+  .u-anuncios-tarea {
+    grid-template: "nombre nombre" auto "motivo boton" minmax(44px, auto) / minmax(0, 1fr) auto;
+  }
+  .u-anuncios-tarea > .u-anuncios-foto {
+    display: none;
+  }
+  /* La pregunta del final no cabe en un renglón. */
+  .u-anuncios-tabla .u-tarjeta-pie .u-boton {
+    white-space: normal;
+    text-align: left;
+  }
+}

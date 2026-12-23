@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useCallback, useMemo, useRef, useState } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Etapa } from "@/lib/crm/perfil";
 import type { Resultado } from "@/lib/panel/resultado";
 import { Atendido } from "../../conversaciones/atendido";
@@ -50,14 +50,26 @@ export function useFicha(): FichaViva {
   return ficha;
 }
 
+/** Lo que tiene el foco al abrir una ventana. Si es una opción de un menú, el botón del menú: la opción ya no va a estar al cerrarla. */
+function conElFoco(): HTMLElement | null {
+  const e = document.activeElement;
+  const suyo = e?.closest(".u-menu")?.querySelector("button") ?? e;
+  return suyo instanceof HTMLElement ? suyo : null;
+}
+
 type DeLasVentanas = Pick<Ficha, "id" | "alias" | "nombre" | "telefono" | "telefonoBonito" | "email" | "etapa" | "chat" | "asistente" | "porCancelar" | "repetido" | "perdida" | "comparables" | "recordatorio">;
 
 export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vista; children: React.ReactNode }) {
   const { id, alias, etapa } = f;
   const [ventana, setVentana] = useState<Ventana | null>(null);
   const [duda, setDuda] = useState<{ texto: string; seguir: string; hacer: () => void } | null>(null);
+  const desde = useRef<HTMLElement | null>(null);
+  const abrir = useCallback((cual: Ventana) => {
+    desde.current = conElFoco();
+    setVentana(cual);
+  }, []);
   const cerrar = useCallback(() => setVentana(null), []);
-  const anotar = useCallback(() => setVentana("anotar"), []);
+  const anotar = useCallback(() => abrir("anotar"), [abrir]);
   const pestanas = usePestanas(ver, anotar);
 
   const { hacer: correr, ocupado } = useAccion();
@@ -85,6 +97,7 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
     async (casa: string | null) => {
       if (pidiendo.current) return;
       pidiendo.current = true;
+      desde.current = conElFoco();
       setMandando({ casa });
       try {
         const r = await fetch(`/panel/clientes/${encodeURIComponent(id)}/para-mandar`, { cache: "no-store" });
@@ -101,6 +114,13 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
     [id],
   );
 
+  const algoAbierto = !!ventana || !!duda || !!envio?.abierto;
+  useEffect(() => {
+    // Al cerrarse, una ventana devuelve el foco sola. Si salió de un menú o de un botón que se apagó, no tiene a dónde: se le dice.
+    const foco = document.activeElement;
+    if (!algoAbierto && (!foco || foco === document.body || foco.closest("dialog:not([open])"))) desde.current?.focus({ preventScroll: true });
+  }, [algoAbierto]);
+
   const { ver: pestana, tel, cambiar, irA } = pestanas;
   const ficha = useMemo<FichaViva>(
     () => ({
@@ -108,17 +128,18 @@ export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vi
       tel,
       cambiar,
       irA,
-      abrir: setVentana,
+      abrir,
       mover: (a) => {
-        if (a === "cerrado" || a === "perdido") setVentana(a === "cerrado" ? "cerrar" : "perder");
-        else if (a !== etapa) pasar(a);
+        if (a === "cerrado" || a === "perdido") return abrir(a === "cerrado" ? "cerrar" : "perder");
+        desde.current = conElFoco();
+        if (a !== etapa) pasar(a);
       },
       hacer,
       ocupado,
       mandar,
       mandando,
     }),
-    [pestana, tel, cambiar, irA, etapa, pasar, hacer, ocupado, mandar, mandando],
+    [pestana, tel, cambiar, irA, abrir, etapa, pasar, hacer, ocupado, mandar, mandando],
   );
 
   return (

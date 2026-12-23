@@ -67,3 +67,20 @@ export function resumenParaGlobo(texto: string, max = 260): string {
     .trim();
   return plano.length > max ? `${plano.slice(0, max - 1).trimEnd()}…` : plano;
 }
+
+export type Caja = { top: number; left: number; width: number; height: number };
+
+/** Una lista o una sección que llena la pantalla: centrada no dejaría ver ni su título. */
+export const esAlta = (alto: number, ventana: number) => alto > ventana * 0.4;
+
+/** Dónde queda cada cosa sin taparse: qué parte se señala (de algo muy alto, su título), la nota al lado y el globo en la otra mitad. */
+export function acomodar(caja: Caja, ventana: number): { punto: Caja; nota: { top: number } | { bottom: number }; lado: "arriba" | "abajo" } {
+  const punto = esAlta(caja.height, ventana) ? { ...caja, height: 80 } : caja;
+  const debajo = punto.top + punto.height + 14;
+  return {
+    punto,
+    // Debajo de lo que señala; si no cabe, encima.
+    nota: debajo > ventana - 90 ? { bottom: ventana - punto.top + 14 } : { top: debajo },
+    lado: punto.top < ventana * 0.42 ? "abajo" : "arriba",
+  };
+}

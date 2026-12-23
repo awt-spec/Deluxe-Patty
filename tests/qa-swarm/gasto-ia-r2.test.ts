@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, Redireccion, conAlertasReales, estado, formulario, supabaseFalso } from "../acciones/entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso } from "../acciones/entorno";
 
 // QA swarm, ronda 2: topes de gasto de IA (día y mes, tope 0 = apagado) y Energía.
 // Foco nuevo: el gasto que SÍ se pagó tiene que sumar en uso_diario / uso_mensual (registrarUso), porque los topes
@@ -59,7 +59,7 @@ const repo = {
   conocimientoActivo: vi.fn(async () => []),
 };
 const depsFalsas = () => ({ repo, cerebro, fotos, registrar, whatsapp: {} });
-vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => depsFalsas(), dependencias: () => depsFalsas() }));
+vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => depsFalsas(), dependencias: () => depsFalsas(), alertar: vi.fn(), esperarAlertas: async () => {} }));
 
 // Gmail: dobles (nunca se llama a Google).
 const google = {
@@ -91,6 +91,7 @@ const { corredorBase } = await import("../dobles");
 const { procesarCorreos } = await import("@/lib/google/correo");
 const { ESTILOS } = await import("@/lib/fotos/editor");
 const accionesCasa = await import("@/app/panel/propiedades/acciones");
+const { prepararAnuncioDeCasa } = await import("@/app/panel/anuncios/preparar-acciones");
 const { armarCasaDesdeTexto } = await import("@/app/panel/patty-casa-sitio-acciones");
 const { crearMensajesDueno } = await import("@/app/panel/duenos/acciones");
 const estudio = await import("@/app/panel/propiedades/[id]/redes/acciones");
@@ -266,7 +267,8 @@ describe("Lo pagado en una respuesta rechazada (RechazoModelo) suma al gasto", (
 
   it("arreglado: preparar anuncio desde el panel no anota el costo de la respuesta rechazada", async () => {
     cerebro.prepararAnuncio.mockRejectedValueOnce(rechazo());
-    await expect(accionesCasa.prepararAnuncioPanel(formulario({ id: ID.casa }))).rejects.toBeInstanceOf(Redireccion);
+    estado.admin.tablas.propiedades = [casa];
+    expect((await prepararAnuncioDeCasa(formulario({ casa: ID.casa }))).ok).toBe(false);
     expect(cerebro.prepararAnuncio).toHaveBeenCalledTimes(1);
     expect(anotoElCosto()).toBe(true);
   });

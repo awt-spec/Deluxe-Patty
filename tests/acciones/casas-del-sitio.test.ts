@@ -1,7 +1,7 @@
 // Una casa que viene del sitio web (código DP-XXXXXX): lo que la corredora marca en el portal no se deshace con la
 // importación de cada 10 minutos, y lo que el sitio va a volver a escribir no se deja cambiar en silencio.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, formulario, redirigeA, supabaseFalso, type SupabaseFalso } from "./entorno";
+import { ID, estado, formulario, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 vi.mock("next/navigation", () => import("./mocks/navegacion"));
 vi.mock("next/cache", () => import("./mocks/cache"));
@@ -11,7 +11,8 @@ vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 vi.mock("@/lib/asistente/dependencias", () => import("./mocks/dependencias"));
 
-const casas = await import("@/app/panel/propiedades/acciones");
+const { guardarBloqueCasa } = await import("@/app/panel/propiedades/nueva/acciones");
+const { ordenarFotosCasa, quitarFotosCasa } = await import("@/app/panel/propiedades/[id]/acciones");
 const { filaDesdeSitio, sincronizarSitio } = await import("@/lib/sitio/importar");
 type CasaSitio = import("@/lib/sitio/importar").CasaSitio;
 
@@ -82,14 +83,20 @@ afterEach(() => {
 const casa = () => db.tablas.propiedades.find((p) => p.id === ID.casa)!;
 const claves = () => db.tablas.alertas.map((a) => String(a.clave));
 const importar = (lista: CasaSitio[] = exporta ?? []) => sincronizarSitio(db as never, { id: ID.deluxe }, lista, HOST);
-const marcar = (valor: string, extra: Record<string, string> = {}) => redirigeA(casas.cambiarEstado(formulario({ id: ID.casa, estado: valor, ...extra })));
+/** Lo que contestó: el aviso, o por qué no. */
+const dicho = async (r: Promise<Awaited<ReturnType<typeof guardarBloqueCasa>>>) => {
+  const x = await r;
+  return x.ok ? x.aviso : x.error;
+};
+const marcar = (valor: string) => dicho(guardarBloqueCasa(formulario({ id: ID.casa, bloque: "otros", estado: valor })));
 
-/** El formulario tal como lo manda la pantalla: cada dato como se ve, más lo que la persona cambió. */
+/** Todos los datos tal como se ven, más lo que la persona cambió. */
 function comoSeVe(cambios: Record<string, string> = {}) {
   const c = casa() as Record<string, unknown>;
   const n = (v: unknown) => (v == null ? "" : String(v).replace(".", ","));
   return formulario({
     id: ID.casa,
+    bloque: "otros",
     codigo: String(c.codigo),
     estado: String(c.estado),
     titulo: String(c.titulo),
@@ -124,7 +131,7 @@ describe("Casa del sitio: el estado que pone la corredora se queda", () => {
   });
 
   it("los demás datos siguen llegando del sitio, y el aviso dice que allá sigue publicada", async () => {
-    expect(decodeURIComponent(await marcar("vendida"))).toBe(`/panel/propiedades/${ID.casa}?aviso=Listo, queda como vendida. Si en tu sitio sigue publicada, cámbiala también allá.`);
+    expect(await marcar("vendida")).toBe("Listo, queda como vendida. Si en tu sitio sigue publicada, cámbiala también allá.");
     await importar([enSitio({ precio: 850000 })]);
     expect(casa()).toMatchObject({ estado: "vendida", precio: 850000 });
   });
@@ -139,7 +146,7 @@ describe("Casa del sitio: el estado que pone la corredora se queda", () => {
 
   it("al volver a ofrecerla se quita la marca y manda otra vez el sitio", async () => {
     await marcar("vendida");
-    expect(decodeURIComponent(await marcar("activa", { volver_a: "lista" }))).toBe("/panel/propiedades?aviso=Listo, la casa vuelve a estar en oferta.");
+    expect(await marcar("activa")).toBe("Listo, la casa vuelve a estar en oferta.");
     expect(casa().estado).toBe("activa");
     expect(claves()).toEqual([]);
     await importar([enSitio({ oculta: true })]);
@@ -155,7 +162,7 @@ describe("Casa del sitio: el estado que pone la corredora se queda", () => {
   ])("si el sitio la tiene %s, no se vuelve a ofrecer desde aquí y se dice por qué", async (_como, cambio, aviso) => {
     await marcar("inactiva");
     exporta = cambio ? [enSitio(cambio)] : [];
-    expect(decodeURIComponent(await marcar("activa"))).toMatch(aviso);
+    expect(await marcar("activa")).toMatch(aviso);
     expect(casa().estado).toBe("inactiva");
     // La marca sí se quita: cuando el sitio la vuelva a ofrecer, aquí vuelve sola.
     expect(claves()).toEqual([]);
@@ -172,29 +179,28 @@ describe("Casa del sitio: el estado que pone la corredora se queda", () => {
 
   it("si la marca no se puede guardar, la casa no cambia y se dice", async () => {
     db.errorEn.alertas = { code: "XX000" };
-    expect(decodeURIComponent(await marcar("vendida"))).toMatch(/No se pudo cambiar el estado/);
+    expect(await marcar("vendida")).toMatch(/No se pudo cambiar el estado/);
     expect(casa().estado).toBe("activa");
   });
 
   it("con una casa de otro corredor o un estado inventado no se escribe nada", async () => {
-    await redirigeA(casas.cambiarEstado(formulario({ id: ID.casaAjena, estado: "vendida" })));
+    await guardarBloqueCasa(formulario({ id: ID.casaAjena, bloque: "otros", estado: "vendida" }));
     await marcar("regalada");
     expect(db.escrituras).toEqual([]);
   });
 
   it("una casa hecha en el portal cambia como siempre, sin marca", async () => {
     casa().codigo = "P-001";
-    expect(decodeURIComponent(await marcar("vendida"))).toMatch(/aviso=Estado actualizado\.$/);
+    expect(await marcar("vendida")).toBe("Quedó como vendida.");
     expect(casa().estado).toBe("vendida");
     expect(claves()).toEqual([]);
   });
 });
 
-describe("Casa del sitio: el formulario no deja perder lo que se escribe", () => {
-  const guardar = (f: FormData) => casas.guardarPropiedad(null, f);
+describe("Casa del sitio: no se deja perder lo que se escribe", () => {
 
   it("tal como se ve no hay cambios: guarda sin tocar nada", async () => {
-    expect(decodeURIComponent(await redirigeA(guardar(comoSeVe())))).toMatch(/aviso=Guardado\.$/);
+    expect(await dicho(guardarBloqueCasa(comoSeVe()))).toBe("No había cambios.");
     expect(db.escrituras).toEqual([]);
   });
 
@@ -203,28 +209,30 @@ describe("Casa del sitio: el formulario no deja perder lo que se escribe", () =>
     [{ precio: "850.000", descripcion: "Otra descripción" }, "el precio y la descripción"],
     [{ titulo: "Título de la corredora", banos: "4", amenidades: "piscina" }, "el título, los baños y las amenidades"],
   ])("un dato que pone el sitio no se guarda: dice cuál y dónde se cambia (%o)", async (cambios, nombres) => {
-    const r = await guardar(comoSeVe({ ...cambios, estado: "vendida" }));
-    expect(r?.motivo).toBe(`Los datos de esta casa vienen de tu sitio. Cambia allá ${nombres} y en unos minutos se pone al día aquí; si lo cambias aquí, se pierde.`);
-    expect(r?.datos).toMatchObject(cambios);
+    expect(await guardarBloqueCasa(comoSeVe({ ...cambios, estado: "vendida" }))).toEqual({
+      ok: false,
+      campo: Object.keys(cambios)[0],
+      error: `Los datos de esta casa vienen de tu sitio. Cambia allá ${nombres} y en unos minutos se pone al día aquí; si lo cambias aquí, se pierde.`,
+    });
     expect(db.escrituras).toEqual([]);
   });
 
   it("no deja cambiar el código (la importación crearía la casa otra vez)", async () => {
-    expect((await guardar(comoSeVe({ codigo: "MI-CASA" })))?.motivo).toMatch(/El código de esta casa es el de tu sitio/);
+    expect(await guardarBloqueCasa(comoSeVe({ codigo: "MI-CASA" }))).toMatchObject({ ok: false, error: expect.stringContaining("El código de esta casa es el de tu sitio") });
     expect(db.escrituras).toEqual([]);
   });
 
   it("el estado sí se guarda, con su marca, aunque la pantalla no mande los datos del sitio", async () => {
-    await redirigeA(guardar(comoSeVe({ estado: "reservada" })));
+    await guardarBloqueCasa(comoSeVe({ estado: "reservada" }));
     await importar();
     expect(casa().estado).toBe("reservada");
-    await redirigeA(guardar(formulario({ id: ID.casa, estado: "vendida" })));
+    await marcar("vendida");
     await importar();
     expect(casa().estado).toBe("vendida");
   });
 
   it("la zona sí se guarda y la importación la respeta, con su cantón y su distrito", async () => {
-    await redirigeA(guardar(comoSeVe({ zona: "guachipelin" })));
+    await guardarBloqueCasa(comoSeVe({ zona: "guachipelin" }));
     expect(casa()).toMatchObject({ zona: "Guachipelín", canton: "Escazú", distrito: "San Rafael" });
     await importar();
     expect(casa()).toMatchObject({ zona: "Guachipelín", canton: "Escazú", distrito: "San Rafael", estado: "activa" });
@@ -234,15 +242,12 @@ describe("Casa del sitio: el formulario no deja perder lo que se escribe", () =>
     exporta = [];
     await importar();
     expect(casa().estado).toBe("inactiva");
-    expect((await guardar(comoSeVe({ precio: "850000", estado: "activa" })))?.motivo).toMatch(/ya no está en tu sitio/);
-    await redirigeA(guardar(comoSeVe({ precio: "850000", estado: "activa", codigo: "P-014" })));
+    const bloque = (nombre: string, datos: Record<string, string>) => guardarBloqueCasa(formulario({ id: ID.casa, bloque: nombre, ...datos }));
+    expect(await bloque("precio", { precio: "850.000", moneda: "USD" })).toMatchObject({ ok: true });
+    expect(await marcar("activa")).toMatch(/ya no está en tu sitio/);
+    expect(await bloque("otros", { codigo: "P-014", estado: "activa" })).toMatchObject({ ok: true });
     await importar();
     expect(casa()).toMatchObject({ codigo: "P-014", precio: 850000, estado: "activa" });
-  });
-
-  it("con una casa de otro corredor no hace nada", async () => {
-    await redirigeA(guardar(formulario({ id: ID.casaAjena, estado: "vendida" })));
-    expect(db.escrituras).toEqual([]);
   });
 });
 
@@ -251,7 +256,8 @@ describe("Casa del sitio: las fotos de allá y su orden", () => {
   const copia = (n: number) => `https://fotos.publicas/${ID.deluxe}/${ID.casa}/originales/web-${n}.jpg`;
   const propia = (n: number) => `https://fotos.publicas/${ID.deluxe}/${ID.casa}/originales/${n}-abc.jpg`;
   const urls = () => (casa().fotos as { url: string }[]).map((f) => f.url);
-  const mover = (url: string, accion: string) => redirigeA(casas.ordenarFoto(formulario({ id: ID.casa, url, accion })));
+  const ordenar = (...orden: string[]) => ordenarFotosCasa(formulario({ id: ID.casa, orden: JSON.stringify(orden) }));
+  const quitar = (url: string) => quitarFotosCasa(formulario({ id: ID.casa, urls: JSON.stringify([url]) }));
 
   beforeEach(() => {
     exporta = [enSitio({ imagenes: [delSitio(1), delSitio(2)] })];
@@ -264,22 +270,19 @@ describe("Casa del sitio: las fotos de allá y su orden", () => {
   });
 
   it.each([
-    ["quitar una del sitio", copia(1), "quitar"],
-    ["cambiar el orden de las del sitio", copia(2), "principal"],
-    ["poner una propia antes que las del sitio", propia(3), "subir"],
-  ])("%s se perdería en minutos: no se guarda y se dice dónde se cambia", async (_que, url, accion) => {
-    const destino = await mover(url, accion);
-    // El aviso va antes del ancla: detrás del # el navegador no lo lee y la persona no se entera.
-    expect(destino).toMatch(new RegExp(`^/panel/propiedades/${ID.casa}\\?aviso=[^#]+#fotos$`));
-    expect(decodeURIComponent(destino)).toMatch(/Las fotos del sitio y su orden se cambian en tu sitio/);
+    ["quitar una del sitio", () => quitar(copia(1))],
+    ["cambiar el orden de las del sitio", () => ordenar(copia(2), copia(1), propia(3), propia(4))],
+    ["poner una propia antes que las del sitio", () => ordenar(copia(1), propia(3), copia(2), propia(4))],
+  ])("%s se perdería en minutos: no se guarda y se dice dónde se cambia", async (_que, hacer) => {
+    expect(await hacer()).toMatchObject({ ok: false, error: expect.stringContaining("Las fotos del sitio y su orden se cambian en tu sitio") });
     expect(db.escrituras).toEqual([]);
   });
 
   it("las que subió aquí sí se ordenan y se quitan, y la importación lo respeta", async () => {
-    expect(await mover(propia(4), "subir")).toBe(`/panel/propiedades/${ID.casa}#fotos`);
+    expect(await ordenar(copia(1), copia(2), propia(4), propia(3))).toMatchObject({ ok: true });
     await importar();
     expect(urls()).toEqual([copia(1), copia(2), propia(4), propia(3)]);
-    await mover(propia(3), "quitar");
+    await quitar(propia(3));
     await importar();
     expect(urls()).toEqual([copia(1), copia(2), propia(4)]);
     // Y la versión mejorada de una foto del sitio no se pierde.
@@ -288,13 +291,8 @@ describe("Casa del sitio: las fotos de allá y su orden", () => {
 
   it("si el sitio ya no lista la casa, sus fotos se ordenan como en cualquier otra", async () => {
     exporta = [];
-    await mover(copia(2), "principal");
+    await ordenar(copia(2), copia(1), propia(3), propia(4));
     expect(urls().slice(0, 2)).toEqual([copia(2), copia(1)]);
-  });
-
-  it("lo que pasó con una foto hecha con IA también se avisa donde se lee (antes del ancla)", async () => {
-    const destino = await redirigeA(casas.amueblarFoto(formulario({ id: ID.casa, url: copia(1) })));
-    expect(destino).toMatch(new RegExp(`^/panel/propiedades/${ID.casa}\\?aviso=[^#]+#fotos$`));
   });
 
   it("en una casa del portal no se le pregunta nada al sitio", async () => {
@@ -303,7 +301,7 @@ describe("Casa del sitio: las fotos de allá y su orden", () => {
       { url: propia(3), orden: 1 },
       { url: propia(4), orden: 2 },
     ];
-    await mover(propia(4), "principal");
+    await ordenar(propia(4), propia(3));
     expect(urls()).toEqual([propia(4), propia(3)]);
     expect(fetch).not.toHaveBeenCalled();
   });

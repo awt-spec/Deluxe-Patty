@@ -66,7 +66,9 @@ export function VistaContesta({
               suena.map((h) => (
                 <div key={h.id} className="u-cerebro-charla">
                   <p className="u-cerebro-charla-quien">
-                    <Enlace href={`/panel/conversaciones/${h.conversacionId}`}>{nombreDe(h.cliente)}</Enlace>
+                    <Enlace href={`/panel/conversaciones/${h.conversacionId}`}>
+                      <span className="u-cerebro-dos">{nombreDe(h.cliente)}</span>
+                    </Enlace>
                     <Cuando iso={h.cuando} ahora={ahora} zona={zona} />
                   </p>
                   <p className="u-cerebro-globo" data-de="cliente">

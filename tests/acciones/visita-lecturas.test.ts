@@ -45,7 +45,7 @@ describe("Entre quiénes y qué casas se elige", () => {
     const clientes = await clientesParaElegir(sesion(), corredor);
     expect(clientes.map((c) => c.nombre).sort()).toEqual(["Darío Solano", "Laura Mora", "Marta Ríos"]);
     const laura = clientes.find((c) => c.nombre === "Laura Mora")!;
-    expect(laura).toMatchObject({ id: ID.cliente, chat: ID.conversacion, busca: {}, interes: null });
+    expect(laura).toMatchObject({ id: ID.cliente, chat: ID.conversacion, busca: {}, interes: null, cerro: null });
     expect(Date.parse(laura.escribio!)).toBe(Date.parse(local("2026-11-16T08:00")));
     expect(clientes.find((c) => c.id === PERDIDO)).toMatchObject({ etapa: "perdido", chat: null, escribio: null });
   });
@@ -84,7 +84,20 @@ describe("Entre quiénes y qué casas se elige", () => {
   });
 
   it("la hoja de una visita ajena sale vacía", async () => {
-    expect(await leerFichaDeVisita(sesion(), corredor, ID.citaAjena)).toEqual({ casa: null, interes: null, escribio: null });
+    expect(await leerFichaDeVisita(sesion(), corredor, ID.citaAjena)).toEqual({ casa: null, interes: null, cerro: null, escribio: null });
+  });
+
+  it("de quien ya cerró, la casa del cierre; si no se anotó, la que le interesaba", async () => {
+    const quien = db.de("citas", ID.cita)!.contacto_id as string;
+    const leer = async (datos: Record<string, unknown>) => {
+      Object.assign(db.de("contactos", quien)!, datos);
+      foto = db.foto();
+      const [ficha, lista] = [await leerFichaDeVisita(sesion(), corredor, ID.cita), await clientesParaElegir(sesion(), corredor)];
+      return [ficha.cerro, lista.find((c) => c.id === quien)!.cerro];
+    };
+    expect(await leer({ etapa: "negociando", propiedad_interes_id: CASA_ESCAZU, cierre_propiedad_id: null })).toEqual([null, null]);
+    expect(await leer({ etapa: "cerrado" })).toEqual([CASA_ESCAZU, CASA_ESCAZU]);
+    expect(await leer({ cierre_propiedad_id: CASA_RIO_ORO })).toEqual([CASA_RIO_ORO, CASA_RIO_ORO]);
   });
 });
 

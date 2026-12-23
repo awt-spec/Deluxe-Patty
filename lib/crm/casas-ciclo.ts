@@ -1,11 +1,12 @@
 import { etiquetaHorario } from "../agenda/formato";
 import { diasEntreFechas, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
-import { enLista } from "../panel/ajustes-reglas";
+import { enLista } from "../formato";
 import { esCodigoDelSitio, type EstadoCasa } from "../sitio/casa-del-sitio";
 import type { AnuncioDeCasa } from "./casas";
 import { visitasQueVienen, type DetalleCasa } from "./casas-detalle";
 import { textoReserva } from "./casas-historia";
 import { cuandoEs } from "./casas-reglas";
+import { personasDe } from "./casas-ventanas";
 import { montoAlto } from "./cierre";
 import { montoClaro, porcentaje } from "./contable";
 import { monedaDe, montoExacto, type Moneda } from "./dinero";
@@ -149,33 +150,50 @@ export const quienes = (nombres: string[]) => enLista(nombres.length > 4 ? [...n
 
 /** null: no se pidió avisarle. "no_se": se intentó y no se sabe si le llegó. */
 export type AvisoAlCliente = "si" | "no" | "no_se" | null;
-type Visita = Pick<VisitaAbierta, "cliente" | "porGoogle">;
+/** Lo que se dice va por persona y no por visita: quien tiene dos sale una vez. */
+type DeQuien = Pick<VisitaAbierta, "clienteId" | "cliente">;
 
-const visitasDe = (v: Visita[], articulo = "la visita") => (v.length === 1 ? `${articulo} de ${v[0]!.cliente}` : `${v.length} visitas`);
+/** "la visita de Ana", "las 2 visitas de Ana" o, si son de varias personas, "3 visitas". */
+function visitasDe(v: DeQuien[]): string {
+  if (v.length === 1) return `la visita de ${v[0]!.cliente}`;
+  const personas = personasDe(v);
+  return personas.length === 1 ? `las ${v.length} visitas de ${personas[0]}` : `${v.length} visitas`;
+}
 
-export function avisoDeVisitas(e: { canceladas: (Visita & { aviso: AvisoAlCliente })[]; fallaron: Visita[]; quedan: Visita[]; suyas: Visita[] }): string {
+/** Pausarla no toca la agenda: con visitas por venir se pregunta antes. */
+export function dudaDePausar(vienen: DeQuien[]): string {
+  const personas = personasDe(vienen);
+  if (vienen.length === 1) return `Tiene una visita por venir, la de ${personas[0]}. Pausarla no la cancela.`;
+  return `Tiene ${vienen.length} visitas por venir${personas.length === 1 ? `, las de ${personas[0]}` : `: ${quienes(personas)}`}. Pausarla no las cancela.`;
+}
+
+export function avisoDeVisitas(e: { canceladas: (DeQuien & { porGoogle: boolean; aviso: AvisoAlCliente })[]; fallaron: DeQuien[]; quedan: DeQuien[]; suyas: DeQuien[] }): string {
   const frases: string[] = [];
   const { canceladas, fallaron, quedan, suyas } = e;
-  const varias = canceladas.length > 1;
   if (canceladas.length) {
     const cancele = `Cancelé ${visitasDe(canceladas)}`;
-    const con = (aviso: AvisoAlCliente) => canceladas.filter((v) => v.aviso === aviso).map((v) => v.cliente);
-    const [si, no, noSe, sinPedir] = [con("si"), con("no"), con("no_se"), canceladas.filter((v) => v.aviso === null)];
-    if (sinPedir.length === canceladas.length) {
-      const google = canceladas.filter((v) => v.porGoogle).map((v) => v.cliente);
-      frases.push(`${cancele}: no ${varias ? "les" : "le"} escribí${google.length ? `, pero ${varias ? `a ${quienes(google)} ` : ""}Google le${google.length > 1 ? "s" : ""} manda la cancelación por correo` : ""}.`);
-    } else if (si.length === canceladas.length) frases.push(`${cancele} y ${varias ? "les" : "le"} avisé por WhatsApp.`);
+    const varios = personasDe(canceladas).length > 1;
+    const con = (aviso: AvisoAlCliente) => personasDe(canceladas.filter((v) => v.aviso === aviso));
+    if (canceladas.every((v) => v.aviso === null)) {
+      const google = personasDe(canceladas.filter((v) => v.porGoogle));
+      frases.push(`${cancele}: no ${varios ? "les" : "le"} escribí${google.length ? `, pero ${varios ? `a ${quienes(google)} ` : ""}Google le${google.length > 1 ? "s" : ""} manda la cancelación por correo` : ""}.`);
+    } else if (canceladas.every((v) => v.aviso === "si")) frases.push(`${cancele} y ${varios ? "les" : "le"} avisé por WhatsApp.`);
     else {
+      const [no, noSe] = [con("no"), con("no_se")];
       frases.push(`${cancele}.`);
-      if (no.length) frases.push(no.length > 1 ? `No les pude avisar a ${quienes(no)}: escríbeles tú.` : `No le pude avisar${varias ? ` a ${no[0]}` : ""}: escríbele tú.`);
-      if (noSe.length) frases.push(noSe.length > 1 ? `No sé si les llegó el aviso a ${quienes(noSe)}: míralo en sus chats.` : `No sé si le llegó el aviso${varias ? ` a ${noSe[0]}` : ""}: míralo en su chat.`);
+      if (no.length) frases.push(no.length > 1 ? `No les pude avisar a ${quienes(no)}: escríbeles tú.` : `No le pude avisar${varios ? ` a ${no[0]}` : ""}: escríbele tú.`);
+      if (noSe.length) frases.push(noSe.length > 1 ? `No sé si les llegó el aviso a ${quienes(noSe)}: míralo en sus chats.` : `No sé si le llegó el aviso${varios ? ` a ${noSe[0]}` : ""}: míralo en su chat.`);
     }
   }
   if (fallaron.length) frases.push(`No pude cancelar ${visitasDe(fallaron)}: ${fallaron.length > 1 ? "revísalas" : "revísala"} en la agenda.`);
-  if (quedan.length) frases.push(quedan.length > 1 ? `Siguen en la agenda ${quedan.length} visitas a esta casa: ${quienes(quedan.map((v) => v.cliente))}.` : `Sigue en la agenda la visita de ${quedan[0]!.cliente}.`);
+  if (quedan.length) {
+    const personas = personasDe(quedan);
+    frases.push(personas.length > 1 ? `Siguen en la agenda ${quedan.length} visitas a esta casa: ${quienes(personas)}.` : `Sigue${quedan.length > 1 ? "n" : ""} en la agenda ${visitasDe(quedan)}.`);
+  }
   if (suyas.length) {
-    const de = suyas[0]!.cliente;
-    frases.push(quedan.length || canceladas.length ? `La de ${de}, que se queda con la casa, no la toqué.` : `La visita de ${de} sigue en la agenda.`);
+    const [de, varias] = [suyas[0]!.cliente, suyas.length > 1];
+    if (quedan.length || canceladas.length) frases.push(varias ? `Las de ${de}, que se queda con la casa, no las toqué.` : `La de ${de}, que se queda con la casa, no la toqué.`);
+    else frases.push(varias ? `Las ${suyas.length} visitas de ${de} siguen en la agenda.` : `La visita de ${de} sigue en la agenda.`);
   }
   return frases.join(" ");
 }
@@ -219,18 +237,20 @@ interface AlDeshacer {
   nuevo?: string | null;
   /** Quien la compró o la reservó, si lo suyo no se pudo quitar. */
   sinQuitar?: string | null;
-  avisados?: string[];
+  /** Una por visita. */
+  avisados?: DeQuien[];
   sinReponer?: { cliente: string; motivo: string }[];
   anuncioSigue?: boolean;
 }
 
 /** Deshacer no llega a todo: un cliente agregado se queda y a quien ya se le avisó no se le repone la visita a escondidas. */
 export function avisoAlDeshacer({ nuevo, sinQuitar, avisados = [], sinReponer = [], anuncioSigue }: AlDeshacer): string {
-  const varios = avisados.length > 1;
+  const personas = personasDe(avisados);
   return [
     sinQuitar ? `La casa volvió a como estaba, pero no pude cambiar a ${sinQuitar}: revisa su ficha.` : "Listo, quedó como estaba.",
     nuevo && `${nuevo} sigue en tus clientes.`,
-    avisados.length && (varios ? `Las visitas de ${quienes(avisados)} siguen canceladas: ya les había avisado.` : `La visita de ${avisados[0]} sigue cancelada: ya le había avisado.`),
+    personas.length > 1 && `Las visitas de ${quienes(personas)} siguen canceladas: ya les había avisado.`,
+    personas.length === 1 && `${avisados.length > 1 ? `Las ${avisados.length} visitas de ${personas[0]} siguen canceladas` : `La visita de ${personas[0]} sigue cancelada`}: ya le había avisado.`,
     ...sinReponer.map((v) => `La visita de ${v.cliente} sigue cancelada. ${v.motivo}`),
     anuncioSigue && "El anuncio sigue pausado: cámbialo en Anuncios.",
   ]

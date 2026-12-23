@@ -387,6 +387,10 @@
     padding-block: 12px;
     margin-block: -12px;
   }
+  /* La flecha ya trae su aire: el texto llega hasta ella y «Curridabat» cabe a 360 px. */
+  .u-revisar-casa-texto {
+    margin-right: -10px;
+  }
   /* Plegada, los datos de la casa van en un solo renglón; al abrirla se leen todos. */
   .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos {
     display: block;
@@ -441,6 +445,18 @@
   .u-revisar-acciones-pregunta {
     flex: 1 0 100%;
     margin-right: 0;
+  }
+  /* «Abrir WhatsApp» es más largo que «Mandar»: a 360 px los demás le ceden. */
+  .u-revisar-acciones > .u-boton {
+    padding-inline: 8px;
+  }
+  .u-revisar-acciones > .u-revisar-boton-verde {
+    flex: none;
+    padding-inline: 10px;
+  }
+  /* El enlace dentro de una nota se toca bien sin separar los renglones. */
+  .u-revisar .u-nota .u-enlace {
+    margin-block: -12px;
   }
   .u-revisar-usar {
     top: -13px;

@@ -36,6 +36,7 @@ import {
   ratosLibres,
   rutaEnMaps,
   sinPartir,
+  sinMitad,
   sinRatosLibres,
   tiraDeDias,
   tituloDeDia,
@@ -346,14 +347,22 @@ describe("La semana", () => {
     // Termina justo a medianoche: del día siguiente ya no es.
     expect(trozoDelDia(visita("b", "2026-12-30T23:00", "Escazú"), "2026-12-31", CR)).toBeNull();
   });
+  const lugares = (visitas: VisitaAgenda[], libres?: { desde: number; hasta: number }[]) => ponerEnElDia(visitas, "2026-12-24", CR, libres).trozos.map((t) => [t.visita.id, t.tira ? "tira" : "bloque", `${t.carril + 1} de ${t.tira ? t.tiras : t.carriles}`]);
   it("dos que se cruzan van lado a lado; las que no, ocupan todo el ancho", () => {
-    const [a, b, c] = [visita("a", "2026-12-24T09:00", "Escazú", "cancelada"), visita("b", "2026-12-24T09:30", "Escazú"), visita("c", "2026-12-24T11:00", "Escazú")];
-    const { trozos } = ponerEnElDia([c, b, a], "2026-12-24", CR);
-    expect(trozos.map((t) => [t.visita.id, t.desde, t.hasta, t.carril, t.carriles])).toEqual([
-      ["a", 540, 600, 0, 2],
-      ["b", 570, 630, 1, 2],
-      ["c", 660, 720, 0, 1],
-    ]);
+    const [a, b, c] = [visita("a", "2026-12-24T09:00", "Escazú", "no_asistio"), visita("b", "2026-12-24T09:30", "Escazú"), visita("c", "2026-12-24T11:00", "Escazú")];
+    expect(ponerEnElDia([c, b, a], "2026-12-24", CR).trozos.map((t) => [t.desde, t.hasta])).toEqual([[540, 600], [570, 630], [660, 720]]);
+    expect(lugares([c, b, a])).toEqual([["a", "bloque", "1 de 2"], ["b", "bloque", "2 de 2"], ["c", "bloque", "1 de 1"]]);
+  });
+  it("una cancelada no le quita ancho a la que se agendó en su lugar, ni tapa el «+» de una hora libre", () => {
+    const cancelada = visita("cancelada", "2026-12-24T09:00", "Escazú", "cancelada");
+    expect(lugares([cancelada, visita("nueva", "2026-12-24T09:00", "Escazú")])).toEqual([["nueva", "bloque", "1 de 1"], ["cancelada", "tira", "1 de 1"]]);
+    expect(lugares([cancelada], [{ desde: 480, hasta: 720 }])).toEqual([["cancelada", "tira", "1 de 1"]]);
+    // Sin nada en su lugar (un día que ya pasó) se ve completa; y dos canceladas de la misma hora caben las dos.
+    expect(lugares([cancelada], [{ desde: 600, hasta: 720 }])).toEqual([["cancelada", "bloque", "1 de 1"]]);
+    expect(lugares([cancelada, { ...cancelada, id: "otra" }, visita("nueva", "2026-12-24T09:30", "Escazú")])).toEqual([["cancelada", "tira", "1 de 2"], ["otra", "tira", "2 de 2"], ["nueva", "bloque", "1 de 1"]]);
+  });
+  it("en un bloque chico la hora va sin «a. m.»: la columna ya lo dice", () => {
+    expect(["9:30\u00a0a.\u00a0m.", "12:05 p. m.", "Hasta la 1:00 a. m."].map(sinMitad)).toEqual(["9:30", "12:05", "Hasta la 1:00"]);
   });
   it("se dibuja desde su primera hora hasta la última, en horas enteras, y se estira si hay algo afuera", () => {
     expect(horasALaVista(horarios, [])).toEqual({ desde: 480, hasta: 1020 });

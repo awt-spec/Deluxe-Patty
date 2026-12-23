@@ -59,7 +59,7 @@ function DelSitio() {
           <p className="u-casa-texto">{EXPLICACION_DEL_SITIO.seCambiaAqui}</p>
         </>
       ) : (
-        <p className="u-casa-texto">Esta casa llegó de tu sitio web, pero hoy no manda sobre sus datos: los puedes cambiar aquí.</p>
+        <p className="u-casa-texto">Esta casa {sitio?.enElSitio === "no_esta" ? "ya no está en" : "vino de"} tu sitio web: sus datos se cambian aquí.</p>
       )}
       {sitio?.nota && <p className="u-casa-texto">{sitio.nota}</p>}
     </Nota>

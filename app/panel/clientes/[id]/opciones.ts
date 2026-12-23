@@ -31,3 +31,5 @@ export const DIAS = [
 ];
 
 export const TIPOS_CASA = ["casa", "apartamento", "lote", "local", "oficina", "finca"].map((valor) => ({ valor, nombre: valor.charAt(0).toUpperCase() + valor.slice(1) }));
+/** Un lote, un local o una oficina no se buscan por cuartos. */
+export const buscaCuartos = (b: { tipo?: string }) => !b.tipo || !/lote|finca|local|oficina|terreno/iu.test(b.tipo);

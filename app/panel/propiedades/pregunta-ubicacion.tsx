@@ -2,15 +2,14 @@
 
 import { useId, useState } from "react";
 import { ZONAS_CONOCIDAS } from "@/lib/agenda/zonas";
+import { zonasQueQuizas } from "@/lib/propiedades/datos-casa";
 import { BotonEnviar } from "../boton-enviar";
-import { CampoElegir } from "../ui/elegir";
+import { CampoTexto } from "../ui/campos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { confirmarDondeQueda, deshacerDondeQueda } from "./(lista)/acciones";
 import type { CasaPorUbicar } from "./ubicacion";
 import "./ubicacion.css";
-
-const ZONAS = ZONAS_CONOCIDAS.map((z) => ({ valor: z, nombre: z }));
 
 /** «¿Dónde queda esta casa?»: se contesta con un toque, o escribiendo otra zona. Guarda sin salir de la pantalla y se puede deshacer. */
 export function PreguntaUbicacion({
@@ -65,13 +64,29 @@ export function PreguntaUbicacion({
           </a>
         )}
       </div>
-      {otra && (
-        <Formulario accion={confirmarDondeQueda} alDeshacer={deshacerDondeQueda} className="u-ubicacion-otra" etiqueta="Elegir otra zona">
-          <input type="hidden" name="casa" value={casa.id} />
-          <CampoElegir nombre="zona" etiqueta={probables.length ? "Otra zona" : "Zona"} opciones={ZONAS} marcador="Escribe la zona" sinResultados="No hay ninguna zona con ese nombre." />
-          <BotonEnviar texto="Guardar la zona" pendiente="Guardando…" tipo="primario" />
-        </Formulario>
-      )}
+      {otra && <OtraZona casa={casa.id} etiqueta={probables.length ? "Otra zona" : "Zona"} />}
     </section>
+  );
+}
+
+/** Escribir una que no se ofreció, con las conocidas para escoger. También vale una que no esté en la lista: antes de guardarla se pregunta. */
+function OtraZona({ casa, etiqueta }: { casa: string; etiqueta: string }) {
+  const [escrita, setEscrita] = useState("");
+  const quizas = escrita.trim().length > 2 ? zonasQueQuizas(escrita) : [];
+  return (
+    <Formulario accion={confirmarDondeQueda} alDeshacer={deshacerDondeQueda} className="u-ubicacion-otra" etiqueta="Escribir otra zona">
+      <input type="hidden" name="casa" value={casa} />
+      <CampoTexto nombre="zona" etiqueta={etiqueta} opciones={ZONAS_CONOCIDAS} marcador="Escribe la zona" maximo={80} alCambiar={setEscrita} />
+      <BotonEnviar texto="Guardar la zona" pendiente="Guardando…" tipo="primario" />
+      {quizas.length > 0 && (
+        <p className="u-ubicacion-quizas">
+          ¿Quisiste decir…?
+          {/* Van después de la caja: la última zona que se manda es la que vale. */}
+          {quizas.map((z) => (
+            <BotonEnviar key={z} name="zona" value={z} texto={z} pendiente="Guardando…" tipo="normal" ariaLabel={`Queda en ${z}`} />
+          ))}
+        </p>
+      )}
+    </Formulario>
   );
 }

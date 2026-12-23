@@ -38,8 +38,8 @@ export function Abajo({ chat, asistente, adjuntos, alProvisional, alFinal, abrir
   const [voz, setVoz] = useState(false);
   const [vista, setVista] = useState<Vista>({ cual, elegida: null });
   if (vista.cual !== cual) setVista(alCambiarRespuesta(vista, cual, voz || adjuntos.elegidos.length > 0 || !!escritos[id]?.trim()));
-  // A quien quiere hablar con ella se le escribe; lo que la asistente le iba a decir queda al lado.
-  const suya = !!propuesta && (vista.elegida ?? (quien.valor === "hablar" ? "otra" : "patty")) === "patty";
+  // A quien quiere hablar con ella se le escribe; lo que la asistente le iba a decir queda al lado. Una nota de voz a medias no se quita.
+  const suya = !!propuesta && !voz && (vista.elegida ?? (quien.valor === "hablar" ? "otra" : "patty")) === "patty";
   const cambiar = (elegida: "patty" | "otra") => setVista({ cual, elegida });
 
   // Al cambiar de una caja a la otra, el botón que se tocó ya no está: que el foco no se pierda.

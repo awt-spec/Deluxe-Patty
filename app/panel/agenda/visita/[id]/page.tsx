@@ -18,7 +18,7 @@ import { IconoAlerta, IconoReloj } from "../../../iconos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, Columna, Enlace, Pagina, Rejilla, Tarjeta } from "../../../ui/piezas";
 import { ComoTeFue } from "../../como-te-fue";
 import { AnotarAlLlegar, CambiarCasa, ComoLlegar, ConfirmarVisita, MasDeLaVisita, NotaDeLaVisita, RecuperarVisita } from "../piezas";
-import { ComoSalio, ConQuien, Contactar, LoQueYaVio, LoUltimo, LoUltimoQuePaso, PlanB, QueCasa } from "./partes";
+import { ComoSalio, ConQuien, Contactar, LoQueYaVio, LoUltimo, LoUltimoQuePaso, PlanB, QueCasa, quienLaVe } from "./partes";
 import "../visita.css";
 
 // La hoja para prepararse antes de una visita, casi siempre desde el teléfono y en el carro: a qué hora salir, con quién, qué casa y qué
@@ -66,13 +66,15 @@ export default async function Visita({ params, searchParams }: { params: Promise
       Poner la zona
     </BotonEnlace>
   ) : (
-    <CambiarCasa id={v.id} casa={null} cliente={{ busca: v.cliente.busca, interes: ficha.interes }} quien={quien} tipo={tipoDeIr}>
+    <CambiarCasa id={v.id} casa={null} cliente={quienLaVe(v, ficha)} quien={quien} tipo={tipoDeIr}>
       Elegir la casa
     </CambiarCasa>
   );
   const comoTeFue = <ComoTeFue visita={anotada} tipo="primario" />;
   // Con otra casa si esta ya la vio; con la misma si no llegó o se canceló, que es cuando toca buscarle otro día.
   const seHizo = v.estado === "realizada";
+  // A quien ya cerró con esta casa (la entrega de llaves, por ejemplo) no se le busca otra.
+  const yaEsSuya = !!v.casa && ficha.cerro === v.casa.id;
   const agendarOtra = (
     <BotonEnlace href={`/panel/agenda/nueva?cliente=${v.cliente.id}${v.casa && !seHizo ? `&casa=${v.casa.id}` : ""}`} tipo={seHizo || momento === "cancelada" ? undefined : "primario"}>
       Agendar otra
@@ -127,7 +129,7 @@ export default async function Visita({ params, searchParams }: { params: Promise
         </Columna>
         <Columna>
           <QueCasa v={v} ficha={ficha} zona={zona} ahora={ahora} cambiable={momento !== "cancelada"} />
-          {porVenir && (
+          {porVenir && !yaEsSuya && (
             <Suspense fallback={<span className="u-hueso u-visita-planb" style={{ height: 120 }} />}>
               <PlanB v={v} preparacion={preparacion} />
             </Suspense>

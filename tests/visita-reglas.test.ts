@@ -35,6 +35,7 @@ const cliente = (id: string, extra: Partial<ClienteParaElegir> = {}): ClientePar
   etapa: "interesado",
   busca: {},
   interes: null,
+  cerro: null,
   chat: "c",
   escribio: local("2026-12-23T08:00"),
   ...extra,
@@ -144,8 +145,24 @@ describe("Elegir la casa", () => {
     expect(opciones.find((o) => o.valor === "D")!.detalle).toMatch(/^Reservada · /);
     expect(opciones.find((o) => o.valor === "E")!.detalle).toMatch(/^Pausada · /);
     expect(opciones.every((o) => !o.apagada)).toBe(true);
-    expect([avisoDeCasa("activa"), avisoDeCasa("inventado")]).toEqual([null, null]);
-    for (const [estado, dice] of [["reservada", /Puedes enseñarla igual/], ["inactiva", /pausada/], ["vendida", /ya se vendió/], ["alquilada", /ya se alquiló/]] as const) expect(avisoDeCasa(estado)).toMatch(dice);
+    const aviso = (estado: string) => avisoDeCasa({ id: "D", estado }, { ...laura, nombre: "Laura", etapa: "interesado", cerro: null });
+    expect([aviso("activa"), aviso("inventado")]).toEqual([null, null]);
+    for (const [estado, tono, dice] of [["reservada", "ambar", /Puedes enseñarla igual/], ["inactiva", "rojo", /pausada/], ["vendida", "rojo", /ya se vendió/], ["alquilada", "rojo", /ya se alquiló/]] as const)
+      expect(aviso(estado)).toEqual({ tono, texto: expect.stringMatching(dice) });
+  });
+
+  it("a quien la está negociando, o ya cerró con ella, no se le dice que hay otro interesado", () => {
+    const con = (estado: string, c: Partial<Pick<ClienteParaElegir, "etapa" | "interes" | "cerro">>) => avisoDeCasa({ id: "D", estado }, { nombre: "doña Cecilia", etapa: "negociando", interes: "D", cerro: null, ...c });
+    expect(con("reservada", {})).toEqual({ tono: "azul", texto: "Esta casa está reservada y doña Cecilia la está negociando." });
+    // Negocia otra, o esta solo le interesa: la reserva es de alguien más.
+    for (const c of [{ interes: "C" }, { etapa: "visita" as const }]) expect(con("reservada", c)).toMatchObject({ tono: "ambar" });
+    const cerro = { etapa: "cerrado" as const, interes: "C", cerro: "D" };
+    expect([con("vendida", cerro), con("alquilada", cerro), con("reservada", cerro)]).toEqual([
+      { tono: "azul", texto: "Doña Cecilia ya la compró." },
+      { tono: "azul", texto: "Doña Cecilia ya la alquiló." },
+      { tono: "azul", texto: "Esta casa está reservada y doña Cecilia ya cerró con ella." },
+    ]);
+    expect(con("vendida", {})).toMatchObject({ tono: "rojo" });
   });
 });
 

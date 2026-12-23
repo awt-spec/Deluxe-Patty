@@ -5,7 +5,7 @@ import { separarPasos } from "../app/panel/guia";
 import { SECCIONES } from "../app/panel/ui/secciones";
 import { VISTAS } from "../lib/panel/agenda-vista";
 import { VISTAS_AJUSTES } from "../lib/panel/ajustes-secciones";
-import { enTodo, hayQueIr, quienLoAbre } from "../lib/panel/guia-pasos";
+import { acomodar, enTodo, hayQueIr, quienLoAbre } from "../lib/panel/guia-pasos";
 import { SEMANA } from "../lib/panel/horario-reglas";
 import { PASOS_PUESTA } from "../lib/panel/puesta";
 import { PARTES_REDES } from "../lib/redes/rutas";
@@ -43,6 +43,31 @@ describe("Patty guía en pantalla", () => {
     expect(enTodo("nav-cuenta", SECCIONES)).toContain("«Tu sesión»");
     expect(enTodo("nav-energia", SECCIONES)).toContain("energía");
     expect(enTodo("nav-buscar", SECCIONES)).toBeNull();
+  });
+});
+
+// Fallas vistas en el teléfono: el globo con la respuesta tapaba la nota de lo que está arriba, y la de una lista más alta que la
+// pantalla quedaba fuera de ella.
+describe("dónde quedan la nota y el globo de la guía", () => {
+  const VENTANA = 844;
+  const caja = (top: number, height: number) => ({ top, left: 12, width: 300, height });
+
+  it("lo de la barra de arriba: la nota debajo y el globo en la otra mitad", () => {
+    expect(acomodar(caja(8, 44), VENTANA)).toEqual({ punto: caja(8, 44), nota: { top: 66 }, lado: "abajo" });
+  });
+  it("lo de la barra de abajo: la nota encima y el globo arriba", () => {
+    expect(acomodar(caja(784, 60), VENTANA)).toEqual({ punto: caja(784, 60), nota: { bottom: 74 }, lado: "arriba" });
+  });
+  it("lo que se trajo al centro deja el globo arriba, donde cabe entero", () => {
+    expect(acomodar(caja(398, 48), VENTANA)).toMatchObject({ nota: { top: 460 }, lado: "arriba" });
+  });
+  it("de una lista más alta que la pantalla se señala su título, con la nota a la vista", () => {
+    for (const ventana of [640, 844, 900]) {
+      const { punto, nota, lado } = acomodar(caja(76, 1600), ventana);
+      expect(punto.top + punto.height).toBeLessThan(200);
+      expect("top" in nota && nota.top).toBeLessThan(ventana - 90);
+      expect(lado).toBe("abajo");
+    }
   });
 });
 

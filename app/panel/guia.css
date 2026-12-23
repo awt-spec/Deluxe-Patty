@@ -1,4 +1,7 @@
-/* La asistente señala en la pantalla: el cursor con su nombre, el resalte de lo que señala, su nota y el globo con la respuesta. */
+/*
+ * La asistente señala en la pantalla: el cursor con su nombre, el resalte de lo que señala, su nota y el globo con la respuesta. En
+ * computadora la nota va junto a lo señalado; en el teléfono, donde no cabe todo, nota y globo van juntos en la otra mitad.
+ */
 @layer legado, u-base, u-kit;
 
 .u-patty-guia {
@@ -81,18 +84,24 @@
 }
 .u-patty-guia-parar {
   position: fixed;
-  bottom: calc(var(--nav-alto) + var(--nav-saliente) + 18px);
+  bottom: 18px;
   left: 50%;
   translate: -50% 0;
   box-shadow: var(--u-sombra-alta);
 }
-.u-patty-guia-globo {
+.u-patty-guia-lado {
   position: fixed;
-  top: calc(var(--u-barra-alto) + 12px);
   right: 16px;
+  bottom: 16px;
+  width: min(360px, 100vw - 24px);
+}
+.u-patty-guia-lado[data-lado="arriba"] {
+  top: calc(var(--u-barra-alto) + 12px);
+  bottom: auto;
+}
+.u-patty-guia-globo {
   display: grid;
   gap: 8px;
-  width: min(360px, 100vw - 24px);
   padding: 13px 14px;
   border: 1px solid var(--u-borde);
   border-radius: 14px;
@@ -107,15 +116,38 @@
   gap: 8px;
 }
 @media (max-width: 899px) {
-  .u-patty-guia-globo {
-    top: calc(10px + env(safe-area-inset-top));
+  .u-patty-guia-lado {
     right: 12px;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 12px);
     left: 12px;
     width: auto;
+  }
+  .u-patty-guia-lado[data-lado="arriba"] {
+    top: calc(10px + env(safe-area-inset-top));
+  }
+  .u-patty-guia-dice {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin-bottom: 8px;
   }
   .u-patty-guia-dice-boton {
     min-height: 44px;
     padding: 0 14px;
+  }
+  .u-patty-guia-parar {
+    position: static;
+    display: flex;
+    margin: 0 auto 8px;
+    translate: none;
+  }
+  /* Entera está en el chat. */
+  .u-patty-guia-globo-texto {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 }
 @media (prefers-reduced-motion: reduce) {

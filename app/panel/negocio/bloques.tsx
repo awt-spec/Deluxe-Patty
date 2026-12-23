@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import type { Resultados } from "@/lib/crm/resultados";
+import { enLista } from "@/lib/formato";
 import {
   cuantos,
   diasHastaCerrar,
   dondeSePerdieron,
   enlaceLista,
-  enLista,
   fraseOrigenes,
   frasePasos,
   frasePerdidos,

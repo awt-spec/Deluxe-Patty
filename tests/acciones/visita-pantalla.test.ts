@@ -102,6 +102,18 @@ describe("Lo principal de una visita es lo que toca ahora", () => {
     expect(html).not.toContain("Cómo llegar");
   });
 
+  it("con quien ya cerró con esa casa (la entrega de llaves): ni «ya se vendió» en rojo ni un plan B", async () => {
+    Object.assign(db.de("propiedades", CASA_RIO_ORO)!, { estado: "vendida" });
+    const otro = await dibujar({ estado: "confirmada" });
+    expect(otro).toContain("Esta casa ya se vendió.");
+    expect(otro).toContain("u-visita-planb");
+    Object.assign(db.de("contactos", db.de("citas", ID.cita)!.contacto_id as string)!, { etapa: "cerrado", cierre_propiedad_id: CASA_RIO_ORO });
+    const suya = await dibujar();
+    expect(suya).toContain("Marta ya la compró.");
+    expect(suya).not.toContain("Esta casa ya se vendió.");
+    expect(suya).not.toContain("u-visita-planb");
+  });
+
   it("la de otro corredor no existe, ni para verla ni para moverla", async () => {
     await expect(dibujar({}, ID.citaAjena)).rejects.toBeInstanceOf(NoEncontrado);
     await expect(MoverVisita({ params: Promise.resolve({ id: ID.citaAjena }) })).rejects.toBeInstanceOf(NoEncontrado);

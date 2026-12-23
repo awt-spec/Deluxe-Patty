@@ -149,20 +149,20 @@ function LoDemas() {
 
 /** El enlace del sitio sin los datos de contacto. Solo lo tienen las casas que están allá. */
 function ParaOtroCorredor() {
-  const { f, abrir } = useFicha();
-  const { delSitio, estado } = f.casa;
-  const tiene = delSitio && estado === "activa";
+  const { f, abrir, sitio, enElSitio } = useFicha();
+  const { delSitio } = f.casa;
+  const yaNo = sitio?.enElSitio === "no_esta";
   return (
-    <Tarjeta titulo="Para otro corredor" dataPatty={tiene ? undefined : "casa-modo-corredor"}>
+    <Tarjeta titulo="Para otro corredor" dataPatty={enElSitio ? undefined : "casa-modo-corredor"}>
       <div className="u-casa-dueno">
         <p className="u-suave">
-          {tiene
+          {enElSitio
             ? "Un enlace de esta casa sin tus datos de contacto, para pasárselo a otro corredor."
-            : delSitio
+            : delSitio && !yaNo
               ? "Mientras no esté disponible, tu sitio no la enseña y no hay enlace para otro corredor."
-              : "Esta casa todavía no está en tu sitio web. Cuando esté, aquí sale un enlace sin tus datos de contacto para pasárselo a otro corredor."}
+              : `Esta casa ${yaNo ? "ya" : "todavía"} no está en tu sitio web. Cuando esté, aquí sale un enlace sin tus datos de contacto para pasárselo a otro corredor.`}
         </p>
-        {tiene && (
+        {enElSitio && (
           <div className="u-casa-botones">
             <button type="button" className="u-boton" data-tamano="chico" data-patty="casa-modo-corredor" onClick={() => abrir("corredor")}>
               <IconoEnlace tamano={17} />

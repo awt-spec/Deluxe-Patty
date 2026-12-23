@@ -464,6 +464,7 @@ export function ChatPatty({
                 alCamara={() => camara.current?.click()}
                 alRecibir={(archivos) => void recibir(archivos, "caja")}
                 alFallar={setAviso}
+                enfocar={enfocar}
               />
             </div>
           </div>

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { etiquetaHorario } from "../agenda/formato";
 import { sinPartirHora } from "../crm/lista-clientes";
-import type { Busca } from "../crm/perfil";
+import type { Busca, Etapa } from "../crm/perfil";
 import { todas } from "../datos/todas";
 import type { Corredor, Foto } from "../datos/tipos";
 import { fotosPropias } from "../fotos/origen";
@@ -21,11 +21,20 @@ interface Chat {
 
 const uno = <T>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
+interface SusCasas {
+  etapa: Etapa;
+  propiedad_interes_id: string | null;
+  cierre_propiedad_id: string | null;
+}
+const conLaQueCerro = (c: SusCasas) => (c.etapa === "cerrado" ? (c.cierre_propiedad_id ?? c.propiedad_interes_id) : null);
+
 /** Lo que la hoja de la visita dice de la casa y del cliente y no viene en la agenda. */
 export interface FichaDeVisita {
   casa: Pick<CasaEditable, "tipo" | "provincia" | "distrito" | "m2_construccion" | "m2_terreno"> | null;
   /** La casa que le interesa al cliente: por ella es su oferta. */
   interes: string | null;
+  /** La casa con la que cerró, si cerró. */
+  cerro: string | null;
   /** Cuándo escribió por última vez en su chat más reciente. */
   escribio: string | null;
 }
@@ -33,25 +42,30 @@ export interface FichaDeVisita {
 export async function leerFichaDeVisita(supabase: SupabaseClient, corredor: Corredor, id: string): Promise<FichaDeVisita> {
   const { data, error } = await supabase
     .from("citas")
-    .select("propiedades(tipo, provincia, distrito, m2_construccion, m2_terreno), contactos(propiedad_interes_id, conversaciones(id, ultimo_mensaje_cliente_at))")
+    .select("propiedades(tipo, provincia, distrito, m2_construccion, m2_terreno), contactos(etapa, propiedad_interes_id, cierre_propiedad_id, conversaciones(id, ultimo_mensaje_cliente_at))")
     .eq("corredor_id", corredor.id)
     .eq("id", id)
     .order("updated_at", { referencedTable: "contactos.conversaciones", ascending: false })
     .limit(1, { referencedTable: "contactos.conversaciones" })
     .maybeSingle();
   if (error) throw new ErrorDatos("leer la ficha de la visita", error.code, "");
-  const fila = data as unknown as { propiedades: FichaDeVisita["casa"]; contactos: { propiedad_interes_id: string | null; conversaciones: Chat[] } | null } | null;
+  const fila = data as unknown as { propiedades: FichaDeVisita["casa"]; contactos: (SusCasas & { conversaciones: Chat[] }) | null } | null;
   const cliente = uno(fila?.contactos);
-  return { casa: uno(fila?.propiedades), interes: cliente?.propiedad_interes_id ?? null, escribio: cliente?.conversaciones[0]?.ultimo_mensaje_cliente_at ?? null };
+  return {
+    casa: uno(fila?.propiedades),
+    interes: cliente?.propiedad_interes_id ?? null,
+    cerro: cliente && conLaQueCerro(cliente),
+    escribio: cliente?.conversaciones[0]?.ultimo_mensaje_cliente_at ?? null,
+  };
 }
 
 /** Todos sus clientes, de cualquier etapa: el que estuvo activo hace menos, primero. */
 export async function clientesParaElegir(supabase: SupabaseClient, corredor: Corredor): Promise<ClienteParaElegir[]> {
-  type Fila = Omit<ClienteParaElegir, "busca" | "interes" | "chat" | "escribio"> & { busca: Busca | null; propiedad_interes_id: string | null; conversaciones: Chat[] };
+  type Fila = Omit<ClienteParaElegir, "busca" | "interes" | "cerro" | "chat" | "escribio"> & SusCasas & { busca: Busca | null; conversaciones: Chat[] };
   const filas = await todas<Fila>("clientes para elegir", (a, b) =>
     supabase
       .from("contactos")
-      .select("id, nombre, telefono, etapa, busca, propiedad_interes_id, conversaciones(id, ultimo_mensaje_cliente_at)")
+      .select("id, nombre, telefono, etapa, busca, propiedad_interes_id, cierre_propiedad_id, conversaciones(id, ultimo_mensaje_cliente_at)")
       .eq("corredor_id", corredor.id)
       .eq("es_corredor", false)
       // La misma con la que se le avisa (lib/panel/visitas.ts).
@@ -61,10 +75,11 @@ export async function clientesParaElegir(supabase: SupabaseClient, corredor: Cor
       .order("id")
       .range(a, b),
   );
-  return filas.map(({ busca, propiedad_interes_id, conversaciones, ...c }) => ({
+  return filas.map(({ busca, propiedad_interes_id, cierre_propiedad_id, conversaciones, ...c }) => ({
     ...c,
     busca: busca ?? {},
     interes: propiedad_interes_id,
+    cerro: conLaQueCerro({ etapa: c.etapa, propiedad_interes_id, cierre_propiedad_id }),
     chat: conversaciones[0]?.id ?? null,
     escribio: conversaciones[0]?.ultimo_mensaje_cliente_at ?? null,
   }));

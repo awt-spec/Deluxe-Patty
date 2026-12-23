@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { enLista } from "@/lib/panel/ajustes-reglas";
+import { enLista } from "@/lib/formato";
 import { datosPuesta, leFalta, pasoPedido, renglonesPuesta, rutaPuesta, type RenglonPuesta } from "@/lib/panel/puesta";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { AvisoDeUnaVez } from "../aviso-de-una-vez";

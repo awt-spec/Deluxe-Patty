@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { enLista } from "@/lib/panel/ajustes-reglas";
+import { enLista } from "@/lib/formato";
 import { COOKIE_LUEGO, NOMBRE_PASO, OBLIGATORIOS, PASOS_PUESTA } from "@/lib/panel/puesta";
 import { BotonEnviar } from "../boton-enviar";
 import { Formulario } from "../ui/formulario";

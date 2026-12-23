@@ -630,12 +630,29 @@
 .u-agenda-libre:focus-visible {
   outline-offset: -2px;
 }
+/* Las que se cruzan se reparten el ancho; una cancelada que ya no ocupa su hora va en una tira a la derecha. */
 .u-agenda-puesta {
-  left: calc(100% / var(--carriles) * var(--carril));
+  --ancho: calc((100% - var(--tiras) * 27px) / var(--carriles));
+  left: calc(var(--ancho) * var(--carril));
   right: auto;
-  width: calc(100% / var(--carriles));
+  width: var(--ancho);
   min-height: 24px;
   padding: 1px 3px;
+}
+.u-agenda-puesta[data-tira] {
+  left: auto;
+  right: calc((var(--tiras) - 1 - var(--carril)) * 27px);
+  width: 27px;
+  padding-left: 0;
+}
+.u-agenda-puesta[data-junto] {
+  padding-right: 2px;
+}
+.u-agenda-puesta[data-junto] > .u-agenda-bloque {
+  padding-inline: 4px;
+}
+.u-agenda-libre[data-junto] {
+  right: 27px;
 }
 .u-agenda-trayecto {
   position: absolute;
@@ -693,6 +710,19 @@
 }
 .u-agenda-bloque-estado[data-mal] {
   color: var(--u-rojo-tinta);
+}
+.u-agenda-bloque[data-alto="medio"] {
+  padding-block: 1px;
+  line-height: 1.2;
+}
+.u-agenda-bloque[data-alto="tira"] {
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0;
+}
+.u-agenda-bloque[data-alto="tira"] > .u-agenda-bloque-estado {
+  max-height: 100%;
+  writing-mode: vertical-rl;
 }
 .u-agenda-bloque[data-alto="chico"] {
   flex-direction: row;

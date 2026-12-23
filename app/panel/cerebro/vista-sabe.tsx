@@ -11,6 +11,7 @@ import { Olvidadas, TablaSaber } from "./tabla-saber";
 
 type Datos = Awaited<ReturnType<typeof datosSaber>>;
 const CASAS_A_LA_VISTA = 5;
+const POCAS = 5;
 const cosas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 
 export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; asistente: string; zona: string; ahora: Date }) {
@@ -24,6 +25,21 @@ export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; 
     { Icono: IconoLapiz, titulo: "Tus correcciones", detalle: d.correcciones ? `${cosas(d.correcciones, "corrección", "correcciones")}; usa ${d.correcciones <= CORRECCIONES_EN_USO ? "todas" : `las ${CORRECCIONES_EN_USO} más nuevas`}` : "Cuando cambias una respuesta, aprende de ti", href: "/panel/cerebro?ver=contesta#correcciones" },
     { Icono: IconoChats, titulo: "Tu tono y los temas que te pasa", detalle: "Cómo escribe y qué no contesta", href: "/panel/cerebro?ver=contesta" },
   ];
+  // Con pocas cosas la tabla es corta: lo que falta de las casas va debajo de ella, y no todo en la columna angosta.
+  const pocas = d.sabe.length <= POCAS;
+  const porCasa = (
+    <Tarjeta titulo="Lo que falta de tus casas" numero={porCompletar.length || null} tonoNumero="ambar" apoyo={porCompletar.length ? "Sin eso te tiene que preguntar" : undefined} id="huecos" sinRelleno pie={porCompletar.length > CASAS_A_LA_VISTA ? <Enlace href="/panel/propiedades">Ver las {porCompletar.length} en Mis casas</Enlace> : undefined}>
+      {porCompletar.length ? (
+        <Lista etiqueta="Casas por completar">
+          {porCompletar.slice(0, CASAS_A_LA_VISTA).map((c) => (
+            <Fila key={c.id} href={`/panel/propiedades/${c.id}`} titulo={c.titulo} detalle={c.falta.join(" · ")} />
+          ))}
+        </Lista>
+      ) : (
+        <Vacio Icono={IconoCheck} titulo={d.casas.length ? "Tus casas están completas" : "Todavía no hay casas en oferta"} accion={d.casas.length ? undefined : <BotonEnlace href="/panel/propiedades/nueva">Agregar una casa</BotonEnlace>} />
+      )}
+    </Tarjeta>
+  );
   return (
     <Rejilla columnas="lateral">
       <Columna>
@@ -50,23 +66,14 @@ export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; 
             <Olvidadas cosas={d.olvidadas.map(({ id, tema, respuesta, cambiado }) => ({ id, tema, respuesta, dia: dia(cambiado) }))} />
           </Plegable>
         )}
+        {pocas && porCasa}
       </Columna>
 
       <Columna>
         <Tarjeta titulo="Enséñale algo" apoyo="Lo usa desde ya con tus clientes" id="ensenar" className="u-solo-pc" pie={d.preguntas.length > 0 ? <Pendientes cuantas={d.preguntas.length} /> : undefined}>
           <EnsenarleAlgo ideas={ideas} asistente={asistente} lugar="pc" />
         </Tarjeta>
-        <Tarjeta titulo="Lo que falta de tus casas" numero={porCompletar.length || null} tonoNumero="ambar" apoyo={porCompletar.length ? "Sin eso te tiene que preguntar" : undefined} id="huecos" sinRelleno pie={porCompletar.length > CASAS_A_LA_VISTA ? <Enlace href="/panel/propiedades">Ver las {porCompletar.length} en Mis casas</Enlace> : undefined}>
-          {porCompletar.length ? (
-            <Lista etiqueta="Casas por completar">
-              {porCompletar.slice(0, CASAS_A_LA_VISTA).map((c) => (
-                <Fila key={c.id} href={`/panel/propiedades/${c.id}`} titulo={c.titulo} detalle={c.falta.join(" · ")} />
-              ))}
-            </Lista>
-          ) : (
-            <Vacio Icono={IconoCheck} titulo={d.casas.length ? "Tus casas están completas" : "Todavía no hay casas en oferta"} accion={d.casas.length ? undefined : <BotonEnlace href="/panel/propiedades/nueva">Agregar una casa</BotonEnlace>} />
-          )}
-        </Tarjeta>
+        {!pocas && porCasa}
         <Tarjeta titulo="De dónde aprende" id="fuentes" sinRelleno accion={<Enlace href="/panel/cerebro?ver=mapa" dataPatty="cerebro-ver-mapa">Ver el mapa</Enlace>} dataPatty="cerebro-pestana-fuentes">
           <Lista etiqueta={`De dónde aprende ${asistente}`}>
             {fuentes.map((f) => (

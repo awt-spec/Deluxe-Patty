@@ -7,7 +7,7 @@ import { enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
 import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { aFormulario } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import type { CasaParaElegir, ClienteParaElegir, ComoAvisar } from "@/lib/panel/visita-reglas";
+import type { CasaParaElegir, ComoAvisar, QuienLaVe } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoAgenda, IconoCerrar, IconoDocumento, IconoReloj } from "../../iconos";
 import { fichaDeCasaPatty } from "../../patty-herramientas-acciones";
@@ -241,7 +241,7 @@ export function CambiarCasa({
   id: string;
   /** La de ahora; null si todavía no se sabe. */
   casa: string | null;
-  cliente: Pick<ClienteParaElegir, "busca" | "interes">;
+  cliente: QuienLaVe;
   quien: string;
   children: React.ReactNode;
   tipo?: "primario" | "suave" | "liso";

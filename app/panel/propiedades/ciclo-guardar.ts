@@ -69,7 +69,7 @@ export interface VueltaCasa {
   otros: CambioCliente[];
   visitas: { cliente: string; vuelta: VueltaDeVisita }[];
   /** A quiénes ya se les dijo que su visita no va: esas no se reponen a escondidas. */
-  avisados: string[];
+  avisados: Pick<VisitaAbierta, "clienteId" | "cliente">[];
   anuncios: { id: string; antes: string }[];
   /** La marca de "un toque, un envío": se suelta para que el mismo formulario pueda volver a pedirlo. */
   envio?: string;
@@ -394,7 +394,7 @@ export async function cancelarVisitas(
       continue;
     }
     const aviso = avisar ? await avisarle(c, deps, v, chats.get(v.clienteId)?.id) : null;
-    if (aviso === "si" || aviso === "no_se") c.vuelta.avisados.push(v.cliente);
+    if (aviso === "si" || aviso === "no_se") c.vuelta.avisados.push({ clienteId: v.clienteId, cliente: v.cliente });
     else if (r.vuelta) c.vuelta.visitas.push({ cliente: v.cliente, vuelta: r.vuelta });
     canceladas.push({ ...v, aviso });
   }

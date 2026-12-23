@@ -111,6 +111,13 @@
 .u-comparar-casa > .u-chip {
   margin: 5px 5px 0 0;
 }
+/* En una columna angosta el botón se hace de dos renglones: que no se monte sobre el de al lado. */
+.u-comparar-mandar {
+  max-width: 100%;
+  padding-block: 5px;
+  line-height: 1.25;
+  white-space: normal;
+}
 .u-comparar-parte {
   padding: 16px 16px 7px;
   border-top: 1px solid var(--u-borde-fuerte);
@@ -197,15 +204,8 @@
 }
 
 @media (min-width: 900px) {
-  .u-comparar-partes:is([data-cuantas="1"], [data-cuantas="2"], [data-cuantas="3"]) {
-    grid-template-columns: minmax(0, 1fr) 296px;
-  }
   .u-comparar-partes[data-cuantas="4"] > .u-comparar-lado {
     grid-template-columns: minmax(0, 420px);
-  }
-  .u-comparar-partes[data-cuantas="0"] > .u-comparar-lado {
-    grid-template-columns: minmax(0, 1fr) 296px;
-    align-items: start;
   }
   .u-comparar-esquina,
   .u-comparar-dato {
@@ -248,6 +248,35 @@
   }
   .u-comparar-tabla > thead > .u-comparar-fila > :last-child {
     border-top-right-radius: var(--u-radio);
+  }
+  /* Cuatro en una ventana angosta: se deslizan antes que partir las palabras. */
+  @container comparar (max-width: 677px) {
+    .u-comparar-marco[data-varias="si"] {
+      overflow-x: auto;
+    }
+    .u-comparar-tabla {
+      min-width: calc(158px + var(--n) * 130px);
+    }
+  }
+}
+/* Lo de agregar y para quién: al lado de la tabla si hay campo; si no, debajo y a la par. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-comparar-partes:is([data-cuantas="1"], [data-cuantas="2"], [data-cuantas="3"]) > .u-comparar-lado {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (min-width: 1180px) {
+  .u-comparar-partes:is([data-cuantas="1"], [data-cuantas="2"], [data-cuantas="3"]),
+  .u-comparar-partes[data-cuantas="0"] > .u-comparar-lado {
+    grid-template-columns: minmax(0, 1fr) 296px;
+    align-items: start;
+  }
+}
+/* Todavía no hay qué comparar: primero, con cuál. */
+@media (max-width: 1179px) {
+  .u-comparar-partes[data-cuantas="1"] > .u-comparar-lado {
+    order: -1;
   }
 }
 
@@ -326,10 +355,6 @@
 
 /* ---- En el teléfono ---- */
 @media (max-width: 899px) {
-  /* Todavía no hay qué comparar: primero, con cuál. */
-  .u-comparar-partes[data-cuantas="1"] > .u-comparar-lado {
-    order: -1;
-  }
   .u-comparar-marco[data-varias="si"] {
     overflow-x: auto;
   }

@@ -66,7 +66,6 @@ function Oferta({ d, alCerrar }: { d: DatosCierre; alCerrar: () => void }) {
       <input type="hidden" name="cliente" value={d.cliente} />
       <CampoElegir nombre="casa" etiqueta="¿Por cuál casa?" opciones={d.casas.map(opcionDe)} valor={d.casa ?? ""} marcador="Busca por nombre, zona o código" sinResultados="No tienes una casa con ese nombre." alCambiar={setCasa} />
       <div
-        className="u-cliente-ventana-monto"
         onChange={(e) => {
           const campo = e.target;
           if (campo instanceof HTMLInputElement) setEscrito((x) => ({ ...x, monto: campo.value }));

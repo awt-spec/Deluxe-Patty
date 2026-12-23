@@ -58,9 +58,11 @@ export function TablaCorrecciones({ correcciones }: { correcciones: CorreccionVi
               quien: (
                 <span className="u-cerebro-cosa">
                   {c.chat ? (
-                    <Enlace href={c.chat}>{c.quien}</Enlace>
+                    <Enlace href={c.chat}>
+                      <span className="u-cerebro-dos">{c.quien}</span>
+                    </Enlace>
                   ) : (
-                    <span>{c.quien}</span>
+                    <span className="u-cerebro-dos">{c.quien}</span>
                   )}
                   <span className="u-cerebro-cosa-pie">{c.dia}</span>
                 </span>

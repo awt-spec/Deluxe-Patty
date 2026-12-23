@@ -72,6 +72,7 @@
 
 /* Dos renglones antes de cortarse: en las tablas lo demás se lee en el chat; en las listas casi siempre alcanza. */
 .u-cerebro-dos,
+.u-cerebro-tres,
 .u-cerebro :is(.u-fila-titulo, .u-fila-detalle) {
   display: -webkit-box;
   overflow: hidden;
@@ -80,8 +81,19 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* Lo que se le enseñó: tres; entero se lee al abrirlo. */
+.u-cerebro-tres {
+  -webkit-line-clamp: 3;
+}
 .u-cerebro-cuando {
   white-space: nowrap;
+}
+/* Los botones que dicen el nombre de la asistente: si es largo, baja de renglón y no se sale de la tarjeta. */
+.u-cerebro .u-tarjeta-pie .u-boton {
+  max-width: 100%;
+  padding-block: 6px;
+  text-align: left;
+  white-space: normal;
 }
 .u-cerebro-nada {
   color: var(--u-tinta-3);
@@ -108,15 +120,15 @@
 .u-cerebro-tardo {
   display: none;
 }
+.u-cerebro-hechos .u-tabla-principal-enlace {
+  min-width: 0;
+}
 @media (min-width: 900px) {
   .u-cerebro-hechos .u-tabla {
     table-layout: fixed;
   }
   .u-cerebro-hechos .u-tabla-celda[data-lado="derecha"] {
     white-space: nowrap;
-  }
-  .u-cerebro-hechos .u-tabla-principal-enlace {
-    min-width: 0;
   }
   .u-cerebro-hechos .u-tabla-principal-enlace > .u-corto {
     display: -webkit-box;
@@ -804,6 +816,7 @@
   }
   .u-cerebro-cosa > .u-enlace {
     margin-block: -11px;
+    padding-block: 11px;
   }
   .u-cerebro-zona > .u-enlace {
     justify-self: start;

@@ -637,6 +637,8 @@
     gap: 8px;
   }
   .u-clientes-tel-nombre > .u-tabla-principal-enlace {
+    margin-block: -12px;
+    padding-block: 12px;
     font-size: 14.5px;
   }
   .u-clientes-tel-vale {

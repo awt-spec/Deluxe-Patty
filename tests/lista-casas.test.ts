@@ -259,8 +259,9 @@ describe("lo que dice cada columna", () => {
   });
 
   it("el anuncio con la fecha corta, y lo que falta sin el consejo", () => {
-    expect(anuncioCorto(una({ anuncios: [anuncio()] }), x)).toBe("Vence el 2 ene 2027");
-    expect(anuncioCorto(una({ anuncios: [anuncio({ estado: "vencido", vence_en: dia(3) })] }), x)).toBe("Venció el 20 dic");
+    expect(anuncioCorto(una({ anuncios: [anuncio()] }), x)).toBe("Vence el 2\u00a0ene\u00a02027");
+    expect(anuncioCorto(una({ anuncios: [anuncio({ estado: "vencido", vence_en: dia(3) })] }), x)).toBe("Venció el 20\u00a0dic");
+    expect(anuncioCorto(una({ anuncios: [anuncio({ vence_en: dia(-2) })] }), x)).toBe("Vence en 2\u00a0días");
     expect(anuncioCorto(una({}), x)).toBe("Sin anuncio");
     expect(faltaCorta(una({ casas: [casa({ fotos: 4, precio: null, zona: null })] }))).toEqual({ primero: "Solo 4 fotos", mas: "y 2 cosas más", todo: "Solo 4 fotos (mejor 6 o más), sin precio, sin zona" });
     expect(faltaCorta(una({}))).toBeNull();
@@ -315,7 +316,7 @@ describe("la ficha de cada casa", () => {
         casas: [casa({ estado: "vendida" })],
         clientes: [cliente("c1", { nombre: "Laura", etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: precio, cierre_comision: precio && 23_000, cierre_at: hace(5) })],
       });
-    expect(enFicha(cerro(460_000), x)).toMatchObject({ precio: { monto: "$460.000", alMes: false }, lista: "$500.000", linea: { texto: "A Laura, el 18 dic" } });
+    expect(enFicha(cerro(460_000), x)).toMatchObject({ precio: { monto: "$460.000", alMes: false }, lista: "$500.000", linea: { texto: "A Laura, el 18\u00a0dic" } });
     expect(nums(cerro(460_000))).toEqual(["8\u00a0% menos que la lista", "$23.000 de comisión", "95 días en cerrar"]);
     expect(tel(cerro(460_000))).toBe("Comisión $23.000 · 95 días");
     // Al precio de lista no hace falta repetirlo.

@@ -13,8 +13,7 @@ import type { Ficha } from "./armar";
 import { CampoZonas } from "./campo-zonas";
 import { enElCampo } from "./cerrar-datos";
 import { useFicha } from "./contexto";
-import { TIPOS_CASA } from "./opciones";
-import { buscaCuartos } from "./reglas/resumen";
+import { buscaCuartos, TIPOS_CASA } from "./opciones";
 
 // Lo que busca, dato por dato. Lo que se elige de una lista corta se guarda al tocarlo; lo que se escribe, con su botón.
 

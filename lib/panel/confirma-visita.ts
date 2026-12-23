@@ -24,7 +24,7 @@ const DIA = new RegExp(
 );
 /** En una pregunta, que busca otro momento: «¿otro día?», «¿podría más tarde?». No «¿a qué hora salen de Heredia?». */
 const OTRO_MOMENTO =
-  /\botr[oa]s? (?:dia|hora|horario|fecha|momento)s?\b|(?=.*\b(?:queda|sirve|conviene|puede|podria|podriamos|prefiere|gustaria)\b).*(?:\bmas (?:tarde|temprano)\b|\bque (?:dia|hora)\b)/;
+  /\botr[oa]s? (?:dia|hora|horario|fecha|momento)s?\b|^(?=.*\b(?:queda|sirve|conviene|puede|podria|podriamos|prefiere|gustaria)\b).*(?:\bmas (?:tarde|temprano)\b|\bque (?:dia|hora)\b)/;
 /** De una hora o un día: que ya no va a ser. */
 const NO_PUEDE =
   /\bno (?:puedo|podemos|podre|podria|podremos|voy a poder|vamos a poder|me sirve|me queda|se puede|se va a poder|va a ser posible|tengo (?:campo|espacio|lugar)|hay (?:campo|espacio|lugar))\b|\bya no\b|\bse me (?:complic|hizo)|\ben (?:vez|lugar) de\b|\bcan ?'?t\b|\bcannot\b/;

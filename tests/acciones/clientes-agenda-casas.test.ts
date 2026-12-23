@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, formulario, redirigeA, supabaseFalso } from "./entorno";
+import { ID, estado, formulario, supabaseFalso } from "./entorno";
 
 vi.mock("next/navigation", () => import("./mocks/navegacion"));
 vi.mock("next/cache", () => import("./mocks/cache"));
@@ -76,12 +76,6 @@ describe("Agenda: visitas y bloqueos propios", () => {
 });
 
 describe("Mis casas: solo las propias, y fotos solo en su carpeta", () => {
-  it("cambiar el estado de una casa ajena no escribe", async () => {
-    const url = await redirigeA(casas.cambiarEstado(formulario({ id: ID.casaAjena, estado: "vendida" })));
-    expect(decodeURIComponent(url)).toMatch(/No encontré la propiedad/);
-    expect(escrituras()).toEqual([]);
-  });
-
   it("no da permisos de subida para una casa ajena", async () => {
     await expect(casas.pedirSubidas(ID.casaAjena, ["a.jpg"])).rejects.toMatchObject({ url: expect.stringMatching(/No%20encontr/) });
   });

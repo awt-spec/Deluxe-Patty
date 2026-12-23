@@ -82,7 +82,7 @@ export function LadoALado({ casas, partes, todas, nota, cliente }: { casas: Casa
                     {c.enOferta && (
                       <EnlaceRapido href={`/panel/propiedades/${c.id}?hacer=proponer`} className="u-boton u-comparar-mandar" data-tamano="chico">
                         <span>
-                          Mandársela<span className="u-solo-pc"> a un cliente</span>
+                          Mandársela a un cliente
                           <span className="u-oculto">: {c.titulo}</span>
                         </span>
                       </EnlaceRapido>

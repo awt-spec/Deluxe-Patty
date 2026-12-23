@@ -8,6 +8,7 @@ import {
   avisoDeRecordatorios,
   avisoDeVisitas,
   dudaDeOtraVenta,
+  dudaDePausar,
   dudaDePrecio,
   leerHasta,
   planearReserva,
@@ -64,7 +65,7 @@ const ASI_ES = "Sí, guardarlo así";
 const alla = (c: CasoCasa) => !!c.vuelta.estado && esCodigoDelSitio(c.casa.codigo) && "Si en tu sitio sigue publicada, cámbiala también allá.";
 /** Las visitas de otros que siguen en la agenda. */
 const siguenVisitas = (c: CasoCasa, menos: string | null = null) =>
-  avisoDeVisitas({ canceladas: [], fallaron: [], quedan: visitasQueVienen(c.detalle.visitas, c.ahora).filter((v) => v.clienteId !== menos).map((v) => ({ cliente: v.cliente, porGoogle: false })), suyas: [] });
+  avisoDeVisitas({ canceladas: [], fallaron: [], quedan: visitasQueVienen(c.detalle.visitas, c.ahora).filter((v) => v.clienteId !== menos), suyas: [] });
 
 // --- Vender o alquilar --------------------------------------------------------------------------------------------------
 
@@ -254,10 +255,7 @@ export async function pausarCasa(f: FormData): Promise<Resultado> {
     const yaPausada = casa.estado === "inactiva";
     if (yaPausada && antes?.marca === marca) return bien("Ya estaba pausada por eso.");
     const vienen = visitasQueVienen(detalle.visitas, c.ahora);
-    if (!yaPausada && vienen.length && !esSeguro(f)) {
-      const cuantas = vienen.length === 1 ? `una visita por venir, la de ${vienen[0]!.cliente}` : `${vienen.length} visitas por venir: ${quienes(vienen.map((v) => v.cliente))}`;
-      return mal(`Tiene ${cuantas}. Pausarla no las cancela.`, undefined, { seguir: "Pausarla igual" });
-    }
+    if (!yaPausada && vienen.length && !esSeguro(f)) return mal(dudaDePausar(vienen), undefined, { seguir: "Pausarla igual" });
     const porQueNo = await ponerEstado(c, "inactiva");
     if (porQueNo) return mal(porQueNo);
     const marcada = await ponerMarca(c, antes, marca);

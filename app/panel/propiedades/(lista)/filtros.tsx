@@ -79,15 +79,25 @@ export function Desplegable({
       document.removeEventListener("keydown", tecla);
     };
   }, []);
+  /** Hacia dónde cae la cajita: si hacia la derecha se saldría de la pantalla, hacia el otro lado. */
+  const acomodar = () => {
+    const d = ref.current;
+    const caja = d?.querySelector<HTMLElement>(".u-menu-caja");
+    if (!d || !caja) return;
+    const sale = d.getBoundingClientRect().left + (parseFloat(getComputedStyle(caja).width) || 0);
+    d.dataset.lado = sale > document.documentElement.clientWidth - 8 ? "derecha" : "izquierda";
+  };
   return (
     <details
       ref={ref}
       className={["u-menu", className].filter(Boolean).join(" ")}
+      onToggle={acomodar}
       onClick={(ev) => {
         if ((ev.target as HTMLElement).closest(".u-menu-opcion") && ref.current) ref.current.open = false;
       }}
     >
-      <summary className={claseBoton} aria-label={etiqueta} data-puesto={puesto ? "si" : undefined}>
+      {/* Antes de abrirse, para que no salte; `onToggle` es para cuando la abre la guía. */}
+      <summary className={claseBoton} aria-label={etiqueta} data-puesto={puesto ? "si" : undefined} onClick={acomodar}>
         {boton}
       </summary>
       <div className="u-menu-caja">{children}</div>
@@ -178,14 +188,14 @@ function Selectores({ e, ir, opciones, enBarra = false }: PropsFiltros & { enBar
         </Elegir>
       )}
       {(opciones.zona || e.zona) && (
-        <Elegir etiqueta="Zona" todos="Todas las zonas" enBarra={enBarra} valor={zona.valor} alElegir={(v) => ir({ zona: v })}>
+        <Elegir etiqueta="Zona" className="u-casas-breve" todos={enBarra ? "Zona" : "Todas las zonas"} enBarra={enBarra} valor={zona.valor} alElegir={(v) => ir({ zona: v })}>
           {zona.lista.map((z) => (
             <option key={z.valor} value={z.valor}>{`${z.valor} (${z.n})`}</option>
           ))}
         </Elegir>
       )}
       {(opciones.tipo || e.tipo) && (
-        <Elegir etiqueta="Tipo" todos="Todos los tipos" enBarra={enBarra} valor={tipo.valor} alElegir={(v) => ir({ tipo: v })}>
+        <Elegir etiqueta="Tipo" className="u-casas-breve" todos={enBarra ? "Tipo" : "Todos los tipos"} enBarra={enBarra} valor={tipo.valor} alElegir={(v) => ir({ tipo: v })}>
           {tipo.lista.map((t) => (
             <option key={t.valor} value={t.valor}>{`${tipoDe(t.valor)} (${t.n})`}</option>
           ))}

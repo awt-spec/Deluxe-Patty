@@ -69,11 +69,6 @@ p {
   margin: 0.4rem 0;
 }
 
-.suave {
-  color: var(--suave);
-  font-size: 0.9rem;
-}
-
 /* Estructura */
 
 .panel {
@@ -184,8 +179,7 @@ textarea {
   resize: vertical;
 }
 
-button,
-.boton {
+button {
   font: inherit;
   font-size: 0.95rem;
   font-weight: 600;
@@ -202,8 +196,7 @@ button,
   cursor: pointer;
 }
 
-button.primario,
-.boton.primario {
+button.primario {
   background: var(--profundo);
   border-color: var(--profundo);
   color: var(--base);
@@ -211,16 +204,6 @@ button.primario,
 
 button.peligro {
   color: var(--peligro);
-}
-
-.botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.botones > * {
-  flex: 1 1 auto;
 }
 
 /* Propiedades */
@@ -237,14 +220,6 @@ button.chico {
   font-size: 0.85rem;
 }
 
-label.boton {
-  font-size: 0.95rem;
-}
-
-label.boton[aria-disabled="true"] {
-  opacity: 0.6;
-}
-
 details summary {
   cursor: pointer;
   font-weight: 600;
@@ -257,8 +232,7 @@ details summary {
   font-size: 17px;
 }
 
-.panel button,
-.panel .boton {
+.panel button {
   min-height: 52px;
   font-size: 1rem;
 }
@@ -268,31 +242,10 @@ details summary {
   font-size: 0.9rem;
 }
 
-.boton.grande,
-button.grande {
-  width: 100%;
-  min-height: 60px;
-  font-size: 1.1rem;
-}
-
 .ok {
   background: var(--ok) !important;
   border-color: var(--ok) !important;
   color: #fff !important;
-}
-
-/* Chats */
-
-.avatar {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--soporte) 25%, var(--base));
-  font-weight: 600;
-  font-size: 1.1rem;
 }
 
 /* Detalles: foco visible, respuesta al tocar y menos movimiento si el teléfono lo pide */
@@ -306,14 +259,12 @@ button.grande {
   outline-offset: -2px;
 }
 
-button,
-.boton {
+button {
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
 
-button:not(:disabled):active,
-.boton:active {
+button:not(:disabled):active {
   transform: scale(0.98);
 }
 
@@ -412,8 +363,7 @@ button[aria-busy="true"] {
   outline-offset: 1px;
 }
 
-.tema button,
-.tema .boton {
+.tema button {
   background: var(--superficie-alta);
   color: var(--profundo);
   border: 1px solid var(--borde);
@@ -421,8 +371,7 @@ button[aria-busy="true"] {
 }
 
 /* Botón principal: dorado, como un botón de pago */
-.tema button.primario,
-.tema .boton.primario {
+.tema button.primario {
   background: linear-gradient(180deg, color-mix(in srgb, var(--principal) 100%, #fff 18%), var(--principal));
   border: none;
   color: var(--onyx);
@@ -477,16 +426,6 @@ button[aria-busy="true"] {
   box-shadow: 0 0 0 2px var(--onyx);
 }
 
-/* ---- Lista de chats, como WhatsApp ---- */
-
-.avatar {
-  width: 54px;
-  height: 54px;
-  color: #fff;
-  font-size: 1.35rem;
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 12%);
-}
-
 /* Solo un pequeño movimiento: nada empieza transparente, así nunca queda apagado si la animación no corre. */
 @keyframes aparecer {
   from {
@@ -499,8 +438,7 @@ body:has(.marco.tema) {
 }
 
 /* Íconos dibujados dentro de botones, enlaces y marcas (en lugar de emojis) */
-button,
-.boton {
+button {
   gap: 8px;
 }
 
@@ -581,28 +519,11 @@ button,
 
 /* Mis casas: tarjetas con la foto; resumen del día con cifras grandes; botones de la ficha parejos */
 
-.tema form:has(> button.grande) {
-  flex: 1 1 0;
-  display: flex;
-}
-
-.tema form > button.grande {
-  flex: 1;
-}
-
 @media (min-width: 900px) {
   /* El aviso de la demo no tapa la barra del chat */
   .banda-demo {
     position: static;
   }
-}
-
-/* Ficha del cliente */
-
-.avatar.grande {
-  width: 72px;
-  height: 72px;
-  font-size: 1.8rem;
 }
 
 /* ------------------------------------------------------------------------------------------------
@@ -633,8 +554,7 @@ button,
   font-size: 1.7rem;
 }
 
-.tema button.primario,
-.tema .boton.primario {
+.tema button.primario {
   background: var(--principal);
   box-shadow: none;
 }
@@ -696,23 +616,20 @@ body:has(.marco.tema) {
 }
 
 /* Botones: verde de WhatsApp con texto blanco; los demás, blancos con borde fino */
-.tema button,
-.tema .boton {
+.tema button {
   background: #ffffff;
   color: var(--profundo);
   border: 1px solid var(--borde);
 }
 
-.tema button.primario,
-.tema .boton.primario {
+.tema button.primario {
   background: var(--principal);
   border-color: var(--principal);
   color: #ffffff;
   box-shadow: none;
 }
 
-.tema button.primario:hover,
-.tema .boton.primario:hover {
+.tema button.primario:hover {
   background: var(--principal-oscuro);
 }
 
@@ -793,7 +710,6 @@ body:has(.marco.tema) {
 }
 
 .tema button,
-.tema .boton,
 .tema input[type="text"],
 .tema input[type="email"],
 .tema input[type="time"],
@@ -808,7 +724,6 @@ body:has(.marco.tema) {
   border-radius: 6px;
 }
 
-.tema .avatar,
 .tema .navegacion .contador {
   border-radius: 50%;
 }
@@ -840,8 +755,7 @@ body:has(.marco.tema) {
 }
 
 /* Calendario: agendar tocando una hora libre, traslados y colores por zona */
-button.peligro,
-.boton.peligro {
+button.peligro {
   color: #b42318;
   border-color: #f3c3bd;
 }
@@ -881,13 +795,9 @@ body:has(.marco.tema) {
   letter-spacing: -0.01em;
   color: #1d2730;
 }
-.tema .suave {
-  color: var(--suave);
-}
 
 /* Esquinas: un poco más suaves que antes, sin llegar a "píldora" */
 .tema button,
-.tema .boton,
 .tema input[type="text"],
 .tema input[type="email"],
 .tema input[type="tel"],
@@ -902,8 +812,7 @@ body:has(.marco.tema) {
 }
 
 /* Botones */
-.tema button,
-.tema .boton {
+.tema button {
   min-height: 46px;
   padding: 10px 18px;
   font-weight: 600;
@@ -913,25 +822,21 @@ body:has(.marco.tema) {
   box-shadow: 0 1px 2px rgb(16 24 40 / 5%);
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-.tema button:hover,
-.tema .boton:hover {
+.tema button:hover {
   background: #f8fafb;
   border-color: #c3cad3;
 }
-.tema button.primario,
-.tema .boton.primario {
+.tema button.primario {
   background: var(--principal);
   border-color: var(--principal);
   color: #fff;
   box-shadow: 0 1px 2px rgb(0 135 106 / 25%);
 }
-.tema button.primario:hover,
-.tema .boton.primario:hover {
+.tema button.primario:hover {
   background: var(--principal-oscuro);
   border-color: var(--principal-oscuro);
 }
 .tema button:focus-visible,
-.tema .boton:focus-visible,
 .tema a:focus-visible,
 .tema input:focus-visible,
 .tema select:focus-visible,
@@ -1064,13 +969,11 @@ body:has(.marco.tema) {
    ------------------------------------------------------------------------------------------------ */
 @media (max-width: 899px) {
   .tema main button,
-  .tema main .boton,
   .tema main summary,
   .tema main nav a {
     min-height: 44px;
   }
-  .tema main nav a,
-  .tema main .boton {
+  .tema main nav a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1102,7 +1005,7 @@ body:has(.marco.tema) {
 }
 @media (max-width: 899px) {
   /* Algunas reglas fijan la altura (botones "chicos" 40 px, Waze/Maps 36 px): ganarles. */
-  .tema main button:not([class^="u-"], [class*=" u-"]), .tema main .boton {
+  .tema main button:not([class^="u-"], [class*=" u-"]) {
     height: auto !important;
     min-height: 44px !important;
   }
@@ -1147,7 +1050,6 @@ body:has(.marco.tema) {
   }
 
   /* Botones: gris con texto verde; el principal, verde lleno */
-  .tema main .boton:not(.primario),
   .tema main button.chico:not(.primario) {
     background: var(--ios-relleno) !important;
     border: 0 !important;
@@ -1378,7 +1280,6 @@ body:has(.marco.tema) {
 
 /* Botones y enlaces: respuesta visible al pasar, tocar y enfocar */
 .marco.tema button,
-.marco.tema .boton,
 .marco.tema main a {
   transition:
     background-color var(--rapido),
@@ -1387,8 +1288,7 @@ body:has(.marco.tema) {
     color var(--rapido),
     transform var(--rapido);
 }
-.marco.tema main button:not(:disabled):active,
-.marco.tema main .boton:active {
+.marco.tema main button:not(:disabled):active {
   transform: scale(0.98);
 }
 /* El aro del foco, opaco y oscuro: a media transparencia no llegaba a 2 a 1 contra el fondo y no se veía dónde se estaba. */
@@ -1431,24 +1331,14 @@ body:has(.marco.tema) {
 /* Botón principal en computadora: el verde de WhatsApp un punto más oscuro para que la letra blanca
    se lea (4,9 a 1; con #00a884 daba 3 a 1). En el teléfono ya va #0e7f42. */
 @media (min-width: 900px) {
-  .marco.tema :is(button.primario, .boton.primario) {
+  .marco.tema :is(button.primario) {
     background: #008069;
     border-color: #008069;
     color: #fff;
   }
-  .marco.tema :is(button.primario, .boton.primario):hover {
+  .marco.tema :is(button.primario):hover {
     background: #006e5a;
     border-color: #006e5a;
-  }
-}
-
-/* Mientras carga: la forma de lo que viene, en gris suave */
-@keyframes hueso-brillo {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
   }
 }
 
@@ -1461,8 +1351,7 @@ body:has(.marco.tema) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-  .marco.tema main button:active,
-  .marco.tema main .boton:active {
+  .marco.tema main button:active {
     transform: none;
   }
 }
@@ -2143,7 +2032,7 @@ html body .marco.tema {
 }
 
 /* ---- Botones deshabilitados: gris, letra gris legible (5,1:1), sin sombra ---- */
-html body .marco.tema main :is(button, .boton, input[type="submit"]):is(:disabled, [aria-disabled="true"]):not([class^="u-"], [class*=" u-"]) {
+html body .marco.tema main :is(button, input[type="submit"]):is(:disabled, [aria-disabled="true"]):not([class^="u-"], [class*=" u-"]) {
   background: #e9edef !important;
   background-image: none !important;
   color: #54656f !important;
@@ -2152,7 +2041,7 @@ html body .marco.tema main :is(button, .boton, input[type="submit"]):is(:disable
   opacity: 1 !important;
   cursor: not-allowed;
 }
-html body .marco.tema main :is(button, .boton):is(:disabled, [aria-disabled="true"]) svg {
+html body .marco.tema main :is(button):is(:disabled, [aria-disabled="true"]) svg {
   color: #54656f;
 }
 
@@ -2343,17 +2232,6 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
 .borrador-ancla {
   display: block;
   grid-column: 1 / -1;
-}
-.pantalla-error {
-  max-width: 640px;
-}
-.pantalla-error-detalle {
-  margin-top: 28px;
-  font-size: 0.85rem;
-}
-.pantalla-error-detalle summary {
-  cursor: pointer;
-  color: #5f6b76;
 }
 .noscript-aviso {
   margin: 16px;

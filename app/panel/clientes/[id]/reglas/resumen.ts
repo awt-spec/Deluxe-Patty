@@ -5,6 +5,7 @@ import { monedaDe, montoExacto } from "@/lib/crm/dinero";
 import type { Busca } from "@/lib/crm/perfil";
 import { encaja } from "@/lib/crm/perfil";
 import { contraLista } from "@/lib/panel/inicio-reglas";
+import { buscaCuartos } from "../opciones";
 import type { CasaCompleta, FilaChat } from "./filas";
 import { corto } from "./palabras";
 
@@ -42,9 +43,6 @@ export function queQuiere(b: Busca): string | null {
   const todo = [que, b.habitaciones ? cuartos(b.habitaciones) : null, tope].filter(Boolean).join(", ");
   return todo ? todo.charAt(0).toUpperCase() + todo.slice(1) : null;
 }
-
-/** Un lote, un local o una oficina no se buscan por cuartos. */
-export const buscaCuartos = (b: Pick<Busca, "tipo">) => !b.tipo || !/lote|finca|local|oficina|terreno/iu.test(b.tipo);
 
 export type DatoQueFalta = "operacion" | "zonas" | "presupuesto" | "cuartos";
 /** Lo que hay que saber para poder ofrecerle algo, en el orden en que se pregunta. */

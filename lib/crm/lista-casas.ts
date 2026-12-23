@@ -337,6 +337,8 @@ export const hoyEn = (ahora: Date, zona: string): Hoy => ({ zona, hoy: fechaIso(
 const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 /** "14 ago" y, si no fue este año, "14 ago 2025". */
 export const fechaChica = (dia: string, hoy: string): string => `${Number(dia.slice(8, 10))} ${MES[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
+/** La misma, dentro de una frase: «el 9» no queda en un renglón y «dic» en otro. */
+const fechaJunta = (dia: string, hoy: string): string => fechaChica(dia, hoy).replaceAll(" ", "\u00a0");
 export const diaDe = (iso: string, zona: string): string => fechaIso(fechaLocal(new Date(iso), zona));
 
 const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -345,7 +347,7 @@ const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 function cuandoCorto(v: VisitaCorta, x: Hoy): string {
   const { dias, texto } = cuandoEs(v, x);
   if (dias <= 1) return sinPartirHora(texto);
-  return `${fechaChica(diaDe(v.inicio, x.zona), x.hoy)}, ${sinPartirHora(texto.slice(texto.lastIndexOf(",") + 2))}`;
+  return `${fechaJunta(diaDe(v.inicio, x.zona), x.hoy)}, ${sinPartirHora(texto.slice(texto.lastIndexOf(",") + 2))}`;
 }
 
 export interface VisitaEnLista {
@@ -398,11 +400,11 @@ export function rebajaEnTexto(rebaja: number | null): string | null {
   return rebaja === 0 ? "el de lista" : `${porcentaje(Math.abs(rebaja))} ${rebaja > 0 ? "menos" : "más"}`;
 }
 
-/** Cómo va el anuncio, con la fecha corta para que quepa en su columna. */
+/** Cómo va el anuncio, con la fecha corta para que quepa en su columna. Ni la fecha ni «2 días» se parten en dos renglones. */
 export function anuncioCorto({ anuncio }: Pick<Casa, "anuncio">, x: Hoy): string {
   const { situacion, vence_en, texto } = anuncio;
-  if (!vence_en || (situacion !== "publicado" && situacion !== "vencido")) return texto;
-  return `${situacion === "vencido" && vence_en < x.hoy ? "Venció" : "Vence"} el ${fechaChica(vence_en, x.hoy)}`;
+  if (!vence_en || (situacion !== "publicado" && situacion !== "vencido")) return texto.replace(/(\d) (?=\p{L})/gu, "$1\u00a0");
+  return `${situacion === "vencido" && vence_en < x.hoy ? "Venció" : "Vence"} el ${fechaJunta(vence_en, x.hoy)}`;
 }
 
 export const TONO_ANUNCIO = { publicado: "verde", por_vencer: "ambar", vencido: "rojo", pausado: "gris", preparado: "gris", solo_enlace: "verde", ninguno: "gris" } as const satisfies Record<Casa["anuncio"]["situacion"], string>;
@@ -449,7 +451,7 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
     return {
       precio: cierre.precio === null ? precioDe(c) : precioDe({ precio: cierre.precio, moneda: cierre.moneda, operacion: c.operacion }),
       lista: enOtro && c.precio !== null ? montoClaro(c.precio, c.moneda) : null,
-      linea: { texto: `A ${cierre.cliente}, el ${fechaChica(diaDe(cierre.fecha, x.zona), x.hoy)}`, tono: "azul" },
+      linea: { texto: `A ${cierre.cliente}, el ${fechaJunta(diaDe(cierre.fecha, x.zona), x.hoy)}`, tono: "azul" },
       numeros: [
         ...(enOtro ? [{ valor: porcentaje(Math.abs(cierre.rebaja!)), nombre: `${cierre.rebaja! > 0 ? "menos" : "más"} que la lista`, tel: null }] : []),
         ...(cierre.comision ? [{ valor: montoClaro(cierre.comision, cierre.moneda), nombre: "de comisión", tel: `Comisión ${montoClaro(cierre.comision, cierre.moneda)}` }] : []),

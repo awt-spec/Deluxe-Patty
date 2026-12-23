@@ -142,6 +142,12 @@ export function nombreCorto(texto: string, max: number): string {
   return `${(ultima > max / 3 ? cabe.slice(0, ultima) : cabe).replace(/[\s,.;:]+$/, "")}…`;
 }
 
+/** El nombre entero, para el lector de pantalla. Si a la vista se partió una palabra larguísima, lleva ahí un corte que no se ve: así lo que se lee en el mapa sigue siendo parte del nombre. */
+export function nombreEntero(texto: string, max: number): string {
+  const visto = nombreCorto(texto, max).replace(/…$/, "");
+  return /[\p{L}\p{N}]/u.test(texto[visto.length] ?? "") ? `${visto}\u200b${texto.slice(visto.length)}` : texto;
+}
+
 /** El texto de un elemento sale hacia afuera de su fuente, para no taparla. */
 export const haciaLaDerecha = (hoja: Nodo, rama: Nodo | undefined) => hoja.x >= (rama?.x ?? 0);
 

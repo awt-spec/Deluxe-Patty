@@ -127,6 +127,8 @@ export function PideseloAPatty(p: PropsPideselo) {
   };
 
   const ocupado = pensando || !!p.apagado;
+  /** Mientras se graba o se pasa a texto no se pide otra cosa: lo único que se toca es el micrófono, para terminar. */
+  const conVoz = voz.estado !== "libre";
   const enviar = (pedido: string) => {
     const limpio = pedido.trim().slice(0, MAX_PEDIDO);
     if (!limpio || ocupado) return;
@@ -194,7 +196,7 @@ export function PideseloAPatty(p: PropsPideselo) {
         {!pensando && !confirmar && p.sugerencias.length > 0 && (
           <div className="u-estudio-chat-ideas" role="group" aria-label="Ideas para pedir">
             {p.sugerencias.map((s) => (
-              <button key={s} type="button" className="u-boton" data-tamano="chico" onClick={() => enviar(s)} disabled={ocupado}>
+              <button key={s} type="button" className="u-boton" data-tamano="chico" onClick={() => enviar(s)} disabled={ocupado || conVoz}>
                 {s}
               </button>
             ))}
@@ -224,7 +226,7 @@ export function PideseloAPatty(p: PropsPideselo) {
               enviar(texto);
             }}
             placeholder={voz.estado === "transcribiendo" ? "Pasando el audio a texto…" : voz.estado === "grabando" ? "Grabando… toca de nuevo para terminar" : "Dime qué cambio…"}
-            disabled={ocupado || voz.estado !== "libre"}
+            disabled={ocupado || conVoz}
             data-patty="redes-chat-caja"
           />
           <button
@@ -232,12 +234,12 @@ export function PideseloAPatty(p: PropsPideselo) {
             className="u-boton-icono"
             data-grabando={voz.estado === "grabando" ? "si" : undefined}
             onClick={() => (voz.estado === "grabando" ? voz.terminar() : void voz.empezar())}
-            disabled={ocupado || voz.estado === "transcribiendo"}
+            disabled={voz.estado !== "grabando" && (ocupado || conVoz)}
             aria-label={voz.estado === "grabando" ? "Terminar la nota de voz" : "Decirlo con una nota de voz"}
           >
             {voz.estado === "grabando" ? <span className="u-estudio-chat-parar" aria-hidden /> : <IconoMicrofono tamano={20} />}
           </button>
-          <button type="submit" className="u-boton u-estudio-chat-enviar" data-tipo="primario" disabled={ocupado || !texto.trim()} aria-label="Pedirlo" data-patty="redes-chat-enviar">
+          <button type="submit" className="u-boton u-estudio-chat-enviar" data-tipo="primario" disabled={ocupado || conVoz || !texto.trim()} aria-label="Pedirlo" data-patty="redes-chat-enviar">
             <IconoEnviar tamano={18} />
           </button>
         </form>

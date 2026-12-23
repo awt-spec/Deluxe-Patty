@@ -4,7 +4,7 @@ import { comparar } from "@/app/panel/clientes/[id]/reglas/comparar";
 import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/panel/clientes/[id]/reglas/filas";
 import { filtrar } from "@/app/panel/clientes/[id]/opciones";
 import { cuandoOfrecio, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
-import { buscaCuartos, comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
+import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
 import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "@/app/panel/clientes/[id]/reglas/visitas";
 import { etiquetaHorario } from "@/lib/agenda/formato";
@@ -129,7 +129,7 @@ describe("Historia", () => {
     const sinRenglon = historia({ visitas: [futura, visita({ id: "viene", inicio: hace(-3), fin: hace(-3, "16:00"), estado: "confirmada" })] });
     expect(sinRenglon.map((h) => h.clave)).toEqual(["llego"]);
     const cancelo = act("visita", "Visita a Casa en Escazú del miércoles 30 de diciembre, 10:00 a. m. cancelada", 1);
-    expect(historia({ visitas: [futura], actividades: [cancelo] })[0]).toMatchObject({ titulo: "Se canceló la visita a Casa en Escazú", cuando: cancelo.created_at, detalle: "Era el miércoles 30 de diciembre, 10:00 a. m." });
+    expect(historia({ visitas: [futura], actividades: [cancelo] })[0]).toMatchObject({ titulo: "Se canceló la visita a Casa en Escazú", cuando: cancelo.created_at, detalle: "Era el miércoles 30 de diciembre, 10:00\u00a0a.\u00a0m." });
   });
 
   it("no repite: la oferta tapa «Pasó a Negociando» de ese día y el correo leído tapa el renglón del mismo día", () => {

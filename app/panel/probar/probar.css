@@ -139,6 +139,11 @@
   color: var(--u-ambar-tinta);
   font-weight: 650;
 }
+.u-probar-devolver > .u-boton {
+  max-width: 100%;
+  padding-block: 6px;
+  white-space: normal;
+}
 .u-probar-devolver {
   display: flex;
   flex-wrap: wrap;

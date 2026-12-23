@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, armar, DIBUJO, encimados, ESCALA_MINIMA, limites, nombreCorto, ramasDelMapa, RECOGIDAS, vistaInicial, VISTA_SIN_MEDIR, type Rama } from "@/lib/panel/cerebro-mapa";
+import { acomodar, armar, DIBUJO, encimados, ESCALA_MINIMA, limites, nombreCorto, nombreEntero, ramasDelMapa, RECOGIDAS, vistaInicial, VISTA_SIN_MEDIR, type Rama } from "@/lib/panel/cerebro-mapa";
 
 // El mapa de lo que sabe la asistente: ramas, orden y qué se ve al abrir.
 
@@ -57,6 +57,11 @@ describe("El nombre de cada círculo", () => {
     expect(nombreCorto("Quejas", 24)).toBe("Quejas");
     expect(nombreCorto("x".repeat(40), 10)).toBe(`${"x".repeat(9)}…`);
     expect(nombreCorto("A " + "b".repeat(40), 12)).toBe(`A ${"b".repeat(9)}…`);
+  });
+
+  it("al lector de pantalla le llega entero, y lo que se ve es parte de ese nombre", () => {
+    for (const t of ["Quejas", "Villa blanca con piscina en Lindora", "Gracias por contarnos, Natalia"]) expect(nombreEntero(t, 24)).toBe(t);
+    expect(nombreEntero("x".repeat(40), 10)).toBe(`${"x".repeat(9)}\u200b${"x".repeat(31)}`);
   });
 });
 

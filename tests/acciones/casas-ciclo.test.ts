@@ -169,6 +169,13 @@ describe("vender a un interesado", () => {
     expect(db.casa(CASA).estado).toBe("vendida");
   });
 
+  it("a quien tenía dos visitas se le nombra una vez, al vender y al deshacer", async () => {
+    db.de("citas", VISITA.luis)!.contacto_id = ANA;
+    const r = await sale(mandar(venderCasa, { ...A_MARCO, cancelar_visitas: "si", avisar: "si" }));
+    expect(r.aviso).toMatch(/Cancelé las 2 visitas de Ana Mora y le avisé por WhatsApp\. La de Marco Solís, que se queda con la casa, no la toqué\./);
+    expect((await sale(deshacer(r))).aviso).toBe("Listo, quedó como estaba. Las 2 visitas de Ana Mora siguen canceladas: ya le había avisado.");
+  });
+
   it("a quien ya se le avisó no se le repone la visita, y se dice", async () => {
     const r = await sale(mandar(venderCasa, { ...A_MARCO, cancelar_visitas: "si", avisar: "si" }));
     const vuelta = await sale(deshacer(r));

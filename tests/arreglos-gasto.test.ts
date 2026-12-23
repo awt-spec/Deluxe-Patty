@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, Redireccion, conAlertasReales, estado, formulario, supabaseFalso } from "./acciones/entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso } from "./acciones/entorno";
 
 // Regresión del QA de gasto de IA: lo que Claude ya cobró (una respuesta rechazada, un lote de Haiku que falla a medias)
 // suma en registrarUso, y la búsqueda de dueños vuelve a mirar el tope antes de llamar a Haiku al terminar.
@@ -31,7 +31,7 @@ const repo = {
   guardarBorradorAnuncio: vi.fn(async () => "REF-1"),
 };
 const depsFalsas = () => ({ repo, cerebro, registrar: vi.fn(), whatsapp: {}, fotos: {} });
-vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => depsFalsas(), dependencias: () => depsFalsas() }));
+vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => depsFalsas(), dependencias: () => depsFalsas(), alertar: vi.fn(), esperarAlertas: async () => {} }));
 
 const { RechazoModelo } = await import("@/lib/asistente/cerebro");
 const { evaluarAnuncios, EvaluacionIncompleta } = await import("@/lib/encuentra24/busqueda");
@@ -41,6 +41,7 @@ const { anunciosDePagina } = await import("@/lib/encuentra24/parsear");
 const { anuncioE24, paginaE24 } = await import("./fixtures/e24");
 const { corredorBase } = await import("./dobles");
 const accionesCasa = await import("@/app/panel/propiedades/acciones");
+const { prepararAnuncioDeCasa } = await import("@/app/panel/anuncios/preparar-acciones");
 const { armarCasaDesdeTexto } = await import("@/app/panel/patty-casa-sitio-acciones");
 const { crearMensajesDueno } = await import("@/app/panel/duenos/acciones");
 const estudio = await import("@/app/panel/propiedades/[id]/redes/acciones");
@@ -227,9 +228,8 @@ describe("Una respuesta rechazada (RechazoModelo) suma lo pagado", () => {
 
   it("preparar anuncio desde el panel (y el aviso sigue siendo el genérico)", async () => {
     cerebro.prepararAnuncio.mockRejectedValueOnce(rechazo());
-    const e = await accionesCasa.prepararAnuncioPanel(formulario({ id: ID.casa })).catch((x: unknown) => x);
-    expect(e).toBeInstanceOf(Redireccion);
-    expect(decodeURIComponent((e as InstanceType<typeof Redireccion>).url)).toContain("No pude preparar el anuncio");
+    estado.admin.tablas.propiedades = [casa];
+    expect(await prepararAnuncioDeCasa(formulario({ casa: ID.casa }))).toEqual({ ok: false, error: "No pude preparar el anuncio ahora. Inténtalo de nuevo en un momento." });
     expect(costoAnotado()).toBeCloseTo(CONSUMO.costoUsd);
   });
 

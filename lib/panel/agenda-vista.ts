@@ -197,6 +197,9 @@ export function rato(minutos: number): string {
 
 // --- Una visita ---------------------------------------------------------------------------------------
 
+/** "9:30 a. m." → "9:30", donde ya se ve si es de mañana o de tarde. */
+export const sinMitad = (hora: string) => hora.replace(/\s[ap]\.\sm\.$/, "");
+
 export type TonoEstado = "verde" | "ambar" | "rojo" | "morado" | "gris";
 
 /** Cómo va una visita, con su color. Es el único color de la agenda: la zona va escrita. */
@@ -389,9 +392,22 @@ export interface Trozo<V> {
   /** Minutos desde la medianoche de ese día; lo que sigue en otro día se corta. */
   desde: number;
   hasta: number;
-  /** Si se cruzan (una cancelada y la que se agendó en su lugar), van una al lado de la otra. */
+  /** Las que se cruzan van una al lado de la otra. */
   carril: number;
   carriles: number;
+  /** Una cancelada donde ya hay otra visita, o donde cabe una: va angosta, a la derecha, sin quitarle el lugar. */
+  tira: boolean;
+  /** Cuántas tiras tiene al lado. */
+  tiras: number;
+}
+
+/** Pone en su carril a las que se cruzan y dice cuántos carriles hicieron falta. */
+function repartir(trozos: { desde: number; hasta: number; carril: number }[]): number {
+  trozos.forEach((t, i) => {
+    const ocupados = trozos.slice(0, i).filter((o) => o.hasta > t.desde).map((o) => o.carril);
+    while (ocupados.includes(t.carril)) t.carril++;
+  });
+  return Math.max(0, ...trozos.map((t) => t.carril + 1));
 }
 
 /** Los minutos de ese día que toca algo, o null si no lo toca. */
@@ -404,28 +420,38 @@ export function trozoDelDia(v: { inicio: string; fin: string }, fecha: string, z
   };
 }
 
-/** Las visitas de un día puestas en su hora. `aparte`: las de madrugada y las de muy noche. */
-export function ponerEnElDia<V extends { inicio: string; fin: string }>(visitas: V[], fecha: string, zona: string): { trozos: Trozo<V>[]; aparte: V[] } {
+/** Las visitas de un día puestas en su hora. `libres`: los ratos donde cabe una visita. `aparte`: las de madrugada y las de muy noche. */
+export function ponerEnElDia<V extends { inicio: string; fin: string; estado: VisitaAgenda["estado"] }>(
+  visitas: V[],
+  fecha: string,
+  zona: string,
+  libres: { desde: number; hasta: number }[] = [],
+): { trozos: Trozo<V>[]; aparte: V[] } {
+  const cancelada = (v: V) => v.estado === "cancelada";
+  const delDia = visitas
+    .flatMap((visita) => {
+      const t = trozoDelDia(visita, fecha, zona);
+      return t ? [{ visita, ...t }] : [];
+    })
+    .sort((a, b) => ms(a.visita.inicio) - ms(b.visita.inicio) || Number(cancelada(a.visita)) - Number(cancelada(b.visita)));
+  const ocupa = [...delDia.filter((t) => !cancelada(t.visita)), ...libres];
   const trozos: Trozo<V>[] = [];
   const aparte: V[] = [];
   let grupo: Trozo<V>[] = [];
   const cerrar = () => {
-    const carriles = Math.max(0, ...grupo.map((t) => t.carril + 1));
-    for (const t of grupo) t.carriles = carriles;
-    trozos.push(...grupo);
+    const tiras = repartir(grupo.filter((t) => t.tira));
+    const carriles = repartir(grupo.filter((t) => !t.tira)) || 1;
+    trozos.push(...grupo.map((t) => ({ ...t, carriles, tiras })));
     grupo = [];
   };
-  for (const visita of [...visitas].sort((a, b) => ms(a.inicio) - ms(b.inicio))) {
-    const t = trozoDelDia(visita, fecha, zona);
-    if (!t) continue;
+  for (const t of delDia) {
     if (t.hasta <= AMANECE || t.desde >= ANOCHECE) {
-      aparte.push(visita);
+      aparte.push(t.visita);
       continue;
     }
     if (grupo.every((g) => g.hasta <= t.desde)) cerrar();
-    let carril = 0;
-    while (grupo.some((g) => g.carril === carril && g.hasta > t.desde)) carril++;
-    grupo.push({ visita, ...t, carril, carriles: 1 });
+    const tira = cancelada(t.visita) && ocupa.some((o) => o.desde < t.hasta && o.hasta > t.desde);
+    grupo.push({ ...t, carril: 0, carriles: 1, tira, tiras: 0 });
   }
   cerrar();
   return { trozos, aparte };

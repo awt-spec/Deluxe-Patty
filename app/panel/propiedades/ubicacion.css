@@ -57,6 +57,17 @@
   flex: 1 1 220px;
   max-width: 320px;
 }
+.u-ubicacion-otra > .u-formulario-pie,
+.u-ubicacion-quizas {
+  flex: 1 0 100%;
+}
+.u-ubicacion-quizas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--u-tinta-2);
+}
 @media (max-width: 899px) {
   .u-ubicacion-otra > .u-campo {
     max-width: none;

@@ -59,6 +59,8 @@ interface FichaViva {
   /** Los datos y el orden de las fotos los pone el sitio web: aquí no se cambian. */
   mandaElSitio: boolean;
   sitio: AvisoDelSitio | null;
+  /** Tu sitio web la enseña: hay enlace para abrirla allá y para otro corredor. */
+  enElSitio: boolean;
 }
 
 const Contexto = createContext<FichaViva | null>(null);
@@ -117,6 +119,7 @@ export function FichaDeCasa({ f, sitio: preguntado, children }: { f: Ficha; /** 
 
   const mandaElSitio = casa.delSitio && (sitio === undefined || !!sitio?.mandaElSitio);
   const fijas = mandaElSitio ? fotos.filter((x) => x.fuente).length : 0;
+  const enElSitio = casa.delSitio && casa.estado === "activa" && sitio?.enElSitio !== "no_esta";
   const [primeroQueSirve] = f.sirve.filter((c) => !c.propuesta);
   const pedir = useCallback(
     (p: Pedido) => {
@@ -156,8 +159,9 @@ export function FichaDeCasa({ f, sitio: preguntado, children }: { f: Ficha; /** 
       cambiarPrecio,
       mandaElSitio,
       sitio: sitio ?? null,
+      enElSitio,
     }),
-    [f, ver, cambiar, irA, preparar, hacer, ocupado, mandar, mandando, fotos, fijas, ordenar, enCurso, avance, conIA, mejorarVarias, detener, precio, mandaElSitio, sitio],
+    [f, ver, cambiar, irA, preparar, hacer, ocupado, mandar, mandando, fotos, fijas, ordenar, enCurso, avance, conIA, mejorarVarias, detener, precio, mandaElSitio, sitio, enElSitio],
   );
 
   return (

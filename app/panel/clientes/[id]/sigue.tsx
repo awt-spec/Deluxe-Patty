@@ -103,13 +103,13 @@ function Paso({ p, f, principal, alHacer }: { p: PasoEnPantalla; f: DeQueSigue; 
     ),
     visita: () => (
       <>
-        {!p.confirmada && p.visita && (
+        {p.porConfirmar && (
           <button type="button" className="u-boton" data-tamano="chico" data-tipo={tipo} disabled={ocupado} onClick={() => hacer(cambiarLaVisita, { id: p.visita!, estado: "confirmada" }, { alDeshacer: deshacerVisita })}>
             Confirmarla
           </button>
         )}
         <BotonEnlace href={`/panel/agenda/visita/${p.visita}`} chico>
-          Prepararla
+          {p.ahora ? "Ver la visita" : "Prepararla"}
         </BotonEnlace>
       </>
     ),

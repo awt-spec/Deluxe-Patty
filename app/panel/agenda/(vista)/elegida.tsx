@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Suspense } from "react";
-import { activa, faltaAnotar, faltaConfirmar, NOMBRE_ESTADO } from "@/lib/agenda/estado-visita";
+import { activa, faltaAnotar, faltaConfirmar } from "@/lib/agenda/estado-visita";
 import { montoExacto } from "@/lib/crm/dinero";
 import { resumenBusca } from "@/lib/crm/perfil";
 import { enlaceWhatsApp } from "@/lib/crm/propuestas";
@@ -9,7 +9,7 @@ import { fechaCortaEn } from "@/lib/formato";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import type { VisitaAgenda } from "@/lib/panel/agenda-datos";
-import { datosDeCasa, enlaceAgenda, enlaceMover, nombreDe, rato, sinPartir } from "@/lib/panel/agenda-vista";
+import { datosDeCasa, enlaceAgenda, enlaceMover, estadoDeVisita, nombreDe, rato, sinPartir } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
@@ -115,12 +115,12 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
         {cliente.notas && <Renglon nombre="Lo que anotaste del cliente">{cliente.notas}</Renglon>}
         {v.comoFue && <Renglon nombre="Cómo fue">{v.comoFue}</Renglon>}
         {v.antes.length > 0 && (
-          <Renglon nombre="Lo que ha visto">
+          <Renglon nombre="Visitas anteriores">
             <ul className="u-agenda-vistas">
               {v.antes.slice(0, 5).map((a) => (
                 <li key={a.id}>
                   {fechaCortaEn(a.inicio, zona)}: {a.casa ?? "una casa"}
-                  <span className="u-suave"> · {a.comoFue ?? NOMBRE_ESTADO[a.estado].replaceAll(" ", "\u00a0")}</span>
+                  <span className="u-suave"> · {a.comoFue ?? estadoDeVisita({ ...a, fin: a.inicio }, ahora).texto.replaceAll(" ", "\u00a0")}</span>
                 </li>
               ))}
             </ul>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { FilaAdmin } from "@/lib/admin/datos";
 import { describirAlerta, estaPausado, estadoCorredor, estadoWhatsApp, nivelUso, type Atencion } from "@/lib/admin/atencion";
 import { estadoEnergia } from "@/lib/ia/energia";
+import { miles } from "@/lib/panel/formato-panel";
 import { IconoAlerta, IconoCampana, IconoCheck, IconoChats, IconoFlecha, IconoInfo, IconoPersonas, IconoRayo } from "../../panel/iconos";
 import { Avatar, Encabezado, EnergiaMes, Kpi, Pildora, Tarjeta, Vacio, hace, usd } from "../ui";
 
@@ -35,7 +36,7 @@ export function VistaResumen({ filas, atencion, alertas, alertas24h, ahora = new
 
       <div className="ad-kpis">
         <Kpi icono={<IconoPersonas tamano={22} />} etiqueta="Corredores activos" valor={activos.length} detalle={filas.length === 0 ? "Ninguno todavía" : filas.length > activos.length ? `${filas.length - activos.length} en demo` : "Todos activos"} />
-        <Kpi icono={<IconoChats tamano={22} />} etiqueta="Mensajes este mes" valor={mensajesMes.toLocaleString("es-CR")} detalle="Entrantes y salientes" />
+        <Kpi icono={<IconoChats tamano={22} />} etiqueta="Mensajes este mes" valor={miles(mensajesMes)} detalle="Entrantes y salientes" />
         <Kpi
           icono={<IconoRayo tamano={22} />}
           etiqueta="Energía usada"

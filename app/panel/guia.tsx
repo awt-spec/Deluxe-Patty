@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { accionAsistente } from "@/lib/panel/barra";
-import { enTodo, hayQueIr, quienLoAbre, resumenParaGlobo, type Paso } from "@/lib/panel/guia-pasos";
+import { acomodar, enTodo, esAlta, hayQueIr, quienLoAbre, resumenParaGlobo, type Caja, type Paso } from "@/lib/panel/guia-pasos";
+import { finDeArriba } from "./patty-medidas";
 import { SECCIONES } from "./ui/secciones";
 import "./guia.css";
 
@@ -72,12 +73,29 @@ function escribirEn(e: Campo, texto: string) {
   e.focus({ preventScroll: true });
 }
 
-type Marca = { x: number; y: number; caja: { top: number; left: number; width: number; height: number } | null; texto: string | null; clic: boolean };
+type Marca = { x: number; y: number; caja: Caja | null; texto: string | null; clic: boolean };
 
 /** Dónde queda el cursor sobre algo, y el recuadro que lo resalta. */
-function sobre(e: HTMLElement): Pick<Marca, "x" | "y" | "caja"> {
+function sobre(e: HTMLElement): { x: number; y: number; caja: Caja } {
   const { top, left, width, height } = e.getBoundingClientRect();
-  return { x: left + Math.min(width / 2, 60), y: top + height / 2, caja: { top, left, width, height } };
+  const { punto } = acomodar({ top, left, width, height }, window.innerHeight);
+  return { x: left + Math.min(width / 2, 60), y: top + punto.height / 2, caja: { top, left, width, height } };
+}
+
+/** Lo trae a la vista (al centro; lo muy alto, desde su título) y espera a que la página termine de moverse. */
+async function traer(e: HTMLElement) {
+  const alta = esAlta(e.offsetHeight, window.innerHeight);
+  const { scrollMarginTop: margen } = e.style;
+  // Las secciones que ya dejan lugar para lo que va fijo arriba saben cuánto necesitan.
+  if (alta && getComputedStyle(e).scrollMarginTop === "0px") e.style.scrollMarginTop = `${finDeArriba() + 16}px`;
+  e.scrollIntoView({ block: alta ? "start" : "center", behavior: sinMovimiento() ? "auto" : "smooth" });
+  e.style.scrollMarginTop = margen;
+  for (let i = 0, antes = NaN; i < 12; i++) {
+    await esperar(100);
+    const { top } = e.getBoundingClientRect();
+    if (Math.abs(top - antes) < 1) return;
+    antes = top;
+  }
 }
 
 /** De dónde sale el cursor: de donde vive la asistente (la barra de abajo o el menú); si no está, de la esquina. */
@@ -105,6 +123,8 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
   const [marca, setMarca] = useState<Marca | null>(null);
   const [activa, setActiva] = useState(false);
   const [nota, setNota] = useState<string | null>(null);
+  /** En qué mitad va el globo. Se decide al señalar: si cambiara al mover la página, saltaría. */
+  const [lado, setLado] = useState<"arriba" | "abajo">("arriba");
   const vuelta = useRef(0);
   const objetivo = useRef<HTMLElement | null>(null);
 
@@ -181,8 +201,7 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
       setMarca({ ...deDondeSale(), caja: null, texto: null, clic: false });
 
       const apuntar = async (e: HTMLElement, texto: string | null) => {
-        e.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" });
-        await esperar(450);
+        await traer(e);
         if (!sigue()) return;
         if (apartar(e)) {
           setNota(resumenParaGlobo(respuesta));
@@ -191,7 +210,9 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
           if (!sigue()) return;
         }
         objetivo.current = e;
-        setMarca({ ...sobre(e), texto, clic: false });
+        const donde = sobre(e);
+        setLado(acomodar(donde.caja, window.innerHeight).lado);
+        setMarca({ ...donde, texto, clic: false });
         await esperar(800);
       };
 
@@ -259,13 +280,11 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
     [alEmpezar, apartar, router],
   );
 
-  const abajo = marca?.caja ? marca.caja.top + marca.caja.height + 14 : 0;
+  const caja = marca?.caja;
   const capa =
     marca || nota ? (
       <div className="u-patty-guia">
-        {marca?.caja && (
-          <span className="u-patty-guia-resalte" style={{ top: marca.caja.top - 6, left: marca.caja.left - 6, width: marca.caja.width + 12, height: marca.caja.height + 12 }} />
-        )}
+        {caja && <span className="u-patty-guia-resalte" style={{ top: caja.top - 6, left: caja.left - 6, width: caja.width + 12, height: caja.height + 12 }} />}
         {marca && (
           <span className="u-patty-guia-cursor" data-clic={marca.clic ? "si" : undefined} style={{ transform: `translate(${marca.x}px, ${marca.y}px)` }} aria-hidden>
             <svg width="28" height="28" viewBox="0 0 24 24">
@@ -274,52 +293,48 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
             <span className="u-patty-guia-nombre">{nombre}</span>
           </span>
         )}
-        {/* Solo lo que dice se lee en voz alta: el cursor y sus botones cambian a cada paso. */}
-        <div role="status">
-          {marca?.texto && marca.caja && (
-            <div
-              className="u-patty-guia-dice"
-              style={{
-                // Debajo de lo que señala; si no cabe, encima.
-                ...(abajo > window.innerHeight - 90 ? { bottom: window.innerHeight - marca.caja.top + 14 } : { top: abajo }),
-                left: Math.max(12, Math.min(window.innerWidth - 332, marca.caja.left)),
-              }}
-            >
-              {marca.texto}
-              <button type="button" className="u-patty-guia-dice-boton" onClick={soltar}>
-                Entendido
-              </button>
-            </div>
+        <div className="u-patty-guia-lado" data-lado={lado}>
+          {/* Solo lo que dice se lee en voz alta: el cursor y sus botones cambian a cada paso. */}
+          <div role="status">
+            {marca?.texto && caja && (
+              // En computadora va junto a lo que señala; en el teléfono, con el globo (lo decide el CSS).
+              <div className="u-patty-guia-dice" style={{ ...acomodar(caja, window.innerHeight).nota, left: Math.max(12, Math.min(window.innerWidth - 332, caja.left)) }}>
+                {marca.texto}
+                <button type="button" className="u-patty-guia-dice-boton" onClick={soltar}>
+                  Entendido
+                </button>
+              </div>
+            )}
+          </div>
+          {activa && !marca?.texto && (
+            <button type="button" className="u-boton u-patty-guia-parar" onClick={soltar}>
+              Parar
+            </button>
+          )}
+          {nota && (
+            <section className="u-patty-guia-globo" aria-label={`Lo que contestó ${nombre}`}>
+              <strong className="u-patty-guia-globo-nombre">{nombre}</strong>
+              <p className="u-patty-guia-globo-texto">{nota}</p>
+              <div className="u-patty-guia-globo-botones">
+                <button
+                  type="button"
+                  className="u-boton"
+                  data-tipo="primario"
+                  data-tamano="chico"
+                  onClick={() => {
+                    terminar();
+                    alVerChat();
+                  }}
+                >
+                  Ver en el chat
+                </button>
+                <button type="button" className="u-boton" data-tamano="chico" onClick={quitarGlobo}>
+                  Cerrar
+                </button>
+              </div>
+            </section>
           )}
         </div>
-        {nota && (
-          <section className="u-patty-guia-globo" aria-label={`Lo que contestó ${nombre}`}>
-            <strong className="u-patty-guia-globo-nombre">{nombre}</strong>
-            <p className="u-patty-guia-globo-texto">{nota}</p>
-            <div className="u-patty-guia-globo-botones">
-              <button
-                type="button"
-                className="u-boton"
-                data-tipo="primario"
-                data-tamano="chico"
-                onClick={() => {
-                  terminar();
-                  alVerChat();
-                }}
-              >
-                Ver en el chat
-              </button>
-              <button type="button" className="u-boton" data-tamano="chico" onClick={quitarGlobo}>
-                Cerrar
-              </button>
-            </div>
-          </section>
-        )}
-        {activa && (
-          <button type="button" className="u-boton u-patty-guia-parar" onClick={soltar}>
-            Parar
-          </button>
-        )}
       </div>
     ) : null;
 

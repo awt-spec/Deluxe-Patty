@@ -23,11 +23,16 @@ export interface ClienteParaElegir {
   busca: Busca;
   /** La casa que le interesa. */
   interes: string | null;
+  /** La casa con la que cerró. */
+  cerro: string | null;
   /** ¿Tiene chat? Sin él no hay cómo avisarle desde aquí. */
   chat: string | null;
   /** Cuándo escribió por última vez. */
   escribio: string | null;
 }
+
+/** Lo que hace falta de un cliente para elegirle casa. */
+export type QuienLaVe = Pick<ClienteParaElegir, "busca" | "etapa" | "interes" | "cerro">;
 
 export type CasaParaElegir = CasaPropuesta;
 
@@ -130,19 +135,24 @@ export function opcionesDeCasa(cliente: (Pick<ClienteParaElegir, "busca" | "inte
   return [...leSirven.map((c) => opcion(c, `Le sirven a ${cliente!.nombre}`)), ...lasDemas.map((c) => opcion(c, leSirven.length ? "Las demás" : undefined))];
 }
 
-/** Lo que hay que saber antes de llevar a alguien a una casa que no está disponible. null si lo está. */
-export function avisoDeCasa(estado: string): string | null {
-  switch (estado) {
-    case "activa":
-      return null;
+/**
+ * Lo que hay que saber antes de llevar a alguien a una casa que no está disponible. null si lo está. A quien la está negociando o ya
+ * cerró con ella no se le dice que hay otro interesado: casi siempre la reserva o la venta son suyas.
+ */
+export function avisoDeCasa(casa: { id: string; estado: string }, cliente: (Pick<QuienLaVe, "etapa" | "interes" | "cerro"> & { nombre: string }) | null): { texto: string; tono: "azul" | "ambar" | "rojo" } | null {
+  const cerro = cliente?.cerro === casa.id;
+  const suTrato = cerro ? "ya cerró con ella" : cliente?.etapa === "negociando" && cliente.interes === casa.id ? "la está negociando" : null;
+  switch (casa.estado) {
     case "reservada":
-      return "Esta casa está reservada. Puedes enseñarla igual: dile que ya hay alguien interesado.";
+      return suTrato
+        ? { tono: "azul", texto: `Esta casa está reservada y ${cliente!.nombre} ${suTrato}.` }
+        : { tono: "ambar", texto: "Esta casa está reservada. Puedes enseñarla igual: dile que ya hay alguien interesado." };
     case "inactiva":
-      return "Esta casa está pausada: no se la estás ofreciendo a nadie.";
+      return { tono: "rojo", texto: "Esta casa está pausada: no se la estás ofreciendo a nadie." };
     case "vendida":
-      return "Esta casa ya se vendió.";
+      return cerro ? { tono: "azul", texto: `${mayuscula(cliente!.nombre)} ya la compró.` } : { tono: "rojo", texto: "Esta casa ya se vendió." };
     case "alquilada":
-      return "Esta casa ya se alquiló.";
+      return cerro ? { tono: "azul", texto: `${mayuscula(cliente!.nombre)} ya la alquiló.` } : { tono: "rojo", texto: "Esta casa ya se alquiló." };
     default:
       return null;
   }

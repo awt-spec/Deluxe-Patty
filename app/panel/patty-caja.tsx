@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { seDetiene, type ArchivoListo, type Ocupada } from "@/lib/panel/patty-charla";
 import type { CasaEnCurso } from "@/lib/panel/patty-conversaciones";
 import { IconoCamara, IconoClip, IconoEnviar, IconoMicrofono, IconoTablero } from "./iconos";
@@ -38,6 +38,7 @@ export function CajaPatty({
   alCamara,
   alRecibir,
   alFallar,
+  enfocar,
 }: {
   cajaRef: RefObject<HTMLTextAreaElement | null>;
   nombre: string;
@@ -60,6 +61,8 @@ export function CajaPatty({
   /** Archivos pegados en la caja. */
   alRecibir: (archivos: File[]) => void;
   alFallar: (motivo: string) => void;
+  /** Devuelve el foco al chat: a la caja, o al chat entero en el teléfono (para no abrir el teclado). */
+  enfocar: () => void;
 }) {
   const voz = useNotaDeVoz({
     alTexto: (dicho) => {
@@ -72,6 +75,14 @@ export function CajaPatty({
   useEffect(() => {
     if (!visible) cancelar();
   }, [visible, cancelar]);
+
+  // Al terminar de grabar se quita ese renglón con el botón que tenía el foco.
+  const grabando = voz.estado === "grabando";
+  const grababa = useRef(false);
+  useEffect(() => {
+    if (grababa.current && !grabando && visible) enfocar();
+    grababa.current = grabando;
+  }, [grabando, visible, enfocar]);
 
   // Crece con lo que se escribe (el tope lo pone el CSS). Escondida mide cero: se deja como estaba.
   useEffect(() => {
@@ -92,7 +103,7 @@ export function CajaPatty({
     if (!ocupada && !apagada) alEnviar();
   }
 
-  if (voz.estado === "grabando") {
+  if (grabando) {
     return (
       <div
         className="u-patty-caja"
@@ -160,7 +171,8 @@ export function CajaPatty({
             <IconoDetener tamano={20} />
           </button>
         ) : vacia ? (
-          <button type="button" className="u-patty-enviar" data-que="voz" onClick={() => void voz.empezar()} disabled={apagada || !!ocupada || voz.estado === "pidiendo"} aria-label="Grabar una nota de voz" title="Nota de voz">
+          // Mientras el navegador pide permiso sigue encendido (tocarlo no hace nada): apagado perdería el foco, y Escape ya no cerraría el chat.
+          <button type="button" className="u-patty-enviar" data-que="voz" onClick={() => void voz.empezar()} disabled={apagada || !!ocupada} aria-label="Grabar una nota de voz" title="Nota de voz">
             <IconoMicrofono tamano={20} />
           </button>
         ) : (

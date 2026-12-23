@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { FilaAdmin } from "@/lib/admin/datos";
 import { estadoCorredor, estadoWhatsApp } from "@/lib/admin/atencion";
+import { miles } from "@/lib/panel/formato-panel";
 import { IconoAsistente, IconoChats, IconoEnviar, IconoEscudo, IconoInfo, IconoRayo } from "../../panel/iconos";
 import { darAcceso, guardarDatosCorredor, guardarTopesCorredor, probarWhatsApp, quitarAcceso } from "../acciones";
 import { CampoUsd } from "../campo-usd";
@@ -183,10 +184,10 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
           <div className="ad-uso">
             <span className="ad-uso-titulo">Mensajes del mes</span>
             <strong>
-              {f.mensajesMes.toLocaleString("es-CR")} <span className="ad-suave">de {c.tope_mensajes_mes.toLocaleString("es-CR")}</span>
+              {miles(f.mensajesMes)} <span className="ad-suave">de {miles(c.tope_mensajes_mes)}</span>
             </strong>
             <Barra gasto={f.mensajesMes} tope={c.tope_mensajes_mes} etiqueta="Mensajes del mes" />
-            <small>Aviso a los {c.aviso_mensajes_mes.toLocaleString("es-CR")}.</small>
+            <small>Aviso a los {miles(c.aviso_mensajes_mes)}.</small>
           </div>
         </div>
 

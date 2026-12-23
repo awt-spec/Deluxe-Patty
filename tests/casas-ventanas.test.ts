@@ -86,6 +86,13 @@ describe("las visitas que quedan abiertas", () => {
     expect(lasVisitas(["Ana", "Luis", "Eva", "Leo"].map(v))).toMatch(/ y Leo \(/);
     expect(lasVisitas(["Ana", "Luis", "Eva", "Leo", "Sol"].map(v))).toMatch(/Eva \(mañana, 10:00 a\. m\.\) y 2 más$/);
   });
+
+  it("a quién se le avisa: cada persona una vez aunque tenga dos visitas, y dos que se llaman igual son dos", () => {
+    const de = (clienteId: string, cliente: string) => ({ clienteId, cliente });
+    expect(personasDe([de("a", "Ana"), de("b", "Luis"), de("a", "Ana")])).toEqual(["Ana", "Luis"]);
+    expect(personasDe([de("a", "Ana"), de("c", "Ana")])).toEqual(["Ana", "Ana"]);
+    expect(personasDe([])).toEqual([]);
+  });
 });
 
 describe("cuánto cambia el precio", () => {

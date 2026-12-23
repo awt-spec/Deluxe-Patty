@@ -253,42 +253,6 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Los botones de estas pantallas todavía traen la clase de antes: aquí toman la forma de los nuevos. */
-.pap-acciones > .boton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: start;
-  gap: 7px;
-  width: auto;
-  min-height: var(--u-control);
-  padding: 0 16px;
-  border: 1px solid var(--u-borde-fuerte);
-  border-radius: 9px;
-  background: var(--u-superficie);
-  box-shadow: none;
-  color: var(--u-tinta);
-  font-size: var(--u-letra);
-  font-weight: 600;
-  text-decoration: none;
-}
-.pap-acciones > .boton:hover {
-  background: var(--u-pasar);
-}
-.pap-acciones > .boton.primario {
-  border-color: var(--u-verde);
-  background: var(--u-verde);
-  color: #fff;
-}
-.pap-acciones > .boton.primario:hover {
-  border-color: var(--u-verde-fuerte);
-  background: var(--u-verde-fuerte);
-}
-.u-pasos :is(.boton, .pap-opciones button):focus-visible {
-  outline: 2px solid var(--u-verde);
-  outline-offset: 2px;
-}
-
 .pap-subpasos {
   display: grid;
   gap: 12px;
