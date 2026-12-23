@@ -5,71 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { atajoDe, esCampo } from "@/lib/panel/atajos";
 import { salir } from "./acciones";
-import {
-  IconoAgenda,
-  IconoAjustes,
-  IconoAnuncio,
-  IconoAsistente,
-  IconoCasa,
-  IconoContraer,
-  IconoIdea,
-  IconoInicio,
-  IconoLlave,
-  IconoMas,
-  IconoMegafono,
-  IconoPantalla,
-  IconoPersonas,
-  IconoProbar,
-  IconoResumen,
-  IconoSalir,
-  IconoSelector,
-} from "./iconos";
-import { NOMBRE_CEREBRO } from "./cerebro/nombre";
-import { esActiva } from "./navegacion";
+import { IconoAsistente, IconoContraer, IconoMas, IconoSalir, IconoSelector } from "./iconos";
 import { abrirPatty } from "./abrir-patty";
 import { EnergiaMenu } from "./energia";
 import { MascotaInterruptor } from "./mascota-interruptor";
+import { Contador } from "./ui/contadores";
+import { GRUPOS_SECCIONES } from "./ui/secciones";
+import { seccionDe } from "@/lib/panel/secciones";
 import type { EstadoEnergia } from "@/lib/ia/energia";
 
 const CLAVE_PLEGADO = "menu-plegado";
-
-type Enlace = {
-  ruta: string;
-  nombre: string;
-  Icono: (p: { tamano?: number }) => React.ReactElement;
-  lugar: string;
-  tambien?: string[];
-  contador?: "pendientes" | "visitas";
-};
-
-const grupos = (asistente: string): { titulo: string; enlaces: Enlace[] }[] => [
-  {
-    titulo: "Tu día",
-    enlaces: [
-      { ruta: "/panel", nombre: "Inicio", Icono: IconoInicio, lugar: "nav-inicio", tambien: ["/panel/conversaciones", "/panel/revisar"], contador: "pendientes" },
-      { ruta: "/panel/agenda", nombre: "Agenda", Icono: IconoAgenda, lugar: "nav-agenda", contador: "visitas" },
-    ],
-  },
-  {
-    titulo: "Tu negocio",
-    enlaces: [
-      { ruta: "/panel/clientes", nombre: "Clientes", Icono: IconoPersonas, lugar: "nav-clientes" },
-      { ruta: "/panel/propiedades", nombre: "Mis casas", Icono: IconoCasa, lugar: "nav-propiedades" },
-      { ruta: "/panel/redes", nombre: "Redes sociales", Icono: IconoMegafono, lugar: "nav-redes" },
-      { ruta: "/panel/duenos", nombre: "Dueños directos", Icono: IconoLlave, lugar: "nav-duenos" },
-      { ruta: "/panel/anuncios", nombre: "Anuncios", Icono: IconoAnuncio, lugar: "nav-anuncios" },
-      { ruta: "/panel/negocio", nombre: "Cómo va el negocio", Icono: IconoResumen, lugar: "nav-negocio" },
-    ],
-  },
-  {
-    titulo: "Tu asistente",
-    enlaces: [
-      { ruta: "/panel/cerebro", nombre: NOMBRE_CEREBRO, Icono: IconoIdea, lugar: "nav-cerebro" },
-      { ruta: "/panel/probar", nombre: "Probar la asistente", Icono: IconoProbar, lugar: "nav-probar" },
-      { ruta: "/panel/patty", nombre: `Chat con ${asistente}`, Icono: IconoPantalla, lugar: "nav-patty" },
-    ],
-  },
-];
 
 const iniciales = (t: string, n = 2) =>
   t
@@ -81,14 +26,12 @@ const iniciales = (t: string, n = 2) =>
     .join("");
 
 /**
- * Menú de la izquierda (solo computadora): claro como WhatsApp, igual para todos los corredores (de su marca
- * solo va el logo; la paleta está en `lib/panel/colores-menu.ts` y en globals.css), alto completo y fijo, con la
- * asistente arriba, tres grupos y la cuenta abajo. Se contrae a un riel de íconos (se recuerda en este
- * navegador) y tiene atajos de teclado (g + i/c/a/m, "/" y Ctrl/⌘+K).
+ * Menú de la izquierda (solo computadora): claro como WhatsApp, igual para todos los corredores (de su marca solo va el logo;
+ * la paleta está en `lib/panel/colores-menu.ts` y en globals.css), alto completo y fijo: la asistente arriba, las secciones
+ * por trabajo (`ui/secciones.tsx`) con sus números y la cuenta abajo. Se contrae a un riel de íconos (se recuerda en este
+ * navegador) y tiene atajos de teclado (g + i/c/a/m y "/"; Ctrl/⌘+K es del buscador general).
  */
 export function MenuLateral({
-  teNecesitan,
-  visitasHoy,
   marca,
   logo,
   fondoLogo,
@@ -99,9 +42,6 @@ export function MenuLateral({
   superadmin,
   energia = null,
 }: {
-  teNecesitan: number;
-  /** Visitas de hoy por hacer, o null si no se pudo contar (sin número). */
-  visitasHoy: number | null;
   marca: string;
   /** Dirección del logo del corredor (o null: van las iniciales). */
   logo: string | null;
@@ -197,7 +137,7 @@ export function MenuLateral({
 
   const nombreMarca = marca.replace(/\s*\(demo\)\s*$/i, "");
   const nombreCuenta = nombre.trim() || nombreMarca;
-  const numeroDe = (e: Enlace) => (e.contador === "pendientes" ? teNecesitan : e.contador === "visitas" ? (visitasHoy ?? 0) : 0);
+  const actual = seccionDe(ruta);
 
   return (
     <aside
@@ -236,7 +176,7 @@ export function MenuLateral({
         </button>
       </div>
 
-      <button type="button" className="lat-patty" onClick={() => abrirPatty()} data-patty="nav-preguntar" data-tip={`Pregúntale a ${asistente}`} aria-keyshortcuts="/ Control+K Meta+K">
+      <button type="button" className="lat-patty" onClick={() => abrirPatty()} data-patty="nav-preguntar" data-tip={`Pregúntale a ${asistente}`} aria-keyshortcuts="/">
         <span className="lat-icono" aria-hidden>
           <IconoAsistente tamano={20} />
         </span>
@@ -247,38 +187,23 @@ export function MenuLateral({
       </button>
 
       <nav className="lat-medio" id="lat-secciones" aria-label="Secciones">
-        {grupos(asistente).map((g, i) => (
+        {GRUPOS_SECCIONES.map((g, i) => (
           <div className="lat-grupo" key={g.titulo} role="group" aria-labelledby={`lat-g${i}`}>
             <h2 className="lat-titulo" id={`lat-g${i}`}>
               <span className="lat-nombre">{g.titulo}</span>
             </h2>
             <ul>
-              {g.enlaces.map((e) => {
-                const n = numeroDe(e);
-                const actual = esActiva(ruta, e);
-                return (
-                  <li key={e.ruta}>
-                    <Link href={e.ruta} className="lat-enlace" aria-current={actual ? "page" : undefined} data-patty={e.lugar} data-tip={e.nombre}>
-                      <span className="lat-icono" aria-hidden>
-                        <e.Icono tamano={20} />
-                      </span>
-                      <span className="lat-nombre">{e.nombre}</span>
-                      {n > 0 && (
-                        <span
-                          className={`lat-contador${e.contador === "visitas" ? " lat-contador-suave" : ""}`}
-                          aria-label={
-                            e.contador === "visitas"
-                              ? `${n} ${n === 1 ? "visita" : "visitas"} hoy`
-                              : `${n} te ${n === 1 ? "necesita" : "necesitan"}`
-                          }
-                        >
-                          {n > 9 ? "9+" : n}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
+              {g.secciones.map((e) => (
+                <li key={e.ruta}>
+                  <Link href={e.ruta} className="lat-enlace" aria-current={actual === e.clave ? "page" : undefined} data-patty={e.lugar} data-tip={e.nombre}>
+                    <span className="lat-icono" aria-hidden>
+                      <e.Icono tamano={20} />
+                    </span>
+                    <span className="lat-nombre">{e.nombre}</span>
+                    <Contador clave={e.clave} className="lat-contador" suave="lat-contador-suave" />
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         ))}
@@ -300,12 +225,6 @@ export function MenuLateral({
             </span>
           </summary>
           <div className="lat-cuenta-menu">
-            <Link href="/panel/ajustes" className="lat-enlace" aria-current={ruta.startsWith("/panel/ajustes") ? "page" : undefined} data-patty="nav-ajustes">
-              <span className="lat-icono" aria-hidden>
-                <IconoAjustes tamano={20} />
-              </span>
-              <span className="lat-nombre">Ajustes</span>
-            </Link>
             <MascotaInterruptor asistente={asistente} />
             {superadmin && (
               <Link href="/admin" className="lat-enlace">
@@ -346,9 +265,15 @@ export function MenuLateral({
                 ))}
                 <div className="lat-atajo-ancho">
                   <dt>
-                    <kbd>/</kbd> o <kbd>Ctrl</kbd> <kbd>K</kbd>
+                    <kbd>/</kbd>
                   </dt>
                   <dd>{asistente}</dd>
+                </div>
+                <div className="lat-atajo-ancho">
+                  <dt>
+                    <kbd>Ctrl</kbd> <kbd>K</kbd>
+                  </dt>
+                  <dd>Buscar</dd>
                 </div>
               </dl>
             </div>

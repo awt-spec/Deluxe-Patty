@@ -5,7 +5,7 @@ import { pendientesDe } from "@/lib/panel/pendientes";
 import { propuestasDe } from "@/lib/panel/propuestas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { aprobar, descartar, devolver, yoLeEscribo } from "../acciones";
+import { aprobar, descartar, devolver, yoLeEscribo } from "../conversaciones/acciones";
 import { Aviso } from "../aviso";
 import { Avatar } from "../avatar";
 import { BotonEnviar } from "../boton-enviar";

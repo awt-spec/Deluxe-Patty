@@ -17,10 +17,10 @@ describe("atajoDe", () => {
     expect(atajoDe(t("c"), 0, ESPERA_G_MS + 1)).toBeNull();
   });
 
-  it("/ y Ctrl/⌘+K abren la asistente", () => {
+  it("/ abre la asistente; Ctrl/⌘+K queda para el buscador general", () => {
     expect(atajoDe(t("/"), null, 0)).toEqual({ tipo: "asistente" });
-    expect(atajoDe(t("k", { ctrlKey: true }), null, 0)).toEqual({ tipo: "asistente" });
-    expect(atajoDe(t("K", { metaKey: true }), null, 0)).toEqual({ tipo: "asistente" });
+    expect(atajoDe(t("k", { ctrlKey: true }), null, 0)).toBeNull();
+    expect(atajoDe(t("K", { metaKey: true }), null, 0)).toBeNull();
     expect(atajoDe(t("c", { ctrlKey: true }), 0, 10)).toBeNull();
   });
 

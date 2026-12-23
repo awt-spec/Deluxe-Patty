@@ -15,7 +15,12 @@ vi.mock("@/lib/panel/acciones", () => ({
   escribirComoCorredor: vi.fn(async () => ({ ok: true })),
 }));
 
-const acciones = await import("@/app/panel/acciones");
+const acciones = {
+  ...(await import("@/app/panel/acciones")),
+  ...(await import("@/app/panel/ajustes/acciones")),
+  ...(await import("@/app/panel/conversaciones/acciones")),
+  ...(await import("@/app/panel/duenos/acciones")),
+};
 const backend = await import("@/lib/panel/acciones");
 
 const corredor = { id: ID.deluxe, activo: true, whatsapp_phone_number_id: "1351409154732533", nombre: "Deluxe" };

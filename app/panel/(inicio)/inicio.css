@@ -1,133 +1,144 @@
-/* Inicio: una sola vista "Hoy". Teléfono en una columna con este orden: quién te espera, hoy, casas para
-   clientes, correos, puesta en marcha, pregunta del día, lo que hizo la asistente y los chats recientes.
-   Computadora: dos columnas como antes (el orden de las columnas lo da el HTML). */
-.marco.tema .inicio .saludo {
-  margin-bottom: 12px;
-}
-.marco.tema .inicio .saludo-fecha {
-  margin: 2px 0 0;
-}
+/* Inicio: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
 
-/* Clientes que esperan: una sola tarjeta */
-.marco.tema .inicio .esperan {
-  margin-bottom: 0;
+/* Tu día: hora a la izquierda, con quién y dónde al centro, estado a la derecha. */
+.u-inicio-visitas {
+  display: grid;
 }
-.marco.tema .inicio .esperan-cabecera {
-  flex-wrap: wrap;
-  gap: 10px 12px;
-  padding: 12px 14px;
+.u-inicio-visita {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: start;
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
 }
-.marco.tema .inicio .esperan-cabecera .revisar-numero {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  font-size: 1.15rem;
+.u-inicio-visita:first-child {
+  border-top: 0;
 }
-.marco.tema .inicio .esperan-cabecera .revisar-texto {
-  flex: 1 1 140px;
+.u-inicio-hora {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.u-inicio-visita-texto {
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
-.marco.tema .inicio .esperan-cabecera .revisar-texto strong {
-  font-size: 1.08rem;
+.u-inicio-visita-texto > .u-enlace {
+  justify-self: start;
+  font-size: var(--u-letra);
+  color: var(--u-tinta);
 }
-.marco.tema .inicio .esperan-cabecera .revisar-ir {
-  min-height: 44px;
-  justify-content: center;
-}
-@media (max-width: 599px) {
-  .marco.tema .inicio .esperan-cabecera .revisar-ir {
-    flex: 1 1 100%;
-  }
-}
-.marco.tema .inicio .esperan-lista a {
-  padding: 10px 14px;
-  gap: 12px;
-}
-.marco.tema .inicio .esperan-nombre {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-}
-/* La etiqueta también se ve en el teléfono (antes se escondía) */
-.marco.tema .inicio .esperan-etiqueta {
-  display: inline-block;
-  padding: 2px 8px;
-  font-size: 0.875rem;
-}
-
-/* Hoy: visitas y llamadas más apretadas */
-.marco.tema .inicio .hoy h2 {
-  margin-bottom: 6px;
-}
-
-/* Casas para tus clientes: solo una, sin la explicación larga y con el mensaje corto */
-.marco.tema .inicio .propuestas > p.suave {
-  display: none;
-}
-.marco.tema .inicio .propuestas textarea {
-  min-height: 0;
-  height: 6.5em;
-}
-
-/* Lo que hizo la asistente: una línea; el detalle se abre con un toque */
-.marco.tema .inicio .resumen-asistente > details > summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 14px;
-  cursor: pointer;
-  border-radius: var(--radio, 12px);
-  background: var(--superficie, #fff);
-  border: 1px solid var(--borde);
-}
-.marco.tema .inicio .resumen-asistente > details > summary::-webkit-details-marker {
-  display: none;
-}
-.marco.tema .inicio .resumen-frase {
+.u-inicio-salida {
+  font-size: var(--u-letra-chica);
   font-weight: 600;
-  min-width: 0;
+  color: var(--u-verde-fuerte);
 }
-.marco.tema .inicio .resumen-ver {
+.u-inicio-mapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.u-inicio-visita[data-hecha] .u-inicio-hora,
+.u-inicio-visita[data-hecha] .u-inicio-visita-texto > .u-enlace {
+  color: var(--u-tinta-3);
+}
+.u-inicio-siguiente {
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-tinta-2);
+}
+
+.u-inicio-casa-foto {
+  display: grid;
+  place-items: center;
   flex: none;
-  color: var(--verde-texto);
-  font-weight: 600;
-  font-size: 0.9rem;
+  width: 52px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
 }
-.marco.tema .inicio .resumen-asistente > details[open] .inicio-cifras {
-  margin-top: 8px;
+.u-inicio-casa-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* Chats: los 3 más recientes y el resto detrás de "Ver todos los chats" */
-.marco.tema .inicio .chats-todos > summary {
-  min-height: 44px;
+.u-inicio-trabajo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.u-inicio-trabajo-dato {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--verde-texto);
-  font-weight: 600;
-  list-style: none;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  font-size: var(--u-letra-chica);
+  line-height: 1.3;
 }
-.marco.tema .inicio .chats-todos > summary::-webkit-details-marker {
-  display: none;
+.u-inicio-trabajo-n {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+.u-inicio-preguntas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-/* Teléfono: una sola columna en este orden (más específico que las reglas viejas) */
-@media (max-width: 1099px) {
-  .marco.tema .inicio .bloque-esperan { order: 1; }
-  .marco.tema .inicio .bloque-hoy { order: 2; }
-  .marco.tema .inicio .bloque-casas { order: 3; }
-  .marco.tema .inicio .bloque-correos { order: 4; }
-  .marco.tema .inicio .bloque-puesta { order: 5; }
-  .marco.tema .inicio .bloque-pregunta { order: 6; }
-  .marco.tema .inicio .bloque-resumen { order: 7; }
-  .marco.tema .inicio .bloque-chats { order: 8; }
-  /* El último elemento queda por encima del círculo verde del centro */
-  .marco.tema .inicio {
-    padding-bottom: calc(var(--nav-saliente) + 8px);
+/* En el teléfono es una sola columna: primero lo que hay que hacer y el día; las cifras del mes van después. */
+@media (max-width: 899px) {
+  .u-inicio-tablero,
+  .u-inicio-tablero > .u-columna {
+    display: contents;
+  }
+  .u-inicio-tareas {
+    order: 1;
+  }
+  .u-inicio-dia {
+    order: 2;
+  }
+  .u-inicio > .u-cifras {
+    order: 3;
+  }
+  .u-inicio-chats {
+    order: 4;
+  }
+  .u-inicio-casas {
+    order: 5;
+  }
+  .u-inicio-etapas {
+    order: 6;
+  }
+  .u-inicio-trabajos {
+    order: 7;
+  }
+  /* El resto está a un toque, en "Ver todos". */
+  .u-inicio-chats .u-lista-item:nth-child(n + 4),
+  .u-inicio-casas .u-lista-item:nth-child(n + 3) {
+    display: none;
+  }
+  .u-inicio-visita {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .u-inicio-visita > .u-chip {
+    grid-area: 1 / 2;
+  }
+  .u-inicio-visita-texto {
+    grid-column: 1 / -1;
+  }
+  .u-inicio-visita-texto > .u-enlace {
+    min-height: 32px;
+  }
+  .u-inicio-mapas {
+    margin-bottom: -8px;
+  }
+  .u-inicio-mapas > .u-enlace {
+    min-height: 44px;
   }
 }

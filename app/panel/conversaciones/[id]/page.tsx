@@ -10,7 +10,7 @@ import { conPunto, diaLargo, etiquetaHorario, horaCorta } from "@/lib/agenda/for
 import { fechaIso, fechaLocal, sumarDias } from "@/lib/agenda/tiempo";
 import type { AccionPendiente } from "@/lib/datos/tipos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { aprobar, descartar, devolver, escribir, tomar } from "../../acciones";
+import { aprobar, descartar, devolver, escribir, tomar } from "../acciones";
 import { Aviso } from "../../aviso";
 import { BotonEnviar } from "../../boton-enviar";
 import { nuevoEnvio } from "@/lib/panel/una-vez";

@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Herramientas del chat de Patty: barra de botones y tarjeta de resultado. */
 
 .ph-barra {
@@ -626,4 +628,5 @@
   background: var(--principal);
   border-color: var(--principal);
   color: #fff;
+}
 }

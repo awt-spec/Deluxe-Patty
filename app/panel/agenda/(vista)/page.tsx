@@ -654,7 +654,6 @@ export default async function Agenda({
           dia={`mañana ${DIAS_LARGOS[manana.diaSemana]} ${manana.dia}`}
           hoy={fechaIso(hoy)}
           volverA="/panel/agenda"
-          compacta
         />
         <div className="preguntas-patty">
           <PreguntarPatty nombre={corredor.nombre_asistente ?? "Patty"} pregunta="¿Qué visitas tengo esta semana?" />

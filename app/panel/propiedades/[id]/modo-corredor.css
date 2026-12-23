@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 .modo-corredor-fondo {
   position: fixed;
   inset: 0;
@@ -29,4 +31,5 @@
 @media (min-width: 700px) {
   .modo-corredor-fondo { align-items: center; }
   .modo-corredor-hoja { border-radius: 16px; }
+}
 }

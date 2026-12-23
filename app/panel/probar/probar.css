@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Probar la asistente: calificar cada respuesta, la hojita "No me gustó" y el resumen de la prueba.
    Discreto bajo el globo (como las reacciones de WhatsApp), pero cada control mide 44 px para el dedo. */
 
@@ -275,4 +277,5 @@
   text-underline-offset: 2px;
   display: inline-block;
   padding: 10px 0;
+}
 }

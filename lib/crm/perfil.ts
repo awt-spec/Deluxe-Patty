@@ -43,9 +43,9 @@ export const MOTIVOS_PERDIDA = [
   "Ya no está buscando",
 ] as const;
 
-/** "+506 8800 0004" en vez de "+50688000004". */
+/** "+506 8800 0004" en vez de "+50688000004" (también si se guardó sin el "+" o sin el 506). */
 export function telefonoBonito(t: string): string {
-  const m = /^\+506(\d{4})(\d{4})$/.exec(t);
+  const m = /^\+?(?:506)?([245678]\d{3})(\d{4})$/.exec(t.replace(/[\s-]/g, ""));
   return m ? `+506 ${m[1]} ${m[2]}` : t;
 }
 

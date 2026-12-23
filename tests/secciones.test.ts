@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import type { AvisoPanel, TipoAviso, Urgencia } from "../lib/panel/atencion-reglas";
+import { contadoresDe, destinoDeVolver, nombreParaVolver, seccionDe, sumarAlRastro, ultimaVista } from "../lib/panel/secciones";
+
+describe("a qué sección pertenece cada pantalla", () => {
+  it("siempre hay una marcada, también en las de adentro", () => {
+    const casos: [string, string | null][] = [
+      ["/panel", "inicio"],
+      ["/panel/", "inicio"],
+      ["/panel?aviso=x", "inicio"],
+      ["/panel/conversaciones/abc", "chats"],
+      ["/panel/revisar", "chats"],
+      ["/panel/agenda/visita/1?avisar=1", "agenda"],
+      ["/panel/clientes/nuevo", "clientes"],
+      ["/panel/propiedades/1/redes/subir", "casas"],
+      ["/panel/redes", "redes"],
+      ["/panel/anuncios/1/publicar", "anuncios"],
+      ["/panel/probar", "cerebro"],
+      ["/panel/empezar/sola", "cerebro"],
+      ["/panel/ajustes#google", "ajustes"],
+      ["/panel/patty", null],
+      ["/panel/mas", null],
+      ["/panel/clientesotros", null],
+    ];
+    expect(casos.map(([r]) => seccionDe(r))).toEqual(casos.map(([, s]) => s));
+  });
+});
+
+describe("volver a donde se estaba", () => {
+  const clientes = { href: "/panel/clientes", texto: "Clientes" };
+  const pila = (...rutas: string[]) => rutas.reduce<string[]>((p, r) => sumarAlRastro(p, r), []);
+
+  it("sin historia, al lugar de siempre", () => {
+    expect(destinoDeVolver([], clientes)).toEqual(clientes);
+    expect(destinoDeVolver(pila("/panel/clientes/1"), clientes)).toEqual(clientes);
+  });
+  it("a la lista con sus filtros", () => {
+    expect(destinoDeVolver(pila("/panel", "/panel/clientes", "/panel/clientes?etapa=visita&q=ana", "/panel/clientes/1"), clientes)).toEqual({
+      href: "/panel/clientes?etapa=visita&q=ana",
+      texto: "Clientes",
+    });
+  });
+  it("del cliente al chat y del chat al cliente", () => {
+    const p = pila("/panel/clientes", "/panel/clientes/1", "/panel/conversaciones/9");
+    expect(destinoDeVolver(p, { href: "/panel/conversaciones", texto: "Chats" })).toEqual({ href: "/panel/clientes/1", texto: "El cliente" });
+    // Al regresar se deshace el camino: la ficha vuelve a la lista, no al chat.
+    expect(destinoDeVolver(sumarAlRastro(p, "/panel/clientes/1"), clientes)).toEqual(clientes);
+  });
+  it("no vuelve a un formulario que ya se envió", () => {
+    expect(destinoDeVolver(pila("/panel/agenda/nueva?cliente=1", "/panel/agenda/visita/2"), { href: "/panel/agenda", texto: "Agenda" })).toEqual({ href: "/panel/agenda", texto: "Agenda" });
+    expect(nombreParaVolver("/panel/propiedades/nueva")).toBeNull();
+    expect(nombreParaVolver("/panel/propiedades/8a/redes")).toBe("La casa");
+  });
+  it("la pila no crece sin fin", () => {
+    let p: string[] = [];
+    for (let i = 0; i < 100; i++) p = sumarAlRastro(p, `/panel/clientes/${i}`);
+    expect(p).toHaveLength(30);
+    expect(p.at(-1)).toBe("/panel/clientes/99");
+  });
+  it("las migas abren la lista como se dejó", () => {
+    expect(ultimaVista(pila("/panel/propiedades?ver=alquiler", "/panel/propiedades/1"), "/panel/propiedades")).toBe("/panel/propiedades?ver=alquiler");
+    expect(ultimaVista([], "/panel/propiedades")).toBe("/panel/propiedades");
+  });
+});
+
+describe("los números del menú", () => {
+  const a = (tipo: TipoAviso, href: string, urgencia: Urgencia = "hoy", cuantos?: number): AvisoPanel => ({ clave: `${tipo}-${href}`, tipo, urgencia, titulo: "", href, accion: "", cuantos });
+  it("cuenta clientes, no respuestas; y en la campana, lo de ahora y lo de hoy", () => {
+    const c = contadoresDe([
+      a("respuesta", "/panel/conversaciones/1", "ya"),
+      a("respuesta", "/panel/conversaciones/1", "ya"),
+      a("hablar", "/panel/conversaciones/2", "ya"),
+      a("no_llego", "/panel/conversaciones/3", "ya"),
+      a("visita_hoy", "/panel/agenda/visita/1"),
+      a("visita_sin_confirmar", "/panel/agenda/visita/2"),
+      a("visita_sin_confirmar", "/panel/agenda/visita/3", "pronto"),
+      a("seguimiento", "/panel/clientes/1"),
+      a("duda", "/panel/cerebro", "pronto", 4),
+      a("duenos", "/panel/duenos", "pronto", 1),
+      a("anuncio", "/panel/anuncios/1", "pronto"),
+    ]);
+    expect(c.chats).toEqual({ n: 2, dice: "2 clientes te esperan", urgente: true });
+    expect(c.agenda).toEqual({ n: 2, dice: "2 visitas hoy" });
+    expect(c.clientes?.dice).toBe("1 cliente por llamar");
+    expect(c.cerebro).toEqual({ n: 4, dice: "4 preguntas para ti" });
+    expect(c.duenos?.dice).toBe("1 dueño sin escribirle");
+    expect(c.anuncios?.n).toBe(1);
+    expect(c.avisos?.n).toBe(7);
+  });
+  it("sin nada pendiente no hay números", () => {
+    expect(contadoresDe([])).toEqual({});
+  });
+});

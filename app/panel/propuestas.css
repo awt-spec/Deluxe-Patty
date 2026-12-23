@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Casas para tus clientes (Inicio y Revisar): pensado para el teléfono, una propuesta por tarjeta. */
 .propuestas {
   display: flex;
@@ -82,4 +84,5 @@
 }
 .propuesta textarea {
   width: 100%;
+}
 }

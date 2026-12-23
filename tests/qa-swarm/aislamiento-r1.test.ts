@@ -46,7 +46,12 @@ vi.mock("@/lib/fichas/comando", () => ({ fichaDePropiedad: espias.fichaDePropied
 vi.mock("@/lib/anuncios/preparar", () => ({ prepararAnuncio: espias.prepararAnuncio }));
 vi.mock("@/lib/fotos/variantes", () => ({ crearVariante: espias.crearVariante, puedeUsarImagenes: async () => null, sinVariante: () => {} }));
 
-const panel = await import("@/app/panel/acciones");
+const panel = {
+  ...(await import("@/app/panel/acciones")),
+  ...(await import("@/app/panel/ajustes/acciones")),
+  ...(await import("@/app/panel/conversaciones/acciones")),
+  ...(await import("@/app/panel/duenos/acciones")),
+};
 const horario = await import("@/app/panel/agenda/horario/acciones");
 const agenda = await import("@/app/panel/agenda/acciones");
 const cerebro = await import("@/app/panel/cerebro/acciones");

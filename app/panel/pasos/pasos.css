@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Asistentes paso a paso del panel (app/panel/pasos/asistente-pasos.tsx): el mismo lenguaje que el de la extensión
    (app/panel/duenos/extension/extension.css). Un paso a la vez, dibujo al lado en computadora y arriba en el teléfono,
    letra y botones grandes, verde de WhatsApp oscuro (#008069, AA sobre blanco) para la acción principal. */
@@ -927,4 +929,5 @@ html body .marco.tema main .pap .pap-progreso button:disabled:not(.enlace) {
   border-color: transparent !important;
   color: #667781 !important;
   cursor: default;
+}
 }

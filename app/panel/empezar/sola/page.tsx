@@ -2,7 +2,7 @@ import Link from "next/link";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { clavePasos } from "@/lib/panel/pasos";
 import { comoLeHaIdo, revisadas } from "@/lib/panel/puesta";
-import { guardarAjustes } from "../../acciones";
+import { guardarAjustes } from "../../ajustes/acciones";
 import { Aviso } from "../../aviso";
 import { BotonEnviar } from "../../boton-enviar";
 import { EncabezadoPagina } from "../../piezas";

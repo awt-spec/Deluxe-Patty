@@ -1,3 +1,9 @@
+/* Todo el estilo anterior vive en la capa "legado": lo que no tiene capa (las piezas de app/panel/ui y los estilos de
+   cada pantalla nueva) manda sobre él sin pelear por especificidad ni usar !important. El orden de las capas se declara
+   aquí y se repite en cada archivo, porque Next puede cargarlos en cualquier orden. Las pocas reglas generales con
+   !important de esta capa no tocan los elementos con una clase que empieza por "u-" (las piezas nuevas). */
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Panel del corredor. Pensado para el teléfono; los colores salen de la marca del corredor
    (variables --principal, --soporte, --profundo, --base que pone app/panel/layout.tsx). */
 
@@ -7605,7 +7611,7 @@ body:has(.marco.tema) {
 }
 @media (max-width: 899px) {
   /* Algunas reglas fijan la altura (botones "chicos" 40 px, Waze/Maps 36 px): ganarles. */
-  .tema main button,
+  .tema main button:not([class^="u-"], [class*=" u-"]),
   .tema main .boton,
   .tema main .como-llegar .boton,
   .tema .patty-sugerencias button,
@@ -7721,15 +7727,15 @@ body:has(.marco.tema) {
   }
 
   /* Campos y buscador de iOS */
-  .tema main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-  .tema main select,
-  .tema main textarea {
+  .tema main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([class^="u-"], [class*=" u-"]),
+  .tema main select:not([class^="u-"], [class*=" u-"]),
+  .tema main textarea:not([class^="u-"], [class*=" u-"]) {
     border: 0.5px solid var(--ios-linea) !important;
     border-radius: 10px !important;
     background-color: #fff;
     box-shadow: none !important;
   }
-  .tema main input[type="search"] {
+  .tema main input[type="search"]:not([class^="u-"], [class*=" u-"]) {
     background: var(--ios-relleno)
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
       no-repeat 12px center / 18px !important;
@@ -10133,7 +10139,7 @@ body:has(.marco.tema) {
 }
 
 /* Campos de lista: el mismo aspecto que las cajas de texto, con su flecha dibujada */
-.marco.tema select:not([multiple]):not([size]) {
+.marco.tema select:not([multiple]):not([size]):not([class^="u-"], [class*=" u-"]) {
   -webkit-appearance: none;
   appearance: none;
   min-height: 46px;
@@ -10148,10 +10154,10 @@ body:has(.marco.tema) {
   font-size: 1rem;
   cursor: pointer;
 }
-.marco.tema select:not([multiple]):not([size]):hover {
+.marco.tema select:not([multiple]):not([size]):not([class^="u-"], [class*=" u-"]):hover {
   border-color: #b5c1ba !important;
 }
-.marco.tema select:not([multiple]):not([size]):focus {
+.marco.tema select:not([multiple]):not([size]):not([class^="u-"], [class*=" u-"]):focus {
   border-color: var(--principal) !important;
 }
 
@@ -11416,7 +11422,7 @@ html body .marco.tema :is(button.verde, .boton.verde, .guia-nota-botones button:
 }
 
 /* ---- Botones deshabilitados: gris, letra gris legible (5,1:1), sin sombra ---- */
-html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton, input[type="submit"]):is(:disabled, [aria-disabled="true"]):not(.enlace) {
+html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton, input[type="submit"]):is(:disabled, [aria-disabled="true"]):not(.enlace):not([class^="u-"], [class*=" u-"]) {
   background: #e9edef !important;
   background-image: none !important;
   color: #54656f !important;
@@ -12077,4 +12083,5 @@ html body .marco.tema .mapa-cerebro svg {
     flex: 0 0 28px;
     margin: 0;
   }
+}
 }

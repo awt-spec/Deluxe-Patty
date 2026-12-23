@@ -1,14 +1,10 @@
-import Link from "next/link";
-import { IconoAtras } from "./iconos";
+import { VolverA } from "./ui/rastro";
 
-/** Enlace para volver a la pantalla anterior, con su flecha dibujada. */
+/** Enlace para volver a la pantalla de donde se vino (o a `href` si no se sabe), con su flecha dibujada. */
 export function Volver({ href, texto, className }: { href: string; texto: string; className?: string }) {
   return (
     <p className={className}>
-      <Link href={href} className="volver">
-        <IconoAtras tamano={20} />
-        {texto}
-      </Link>
+      <VolverA href={href} texto={texto} className="volver" />
     </p>
   );
 }

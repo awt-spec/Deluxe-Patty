@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Formularios largos en el teléfono (< 900 px): la ficha de la casa (nueva con ?formulario=1 y "Editar la ficha"),
    el cliente nuevo y los botones de cada foto de la casa. En computadora no cambia nada: las secciones plegables
    (seccion-form.tsx) se funden con display: contents y su botón no se ve. */
@@ -184,4 +186,5 @@
   .marco.tema main .seccion-form-boton svg {
     transition: none;
   }
+}
 }

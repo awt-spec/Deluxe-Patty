@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Dueños directos (app/panel/duenos): la tarjeta de la extensión, la búsqueda en vivo, el embudo y las tarjetas de
    dueños. Mismo lenguaje que el panel lateral de la extensión 1.5 (aro, palabra de estado, anillo de avance, pasos con
    hora) con la paleta clara de WhatsApp del panel. Contraste AA sobre blanco y sobre los fondos claros. */
@@ -1475,4 +1477,5 @@
   .marco.tema main .dd-plegable[open] .dd-porque-cabeza {
     display: flex;
   }
+}
 }

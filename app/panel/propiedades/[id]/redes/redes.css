@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Estudio de redes (Imagen · Video · Texto). Usa los mismos tokens del tema del panel (globals.css):
    --principal, --profundo, --base, --superficie, --superficie-alta, --borde, --suave, --radio. */
 
@@ -765,4 +767,5 @@
     color: #46535c;
     font-weight: 600;
   }
+}
 }

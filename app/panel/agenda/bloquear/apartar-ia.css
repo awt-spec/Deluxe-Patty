@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* "Dímelo con tus palabras" en Apartar tiempo (dimelo.tsx). Teléfono primero, tema claro tipo WhatsApp,
    controles de al menos 44 px. Todo cuelga de .apartar-ia (con .marco.tema para ganarle a los estilos generales del tema) y no toca nada más. */
 
@@ -320,4 +322,5 @@
   margin: 4px 0 0;
   font-size: 0.95rem;
   color: var(--suave, #667781);
+}
 }

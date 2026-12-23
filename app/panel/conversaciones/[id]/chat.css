@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Chat con un cliente (app/panel/conversaciones/[id]): burbujas con medios y caja de escribir con el clip. Va después
    de globals.css, así que aquí se afinan las reglas generales del chat sin tocarlas en el resto del panel. */
 
@@ -410,4 +412,5 @@
 
 .escribir-caja[hidden] {
   display: none;
+}
 }

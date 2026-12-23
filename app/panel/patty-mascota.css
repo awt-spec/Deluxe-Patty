@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Patty flotante (app/panel/patty-mascota.tsx). Solo computadora: en el teléfono no se carga ni se ve. */
 .mascota {
   display: none;
@@ -323,4 +325,5 @@
     opacity: 1;
     transform: translateY(-3px);
   }
+}
 }

@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Agendar visita: duración en chips y el botón siempre a la vista, apoyado sobre la barra de abajo. */
 .marco.tema .duracion {
   margin: 0;
@@ -63,4 +65,5 @@
   .marco.tema .agendar-barra button {
     width: 100%;
   }
+}
 }

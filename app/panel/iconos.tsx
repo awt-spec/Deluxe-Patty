@@ -206,6 +206,12 @@ export const IconoPersonas = (p: Props) => (
   </Icono>
 );
 
+export const IconoMenu = (p: Props) => (
+  <Icono {...p}>
+    <path d="M4 7h16M4 12h16M4 17h11" />
+  </Icono>
+);
+
 export const IconoCampana = (p: Props) => (
   <Icono {...p}>
     <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" />

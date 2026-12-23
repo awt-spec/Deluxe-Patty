@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { COLUMNAS_CORREDOR } from "../datos/repositorio";
 import type { Corredor } from "../datos/tipos";
 import { clienteConSesion } from "../supabase/servidor";
@@ -12,8 +13,10 @@ export const COOKIE_CORREDOR = "corredor";
  * Sesión del panel: el usuario y el corredor que está viendo. Los corredores salen con la sesión
  * del usuario (RLS), así que solo puede elegir los suyos. Soporte puede tener varios; la cookie
  * "corredor" recuerda cuál está viendo.
+ *
+ * Con `cache`: el marco del panel, la página y sus partes la piden en la misma carga y la base se consulta una sola vez.
  */
-export async function sesionCorredor() {
+export const sesionCorredor = cache(async () => {
   const supabase = await clienteConSesion();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect(await entradaSinSesion());
@@ -23,7 +26,7 @@ export async function sesionCorredor() {
   const elegido = (await cookies()).get(COOKIE_CORREDOR)?.value;
   const corredor = lista.find((c) => c.id === elegido) ?? lista[0] ?? null;
   return { supabase, usuario: data.user, corredor, corredores: lista };
-}
+});
 
 /** Igual que sesionCorredor, pero exige un corredor (las acciones lo necesitan). */
 export async function sesionConCorredor() {

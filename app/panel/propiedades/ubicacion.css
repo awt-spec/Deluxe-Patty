@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* "¿Dónde queda esta casa?" (Mis casas y la ficha): misma tarjeta que la pregunta diaria de la agenda, en ámbar. */
 .pregunta-ubicacion {
   border-left-color: var(--a-ambar-t, #b45309);
@@ -63,4 +65,5 @@
 }
 .casa-pausada form button {
   width: 100%;
+}
 }

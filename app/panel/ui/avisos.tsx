@@ -1,0 +1,156 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import type { AvisoPanel, TipoAviso, Urgencia } from "@/lib/panel/atencion-reglas";
+import { telefonoE164 } from "@/lib/whatsapp/telefono";
+import { avisosDelPanel } from "../avisos-acciones";
+import {
+  IconoAgenda,
+  IconoAlerta,
+  IconoAnuncio,
+  IconoChats,
+  IconoCheck,
+  IconoCorreo,
+  IconoEnlace,
+  IconoIdea,
+  IconoLlave,
+  IconoReloj,
+  IconoTelefono,
+} from "../iconos";
+import { Hoja } from "./hoja";
+import { CajaIcono, Numero, Vacio, type Icono, type Tono } from "./piezas";
+
+export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono }> = {
+  respuesta: { Icono: IconoChats, tono: "verde" },
+  hablar: { Icono: IconoTelefono, tono: "rojo" },
+  no_llego: { Icono: IconoAlerta, tono: "rojo" },
+  visita_hoy: { Icono: IconoAgenda, tono: "morado" },
+  visita_sin_confirmar: { Icono: IconoAgenda, tono: "ambar" },
+  visita_sin_resultado: { Icono: IconoAgenda, tono: "morado" },
+  seguimiento: { Icono: IconoTelefono, tono: "ambar" },
+  oferta_quieta: { Icono: IconoReloj, tono: "ambar" },
+  anuncio: { Icono: IconoAnuncio, tono: "ambar" },
+  correo: { Icono: IconoCorreo, tono: "verde" },
+  duda: { Icono: IconoIdea, tono: "azul" },
+  google: { Icono: IconoEnlace, tono: "rojo" },
+  duenos: { Icono: IconoLlave, tono: "gris" },
+};
+
+const GRUPOS: { urgencia: Urgencia; nombre: string; tono: Tono }[] = [
+  { urgencia: "ya", nombre: "Ahora", tono: "rojo" },
+  { urgencia: "hoy", nombre: "Hoy", tono: "ambar" },
+  { urgencia: "pronto", nombre: "Esta semana", tono: "gris" },
+];
+
+/** Un aviso como fila (en la campana y en Inicio). */
+export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void }) {
+  const { Icono, tono } = ICONO_AVISO[a.tipo];
+  const dentro = (
+    <>
+      <CajaIcono Icono={Icono} tono={tono} />
+      <span className="u-fila-texto">
+        <span className="u-aviso-titulo">{a.titulo}</span>
+        {a.detalle && <span className="u-aviso-detalle">{a.detalle}</span>}
+      </span>
+      <span className="u-aviso-derecha">
+        {a.cuando && <span className="u-aviso-cuando">{a.cuando}</span>}
+        <span className="u-aviso-accion">{a.accion}</span>
+      </span>
+    </>
+  );
+  return (
+    <li className="u-lista-item u-aviso-item">
+      {a.href.startsWith("https:") ? (
+        <a href={a.href} className="u-fila u-aviso-fila" target="_blank" rel="noreferrer" onClick={alTocar}>
+          {dentro}
+        </a>
+      ) : (
+        <Link href={a.href} className="u-fila u-aviso-fila" onClick={alTocar} prefetch={false}>
+          {dentro}
+        </Link>
+      )}
+      {a.telefono && (
+        <a href={`tel:${telefonoE164(a.telefono)}`} className="u-boton-icono u-aviso-llamar" aria-label={`${a.titulo} por teléfono`}>
+          <IconoTelefono tamano={18} />
+        </a>
+      )}
+    </li>
+  );
+}
+
+/** La campana: todo lo que pide atención, sin salir de la pantalla en que se está (evento "abrir-avisos"). */
+export function Avisos({ asistente }: { asistente: string }) {
+  const [abierta, setAbierta] = useState(false);
+  const [avisos, setAvisos] = useState<AvisoPanel[] | null>(null);
+  const [falla, setFalla] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setFalla(false);
+    try {
+      const r = await avisosDelPanel();
+      if (r.ok) setAvisos(r.avisos);
+      else setFalla(true);
+    } catch {
+      setFalla(true); // Sin conexión: se dice en la hoja y se puede reintentar.
+    }
+  }, []);
+
+  useEffect(() => {
+    const abrir = () => {
+      setAbierta(true);
+      void cargar();
+    };
+    window.addEventListener("abrir-avisos", abrir);
+    return () => window.removeEventListener("abrir-avisos", abrir);
+  }, [cargar]);
+
+  const cerrar = useCallback(() => setAbierta(false), []);
+  return (
+    <Hoja abierta={abierta} alCerrar={cerrar} titulo="Lo que pide tu atención">
+      {falla && (
+        <Vacio
+          Icono={IconoAlerta}
+          titulo="No pude traer tus avisos"
+          accion={
+            <button type="button" className="u-boton" onClick={() => void cargar()}>
+              Intentar otra vez
+            </button>
+          }
+        >
+          Revisa tu conexión.
+        </Vacio>
+      )}
+      {!falla && !avisos && (
+        <div className="u-avisos-cargando" role="status" aria-label="Cargando avisos">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="u-hueso" style={{ height: 56 }} />
+          ))}
+        </div>
+      )}
+      {!falla && avisos?.length === 0 && (
+        <Vacio Icono={IconoCheck} titulo="Estás al día">
+          {asistente} te avisa aquí cuando alguien te necesite.
+        </Vacio>
+      )}
+      {!falla &&
+        avisos &&
+        GRUPOS.map((g) => {
+          const suyos = avisos.filter((a) => a.urgencia === g.urgencia);
+          return suyos.length ? (
+            <section key={g.urgencia} className="u-avisos-grupo" aria-label={g.nombre}>
+              <h3 className="u-avisos-titulo">
+                {g.nombre} <Numero tono={g.tono}>{suyos.length}</Numero>
+              </h3>
+              <ul className="u-lista">
+                {suyos.map((a) => (
+                  <FilaAviso key={a.clave} a={a} alTocar={cerrar} />
+                ))}
+              </ul>
+            </section>
+          ) : null;
+        })}
+    </Hoja>
+  );
+}
+

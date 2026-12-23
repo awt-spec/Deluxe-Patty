@@ -168,3 +168,44 @@ export async function crearMensajesDueno(leadId: unknown): Promise<ResultadoMens
     return { ok: false, motivo: mensajeFallaIA(causa, asistente) };
   }
 }
+
+const texto = (f: FormData, k: string) => String(f.get(k) ?? "");
+
+const ESTADOS_LEAD = new Set(["contactado", "respondio", "visitada", "captado", "descartado"]);
+
+export async function marcarLead(f: FormData) {
+  const { supabase, corredor } = await sesionConCorredor();
+  const id = texto(f, "lead");
+  const estado = texto(f, "estado");
+  if (estado === "corredor") {
+    // Es un corredor: se descarta y su cuenta no vuelve a aparecer en la búsqueda.
+    const { data: lead } = await supabase
+      .from("leads_duenos")
+      .select("anunciante_e24_id, nombre_anunciante")
+      .eq("corredor_id", corredor.id)
+      .eq("id", id)
+      .maybeSingle();
+    if (lead) {
+      await supabase.from("corredores_bloqueados").insert({
+        corredor_id: corredor.id,
+        anunciante_e24_id: lead.anunciante_e24_id,
+        nombre: lead.nombre_anunciante,
+      });
+      await supabase
+        .from("leads_duenos")
+        .update({ es_dueno: false, estado_contacto: "descartado" })
+        .eq("corredor_id", corredor.id)
+        .eq("id", id);
+    }
+  } else if (ESTADOS_LEAD.has(estado)) {
+    await supabase
+      .from("leads_duenos")
+      .update({ estado_contacto: estado, estado_at: new Date().toISOString() })
+      .eq("corredor_id", corredor.id)
+      .eq("id", id);
+  }
+  revalidatePath("/panel/duenos");
+  // Se queda en la etapa en que estaba, para seguir con el siguiente dueño.
+  const volverA = texto(f, "volver");
+  redirect(/^[a-z]+$/.test(volverA) ? `/panel/duenos?etapa=${volverA}` : "/panel/duenos");
+}

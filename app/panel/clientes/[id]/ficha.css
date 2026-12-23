@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Ficha de un cliente (app/panel/clientes/[id]): cabecera con identidad, "Qué sigue", cifras, camino por
    etapas, historia como línea de tiempo y, en computadora, dos columnas. Usa los tokens del tema claro de
    globals.css (.marco.tema). En el teléfono, las acciones van en una barra fija sobre las pestañas. */
@@ -1137,4 +1139,5 @@
 .marco.tema .fc-comision-ahora {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
 }

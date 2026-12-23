@@ -1,5 +1,6 @@
 // Atajos de teclado del panel en computadora (menú lateral): "g" y luego una letra para ir a una sección,
-// y "/" o Ctrl/⌘+K para abrir el chat de la asistente. Puro, para probarlo sin navegador.
+// y "/" para abrir el chat de la asistente. Ctrl/⌘+K es del buscador general (app/panel/ui/marco-cliente.tsx), que
+// funciona en cualquier tamaño y también con el cursor en un campo. Puro, para probarlo sin navegador.
 
 export const ATAJOS_IR: Record<string, string> = {
   i: "/panel",
@@ -26,7 +27,6 @@ export type Atajo = { tipo: "ir"; ruta: string } | { tipo: "asistente" } | { tip
 export function atajoDe(t: Tecla, gEn: number | null, ahora: number): Atajo {
   if (t.enCampo || t.altKey) return null;
   const k = t.key.toLowerCase();
-  if ((t.ctrlKey || t.metaKey) && k === "k") return { tipo: "asistente" };
   if (t.ctrlKey || t.metaKey) return null;
   if (gEn !== null && ahora - gEn <= ESPERA_G_MS && ATAJOS_IR[k]) return { tipo: "ir", ruta: ATAJOS_IR[k]! };
   if (t.key === "/") return { tipo: "asistente" };

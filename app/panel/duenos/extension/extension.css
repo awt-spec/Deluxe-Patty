@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Instalar la extensión de Chrome (/panel/duenos/extension) y su tarjeta de estado en Dueños directos.
    Un paso a la vez, con el dibujo grande al lado (debajo en pantallas angostas), letra y botones grandes,
    verde de WhatsApp oscuro (#008069, AA sobre blanco) para la acción principal. */
@@ -826,4 +828,5 @@
     width: 100%;
     justify-content: center;
   }
+}
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { guardarAjustes } from "../acciones";
+import { guardarAjustes } from "../ajustes/acciones";
 import { BotonEnviar } from "../boton-enviar";
 
 // Los dos formularios cortos de la puesta en marcha. Guardan con la misma acción de Ajustes (guardarAjustes con

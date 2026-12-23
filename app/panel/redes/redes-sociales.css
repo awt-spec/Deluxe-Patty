@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Redes sociales (/panel/redes): la estratega. Mismos tokens del tema del panel (globals.css): --principal, --profundo,
    --base, --superficie, --superficie-alta, --borde, --suave, --ok, --peligro, --radio. Primero el teléfono. */
 
@@ -538,4 +540,5 @@
   .est-notas {
     grid-template-columns: 1fr;
   }
+}
 }

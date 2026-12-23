@@ -25,7 +25,7 @@ vi.mock("@/lib/panel/visitas", () => ({
   cambiarVisita: vi.fn(async () => ({ ok: true, aviso: "Visita confirmada. Le avisé por WhatsApp." })),
 }));
 
-const panel = await import("@/app/panel/acciones");
+const panel = await import("@/app/panel/conversaciones/acciones");
 const agenda = await import("@/app/panel/agenda/acciones");
 const backend = await import("@/lib/panel/acciones");
 const visitas = await import("@/lib/panel/visitas");

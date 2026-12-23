@@ -1,0 +1,109 @@
+import { coincide, paraBuscar } from "./formato-panel";
+
+// Buscador general del panel (Ctrl/⌘+K, la lupa del teléfono): clientes, casas, visitas, dueños, pantallas y acciones en un
+// solo lugar. Puro: el servidor arma la lista una vez al abrirlo (app/panel/buscador-acciones.ts, con la sesión del
+// corredor) y aquí se busca en el navegador, sin un pedido por letra.
+
+export type TipoHallazgo = "accion" | "cliente" | "casa" | "visita" | "dueno" | "pantalla";
+
+export interface Entrada {
+  tipo: TipoHallazgo;
+  id: string;
+  titulo: string;
+  detalle?: string;
+  href: string;
+  /** Todo por lo que se puede encontrar, ya sin tildes ni mayúsculas (`paraBuscar`). */
+  texto: string;
+}
+
+export interface GrupoHallazgos {
+  tipo: TipoHallazgo;
+  nombre: string;
+  entradas: Entrada[];
+  /** Cuántas coinciden en total, si no se muestran todas. */
+  total: number;
+}
+
+const NOMBRE_TIPO: Record<TipoHallazgo, string> = {
+  accion: "Hacer",
+  cliente: "Clientes",
+  casa: "Mis casas",
+  visita: "Visitas",
+  dueno: "Dueños directos",
+  pantalla: "Ir a",
+};
+
+/** A igual coincidencia, qué se muestra primero. */
+const ORDEN_TIPO: TipoHallazgo[] = ["cliente", "casa", "visita", "accion", "pantalla", "dueno"];
+
+const entrada = (tipo: TipoHallazgo, titulo: string, href: string, detalle: string, otras = ""): Entrada => ({
+  tipo,
+  id: href,
+  titulo,
+  detalle,
+  href,
+  texto: paraBuscar(`${titulo} ${detalle} ${otras}`),
+});
+
+/** Lo que se crea o se hace desde cualquier pantalla ("+ Nuevo" usa la misma lista). */
+export const ACCIONES: Entrada[] = [
+  entrada("accion", "Agregar un cliente", "/panel/clientes/nuevo", "Alguien que no llegó por WhatsApp", "nuevo crear contacto comprador"),
+  entrada("accion", "Agregar una casa", "/panel/propiedades/nueva", "Contándosela a la asistente o llenando la ficha", "nueva crear propiedad subir apartamento lote"),
+  entrada("accion", "Agendar una visita", "/panel/agenda/nueva", "Con un cliente y una casa", "nueva cita crear mostrar"),
+  entrada("accion", "Apartar tiempo", "/panel/agenda/bloquear", "Para que no te agenden visitas encima", "bloquear vacaciones compromiso no puedo libre"),
+];
+
+/** Las pantallas, con las otras palabras con que la gente las busca. */
+export function pantallas(asistente: string): Entrada[] {
+  return [
+    entrada("pantalla", "Inicio", "/panel", "Cómo va tu día", "resumen hoy tablero principal"),
+    entrada("pantalla", "Lo que te espera", "/panel/revisar", "Respuestas por aprobar y clientes que quieren hablar contigo", "revisar pendientes borradores aprobar"),
+    entrada("pantalla", "Agenda", "/panel/agenda", "Tus visitas por día, semana o mes", "calendario citas"),
+    entrada("pantalla", "Horario de visitas", "/panel/agenda/horario", "Qué días y horas recibes visitas", "disponibilidad horas manana tarde"),
+    entrada("pantalla", "Ver la agenda en tu teléfono", "/panel/agenda/calendario", "Conectarla con el calendario del teléfono", "ics iphone android google calendar"),
+    entrada("pantalla", "Clientes", "/panel/clientes", "Todos tus clientes y en qué van", "contactos crm embudo compradores"),
+    entrada("pantalla", "Mis casas", "/panel/propiedades", "Tus propiedades", "inventario propiedades apartamentos lotes"),
+    entrada("pantalla", "Dueños directos", "/panel/duenos", "Casas que venden sus dueños", "captacion captar encuentra24 leads"),
+    entrada("pantalla", "Corredores conocidos", "/panel/duenos/corredores", "Los que no son dueños", "bloqueados colegas"),
+    entrada("pantalla", "Extensión de Chrome", "/panel/duenos/extension", "Instalarla o actualizarla", "buscador navegador instalar"),
+    entrada("pantalla", "Anuncios", "/panel/anuncios", "Tus anuncios de Encuentra24", "publicar publicacion vencimiento renovar"),
+    entrada("pantalla", "Redes sociales", "/panel/redes", "Posts, pautas y estrategia", "instagram facebook post reel pauta publicidad marketing"),
+    entrada("pantalla", "Cómo va el negocio", "/panel/negocio", "Lo ganado, de dónde vienen y por qué se pierden", "reportes comisiones ventas cifras estadisticas"),
+    entrada("pantalla", `Chat con ${asistente}`, "/panel/patty", "Pregúntale lo que sea", "asistente ia ayuda patty"),
+    entrada("pantalla", `Lo que sabe ${asistente}`, "/panel/cerebro", "Enséñale y contesta sus preguntas", "cerebro conocimiento dudas ensenar aprender"),
+    entrada("pantalla", "Probar la asistente", "/panel/probar", "Escríbele como si fueras un cliente", "prueba simulador ensayo"),
+    entrada("pantalla", "Puesta en marcha", "/panel/empezar", "Lo que falta para dejarla lista", "configurar empezar pasos"),
+    entrada("pantalla", "Ajustes", "/panel/ajustes", "Cómo contesta, tu plan del día y Google", "configuracion tono gmail correo cuenta comision"),
+  ];
+}
+
+/** Qué tan bien coincide: 0 empieza igual, 1 empieza una palabra, 2 está en el título, 3 está en lo demás. */
+function cercania(e: Entrada, q: string): number {
+  const t = paraBuscar(e.titulo);
+  if (t.startsWith(q)) return 0;
+  if (t.split(/[\s·,.()-]+/).some((p) => p.startsWith(q))) return 1;
+  return t.includes(q) ? 2 : 3;
+}
+
+/**
+ * Busca y agrupa por tipo. El grupo con la mejor coincidencia va primero; dentro de cada uno, la más cercana y luego el
+ * orden en que venían (lo más reciente arriba).
+ */
+export function buscarEnPanel(entradas: Entrada[], busqueda: string, porGrupo = 6): GrupoHallazgos[] {
+  const q = paraBuscar(busqueda);
+  if (!q) return [];
+  const grupos = new Map<TipoHallazgo, { e: Entrada; c: number; i: number }[]>();
+  entradas.forEach((e, i) => {
+    if (!coincide(e.texto, q)) return;
+    const lista = grupos.get(e.tipo) ?? [];
+    lista.push({ e, c: cercania(e, q), i });
+    grupos.set(e.tipo, lista);
+  });
+  return [...grupos]
+    .map(([tipo, lista]) => {
+      lista.sort((a, b) => a.c - b.c || a.i - b.i);
+      return { tipo, mejor: lista[0]!.c, lista };
+    })
+    .sort((a, b) => a.mejor - b.mejor || ORDEN_TIPO.indexOf(a.tipo) - ORDEN_TIPO.indexOf(b.tipo))
+    .map(({ tipo, lista }) => ({ tipo, nombre: NOMBRE_TIPO[tipo], total: lista.length, entradas: lista.slice(0, porGrupo).map((x) => x.e) }));
+}

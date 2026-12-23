@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Cerebro de IA (app/panel/cerebro). Arriba el tablero de la asistente; debajo tres secciones —Lo que necesita de ti,
    Lo que sabe, Cómo contesta— que en computadora son tres tarjetas grandes y en el teléfono un control segmentado
    pegajoso. Lo que sabe se agrupa por fuente en grupos plegables (details) con su resumen en la línea plegada. El mapa
@@ -1393,4 +1395,5 @@
   .marco.tema main .mapa-cerebro .nodo-hoja circle.nodo-toque {
     pointer-events: all;
   }
+}
 }

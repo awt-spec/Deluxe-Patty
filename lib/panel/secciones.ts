@@ -1,0 +1,116 @@
+import type { AvisoPanel } from "./atencion-reglas";
+
+// A qué sección pertenece cada pantalla del panel y los números que lleva cada sección en el menú. Puro.
+
+export type ClaveSeccion = "inicio" | "chats" | "agenda" | "clientes" | "casas" | "duenos" | "redes" | "anuncios" | "negocio" | "cerebro" | "ajustes";
+
+const RUTAS: [string, ClaveSeccion][] = [
+  ["/panel/conversaciones", "chats"],
+  ["/panel/revisar", "chats"],
+  ["/panel/agenda", "agenda"],
+  ["/panel/clientes", "clientes"],
+  ["/panel/propiedades", "casas"],
+  ["/panel/duenos", "duenos"],
+  ["/panel/redes", "redes"],
+  ["/panel/anuncios", "anuncios"],
+  ["/panel/negocio", "negocio"],
+  ["/panel/cerebro", "cerebro"],
+  ["/panel/probar", "cerebro"],
+  ["/panel/empezar", "cerebro"],
+  ["/panel/ajustes", "ajustes"],
+];
+
+const sinBusqueda = (ruta: string) => ruta.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+
+/** La sección de una pantalla; null en las que no son de ninguna (el chat con la asistente, "Todo"). */
+export function seccionDe(ruta: string): ClaveSeccion | null {
+  const r = sinBusqueda(ruta);
+  if (r === "/panel") return "inicio";
+  return RUTAS.find(([base]) => r === base || r.startsWith(`${base}/`))?.[1] ?? null;
+}
+
+const NOMBRES: [RegExp, string][] = [
+  [/^\/panel$/, "Inicio"],
+  [/^\/panel\/conversaciones$/, "Chats"],
+  [/^\/panel\/conversaciones\/./, "El chat"],
+  [/^\/panel\/revisar/, "Por contestar"],
+  [/^\/panel\/agenda\/visita\//, "La visita"],
+  [/^\/panel\/agenda/, "Agenda"],
+  [/^\/panel\/clientes$/, "Clientes"],
+  [/^\/panel\/clientes\/(?!nuevo)./, "El cliente"],
+  [/^\/panel\/propiedades$/, "Mis casas"],
+  [/^\/panel\/propiedades\/(?!nueva)[^/]+/, "La casa"],
+  [/^\/panel\/duenos/, "Dueños directos"],
+  [/^\/panel\/anuncios/, "Anuncios"],
+  [/^\/panel\/redes/, "Redes sociales"],
+  [/^\/panel\/negocio/, "Resultados"],
+  [/^\/panel\/cerebro/, "Cerebro"],
+  [/^\/panel\/empezar/, "Puesta en marcha"],
+  [/^\/panel\/ajustes/, "Ajustes"],
+  [/^\/panel\/mas/, "Todo"],
+];
+
+/** Cómo se llama una pantalla en un "‹ Volver"; null si no conviene volver ahí (un formulario ya enviado). */
+export function nombreParaVolver(ruta: string): string | null {
+  const r = sinBusqueda(ruta);
+  if (/\/(nuevo|nueva|bloquear)$/.test(r)) return null;
+  return NOMBRES.find(([re]) => re.test(r))?.[1] ?? null;
+}
+
+/**
+ * La pila de pantallas de esta pestaña al llegar a `actual` (dirección completa). Cambiar solo el filtro reemplaza la última;
+ * regresar a la anterior la quita; lo demás se agrega.
+ */
+export function sumarAlRastro(pila: string[], actual: string, maximo = 30): string[] {
+  const r = sinBusqueda(actual);
+  const ultima = pila.at(-1);
+  if (ultima && sinBusqueda(ultima) === r) return [...pila.slice(0, -1), actual];
+  const anterior = pila.at(-2);
+  if (anterior && sinBusqueda(anterior) === r) return [...pila.slice(0, -2), actual];
+  return [...pila, actual].slice(-maximo);
+}
+
+/** A dónde lleva "‹ Volver": a la pantalla de donde se vino (con sus filtros) o, si no se sabe, a la de siempre. */
+export function destinoDeVolver(pila: string[], porDefecto: { href: string; texto: string }): { href: string; texto: string } {
+  const previa = pila.at(-2);
+  if (!previa) return porDefecto;
+  if (sinBusqueda(previa) === sinBusqueda(porDefecto.href)) return { href: previa, texto: porDefecto.texto };
+  const texto = nombreParaVolver(previa);
+  return texto ? { href: previa, texto } : porDefecto;
+}
+
+/** La última dirección con que se vio esa pantalla en esta pestaña (con sus filtros), o la misma `href`. */
+export const ultimaVista = (pila: string[], href: string): string => pila.findLast((p) => sinBusqueda(p) === sinBusqueda(href)) ?? href;
+
+export interface Contador {
+  n: number;
+  /** Para lectores de pantalla: "2 clientes te esperan". */
+  dice: string;
+  /** Alguien espera (verde); si no, es un dato (gris). */
+  urgente?: boolean;
+}
+export type Contadores = Partial<Record<ClaveSeccion | "avisos", Contador>>;
+
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Los números del menú, sacados de la misma lista de avisos que la campana y el Inicio: nunca dicen cosas distintas. */
+export function contadoresDe(avisos: AvisoPanel[]): Contadores {
+  const de = (...tipos: AvisoPanel["tipo"][]) => avisos.filter((a) => tipos.includes(a.tipo));
+  // Por cliente, no por respuesta: quien escribió dos veces cuenta una.
+  const esperan = new Set(de("respuesta", "hablar").map((a) => a.href)).size;
+  const visitas = de("visita_hoy", "visita_sin_confirmar").filter((a) => a.urgencia === "hoy").length;
+  const llamar = de("seguimiento").length;
+  const anuncios = de("anuncio").length;
+  const dudas = de("duda")[0]?.cuantos ?? 0;
+  const duenos = de("duenos")[0]?.cuantos ?? 0;
+  const porHacer = avisos.filter((a) => a.urgencia !== "pronto").length;
+  const r: Contadores = {};
+  if (esperan) r.chats = { n: esperan, dice: cuantos(esperan, "cliente te espera", "clientes te esperan"), urgente: true };
+  if (visitas) r.agenda = { n: visitas, dice: cuantos(visitas, "visita hoy", "visitas hoy") };
+  if (llamar) r.clientes = { n: llamar, dice: cuantos(llamar, "cliente por llamar", "clientes por llamar") };
+  if (anuncios) r.anuncios = { n: anuncios, dice: cuantos(anuncios, "anuncio por renovar", "anuncios por renovar") };
+  if (dudas) r.cerebro = { n: dudas, dice: cuantos(dudas, "pregunta para ti", "preguntas para ti") };
+  if (duenos) r.duenos = { n: duenos, dice: cuantos(duenos, "dueño sin escribirle", "dueños sin escribirles") };
+  if (porHacer) r.avisos = { n: porHacer, dice: cuantos(porHacer, "cosa por atender", "cosas por atender"), urgente: true };
+  return r;
+}

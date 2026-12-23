@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* Agenda en el teléfono (< 900 px): Semana, Mes, Día, la pregunta de Patty, Apartar tiempo, Mi horario y Agendar.
    Todo va dentro de @media (max-width: 899px): en computadora la agenda se ve como siempre. Lo que solo existe en el
    teléfono (la barra "‹ ›" de la semana, los puntos y la lista del mes) también se esconde aquí en computadora.
@@ -593,4 +595,5 @@
     cursor: pointer;
     appearance: none;
   }
+}
 }

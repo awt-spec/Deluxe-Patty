@@ -1,0 +1,152 @@
+"use client";
+
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { aFormulario, type Resultado } from "@/lib/panel/resultado";
+import { avisar } from "./aviso-flotante";
+import { Dialogo } from "./dialogo";
+import { ContextoFormulario, type EstadoFormularioU } from "./formulario-contexto";
+
+// El formulario del panel: manda la acción sin salir de donde se está. Si falla, no se pierde nada de lo escrito y el motivo sale
+// al lado del campo (y se lleva la vista ahí); si sale bien, un aviso flotante, con "Deshacer" si la acción lo permite.
+// La acción contesta con `bien()` o `mal()` (lib/panel/resultado.ts); las viejas, que redirigen, también funcionan.
+
+type Accion = (f: FormData) => Promise<Resultado | void>;
+
+export interface Confirmacion {
+  titulo: string;
+  texto?: React.ReactNode;
+  boton: string;
+  tono?: "peligro";
+}
+
+export function Formulario({
+  accion,
+  alDeshacer,
+  alListo,
+  limpiar = false,
+  confirmar,
+  className,
+  etiqueta,
+  id,
+  dataPatty,
+  children,
+}: {
+  accion: Accion;
+  /** Recibe lo que la acción devolvió en `deshacer`. */
+  alDeshacer?: Accion;
+  alListo?: () => void;
+  /** Vaciar el formulario al guardar (los de agregar o anotar). */
+  limpiar?: boolean;
+  /** Pregunta antes de mandar; con una función, solo si hace falta según lo escrito. */
+  confirmar?: Confirmacion | ((f: FormData) => Confirmacion | null);
+  className?: string;
+  etiqueta?: string;
+  id?: string;
+  dataPatty?: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+  const ocupado = useRef(false);
+  const [pendiente, empezar] = useTransition();
+  const [datos, setDatos] = useState<FormData | null>(null);
+  const [error, setError] = useState<EstadoFormularioU["error"]>(null);
+  const [pregunta, setPregunta] = useState<{ c: Confirmacion; f: FormData } | null>(null);
+
+  const mandar = (f: FormData) => {
+    if (ocupado.current) return;
+    if (navigator.onLine === false) {
+      setError({ texto: "No hay conexión. Lo que escribiste sigue aquí: vuelve a intentarlo." });
+      return;
+    }
+    ocupado.current = true;
+    setError(null);
+    setDatos(f);
+    empezar(async () => {
+      try {
+        const r = await accion(f);
+        if (r && !r.ok) {
+          setError({ texto: r.error, campo: r.campo });
+          return;
+        }
+        if (limpiar) ref.current?.reset();
+        if (r?.aviso) {
+          const vuelta = r.deshacer;
+          avisar({ texto: r.aviso, deshacer: vuelta && alDeshacer ? () => alDeshacer(aFormulario(vuelta)) : undefined });
+        }
+        alListo?.();
+        if (r?.ir) router.push(r.ir);
+      } catch (e) {
+        // Una redirección o la sesión vencida siguen su camino.
+        unstable_rethrow(e);
+        setError({ texto: "No se pudo guardar. Lo que escribiste sigue aquí: vuelve a intentarlo." });
+      } finally {
+        ocupado.current = false;
+      }
+    });
+  };
+
+  // El error se ve: se abre lo plegado, se enfoca el campo y queda a media pantalla.
+  useEffect(() => {
+    if (!error) return;
+    const form = ref.current;
+    const campo = error.campo ? form?.elements.namedItem(error.campo) : null;
+    const control = campo instanceof RadioNodeList ? campo[0] : campo;
+    const donde = control instanceof HTMLElement ? control : form?.querySelector<HTMLElement>("[data-error-general]");
+    for (let d = donde?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+    if (control instanceof HTMLElement) control.focus({ preventScroll: true });
+    donde?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [error]);
+
+  const estado = useMemo(() => ({ pendiente, datos, error }), [pendiente, datos, error]);
+  const suelto = error && !(error.campo && ref.current?.elements.namedItem(error.campo));
+
+  return (
+    <ContextoFormulario value={estado}>
+      <form
+        ref={ref}
+        id={id}
+        className={className}
+        aria-label={etiqueta}
+        data-patty={dataPatty}
+        // Solo si se toca antes de que la página termine de cargar: después manda onSubmit.
+        action={async (f) => mandar(f)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+          const c = typeof confirmar === "function" ? confirmar(f) : confirmar;
+          if (c) setPregunta({ c, f });
+          else mandar(f);
+        }}
+      >
+        {children}
+        {suelto && (
+          <p className="u-nota" data-tono="rojo" role="alert" data-error-general>
+            {error.texto}
+          </p>
+        )}
+      </form>
+      <Dialogo abierto={!!pregunta} alCerrar={() => setPregunta(null)} titulo={pregunta?.c.titulo ?? ""}>
+        {pregunta?.c.texto && <div className="u-dialogo-texto">{pregunta.c.texto}</div>}
+        <div className="u-dialogo-botones">
+          <button type="button" className="u-boton" onClick={() => setPregunta(null)}>
+            Mejor no
+          </button>
+          <button
+            type="button"
+            className="u-boton"
+            data-tipo={pregunta?.c.tono === "peligro" ? "peligro" : "primario"}
+            onClick={() => {
+              const f = pregunta?.f;
+              setPregunta(null);
+              if (f) mandar(f);
+            }}
+          >
+            {pregunta?.c.boton}
+          </button>
+        </div>
+      </Dialogo>
+    </ContextoFormulario>
+  );
+}

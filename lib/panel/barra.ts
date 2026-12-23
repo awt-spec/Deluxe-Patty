@@ -9,3 +9,8 @@ export function accionAsistente(ruta: string): "aqui" | "ir" | "abrir" {
   if (ruta.startsWith("/panel/conversaciones/") || ruta.startsWith("/panel/probar")) return "ir";
   return "abrir";
 }
+
+/** Barra de arriba (app/panel/ui/barra-superior.tsx) en el teléfono: sobra dentro de una conversación, que usa todo el alto. */
+export function barraArribaEnTelefono(ruta: string): boolean {
+  return !["/panel/conversaciones/", "/panel/patty", "/panel/probar"].some((r) => ruta.startsWith(r));
+}
