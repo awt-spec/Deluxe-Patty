@@ -10133,8 +10133,9 @@ body:has(.marco.tema) {
 .marco.tema main .boton:active {
   transform: scale(0.98);
 }
+/* El aro del foco, opaco y oscuro: a media transparencia no llegaba a 2 a 1 contra el fondo y no se veía dónde se estaba. */
 .marco.tema :is(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--principal) 45%, transparent);
+  outline: 2px solid #00664f;
   outline-offset: 2px;
 }
 
@@ -11785,9 +11786,9 @@ html body .marco.tema :is(main, .patty-panel, .patty-chat) :is(button, .boton):i
 /* Chrome enfoca una parte interna del campo de hora o fecha y el campo en sí no recibe :focus-visible: sin esto, al
    llegar con el teclado a "Hora en que te llega" (Ajustes) no se veía dónde estaba el foco. */
 html body .marco.tema :is(input[type="time"], input[type="date"], input[type="datetime-local"], input[type="month"], input[type="week"], select):is(:focus, :focus-within) {
-  outline: 3px solid color-mix(in srgb, var(--m-verde, #00a884) 45%, transparent);
+  outline: 2px solid #00664f;
   outline-offset: 2px;
-  border-color: var(--m-verde, #00a884);
+  border-color: #00664f;
 }
 .borrador-ancla:empty {
   display: none;

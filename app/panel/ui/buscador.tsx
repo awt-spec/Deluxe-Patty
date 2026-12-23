@@ -160,7 +160,11 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
             setActiva(0);
           }}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            if (e.key === "Escape") {
+              // Un campo de búsqueda usa el primer Escape para borrar lo escrito: aquí cierra a la primera.
+              e.preventDefault();
+              cerrar();
+            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               mover(cual + (e.key === "ArrowDown" ? 1 : -1));
             } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {

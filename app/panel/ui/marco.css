@@ -142,7 +142,7 @@
     }
     .u-barra-buscar {
       flex: 1;
-      height: 42px;
+      height: 44px;
       border-radius: 999px;
       border-color: transparent;
       background: #eef2f0;
@@ -422,4 +422,18 @@
       -webkit-line-clamp: 1;
     }
   }
+}
+
+/* Atajos de teclado en el menú de la cuenta: se pueden apagar. */
+.marco.tema .lateral .lat-atajos p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.marco.tema .lateral .lat-atajos dl {
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+.marco.tema .lateral .lat-atajos dl[data-apagados] {
+  display: none;
 }

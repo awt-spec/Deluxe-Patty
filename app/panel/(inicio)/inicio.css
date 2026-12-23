@@ -139,8 +139,8 @@
   }
   .u-inicio-visita-texto > .u-enlace {
     min-height: 0;
-    margin-block: -10px;
-    padding-block: 10px;
+    margin-block: -11px;
+    padding-block: 11px;
   }
   .u-inicio-visita-texto .u-suave {
     overflow: hidden;
@@ -155,6 +155,7 @@
     display: none;
   }
   .u-inicio-mapas > .u-enlace {
+    min-width: 44px;
     min-height: 44px;
   }
   .u-inicio-visita[data-hecha] {

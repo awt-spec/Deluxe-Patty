@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { atajoDe, esCampo } from "@/lib/panel/atajos";
+import { AYUDA_ATAJOS, CLAVE_ATAJOS, atajoDe, esCampo } from "@/lib/panel/atajos";
 import { salir } from "./acciones";
 import { IconoAsistente, IconoContraer, IconoMas, IconoSalir, IconoSelector } from "./iconos";
 import { abrirPatty } from "./abrir-patty";
@@ -29,7 +29,7 @@ const iniciales = (t: string, n = 2) =>
  * Menú de la izquierda (solo computadora): claro como WhatsApp, igual para todos los corredores (de su marca solo va el logo;
  * la paleta está en `lib/panel/colores-menu.ts` y en globals.css), alto completo y fijo: la asistente arriba, las secciones
  * por trabajo (`ui/secciones.tsx`) con sus números y la cuenta abajo. Se contrae a un riel de íconos (se recuerda en este
- * navegador) y tiene atajos de teclado (g + i/c/a/m y "/"; Ctrl/⌘+K es del buscador general).
+ * navegador) y tiene atajos de teclado ("g" y una letra, y "/"; Ctrl/⌘+K es del buscador general).
  */
 export function MenuLateral({
   marca,
@@ -59,6 +59,7 @@ export function MenuLateral({
   const router = useRouter();
   const [plegado, setPlegado] = useState(false);
   const [tip, setTip] = useState<{ texto: string; top: number } | null>(null);
+  const [atajos, setAtajos] = useState(true);
   const cuenta = useRef<HTMLDetailsElement>(null);
 
   // El estado contraído se recuerda en este navegador; la clase va en .marco para que la página corra al lado.
@@ -66,6 +67,7 @@ export function MenuLateral({
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo existe en el navegador: se lee al montar para no romper la hidratación.
       setPlegado(localStorage.getItem(CLAVE_PLEGADO) === "1");
+      setAtajos(localStorage.getItem(CLAVE_ATAJOS) !== "no");
     } catch {
       // Sin almacén: el menú abre desplegado (solo no se recuerda la preferencia).
     }
@@ -81,6 +83,16 @@ export function MenuLateral({
       localStorage.setItem(CLAVE_PLEGADO, nuevo ? "1" : "0");
     } catch {
       // Sin almacén: se pliega ahora, pero no se recuerda para la próxima vez.
+    }
+  };
+
+  const alternarAtajos = () => {
+    const nuevo = !atajos;
+    setAtajos(nuevo);
+    try {
+      localStorage.setItem(CLAVE_ATAJOS, nuevo ? "si" : "no");
+    } catch {
+      // Sin almacén: vale para esta visita.
     }
   };
 
@@ -112,10 +124,15 @@ export function MenuLateral({
 
   // Atajos de teclado, solo en computadora y nunca mientras se escribe en un campo.
   useEffect(() => {
+    if (!atajos) return;
     let gEn: number | null = null;
+    let enCampoEn = -Infinity;
     const tecla = (e: KeyboardEvent) => {
       if (!window.matchMedia("(min-width: 900px)").matches) return;
-      const a = atajoDe({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, enCampo: esCampo(e.target) }, gEn, Date.now());
+      const enCampo = esCampo(e.target);
+      const ahora = Date.now();
+      const a = atajoDe({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, enCampo, desdeCampo: ahora - enCampoEn }, gEn, ahora);
+      if (enCampo) enCampoEn = ahora;
       gEn = a?.tipo === "esperar-g" ? Date.now() : null;
       if (!a || a.tipo === "esperar-g") return;
       e.preventDefault();
@@ -124,7 +141,7 @@ export function MenuLateral({
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [router]);
+  }, [router, atajos]);
 
   // Contraído: el nombre de cada botón sale en un globo al pasar o enfocar (fijo, para que el scroll no lo corte).
   const mostrarTip = (e: React.SyntheticEvent) => {
@@ -149,7 +166,8 @@ export function MenuLateral({
       onBlur={() => setTip(null)}
     >
       <div className="lat-cabeza">
-        <Link href="/panel" className="lat-marca" aria-label={`${nombreMarca}: ir a Inicio`} data-tip={nombreMarca}>
+        <Link href="/panel" className="lat-marca" data-tip={nombreMarca}>
+          <span className="u-oculto">{nombreMarca}: ir a Inicio</span>
           <span className="lat-logo" style={logo && fondoLogo ? { background: fondoLogo } : undefined} aria-hidden>
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element -- logo servido por /marca/<slug>/logo (o la URL de la marca): imagen chica y fija.
@@ -158,7 +176,7 @@ export function MenuLateral({
               iniciales(nombreMarca) || "A"
             )}
           </span>
-          <span className="lat-marca-texto lat-ocultable">
+          <span className="lat-marca-texto lat-ocultable" aria-hidden>
             <strong>{nombreMarca}</strong>
             {demo ? <span className="lat-demo">Demo</span> : <small>Asistente {asistente}</small>}
           </span>
@@ -212,11 +230,14 @@ export function MenuLateral({
       <div className="lat-pie">
         <EnergiaMenu estado={energia} asistente={asistente} />
         <details className="lat-cuenta" ref={cuenta} onToggle={() => setTip(null)}>
-          <summary data-patty="nav-cuenta" data-tip={nombreCuenta} aria-label={`Tu cuenta: ${nombreCuenta}`}>
+          <summary data-patty="nav-cuenta" data-tip={nombreCuenta}>
+            <span className="u-oculto">
+              Tu cuenta: {nombreCuenta}, {correo}
+            </span>
             <span className="lat-avatar" aria-hidden>
               {iniciales(nombreCuenta, 1) || "?"}
             </span>
-            <span className="lat-cuenta-texto lat-ocultable">
+            <span className="lat-cuenta-texto lat-ocultable" aria-hidden>
               <strong>{nombreCuenta}</strong>
               <small title={correo}>{correo}</small>
             </span>
@@ -243,19 +264,19 @@ export function MenuLateral({
               </button>
             </form>
             <div className="lat-atajos">
-              <p>Atajos de teclado</p>
-              <dl>
+              <p>
+                Atajos de teclado
+                <button type="button" className="u-enlace lat-atajos-boton" onClick={alternarAtajos} aria-pressed={atajos}>
+                  {atajos ? "Apagar" : "Prender"}
+                </button>
+              </p>
+              <dl data-apagados={atajos ? undefined : "si"}>
                 <div className="lat-atajo-ancho">
                   <dt>
                     <kbd>g</kbd> y luego
                   </dt>
                 </div>
-                {[
-                  ["i", "Inicio"],
-                  ["c", "Clientes"],
-                  ["a", "Agenda"],
-                  ["m", "Mis casas"],
-                ].map(([tecla, que]) => (
+                {AYUDA_ATAJOS.map(([tecla, que]) => (
                   <div key={que}>
                     <dt>
                       <kbd>{tecla}</kbd>

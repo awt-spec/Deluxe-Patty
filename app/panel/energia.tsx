@@ -24,11 +24,12 @@ export function EnergiaMenu({ estado, asistente }: { estado: EstadoEnergia | nul
   if (!estado || estado.nivel === "sin_tope") return null;
   const texto = estado.nivel === "bien" ? textoEnergia(estado, asistente) : subtextoEnergia(estado, asistente);
   return (
-    <Link href="/panel/ajustes#energia" className={`tk tk-menu tk-${estado.nivel}`} data-tip={texto} aria-label={texto} data-patty="nav-energia">
+    <Link href="/panel/ajustes#energia" className={`tk tk-menu tk-${estado.nivel}`} data-tip={texto} data-patty="nav-energia">
+      <span className="u-oculto">{texto}</span>
       <span className="lat-icono tk-icono-riel" aria-hidden>
         <Bateria e={estado} tamano={26} />
       </span>
-      <span className="tk-cuerpo lat-ocultable">
+      <span className="tk-cuerpo lat-ocultable" aria-hidden>
         <span className="tk-linea">
           <span className="tk-bat-menu" aria-hidden>
             <Bateria e={estado} tamano={22} />

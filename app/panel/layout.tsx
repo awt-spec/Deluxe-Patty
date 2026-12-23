@@ -88,10 +88,10 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         </p>
       </noscript>
       {corredor.activo === false && (
-        <p className="banda-demo" role="note">
+        <aside className="banda-demo" aria-label="Aviso de la demo">
           <span className="demo-largo">Estás en la demo: casas y clientes de prueba. Nada se manda por WhatsApp.</span>
           <span className="demo-corto">Demo: datos de prueba, nada sale por WhatsApp.</span>
-        </p>
+        </aside>
       )}
       <ProveedorContadores promesa={contadores}>
         {/* El menú va antes que el contenido: así se recorre con el teclado en el orden en que se ve. */}

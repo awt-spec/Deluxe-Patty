@@ -42,8 +42,8 @@ describe("barra de abajo del teléfono", () => {
     expect(accionAsistente("/panel")).toBe("abrir");
     expect(accionAsistente("/panel/clientes/abc")).toBe("abrir");
     expect(accionAsistente("/panel/patty")).toBe("aqui");
-    expect(accionAsistente("/panel/probar")).toBe("ir");
-    expect(accionAsistente("/panel/conversaciones/123")).toBe("ir");
+    expect(accionAsistente("/panel/probar")).toBe("abrir");
+    expect(accionAsistente("/panel/conversaciones/123")).toBe("abrir");
   });
 });
 

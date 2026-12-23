@@ -152,6 +152,8 @@
     line-height: 1.45;
     color: var(--u-tinta);
     font-variant-numeric: tabular-nums;
+    /* Un nombre, un correo o un enlace sin espacios se parte: antes ensanchaba la página y en el teléfono escondía la barra. */
+    overflow-wrap: anywhere;
   }
   /* Con !important porque tienen que ganarle a la pieza que acompañan (una tarjeta, una rejilla), sin importar el orden. */
   @media (max-width: 899px) {
@@ -1578,6 +1580,19 @@
     padding: 3px 8px;
     margin: 0 -8px;
     border-radius: 8px;
+  }
+  @media (max-width: 899px) {
+    a.u-barra-fila {
+      min-height: 44px;
+    }
+    .u-segmento-opcion {
+      min-height: 44px;
+    }
+    /* El nombre de la fila se toca con holgura sin separar los renglones. */
+    .u-tabla-principal-enlace {
+      margin-block: -11px;
+      padding-block: 11px;
+    }
   }
   a.u-barra-fila:hover {
     background: var(--u-pasar);

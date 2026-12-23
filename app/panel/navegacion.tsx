@@ -37,7 +37,10 @@ export function Navegacion({ asistente = "Patty" }: { asistente?: string }) {
       <span className="nav-patty-circulo" aria-hidden>
         {inicial}
       </span>
-      <span className="nombre">{asistente}</span>
+      <span className="nombre">
+        <span className="u-oculto">Hablar con </span>
+        {asistente}
+      </span>
     </>
   );
 
@@ -46,15 +49,9 @@ export function Navegacion({ asistente = "Patty" }: { asistente?: string }) {
     <nav className={`navegacion${ruta.startsWith("/panel/conversaciones/") ? " en-chat" : ""}`} aria-label="Secciones">
       <div className="nav-grupo">
         {BARRA_TELEFONO.slice(0, 2).map(enlace)}
-        {accion === "abrir" ? (
-          <button type="button" className="nav-patty" onClick={() => abrirPatty()} aria-label={`Hablar con ${asistente}`} aria-haspopup="dialog" data-patty="nav-preguntar">
-            {cuerpo}
-          </button>
-        ) : (
-          <Link href="/panel/patty" className="nav-patty" aria-label={`Hablar con ${asistente}`} aria-current={accion === "aqui" ? "page" : undefined} data-patty="nav-preguntar">
-            {cuerpo}
-          </Link>
-        )}
+        <button type="button" className="nav-patty" onClick={() => abrirPatty()} aria-current={accion === "aqui" ? "page" : undefined} aria-haspopup={accion === "abrir" ? "dialog" : undefined} data-patty="nav-preguntar">
+          {cuerpo}
+        </button>
         {BARRA_TELEFONO.slice(2).map(enlace)}
       </div>
     </nav>
