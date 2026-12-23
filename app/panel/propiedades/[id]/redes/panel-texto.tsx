@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { IconoAlerta, IconoCamara, IconoInfo } from "@/app/panel/iconos";
 import { BotonCompartir, BotonCopiar, usePuedeCompartir } from "@/app/panel/redes/copiar-compartir";
+import { porQueNoSalio } from "@/app/panel/redes/pedido";
 import { avisar } from "@/app/panel/ui/aviso-flotante";
 import { Enlace, Nota, Tarjeta } from "@/app/panel/ui/piezas";
-import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { miles } from "@/lib/panel/formato-panel";
 import { direccionImagen, motivoTitulo } from "@/lib/redes/ajustes-imagen";
 import { sugerenciasDe, type TurnoChat } from "@/lib/redes/chat";
@@ -75,7 +75,7 @@ export function PanelTexto({
       if (r.ok) cambiarCon(r.texto, r.aviso ?? "Listo. Léelo antes de publicarlo; puedes cambiar lo que quieras.");
       else setError(r.motivo);
     } catch (e) {
-      setError(mensajeDeFalla(clasificarFalla(e, { enLinea: navigator.onLine }), "cambiar el texto"));
+      setError(porQueNoSalio(e, "cambiar el texto"));
     }
     setTrabajando(null);
   };

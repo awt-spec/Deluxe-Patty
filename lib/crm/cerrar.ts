@@ -1,6 +1,6 @@
 import { aUtc, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { FilaCliente } from "./cartera";
-import { comisionAlCorregir, comisionAlta, montoAlto, SIN_RECORDATORIO, validarCierre } from "./cierre";
+import { comisionAlCorregir, comisionRara, montoAlto, SIN_RECORDATORIO, validarCierre } from "./cierre";
 import { montoClaro, porcentaje } from "./contable";
 import { comisionEstimada, monedaDe, type Moneda } from "./dinero";
 import { nombreDelDia } from "./seguimiento";
@@ -100,7 +100,7 @@ export function planearCierre(e: {
   const alMes = operacion === "alquiler" ? " al mes" : "";
   const dudas = [
     mismoPrecio ? null : montoAlto(precio, moneda, contexto),
-    mismoPrecio && antes.comision === comision ? null : comisionAlta(comision, precio, moneda, operacion, e.comisionPct),
+    mismoPrecio && antes.comision === comision ? null : comisionRara(comision, precio, moneda, operacion, e.comisionPct),
   ].filter(Boolean);
   const pct = leido.porcentaje === null ? "" : ` (${porcentaje(leido.porcentaje)})`;
   const hoy = fechaIso(fechaLocal(e.ahora, e.zona));
@@ -117,7 +117,8 @@ export function planearCierre(e: {
       cierre_comision: comision,
       cierre_moneda: moneda,
       cierre_at: cierreAt,
-      ...(yaCerro ? {} : SIN_RECORDATORIO),
+      // Anotarle el precio después también termina lo que quedaba por hacer; corregir una cifra, no.
+      ...(antes ? {} : SIN_RECORDATORIO),
     },
     historia: `${antes ? "Cierre corregido: " : ""}${operacion === "alquiler" ? "Alquiló" : "Cerró"}${casa ? ` ${casa.titulo}` : ""} en ${montoClaro(precio, moneda)}${alMes} · comisión ${montoClaro(comision, moneda)}${pct}${cambioDeDia && dia !== hoy ? ` · el ${nombreDelDia(dia, hoy)}` : ""}`,
     aviso: igual

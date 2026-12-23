@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Etapa } from "../crm/perfil";
+import { puedeEsperar, sinContestarPorChat } from "../datos/sin-contestar";
 import { ErrorDatos } from "../monitoreo/errores";
 import {
   digitosBuscados,
@@ -16,13 +17,13 @@ import {
   type UltimoMensaje,
 } from "./bandeja-reglas";
 import { uno, type Embebido } from "./chat";
-import { cuerpoDe, sePuedeEscribir, sinContestarDe, type FilaMensaje } from "./chat-reglas";
+import { cuerpoDe, sePuedeEscribir } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
+
+export { enTandas, puedeEsperar, sinContestarPorChat } from "../datos/sin-contestar";
 
 /** La base entrega hasta 1.000 filas por consulta. */
 const MAX_FILAS = 1000;
-/** Los códigos van en la dirección de la consulta, y una con cientos no pasa. */
-export const enTandas = (ids: string[], de = 100): string[][] => Array.from({ length: Math.ceil(ids.length / de) }, (_, i) => ids.slice(i * de, (i + 1) * de));
 
 /**
  * Los chats con clientes, del más reciente al más viejo, cada uno con su último mensaje de verdad (los borradores no cuentan)
@@ -99,55 +100,6 @@ async function leerLista(
       casa: uno(propiedades),
     };
   });
-}
-
-/** Si lo último lo dijo ella (y le llegó), ya se sabe que el cliente no espera: solo se miran más atrás los demás. */
-export const puedeEsperar = (ultimo: Pick<UltimoMensaje, "direccion" | "tipo" | "estado_entrega"> | null): boolean =>
-  !!ultimo && (ultimo.direccion === "entrante" || ultimo.tipo === "plantilla" || ultimo.estado_entrega === "fallido");
-
-/**
- * Cuántos mensajes del cliente siguen sin contestar en cada chat y desde cuándo. Los que no esperan nada, o solo se despidieron, no
- * vienen (`sinContestarDe`).
- */
-export async function sinContestarPorChat(
-  supabase: SupabaseClient,
-  corredorId: string,
-  ids: string[],
-): Promise<Map<string, NonNullable<ChatEnLista["sinContestar"]>>> {
-  const leidas = await Promise.all(
-    enTandas(ids).map((tanda) =>
-      supabase
-        .from("conversaciones")
-        .select(
-          "id, corredores(nombre, nombre_asistente), contactos!inner(actividades(tipo, autor, created_at)), mensajes(direccion, tipo, contenido, estado_borrador, estado_entrega, created_at)",
-        )
-        .eq("corredor_id", corredorId)
-        .in("id", tanda)
-        .order("created_at", { referencedTable: "mensajes", ascending: false })
-        .limit(30, { referencedTable: "mensajes" })
-        // Lo que anota al llamarlo o escribirle por fuera (`fueAtendido`).
-        .eq("contactos.actividades.autor", "corredor")
-        .in("contactos.actividades.tipo", ["llamada", "mensaje", "otro"])
-        .order("created_at", { referencedTable: "contactos.actividades", ascending: false })
-        .limit(1, { referencedTable: "contactos.actividades" }),
-    ),
-  );
-  type Fila = {
-    id: string;
-    corredores: Embebido<{ nombre: string | null; nombre_asistente: string | null }>;
-    contactos: Embebido<{ actividades: { created_at: string }[] }>;
-    mensajes: Pick<Required<FilaMensaje>, "direccion" | "tipo" | "contenido" | "estado_borrador" | "estado_entrega" | "created_at">[];
-  };
-  const esperan = new Map<string, NonNullable<ChatEnLista["sinContestar"]>>();
-  for (const { data, error } of leidas) {
-    if (error) throw new ErrorDatos("leer_sin_contestar", error.code, "");
-    for (const c of (data ?? []) as unknown as Fila[]) {
-      const ella = uno(c.corredores);
-      const espera = sinContestarDe(c.mensajes, uno(c.contactos)?.actividades[0]?.created_at ?? null, [ella?.nombre, ella?.nombre_asistente]);
-      if (espera) esperan.set(c.id, espera);
-    }
-  }
-  return esperan;
 }
 
 export interface Encontrado {

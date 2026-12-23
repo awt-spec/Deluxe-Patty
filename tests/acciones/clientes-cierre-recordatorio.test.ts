@@ -126,7 +126,7 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     await cerrar({ precio: "372000", moneda: "USD", dejar_recordatorio: "si" });
     expect(m.cliente()).toMatchObject({ etapa: "cerrado", ...conRecordatorio });
     m = montar(conRecordatorio);
-    expect(await cerrar({ precio: "372000", moneda: "USD", seguimiento_dias: "30" })).toMatchObject({ aviso: expect.stringMatching(/ Te lo recuerdo el viernes 22 de enero de 2027\.$/) });
+    expect(await cerrar({ precio: "372000", moneda: "USD", seguimiento_dias: "30" })).toMatchObject({ aviso: expect.stringMatching(/ El viernes 22 de enero de 2027 te recuerdo pedirle que te recomiende\.$/) });
     expect(m.cliente()).toMatchObject({ seguimiento_fecha: "2027-01-22", seguimiento_nota: "Pedirle que te recomiende" });
   });
 
@@ -226,6 +226,34 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     const m = montar({ ...CERRO, cierre_precio: null, cierre_comision: null, cierre_propiedad_id: null });
     expect(await cerrar({ casa: ID.casa, precio: "372000", moneda: "USD" })).toMatchObject({ ok: true, aviso: expect.stringMatching(/^Felicidades/) });
     expect(m.cliente()).toMatchObject(CERRO);
+  });
+
+  it("al ponerle el precio a quien ya estaba en Cerró también se quita su recordatorio, si no pidió dejarlo", async () => {
+    const sinPrecio = { ...CERRO, cierre_precio: null, cierre_comision: null, seguimiento_fecha: "2026-12-30", seguimiento_nota: "Llevarle las llaves" };
+    const precio = { precio: "372000", moneda: "USD" };
+    let m = montar(sinPrecio);
+    expect(await cerrar(precio)).toMatchObject({ ok: true, aviso: "Felicidades: quedó en $372.000 y tu comisión es de $18.600. Quité su recordatorio." });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 372_000, seguimiento_fecha: null, seguimiento_nota: null });
+    m = montar(sinPrecio);
+    await cerrar({ ...precio, dejar_recordatorio: "si" });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 372_000, seguimiento_fecha: "2026-12-30", seguimiento_nota: "Llevarle las llaves" });
+  });
+
+  it("en un alquiler, una comisión dudosa no se guarda sola: «50» se aclara y el 1 % se confirma", async () => {
+    const m = montar();
+    const renta = { casa: OTRA_CASA, precio: "2.800", moneda: "USD" };
+    expect(await cerrar({ ...renta, comision: "50" })).toMatchObject({ ok: false, campo: "comision", error: expect.stringMatching(/«50» puede ser \$50 o el 50/) });
+    expect(await cerrar({ ...renta, comision: "1" })).toEqual({ ok: false, error: "Tu comisión quedaría en $28, el 1\u00a0% de un mes de renta.", seguir: "Sí, guardarlo así" });
+    expect(m.escrituras()).toEqual([]);
+    expect(await cerrar({ ...renta, comision: "50 %" })).toMatchObject({ ok: true, aviso: "Felicidades: quedó en $2.800 al mes y tu comisión es de $1.400." });
+  });
+
+  it("cerró con una casa que no es suya y no ha dicho si compra o alquila: es lo que se ofrece de la que le interesaba", async () => {
+    const m = montar({ busca: {}, propiedad_interes_id: OTRA_CASA });
+    const r = await cerrar({ casa: "", precio: "800", moneda: "USD", comision: "" });
+    expect(r).toMatchObject({ ok: true, aviso: "Felicidades: quedó en $800 al mes y tu comisión es de $800." });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 800, cierre_comision: 800, cierre_propiedad_id: null });
+    expect(await hacer(acciones.cambiarEtapa(formulario({ cliente: ID.cliente, etapa: "visita" })))).toMatchObject({ ok: false, error: "Se anula el alquiler de $800 al mes y su comisión de $800." });
   });
 
   it("si la base no guarda, no marca la casa ni cancela visitas ni anota", async () => {

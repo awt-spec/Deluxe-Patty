@@ -10,7 +10,7 @@ import { monedaDe } from "@/lib/crm/dinero";
 import { leerMotivo, nombreCorto, planearEtapa } from "@/lib/crm/etapas";
 import { planearOferta } from "@/lib/crm/oferta";
 import { ETAPAS, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
-import { avisoRecordatorio, enDias, leerDiaRecordatorio, leerDias, planearCumplido } from "@/lib/crm/seguimiento";
+import { avisoRecordatorio, enDias, leerDiaRecordatorio, leerDias, nombreDelDia, PEDIR_RECOMENDACION, planearCumplido } from "@/lib/crm/seguimiento";
 import { planDeUnir } from "@/lib/crm/unir";
 import { LIMITES, limpiarTexto, normalizarTelefono, textoLibre } from "@/lib/panel/formularios";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
@@ -57,6 +57,14 @@ async function casaElegida(c: Caso, f: FormData, actual: string | null) {
   return id && !casa ? { ok: false as const } : { ok: true as const, casa };
 }
 
+/** Lo que busca, diciendo si compra o alquila: lo que dijo él o, si no, lo que se ofrece de la casa que le interesa. Es lo que dice su ficha. */
+async function buscaDe(c: Caso): Promise<Caso["cliente"]["busca"]> {
+  const { busca, propiedad_interes_id } = c.cliente;
+  if (busca?.operacion) return busca;
+  const casa = await casaPropia(c, propiedad_interes_id);
+  return casa ? { ...busca, operacion: casa.operacion === "alquiler" ? "alquiler" : "venta" } : busca;
+}
+
 /** Lo mismo se anotó hace un momento: es un doble toque. */
 async function recienAnotado(c: Caso, tipo: TipoActividad, cuerpo: string): Promise<boolean> {
   const { data } = await c.supabase
@@ -82,7 +90,8 @@ export async function cambiarEtapa(f: FormData): Promise<Resultado> {
     const motivo = leerMotivo(texto(f, "motivo"));
     if (!motivo.ok) return mal(motivo.motivo, "motivo");
     const casa = await casaPropia(c, c.cliente.cierre_propiedad_id);
-    const plan = planearEtapa(c.cliente, etapa, { motivo: motivo.valor, operacion: contextoDe(casa, c.cliente.busca).operacion, ahora: c.ahora.toISOString() });
+    const operacion = c.cliente.etapa === "cerrado" ? contextoDe(casa, await buscaDe(c)).operacion : null;
+    const plan = planearEtapa(c.cliente, etapa, { motivo: motivo.valor, operacion, ahora: c.ahora.toISOString() });
     if (plan.tipo === "igual") return bien(plan.aviso);
     if (plan.duda && !esSeguro(f)) return mal(plan.duda.texto, undefined, { seguir: plan.duda.seguir });
     const hecho = await escribir(c, "cambiar_etapa", plan.cambios);
@@ -111,17 +120,18 @@ export async function cerrarVenta(f: FormData): Promise<Resultado> {
   return conCliente(f, async (c) => {
     const { cliente } = c;
     const corrige = cliente.etapa === "cerrado" && cliente.cierre_precio !== null;
-    const [anterior, elegida] = await Promise.all([
+    const [anterior, elegida, busca] = await Promise.all([
       casaPropia(c, cliente.cierre_propiedad_id),
       casaElegida(c, f, corrige ? cliente.cierre_propiedad_id : cliente.propiedad_interes_id),
+      buscaDe(c),
     ]);
     if (!elegida.ok) return mal(NO_ENCONTRE_CASA, "casa");
     const { casa } = elegida;
     const plan = planearCierre({
       escrito: { precio: texto(f, "precio"), moneda: monedaDe(texto(f, "moneda")), comision: texto(f, "comision"), fecha: texto(f, "fecha") },
-      cliente,
+      cliente: { ...cliente, busca },
       casa,
-      operacionAntes: contextoDe(anterior, cliente.busca).operacion,
+      operacionAntes: contextoDe(anterior, busca).operacion,
       comisionPct: c.corredor.comision_pct,
       ahora: c.ahora,
       zona: c.corredor.zona_horaria,
@@ -136,7 +146,7 @@ export async function cerrarVenta(f: FormData): Promise<Resultado> {
     const elQueTenia = { seguimiento_fecha: cliente.seguimiento_fecha, seguimiento_nota: cliente.seguimiento_nota };
     const columnas: Record<string, unknown> = {
       ...(plan.tipo === "igual" ? {} : plan.cambios),
-      ...(proximo ? { seguimiento_fecha: proximo, seguimiento_nota: nota.valor ?? "Pedirle que te recomiende" } : marcado(f, "dejar_recordatorio") ? elQueTenia : {}),
+      ...(proximo ? { seguimiento_fecha: proximo, seguimiento_nota: nota.valor ?? PEDIR_RECOMENDACION } : marcado(f, "dejar_recordatorio") ? elQueTenia : {}),
     };
     const hecho = await escribir(c, "cerrar_venta", columnas);
     if (!hecho) return mal(NO_SE_GUARDO);
@@ -148,7 +158,8 @@ export async function cerrarVenta(f: FormData): Promise<Resultado> {
       juntar(
         plan.aviso,
         cliente.seguimiento_fecha && columnas.seguimiento_fecha === null && "Quité su recordatorio.",
-        proximo && avisoRecordatorio(proximo, c.hoy),
+        // «Te lo recuerdo» no dice qué: aquí no se acaba de escribir la nota.
+        proximo && (nota.valor ? avisoRecordatorio(proximo, c.hoy) : `El ${nombreDelDia(proximo, c.hoy)} te recuerdo pedirle que te recomiende.`),
         marcado(f, "casa_cerrada") && casa && (await marcarCasa(c, hecho, casa, casa.operacion === "alquiler" ? "alquilada" : "vendida")),
         anterior?.id !== casa?.id && avisoCasaSigue(anterior),
         (plan.tipo === "nuevo" || cancelar) && (await visitasAlTerminar(c, hecho, { cancelar, casa: casa?.id ?? null })),

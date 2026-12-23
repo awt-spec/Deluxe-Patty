@@ -3,6 +3,7 @@
 import { NextRequest } from "next/server";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hexARgb, legibleSobre } from "@/lib/redes/estilo-video";
 import { ID, estado, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 vi.mock("next/navigation", () => import("./mocks/navegacion"));
@@ -141,11 +142,12 @@ describe("imagen para redes", () => {
     const bytes = await foto("jpeg");
     alPedirFoto = contesta(new Uint8Array(bytes));
     const dibujar = async (extra = "") => Buffer.from(await (await pedir(ID.casa, extra)).arrayBuffer());
-    // El precio es lo único en el color principal entre la foto y la franja del logo.
+    // El precio es lo único en ese color entre la foto y la franja del logo: el principal, oscurecido para que se lea sobre el fondo.
+    const delPrecio = hexARgb(legibleSobre("#00A884", "#FFFFFF", "#111B21", 4.5));
     const conColorDelPrecio = async (png: Buffer) => {
       const puntos = await sharp(png).extract({ left: 0, top: 640, width: 1080, height: 310 }).removeAlpha().raw().toBuffer();
       let n = 0;
-      for (let i = 0; i < puntos.length; i += 3) if (puntos[i] < 30 && Math.abs(puntos[i + 1] - 168) < 20 && Math.abs(puntos[i + 2] - 132) < 20) n++;
+      for (let i = 0; i < puntos.length; i += 3) if (delPrecio.every((v, k) => Math.abs(puntos[i + k] - v) < 20)) n++;
       return n;
     };
     const normal = await dibujar();

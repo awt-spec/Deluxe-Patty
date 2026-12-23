@@ -8,9 +8,9 @@ import { Miniatura } from "@/app/panel/miniatura";
 import { BotonCompartir, BotonCopiar, usePuedeCompartir } from "@/app/panel/redes/copiar-compartir";
 import { IconoDescargar, IconoHistoria, IconoImagen, IconoVarita } from "@/app/panel/redes/iconos";
 import { useMedia } from "@/app/panel/redes/navegador";
+import { porQueNoSalio } from "@/app/panel/redes/pedido";
 import { avisar } from "@/app/panel/ui/aviso-flotante";
 import { Enlace, Nota, Tarjeta, Vacio } from "@/app/panel/ui/piezas";
-import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { MAX_TITULO_IMAGEN, direccionImagen, motivoTitulo, tituloDeFicha } from "@/lib/redes/ajustes-imagen";
 import { esCostosa, sugerenciasDe, type OperacionImagen, type TurnoChat } from "@/lib/redes/chat";
 import { nombreDeArchivo } from "@/lib/redes/compartir";
@@ -364,7 +364,7 @@ function LaFoto({
         avisar({ texto: `Quedó la versión mejorada de la ${grupo.nombre.toLowerCase()}. Compárala y elige cuál usar.` });
       } else setError({ de, texto: r.motivo });
     } catch (e) {
-      setError({ de, texto: mensajeDeFalla(clasificarFalla(e, { enLinea: navigator.onLine }), "mejorar la foto") });
+      setError({ de, texto: porQueNoSalio(e, "mejorar la foto") });
     }
     setMejorando(null);
   };

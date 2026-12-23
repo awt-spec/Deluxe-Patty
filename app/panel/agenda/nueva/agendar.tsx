@@ -160,7 +160,7 @@ export function Agendar({
           </Tarjeta>
         </Columna>
         <Columna className="u-visita-armar-lado">
-          <ComoQueda dia={dia_} quien={quien ?? "Esta visita"} />
+          <ComoQueda dia={dia_} quien={quien} />
           <AvisoAlCliente
             quien={quien ?? "tu cliente"}
             como={como}

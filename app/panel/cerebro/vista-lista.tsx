@@ -17,7 +17,7 @@ export function ListaHizo({ datos: d, asistente, periodo, ahora }: { datos: Dato
     <Tarjeta sinRelleno>
       <TablaHechos
         etiqueta={`Lo que hizo ${asistente} ${frasePeriodo(periodo)}`}
-        buscar="Buscar por cliente o por lo que se dijo"
+        buscar="Buscar cliente o mensaje"
         filtros={[{ clave: "que", todos: "Todo lo que hizo", opciones: opciones.map(([valor, nombre]) => ({ valor, nombre })) }]}
         ordenInicial={{ clave: "cuando", direccion: "desc" }}
         filas={d.hechos.map((h) => filaDeHecho(h, ahora, d.zona, asistente))}
@@ -32,7 +32,7 @@ const TONO: Record<string, Tono> = { consulta_propiedad: "verde", agendar_visita
 function filaDePregunta(p: Preguntaron, ahora: Date, zona: string): FilaTabla {
   const quien = nombreDe(p.cliente);
   const href = `/panel/conversaciones/${p.conversacionId}`;
-  const de = INTENCIONES[p.de as keyof typeof INTENCIONES];
+  const de = p.de === "pasar_a_corredor" ? "Te toca a ti" : INTENCIONES[p.de as keyof typeof INTENCIONES];
   return {
     id: p.id,
     href,
@@ -58,7 +58,7 @@ export function ListaPreguntaron({ datos: d, periodo, ahora }: { datos: Datos; p
       <Tabla
         etiqueta={`Lo que preguntaron los clientes ${frasePeriodo(periodo)}`}
         unidad={["mensaje", "mensajes"]}
-        buscar="Buscar por cliente o por lo que dijo"
+        buscar="Buscar cliente o mensaje"
         filtros={[{ clave: "de", todos: "De todo", opciones: Object.entries(INTENCIONES).map(([valor, nombre]) => ({ valor, nombre })) }]}
         columnas={[
           { clave: "cliente", titulo: "Cliente", orden: "asc", ancho: "22%" },

@@ -149,7 +149,7 @@ export function TarjetaDuenos({ alTerminar, noEraEso }: Props) {
                     <span className="u-fila-detalle">{[d.zona, d.precio ? precio(d.precio, d.moneda ?? "USD") : null].filter(Boolean).join(" · ") || "Sin zona ni precio"}</span>
                   </span>
                   {d.url && (
-                    <a href={d.url} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Ver en Encuentra24: ${d.titulo ?? "la propiedad"}`}>
+                    <a href={d.url} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Ver en Encuentra24: ${d.titulo ?? "la casa"}`}>
                       Ver
                     </a>
                   )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cierreActual, cuentaDelCierre, datosDelCierre, operacionDe, pistaDeOferta, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
+import { cierreActual, comisionEnElCampo, cuentaDelCierre, datosDelCierre, operacionDe, pistaDeOferta, precioPropuesto, renglonesDeCuenta, seCorrige, visitasDelCierre } from "@/app/panel/clientes/[id]/cerrar-datos";
 import { armarCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "@/lib/crm/cartera";
 
 const AHORA = new Date("2026-12-23T18:00:00Z");
@@ -93,6 +93,28 @@ describe("lo que lleva la ventana de cerrar la venta", () => {
     // Las 11 de la noche del 19 en Costa Rica.
     expect(d.cierre).toEqual({ casa: "escazu", precio: 380_000.5, comision: 15_000, moneda: "USD", dia: "2026-12-19" });
     expect(precioPropuesto(d, "escazu")).toEqual({ precio: "380.000,50", moneda: "USD" });
+  });
+
+  it("al corregir, la comisión que ya tenía se ve en su campo; al cambiar el precio sigue siendo la misma parte", () => {
+    const campo = (x: Partial<FilaCliente>) => comisionEnElCampo(datos({ etapa: "cerrado", cierre_propiedad_id: "escazu", cierre_precio: 380_000, cierre_at: "2026-12-20T18:00:00Z", ...x })).replace(/\u00a0/g, " ");
+    // Un porcentaje redondo se ve como porcentaje; lo demás, como el monto que se escribió.
+    expect(campo({ cierre_comision: 15_200 })).toBe("4 %");
+    expect(campo({ cierre_comision: "17100.00" })).toBe("4,5 %");
+    expect(campo({ cierre_comision: 15_000 })).toBe("15.000");
+    expect(campo({ cierre_comision: "15000.5" })).toBe("15.000,50");
+    expect(campo({ cierre_comision: 0 })).toBe("0 %");
+    // Un monto chico va con su signo: «50» se leería de otra manera.
+    expect(campo({ cierre_propiedad_id: "belen", cierre_precio: 1_500, cierre_comision: 50 })).toBe("$50");
+    // En un alquiler la de siempre es un mes: el campo vacío ya lo dice.
+    expect(campo({ cierre_propiedad_id: "belen", cierre_precio: 1_500, cierre_comision: 1_500 })).toBe("");
+    expect(campo({ cierre_propiedad_id: "belen", cierre_precio: 1_500, cierre_comision: 750 })).toBe("50 %");
+    expect(campo({ cierre_comision: null })).toBe("");
+    expect(comisionEnElCampo(datos())).toBe("");
+
+    const d = datos({ etapa: "cerrado", cierre_propiedad_id: "escazu", cierre_precio: 380_000, cierre_comision: 15_200, cierre_at: "2026-12-20T18:00:00Z" });
+    const con = (precio: string) => concepto(cuentaDelCierre(d, { casa: "escazu", precio, moneda: "USD", comision: comisionEnElCampo(d) }), "Tu comisión");
+    expect(con("380.000")).toBe(15_200);
+    expect(con("350.000")).toBe(14_000);
   });
 
   it("si cerró sin anotar el precio, todavía se está anotando", () => {

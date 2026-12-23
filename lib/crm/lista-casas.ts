@@ -8,7 +8,7 @@ import type { EstadoCasa } from "../sitio/casa-del-sitio";
 import { DIAS_FRIA, GRUPOS_CASAS, metrosDe, type Casa, type GrupoCasas, type TotalesCasas, type VisitaCorta } from "./casas";
 import { cuandoEs, diasDesde, type Frase } from "./casas-reglas";
 import { montoClaro, porcentaje } from "./contable";
-import { hayMonto, monedaDe, sumar, type Moneda, type Montos } from "./dinero";
+import { hayMonto, monedaDe, montoExacto, sumar, type Moneda, type Montos } from "./dinero";
 import { porMoneda, sinPartirHora } from "./lista-clientes";
 
 // La lista de Mis casas: qué pide la dirección, qué casas pasan, en qué orden salen, qué dice cada columna, cuánto suman y qué lleva el
@@ -380,12 +380,14 @@ export function interesDe(c: Casa): { n: number; quienes: string | null; todos: 
   return { n: nombres.length, quienes: nombres.length > 2 ? `${nombres[0]} y ${nombres.length - 1} más` : enLista(nombres), todos: enLista(nombres), leSirve };
 }
 
-/** "Solo 4 fotos" y "2 cosas más": lo primero que le falta y cuánto queda. null si está completa. */
-export function faltaCorta(c: Casa): { primero: string; mas: string | null; todo: string } | null {
+/** "Solo 4 fotos" y "2 cosas más": lo primero que le falta y cuánto queda. `cada`: una por una, sin los consejos. null si está completa. */
+export function faltaCorta(c: Casa): { primero: string; mas: string | null; todo: string; cada: string[] } | null {
   const [primero, ...mas] = c.falta;
   if (!primero) return null;
-  return { primero: sinConsejo(primero), mas: mas.length ? `y ${plural(mas.length, "cosa", "cosas")} más` : null, todo: [primero, ...mas.map((f) => f.charAt(0).toLowerCase() + f.slice(1))].join(", ") };
+  return { primero: sinConsejo(primero), mas: mas.length ? `y ${plural(mas.length, "cosa", "cosas")} más` : null, todo: enSeguida(c.falta).join(", "), cada: c.falta.map(sinConsejo) };
 }
+/** Para ponerlas en una frase: solo la primera empieza con mayúscula. */
+const enSeguida = (partes: string[]) => partes.map((p, i) => (i ? p.charAt(0).toLowerCase() + p.slice(1) : p));
 /** "Solo 4 fotos (mejor 6 o más)": el consejo se da al completarla. */
 const sinConsejo = (t: string) => t.replace(/ \(mejor \d+ o más\)/, "");
 
@@ -442,8 +444,8 @@ export interface LineaDeCasa {
   texto: string;
   tono: Frase["tono"] | "morado";
 }
-/** Lo que dice la ficha de una casa en la lista, según esté en oferta, cerrada o pausada. */
-export function enFicha(c: Casa, x: Hoy): EnFicha {
+/** Lo que dice la ficha de una casa en la lista, según esté en oferta, cerrada o pausada. `atendiendo`: lo que se tocó en «Por atender». */
+export function enFicha(c: Casa, x: Hoy, atendiendo: Atender | "" = ""): EnFicha {
   const cuantos = (n: number, uno: string, varios: string): NumeroDeCasa => ({ valor: String(n), nombre: n === 1 ? uno : varios, tel: plural(n, uno, varios) });
   const lleva = (n: number, nombre: string, tel: string): NumeroDeCasa => ({ valor: plural(n, "día", "días"), nombre, tel });
   const interesados = cuantos(c.interesados.length, "interesado", "interesados");
@@ -474,7 +476,7 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
   const dias = diasDe(c);
   return {
     ...comun,
-    linea: lineaDe(c, x),
+    linea: lineaAtendida(c, x, atendiendo) ?? lineaDe(c, x),
     numeros: [
       interesados,
       cuantos(visitas.hechas + visitas.vienen + visitas.sinAnotar, "visita", "visitas"),
@@ -483,16 +485,31 @@ export function enFicha(c: Casa, x: Hoy): EnFicha {
   };
 }
 
+/** "Oferta de $440.000 (12 % menos) por contestar". */
+function laOferta(c: Casa): LineaDeCasa | null {
+  const [mejor] = c.mejoresOfertas;
+  if (!mejor) return null;
+  const contra = contraLaLista(mejor.pctDelPrecio);
+  const espera = c.ofertas.some((o) => o.pendiente);
+  return { texto: `Oferta de ${montoExacto(mejor.monto, mejor.moneda)}${contra ? ` (${contra})` : ""}${espera ? " por contestar" : ""}`, tono: espera ? "rojo" : "verde" };
+}
+
+/** Si se tocó «Les falta algo», la línea dice qué le falta aunque mañana tenga visita. null: la de siempre ya habla de eso. */
+function lineaAtendida(c: Casa, x: Hoy, atendiendo: Atender | ""): LineaDeCasa | null {
+  if (!c.enOferta) return null;
+  if (atendiendo === "oferta") return laOferta(c);
+  if (atendiendo === "anuncio") return { texto: anuncioCorto(c, x), tono: c.anuncio.situacion === "vencido" ? "rojo" : "ambar" };
+  const falta = atendiendo === "falta" && faltaCorta(c);
+  return falta ? { texto: enLista(enSeguida(falta.cada)), tono: "ambar" } : null;
+}
+
 /** Lo que pasa con ella, en un renglón: la misma situación de casas-reglas.ts, sin repetir lo que la lista ya dice en otra parte. */
 export function lineaDe(c: Casa, x: Hoy): LineaDeCasa {
   if (!c.situacion) return { texto: c.estado === "inactiva" ? "No anotaste por qué está pausada" : c.publicada.texto, tono: "gris" };
   const { texto, tono } = c.situacion;
   // Que está reservada lo dice la foto.
   if (texto.startsWith("Reservada; ")) return { texto: conMayuscula(texto.slice(11)), tono };
-  if (texto.startsWith("Oferta de ")) {
-    const contra = contraLaLista(c.mejoresOfertas[0]?.pctDelPrecio ?? null);
-    return { texto: contra ? texto.replace(/( por contestar)?$/, ` (${contra})$1`) : texto, tono };
-  }
+  if (texto.startsWith("Oferta de ")) return laOferta(c) ?? { texto, tono };
   const { proxima } = c.visitas;
   if (proxima && texto.startsWith("Visita ")) return { texto: texto.startsWith("Visita el ") ? `Visita el ${cuandoCorto(proxima, x)}` : sinPartirHora(texto), tono: "morado" };
   return { texto: sinConsejo(texto).replace(" más por completar", " más"), tono };

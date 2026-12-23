@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { duracionTexto } from "@/lib/agenda/formato";
 import { enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
 import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { aFormulario } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import type { Avisarle, CasaParaElegir, QuienLaVe } from "@/lib/panel/visita-reglas";
@@ -23,6 +24,7 @@ import { HojaComoTeFue } from "../como-te-fue";
 import { casasParaVisita } from "./acciones";
 import { duraciones } from "./duraciones";
 import { ElegirCasa } from "./elegir-casa";
+import { avisarSiEsVieja } from "./usar-consulta";
 import { VentanaCancelar, VentanaConfirmar } from "./ventanas";
 
 // Los botones de la hoja de la visita (app/panel/agenda/visita/[id]/page.tsx).
@@ -110,7 +112,7 @@ const ESPERA_MS = 900;
 /** La nota se guarda sola al dejar de escribir y al salir de la caja. Si no se pudo, lo escrito se queda y se vuelve a intentar. */
 export function NotaDeLaVisita({ id, nota }: { id: string; nota: string }) {
   const [texto, setTexto] = useState(nota);
-  const [estado, setEstado] = useState<{ como: "quieta" | "guardando" | "guardada" } | { como: "mal"; porque: string }>({ como: "quieta" });
+  const [estado, setEstado] = useState<{ como: "quieta" | "guardando" | "guardada" } | { como: "mal"; porque: string; recargar?: boolean }>({ como: "quieta" });
   const guardado = useRef(nota);
   const escrito = useRef(nota);
   const corriendo = useRef(false);
@@ -141,7 +143,8 @@ export function NotaDeLaVisita({ id, nota }: { id: string; nota: string }) {
       setEstado({ como: "guardada" });
     } catch (e) {
       unstable_rethrow(e);
-      setEstado({ como: "mal", porque: "No se guardó. Revisa la conexión." });
+      const recargar = clasificarFalla(e) === "vieja";
+      setEstado({ como: "mal", porque: recargar ? `${mensajeDeFalla("vieja")} Copia antes lo que escribiste.` : "No se guardó. Revisa la conexión.", recargar });
     } finally {
       corriendo.current = false;
     }
@@ -182,8 +185,8 @@ export function NotaDeLaVisita({ id, nota }: { id: string; nota: string }) {
         {estado.como === "mal" && (
           <>
             {estado.porque}{" "}
-            <button type="button" className="u-enlace" onClick={() => void guardar()}>
-              Reintentar
+            <button type="button" className="u-enlace" onClick={() => (estado.recargar ? window.location.reload() : void guardar())}>
+              {estado.recargar ? "Recargar" : "Reintentar"}
             </button>
           </>
         )}
@@ -225,6 +228,7 @@ export function CambiarCasa({
     } catch (e) {
       unstable_rethrow(e);
       setLista({ ok: false });
+      avisarSiEsVieja(e);
     }
   };
   return (

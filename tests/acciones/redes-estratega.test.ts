@@ -268,7 +268,10 @@ describe("Pautas y estrategia", () => {
   it("PDF de la estrategia con la marca del corredor, sin IA", async () => {
     const r = await acciones.pdfEstrategia(ID.casa, "## Posicionamiento\n\nHola");
     expect(r).toMatchObject({ ok: true, nombre: expect.stringMatching(/\.pdf$/) });
-    expect(generarPdfPatty).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Estrategia de redes · Casa con piscina en Escazú", corredor: "Deluxe" }));
+    // La fecha lleva el año: el PDF se guarda y se vuelve a abrir meses después.
+    expect(generarPdfPatty).toHaveBeenCalledWith(
+      expect.objectContaining({ titulo: "Estrategia de redes · Casa con piscina en Escazú", corredor: "Deluxe", fecha: expect.stringMatching(/^\p{L}+ \d+ de \p{L}+ de \d{4}$/u) }),
+    );
     expect(await acciones.pdfEstrategia(ID.casa, "  ")).toMatchObject({ ok: false });
   });
 });

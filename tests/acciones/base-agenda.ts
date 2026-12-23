@@ -227,7 +227,8 @@ export class BaseAgenda {
       }
       // Con «tabla!inner(…)», la fila que no tiene ninguna del otro lado no sale.
       const conAlguna = partir(pedido ?? "").flatMap((p) => /^(\w+)!inner\(/.exec(p)?.[1] ?? []);
-      if (conAlguna.length) filas = filas.filter((f) => conAlguna.every((t) => (mostrar(f)[t] as unknown[]).length));
+      const tiene = (v: unknown) => (Array.isArray(v) ? v.length > 0 : !!v);
+      if (conAlguna.length) filas = filas.filter((f) => conAlguna.every((t) => tiene(mostrar(f)[t])));
       const total = filas.length;
       filas = ordenar(filas, orden);
       return { data: contar ? null : filas.slice(desde, desde + Math.min(limite, 1000)).map(mostrar), error: null, count: total };

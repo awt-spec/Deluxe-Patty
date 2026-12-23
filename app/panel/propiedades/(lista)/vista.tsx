@@ -249,10 +249,10 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
             <>
               {enTabla && (
                 <div className="u-solo-pc">
-                  <TablaCasas casas={elegidas} cuales={pestana} hoy={hoy} />
+                  <TablaCasas casas={elegidas} cuales={pestana} atendiendo={e.atender} hoy={hoy} />
                 </div>
               )}
-              <Fichas key={`${pestana} ${e.atender}`} casas={elegidas} hoy={hoy} className={enTabla ? "u-solo-tel" : undefined} />
+              <Fichas key={`${pestana} ${e.atender}`} casas={elegidas} hoy={hoy} atendiendo={e.atender} className={enTabla ? "u-solo-tel" : undefined} />
               <Totales casas={elegidas} cuales={pestana} />
             </>
           ) : (

@@ -1,8 +1,9 @@
 import { textoLibre } from "../panel/texto-libre";
-import { cambiosDeEtapa } from "./cierre";
+import { cambiosDeEtapa, SIN_RECORDATORIO } from "./cierre";
 import { montoClaro } from "./contable";
 import { monedaDe } from "./dinero";
 import { ETAPAS, NOMBRE_ETAPA, type Etapa } from "./perfil";
+import { PEDIR_RECOMENDACION } from "./seguimiento";
 
 // Mover a un cliente de etapa: qué cambia, qué queda en la Historia, qué se le dice al corredor y cuándo se le pregunta antes.
 // Puro; lo usan la ficha y el tablero (app/panel/clientes/acciones.ts).
@@ -18,6 +19,7 @@ export interface AntesDeEtapa {
   nombre: string | null;
   motivo_perdida: string | null;
   seguimiento_fecha: string | null;
+  seguimiento_nota: string | null;
   cierre_precio: number | string | null;
   cierre_comision: number | string | null;
   cierre_moneda: string | null;
@@ -73,7 +75,9 @@ export function planearEtapa(antes: AntesDeEtapa, etapa: Etapa, e: { motivo: str
     if (!motivo || motivo === antes.motivo_perdida) return { tipo: "igual", aviso: `${deQuien(antes.nombre, `ya está en ${NOMBRE_ETAPA[etapa]}`)}.` };
     return { tipo: "cambia", cambios: { motivo_perdida: motivo }, historia: [{ tipo: "etapa", texto: `Se perdió: ${motivo}` }], aviso: "Listo, anoté por qué se perdió.", duda: null };
   }
-  const { cambios, anulado } = cambiosDeEtapa(antes, etapa, e.ahora);
+  const { cambios: deEtapa, anulado } = cambiosDeEtapa(antes, etapa, e.ahora);
+  // Ya no compró: pedirle que te recomiende deja de tener sentido. Los que puso el corredor se quedan.
+  const cambios = antes.etapa === "cerrado" && antes.seguimiento_nota === PEDIR_RECOMENDACION ? { ...deEtapa, ...SIN_RECORDATORIO } : deEtapa;
   const aviso = [
     `${deQuien(antes.nombre, `pasó a ${NOMBRE_ETAPA[etapa]}`)}.`,
     etapa === "cerrado" ? "Falta anotar el precio y tu comisión." : null,

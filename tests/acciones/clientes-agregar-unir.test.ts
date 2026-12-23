@@ -201,6 +201,22 @@ describe("unir dos que son la misma persona", () => {
     expect(m.cliente().notas).toBe("Le gusta la luz\nTiene dos perros\nOtro correo: laura.trabajo@ejemplo.com\nOtro recordatorio: miércoles 30 de diciembre: Mandarle planos\nOtro teléfono: +50688000003");
   });
 
+  it("la casa, la oferta y lo que busca quedan de uno solo; lo del otro, en las notas", async () => {
+    const OTRA = "60000000-0000-4000-8000-000000000007";
+    const casa = (id: string, titulo: string, operacion: string) => ({ id, corredor_id: ID.deluxe, codigo: "DEMO", titulo, precio: 385_000, moneda: "USD", operacion, estado: "activa" });
+    const alquila = { operacion: "alquiler", presupuesto_max: 2_800, moneda: "USD" };
+    const suya = { etapa: "negociando", etapa_at: "2026-12-15T15:00:00+00:00", busca: { operacion: "venta", zonas: ["Belén"] }, propiedad_interes_id: ID.casa, oferta_monto: 360_000 };
+    // Se deja la ficha que conviene y también la otra: queda lo mismo.
+    for (const [a, b] of [[{ busca: alquila, propiedad_interes_id: OTRA }, suya], [suya, { busca: alquila, propiedad_interes_id: OTRA }]]) {
+      const m = montar(b, a);
+      m.tablas.propiedades = [casa(ID.casa, "Casa en Belén", "venta"), casa(OTRA, "Apartamento en Lindora", "alquiler")];
+      expect(await unir(si)).toMatchObject({ ok: true });
+      expect(m.cliente()).toMatchObject({ etapa: "negociando", busca: suya.busca, propiedad_interes_id: ID.casa, oferta_monto: 360_000, oferta_moneda: "USD" });
+      expect(m.cliente().busca).not.toHaveProperty("presupuesto_max");
+      expect(m.cliente().notas).toContain("También buscaba: Alquiler · hasta $2.800\nTambién le interesaba: Apartamento en Lindora");
+    }
+  });
+
   it("si uno sigue activo y el otro se dio por perdido, queda activo", async () => {
     for (const [a, b] of [["perdido", "visita"], ["visita", "perdido"]]) {
       const m = montar({ etapa: b, motivo_perdida: b === "perdido" ? "Ya no contesta" : null }, { etapa: a, motivo_perdida: a === "perdido" ? "Ya no contesta" : null });

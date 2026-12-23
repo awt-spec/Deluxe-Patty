@@ -134,7 +134,7 @@ export async function mejorarFotoSitio(casaId: unknown, camino: unknown): Promis
   if (bloqueo) return { ok: false, motivo: bloqueo };
   if (!(await hayTurnoPorMinuto("sitio_fotos_mejorar", corredor.id, MAX_FOTOS_ENVIO))) return { ok: false, motivo: MUCHOS };
   const base = baseStorage();
-  if (!base || !deps.fotos) return { ok: false, motivo: "La mejora de fotos todavía no está configurada." };
+  if (!base || !deps.fotos) return { ok: false, motivo: "Mejorar fotos con IA todavía no está activado en tu cuenta. Habla con soporte." };
   let pagada = false;
   try {
     const original = await fetch(urlPublicaFoto(base, camino), { signal: AbortSignal.timeout(30_000) });

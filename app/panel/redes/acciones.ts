@@ -1,6 +1,6 @@
 "use server";
 
-import { diaLargo } from "@/lib/agenda/formato";
+import { diaConAnio } from "@/lib/agenda/formato";
 import { RechazoModelo, fichaPropiedades } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
@@ -212,7 +212,7 @@ export async function pdfEstrategia(casaId: unknown, markdown: unknown): Promise
       diagramas: [],
       marca: s.corredor.marca ?? null,
       corredor: s.corredor.nombre,
-      fecha: diaLargo(new Date(), s.corredor.zona_horaria),
+      fecha: diaConAnio(new Date(), s.corredor.zona_horaria),
       asistente: s.corredor.nombre_asistente || "Patty",
     });
     return { ok: true, datos: pdf.toString("base64"), nombre: nombreArchivo(`Estrategia ${casa.codigo}`, "pdf") };

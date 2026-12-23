@@ -1,13 +1,14 @@
 import { etiquetaCorta } from "@/lib/agenda/formato";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { duracion, listasDe, type Hecho, type PersonaChat } from "@/lib/panel/cerebro-cifras";
+import { nombreCorto } from "@/lib/panel/cerebro-mapa";
 import { hora, paraBuscar } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import { Chip, Enlace, FotoRedonda, type Tono } from "../ui/piezas";
 import { CeldaPrincipal, Tabla, type ColumnaTabla, type FilaTabla, type PropsTabla } from "../ui/tabla";
 
 // Lo que hizo la asistente, en filas de tabla: con quién, qué le dijeron, qué hizo y cómo salió. Lo usan el Resumen (lo último) y la
-// lista completa. En el teléfono la fila se lee como un chat: nombre y hora arriba, lo que se dijo y abajo cómo salió.
+// lista completa. En el teléfono la fila se lee como un correo: quién y cómo salió, lo que dijo y cuándo, y lo que ella contestó.
 
 export const nombreDe = (c: PersonaChat | null) => (c ? (c.nombre ?? telefonoBonito(c.telefono)) : "Cliente");
 
@@ -89,8 +90,8 @@ export function filaDeHecho(h: Hecho, ahora: Date, zona: string, asistente: stri
           {h.cita.casa && <span className="u-corto">{h.cita.casa}</span>}
         </span>
       ) : (
-        <span className="u-cerebro-dos">
-          {h.que !== "paso" && <span className="u-solo-tel u-cerebro-voz">{asistente}: </span>}
+        <span className={h.que === "paso" ? "u-cerebro-dos u-cerebro-ya-dicho" : "u-cerebro-dos"}>
+          {h.que !== "paso" && <span className="u-solo-tel u-cerebro-voz">{`${nombreCorto(asistente, 14)}${h.tardo === null ? "" : `, en ${duracion(h.tardo)}`}: `}</span>}
           {hizo}
         </span>
       ),

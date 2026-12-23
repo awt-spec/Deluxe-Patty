@@ -70,7 +70,7 @@ export function TablaSaber({ cosas }: { cosas: CosaVista[] }) {
         buscarPatty="cerebro-buscar"
         porPagina={25}
         filtros={[
-          { clave: "grupo", todos: "Todos los grupos", opciones: grupos.map((g) => ({ valor: g, nombre: g })) },
+          { clave: "grupo", todos: "Por grupo", opciones: grupos.map((g) => ({ valor: g, nombre: g })) },
           { clave: "origen", todos: "De donde sea", opciones: origenes.map((o) => ({ valor: o, nombre: ORIGEN[o] })) },
           ...(sobran ? [{ clave: "uso", todos: "En uso o no", opciones: [{ valor: "si", nombre: "Las que usa" }, { valor: "no", nombre: "Las que no alcanzan" }] }] : []),
         ]}

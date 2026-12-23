@@ -22,6 +22,7 @@ import {
   rutaDelAnuncio,
   TONO_ESTADO,
   visitasDe,
+  type Atender,
   type Hoy,
   type VerCasas,
 } from "@/lib/crm/lista-casas";
@@ -81,23 +82,24 @@ const COLUMNAS: Record<VerCasas, ColumnaTabla[]> = {
   ],
 };
 
-export function TablaCasas({ casas, cuales, hoy }: { casas: Casa[]; cuales: VerCasas; hoy: Hoy }) {
+/** `atendiendo`: lo que se tocó en «Por atender»; su columna se queda a la vista aunque haya poco espacio (casas.css). */
+export function TablaCasas({ casas, cuales, atendiendo, hoy }: { casas: Casa[]; cuales: VerCasas; atendiendo: Atender | ""; hoy: Hoy }) {
   return (
-    <div className="u-casas-tabla" data-cuales={cuales}>
+    <div className="u-casas-tabla" data-cuales={cuales} data-atiende={atendiendo || undefined}>
       {/* Con otras columnas es otra tabla: el orden que se había elegido ya no aplica. */}
-      <Tabla key={cuales} columnas={COLUMNAS[cuales]} filas={casas.map((c) => aFila(c, cuales, hoy))} unidad={["casa", "casas"]} etiqueta="Casas" prefijo="t-" />
+      <Tabla key={cuales} columnas={COLUMNAS[cuales]} filas={casas.map((c) => aFila(c, cuales, atendiendo, hoy))} unidad={["casa", "casas"]} etiqueta="Casas" prefijo="t-" />
     </div>
   );
 }
 
 const fichaDe = (c: Casa) => `/panel/propiedades/${c.id}`;
 
-function aFila(c: Casa, cuales: VerCasas, hoy: Hoy): FilaTabla {
+function aFila(c: Casa, cuales: VerCasas, atendiendo: Atender | "", hoy: Hoy): FilaTabla {
   const medidas = medidasCortas(c);
   const comunes = {
     casa: <LaCasa c={c} pausa={cuales === "pausadas" ? motivoDePausa(c) : null} />,
     precio: <Precio c={c} />,
-    falta: <Falta c={c} />,
+    falta: <Falta c={c} todo={atendiendo === "falta"} />,
     mas: <TresPuntos c={c} />,
   };
   const propias = (): Record<string, React.ReactNode> => {
@@ -355,13 +357,13 @@ function Anuncio({ c, hoy }: { c: Casa; hoy: Hoy }) {
   );
 }
 
-function Falta({ c }: { c: Casa }) {
+function Falta({ c, todo }: { c: Casa; todo: boolean }) {
   const falta = faltaCorta(c);
   if (!falta) return <span className="u-suave">{c.enOferta || c.estado === "inactiva" ? "Nada" : null}</span>;
   return (
     <EnlaceRapido href={`${fichaDe(c)}${/foto/i.test(falta.primero) ? "?ver=fotos#fotos" : "?ver=datos"}`} className="u-casas-celda" title={falta.todo}>
       <span className="u-casas-dos">{falta.primero}</span>
-      {falta.mas && <small>{falta.mas}</small>}
+      {todo ? falta.cada.slice(1).map((f) => <small key={f}>{f}</small>) : falta.mas && <small>{falta.mas}</small>}
     </EnlaceRapido>
   );
 }

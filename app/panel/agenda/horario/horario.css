@@ -309,6 +309,16 @@
 }
 
 @media (max-width: 899px) {
+  /* Las tres partes a la vista, sin deslizar, en un teléfono de 360. Cuántos ratos hay apartados ya lo dice el renglón de arriba. */
+  .u-horario > .u-pestanas .u-pestana {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .u-horario > .u-pestanas .u-numero-suelto {
+    display: none;
+  }
   .u-horario-dos,
   .u-horario-dos > .u-columna {
     display: contents;

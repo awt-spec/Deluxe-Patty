@@ -265,7 +265,12 @@ describe("lo que dice cada columna", () => {
     expect(anuncioCorto(una({ anuncios: [anuncio({ estado: "vencido", vence_en: dia(3) })] }), x)).toBe("Venció el 20\u00a0dic");
     expect(anuncioCorto(una({ anuncios: [anuncio({ vence_en: dia(-2) })] }), x)).toBe("Vence en 2\u00a0días");
     expect(anuncioCorto(una({}), x)).toBe("Sin anuncio");
-    expect(faltaCorta(una({ casas: [casa({ fotos: 4, precio: null, zona: null })] }))).toEqual({ primero: "Solo 4 fotos", mas: "y 2 cosas más", todo: "Solo 4 fotos (mejor 6 o más), sin precio, sin zona" });
+expect(faltaCorta(una({ casas: [casa({ fotos: 4, precio: null, zona: null })] }))).toEqual({
+      primero: "Solo 4 fotos",
+      mas: "y 2 cosas más",
+      todo: "Solo 4 fotos (mejor 6 o más), sin precio, sin zona",
+      cada: ["Solo 4 fotos", "Sin precio", "Sin zona"],
+    });
     expect(faltaCorta(una({}))).toBeNull();
   });
 
@@ -338,6 +343,28 @@ describe("la ficha de cada casa", () => {
     expect(linea({ clientes: [cliente("c1")], visitas: [visita("v1", "c1", -5, "agendada")] })).toBe("Visita el 28 dic, 12:00 p. m.");
     expect(enFicha(una({ clientes: [cliente("c1")], visitas: [visita("v1", "c1", -1, "agendada")] }), x).linea).toMatchObject({ texto: expect.stringMatching(/^Visita mañana/), tono: "morado" });
     expect(linea({ casas: [casa({ fotos: 3, precio: null, created_at: hace(2) })] })).toBe("Solo 3 fotos y 1 cosa más");
+  });
+
+  it("al tocar algo de «Por atender», la línea habla de eso aunque mañana tenga visita", () => {
+    const c = una({
+      casas: [casa({ fotos: 3, precio: 500_000, zona: null })],
+      clientes: [cliente("c1", { nombre: "Laura", propiedad_interes_id: "k1", oferta_monto: 440_000, etapa: "negociando", seguimiento_fecha: dia(0) })],
+      visitas: [visita("v1", "c1", -1, "agendada")],
+      anuncios: [anuncio({ estado: "vencido", vence_en: dia(3) })],
+    });
+    const linea = (atendiendo?: Parameters<typeof enFicha>[2]) => {
+      const { texto, tono } = enFicha(c, x, atendiendo).linea;
+      return [plano(texto), tono];
+    };
+    expect(linea()).toEqual([expect.stringMatching(/^Visita mañana/), "morado"]);
+    expect(linea("oferta")).toEqual(["Oferta de $440.000 (12 % menos) por contestar", "rojo"]);
+    expect(linea("anuncio")).toEqual(["Venció el 20 dic", "rojo"]);
+    expect(linea("falta")).toEqual(["Solo 3 fotos y sin zona", "ambar"]);
+    // Las demás ya lo dicen en su línea de siempre.
+    expect(linea("ubicacion")).toEqual(linea());
+    expect(enFicha(una({}), x, "anuncio").linea).toEqual({ texto: "Sin anuncio", tono: "ambar" });
+    // Una vendida cuenta su venta, sin importar qué se haya tocado antes.
+    expect(enFicha(una({ casas: [casa({ estado: "vendida", fotos: 0 })] }), x, "falta").linea.texto).not.toMatch(/fotos/);
   });
 
   it("pausada: por qué y desde cuándo; si no se anotó, lo dice", () => {

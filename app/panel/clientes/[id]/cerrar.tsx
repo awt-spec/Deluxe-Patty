@@ -11,7 +11,7 @@ import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
 import { cerrarVenta, deshacerCambio } from "../acciones";
-import { cierreActual, cuentaDelCierre, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
+import { cierreActual, comisionEnElCampo, cuentaDelCierre, opcionDe, operacionDe, precioPropuesto, seCorrige, visitasDelCierre, type DatosCierre } from "./cerrar-datos";
 import { Cuenta } from "./cuenta";
 import { Pedido } from "./pedido";
 import { sinPuntoSuelto } from "./reglas/palabras";
@@ -82,7 +82,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
   const [casa, setCasa] = useState(d.casa ?? "");
   /** El precio que se propone por esa casa; `vez` vuelve a dibujar el campo al cambiarla. */
   const [propuesto, setPropuesto] = useState(() => ({ ...precioPropuesto(d, d.casa), vez: 0 }));
-  const [escrito, setEscrito] = useState({ precio: propuesto.precio, moneda: propuesto.moneda, comision: "" });
+  const [escrito, setEscrito] = useState(() => ({ precio: propuesto.precio, moneda: propuesto.moneda, comision: comisionEnElCampo(d) }));
   /** Ya escribió el precio: cambiar de casa no se lo quita. */
   const [suyo, setSuyo] = useState(false);
   // Al corregir no viene nada marcado: arreglar un número no tiene por qué cancelar una visita.
@@ -135,6 +135,7 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
           <CampoTexto
             nombre="comision"
             etiqueta={etiquetaComision(d.comisionPct, operacion)}
+            valor={comisionEnElCampo(d)}
             modo="decimal"
             ayuda={previa?.error ? <span className="u-cliente-cerrar-ojo">{previa.texto}</span> : previa?.texto}
           />
@@ -143,7 +144,9 @@ function Campos({ d, alListo, salir }: { d: DatosCierre; alListo: () => void; sa
         {cuenta ? (
           <Cuenta filas={cuenta} moneda={escrito.moneda} />
         ) : (
-          <p className="u-cliente-cuenta u-cliente-cerrar-falta">Escribe {escrito.precio.trim() ? "el precio completo" : alquiler ? "la renta" : "el precio final"} y aquí ves cuánto ganas.</p>
+          <p className="u-cliente-cuenta u-cliente-cerrar-falta">
+            {previa?.error ? "Corrige la comisión" : `Escribe ${alquiler ? "la renta" : "el precio"} ${escrito.precio.trim() ? (alquiler ? "completa" : "completo") : alquiler ? "de cada mes" : "final"}`} y aquí ves cuánto ganas.
+          </p>
         )}
       </div>
 

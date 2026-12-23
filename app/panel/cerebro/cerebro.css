@@ -679,48 +679,62 @@
   .u-cerebro-ultimos .u-tabla[data-movil="tarjetas"] .u-tabla-fila:nth-child(n + 6) {
     display: none;
   }
-  /* La fila como en Chats: nombre y hora, lo que se dijo en un renglón, lo que hizo en dos y cómo salió. */
+  /* La fila se lee como un correo: quién y cómo salió, lo que dijo y cuándo, y lo que ella contestó. */
   .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 10px;
+    gap: 2px 10px;
+    padding-block: 11px;
   }
   .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda {
-    grid-column: 1 / -1;
+    grid-area: 3 / 1 / auto / -1;
   }
   .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:first-child {
     grid-area: 1 / 1;
   }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Cuándo"] {
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Cómo salió"], [data-nombre="De qué"]) {
     grid-area: 1 / 2;
     align-content: center;
+    justify-items: end;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Le dijeron"], [data-nombre="Lo que dijo"]) {
+    grid-area: 2 / 1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Cuándo"] {
+    grid-area: 2 / 2;
+    justify-items: end;
     font-size: var(--u-letra-chica);
     color: var(--u-tinta-3);
-  }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Tardó"] {
-    grid-area: 4 / 2;
-    align-content: center;
-    font-size: var(--u-letra-chica);
-    color: var(--u-tinta-3);
-  }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Cómo salió"], [data-nombre="De qué"]) {
-    grid-area: 4 / 1;
-  }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre]:not([data-nombre="Tardó"])::before,
-  .u-cerebro-hechos .u-tabla-celda:has(> .u-cerebro-nada) {
-    display: none !important;
-  }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Tardó"] {
-    display: block;
-    justify-self: end;
-  }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Tardó"]::before {
-    content: "Tardó ";
   }
   .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Le dijeron"] {
     color: var(--u-tinta-3);
   }
-  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Le dijeron"] > .u-cerebro-dos {
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre]::before,
+  .u-cerebro-hechos .u-foto-redonda,
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Tardó"], :has(> .u-cerebro-nada, > .u-cerebro-ya-dicho)) {
+    display: none;
+  }
+  .u-cerebro-hechos .u-tabla-celda:is([data-nombre="Le dijeron"], [data-nombre="Qué hizo"]) > .u-cerebro-dos {
     -webkit-line-clamp: 1;
+  }
+  /* Lo que te pasó se lee en dos renglones: no hay respuesta debajo. Una visita no trae lo que dijo: sube a su lugar. */
+  .u-cerebro-hechos .u-tabla-fila:has(.u-cerebro-ya-dicho) > [data-nombre="Le dijeron"] > .u-cerebro-dos {
+    -webkit-line-clamp: 2;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-fila:has(> [data-nombre="Le dijeron"] > .u-cerebro-nada) > [data-nombre="Qué hizo"] {
+    grid-area: 2 / 1;
+  }
+  .u-cerebro-hechos .u-chip {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  /* Cuántas hay ya lo dice el título: solo sale al buscar o filtrar. */
+  .u-cerebro .u-tabla-barra:not(:has(> .u-enlace)) > .u-tabla-cuantos {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .u-cerebro-cuando > small {
     display: inline;
@@ -780,6 +794,24 @@
   }
   .u-cerebro-mapa-zoom > .u-boton {
     min-width: 44px;
+  }
+  /* Lo que sabe: la pregunta en dos renglones y la respuesta en uno; entera se lee al tocarla. */
+  .u-cerebro-cosa .u-cerebro-tres {
+    -webkit-line-clamp: 2;
+  }
+  .u-cerebro-cosa > .u-cerebro-dos {
+    -webkit-line-clamp: 1;
+  }
+  .u-cerebro-saber-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    padding-block: 11px;
+  }
+  /* Los dos filtros van lado a lado: a 360 px se leen enteros. */
+  .u-cerebro-saber-tabla .u-tabla-filtro {
+    flex-basis: calc(43% - 4px);
+    padding-inline: 11px 29px;
+  }
+  .u-cerebro-saber-tabla .u-tabla-filtro + .u-tabla-filtro {
+    flex-basis: calc(57% - 4px);
   }
   .u-cerebro-cosa-tema {
     min-height: 44px;

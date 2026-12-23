@@ -79,7 +79,14 @@ export function LoGuardado({ guardado, casas, ahora, zona }: { guardado: Guardad
   };
 
   return (
-    <Tarjeta titulo="Guardado en este navegador" numero={lista.length || null} sinRelleno={lista.length > 0} pie={lista.length > 0 ? "Solo se ve en este aparato, con este navegador." : undefined}>
+    <Tarjeta
+      titulo="Guardado en este navegador"
+      numero={lista.length || null}
+      sinRelleno={lista.length > 0}
+      pie={lista.length > 0 ? "Solo se ve en este aparato, con este navegador." : undefined}
+      // En el teléfono, sin nada guardado, solo alejaría la lista de casas.
+      className={lista.length === 0 ? "u-solo-pc" : undefined}
+    >
       {!guardado ? (
         <span className="u-hueso u-redes-espera" role="status" aria-label="Cargando" />
       ) : lista.length === 0 ? (

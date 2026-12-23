@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PEDIR_RECOMENDACION } from "@/lib/crm/seguimiento";
 import { cambiarLaVisita, deshacerVisita } from "../../agenda/acciones";
 import { ComoTeFue } from "../../agenda/como-te-fue";
 import { IconoAgenda, IconoChats, IconoCheck, IconoEstrella, IconoIdea, IconoReloj, IconoTelefono } from "../../iconos";
@@ -171,7 +172,7 @@ function Recomendado({ cuando }: { cuando: NonNullable<Ficha["recomendado"]> }) 
         <p className="u-cliente-paso-que">Pídele que te recomiende</p>
         <p className="u-suave">{luego ? "Mejor dentro de un mes, cuando ya se haya instalado." : "Ya tuvo tiempo de instalarse: es buen momento."}</p>
         <div className="u-cliente-botones">
-          <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(guardarSeguimiento, { dias: luego ? "30" : "1", nota: "Pedirle que te recomiende" })}>
+          <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(guardarSeguimiento, { dias: luego ? "30" : "1", nota: PEDIR_RECOMENDACION })}>
             {luego ? "Recordármelo en un mes" : "Recordármelo mañana"}
           </button>
           <button type="button" className="u-boton" data-tamano="chico" disabled={ocupado} onClick={() => hacer(anotarActividad, { tipo: "nota", texto: "Le pedí que me recomiende" })}>

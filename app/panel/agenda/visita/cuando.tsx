@@ -52,6 +52,13 @@ export function Cuando({
   const aLaVista = todas ? dias : dias.slice(0, AL_ABRIR);
   const esBuena = dias.some((d) => d.fecha === fecha && d.horas.some((h) => h.hora === hora));
   const [otra, setOtra] = useState(!esBuena && !!(fecha || hora));
+  // Con otra casa u otra duración, la hora elegida puede salir de las buenas: se abre «Otra hora» para que se siga viendo cuál es.
+  const suelta = !!fecha && !!hora && !!datos && !cargando && !esBuena;
+  const [antes, setAntes] = useState(suelta);
+  if (suelta !== antes) {
+    setAntes(suelta);
+    if (suelta) setOtra(true);
+  }
   return (
     <div className="u-visita-cuando">
       {falla ? (

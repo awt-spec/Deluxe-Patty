@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Casa } from "@/lib/crm/casas";
-import { cerrada, datosCortos, enFicha, medidasCortas, nombreEstado, TONO_ESTADO, type Hoy } from "@/lib/crm/lista-casas";
+import { cerrada, datosCortos, enFicha, medidasCortas, nombreEstado, TONO_ESTADO, type Atender, type Hoy } from "@/lib/crm/lista-casas";
 import { IconoCamara, IconoMas } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -15,13 +15,13 @@ import { useAccionesDeCasa } from "./acciones-casa";
 /** De cuántas en cuántas: con 300 casas, dibujarlas todas de una vez se siente en el teléfono. */
 const POR_VEZ = 30;
 
-export function Fichas({ casas, hoy, className }: { casas: Casa[]; hoy: Hoy; className?: string }) {
+export function Fichas({ casas, hoy, atendiendo, className }: { casas: Casa[]; hoy: Hoy; atendiendo: Atender | ""; className?: string }) {
   const [cuantas, setCuantas] = useState(POR_VEZ);
   return (
     <div className={className}>
       <ul className="u-casas-fichas">
         {casas.slice(0, cuantas).map((c) => (
-          <Ficha key={c.id} c={c} hoy={hoy} />
+          <Ficha key={c.id} c={c} hoy={hoy} atendiendo={atendiendo} />
         ))}
       </ul>
       {casas.length > cuantas && (
@@ -38,8 +38,8 @@ export function Fichas({ casas, hoy, className }: { casas: Casa[]; hoy: Hoy; cla
   );
 }
 
-function Ficha({ c, hoy }: { c: Casa; hoy: Hoy }) {
-  const { precio, lista, linea, numeros } = enFicha(c, hoy);
+function Ficha({ c, hoy, atendiendo }: { c: Casa; hoy: Hoy; atendiendo: Atender | "" }) {
+  const { precio, lista, linea, numeros } = enFicha(c, hoy, atendiendo);
   const { cuartos, metros } = medidasCortas(c);
   return (
     <li className="u-casas-ficha">

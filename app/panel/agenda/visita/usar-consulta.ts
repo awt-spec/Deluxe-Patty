@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { clasificarFalla } from "@/lib/panel/fallas";
+import { avisarFalla } from "../../ui/aviso-flotante";
 
 // Vuelve a preguntarle al servidor cuando cambia lo que se eligió (las horas buenas de esa casa, cómo queda ese día). Solo cuenta la
 // última respuesta, y mientras llega queda a la vista la de antes.
+
+/** Si el panel se publicó de nuevo con esta página abierta, «volver a intentar» no sirve de nada: lo dice, y ofrece recargarla. */
+export function avisarSiEsVieja(e: unknown) {
+  if (clasificarFalla(e) === "vieja") avisarFalla(e, "");
+}
 
 interface Consulta<T> {
   datos: T | null;
@@ -31,7 +38,11 @@ export function useConsulta<T>(clave: string | null, pedir: () => Promise<T>, { 
     const reloj = setTimeout(() => {
       preguntar.current().then(
         (datos) => vigente && setRespuesta({ clave, datos }),
-        () => vigente && setFallo(clave),
+        (e: unknown) => {
+          if (!vigente) return;
+          setFallo(clave);
+          avisarSiEsVieja(e);
+        },
       );
     }, espera);
     return () => {

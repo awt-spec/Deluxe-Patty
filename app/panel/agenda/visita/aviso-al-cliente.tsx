@@ -40,7 +40,7 @@ export function AvisoAlCliente({
         }}
       >
         {alDecirQueSi && <Casilla nombre="confirmada" etiqueta="Ya me dijo que sí" detalle="Queda confirmada, sin preguntarle." marcada={dijoQueSi} />}
-        {como?.puede !== false && <Casilla nombre="avisar" etiqueta="Avisarle por WhatsApp" marcada={avisar} />}
+        {como?.puede !== false && <Casilla nombre="avisar" etiqueta="Avisarle por WhatsApp" detalle="Si le avisas, ya no se puede deshacer." marcada={avisar} />}
       </div>
       {!mensaje ? (
         <p className="u-suave">Elige la hora y aquí lees el mensaje antes de mandarlo.</p>

@@ -5,6 +5,9 @@ import type { FilaCliente } from "./cartera";
 // El recordatorio de un cliente: ponerlo, dejarlo para después y marcarlo como hecho. Los días son AAAA-MM-DD en la zona del
 // corredor. Puro; lo que escribe está en app/panel/clientes/acciones.ts.
 
+/** El recordatorio que se ofrece al cerrar: quien ya compró trae a otros. Si la venta se anula, se va con ella (`planearEtapa`). */
+export const PEDIR_RECOMENDACION = "Pedirle que te recomiende";
+
 /** Los botones: mañana, en 3 días, en una semana, en un mes. */
 export const DIAS_RECORDATORIO = [1, 3, 7, 30] as const;
 

@@ -228,7 +228,10 @@ export interface DatosPlan {
   citasHoy: { inicio: Date; fin?: Date; estado: EstadoCita; cliente: string; propiedad: string | null; zona?: string | null }[];
   prospectosNuevos: string[];
   conversacionesEscaladas: string[];
+  /** Clientes con una respuesta de la asistente por aprobar (los que además pidieron hablar van en `conversacionesEscaladas`). */
   borradoresPendientes: number;
+  /** Los que escribieron y nadie ha contestado: la misma cuenta de Chats e Inicio (`lib/datos/sin-contestar.ts`). */
+  sinContestar?: string[];
   citasManana: number;
   /** Visitas de ayer que ya terminaron y siguen agendadas o confirmadas: no dicen cómo salieron. */
   /** `id`: al salir el plan, cuentan como preguntadas en el seguimiento de visitas (su respuesta se anota). */

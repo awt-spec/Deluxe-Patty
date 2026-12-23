@@ -35,6 +35,7 @@ import type { TipoActividad } from "../crm/actividades";
 import { comoSeCerro } from "../anuncios/casa-cerrada";
 import { llegadasPorEnlace, quienEscribio } from "../anuncios/llegadas";
 import type { AnuncioReporte } from "../anuncios/reporte";
+import { losSinContestar } from "./sin-contestar";
 import { todas } from "./todas";
 
 // Acceso a datos del backend. Corre con service_role (sin RLS): cada consulta filtra por corredor_id.
@@ -797,7 +798,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
           .map((c) => nombre(uno(c.contactos)));
       };
 
-      const [citas, prospectos, escaladas, borradores, citasManana, ayerSinResultado, seguimientos, noContestan, ofertas, cierres, duenos, dudas] =
+      const [citas, prospectos, escaladas, borradores, sinContestar, citasManana, ayerSinResultado, seguimientos, noContestan, ofertas, cierres, duenos, dudas] =
         await Promise.all([
           db
             .from("citas")
@@ -817,15 +818,12 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
             .order("created_at"),
           db
             .from("conversaciones")
-            .select("contactos!inner(nombre, telefono, es_corredor)")
+            .select("id, contactos!inner(nombre, telefono, es_corredor)")
             .eq("corredor_id", corredorId)
             .eq("estado", "escalada")
             .eq("contactos.es_corredor", false),
-          db
-            .from("mensajes")
-            .select("id", { count: "exact", head: true })
-            .eq("corredor_id", corredorId)
-            .eq("estado_borrador", "pendiente"),
+          db.from("mensajes").select("conversacion_id").eq("corredor_id", corredorId).eq("estado_borrador", "pendiente"),
+          losSinContestar(db, corredorId, ahora),
           db
             .from("citas")
             .select("id", { count: "exact", head: true })
@@ -896,6 +894,9 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       function nombre(c: Persona | null) {
         return c ? c.nombre?.trim() || telefonoBonito(c.telefono) : "Cliente";
       }
+      // Un cliente, una vez, igual que en Revisar: quien pidió hablar, quien tiene una respuesta lista o quien nadie ha contestado.
+      const quierenHablar = new Set((escaladas.data ?? []).map((c) => c.id as string));
+      const porAprobar = new Set((borradores.data ?? []).map((b) => b.conversacion_id as string).filter((id) => !quierenHablar.has(id)));
       return {
         citasHoy: (citas.data ?? []).map((c) => {
           const casa = uno(c.propiedades as Embebido<{ titulo: string; zona: string | null; canton: string | null }>);
@@ -910,7 +911,8 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         }),
         prospectosNuevos: (prospectos.data ?? []).map((c) => nombre(c as Persona)),
         conversacionesEscaladas: (escaladas.data ?? []).map((c) => nombre(uno(c.contactos as Embebido<Persona>))),
-        borradoresPendientes: borradores.count ?? 0,
+        borradoresPendientes: porAprobar.size,
+        sinContestar: sinContestar.filter((c) => !porAprobar.has(c.conversacionId)).map((c) => nombre(c.cliente)),
         citasManana: citasManana.count ?? 0,
         visitasSinResultado: (ayerSinResultado.data ?? []).map((c) => ({
           id: c.id as string,

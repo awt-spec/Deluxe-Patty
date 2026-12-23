@@ -334,20 +334,33 @@
   min-width: 0;
   line-height: 1.35;
 }
-/* Al lado de la tabla hay poco ancho: dos renglones antes que cortar el nombre o la zona. */
-.u-comparar-sugerida-texto > :is(strong, span) {
+/* Al lado de la tabla hay poco ancho: dos renglones antes que cortar el nombre, y la zona baja entera. */
+.u-comparar-sugerida-texto > strong {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.u-comparar-sugerida-texto > strong {
-  font-weight: 600;
-}
-.u-comparar-sugerida-texto > span {
+/* El punto que le tocaría abrir renglón queda fuera de la vista. */
+.u-comparar-sugerida-datos {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -13px;
+  clip-path: inset(0 0 0 13px);
   color: var(--u-tinta-2);
   font-size: var(--u-letra-chica);
+}
+.u-comparar-sugerida-datos > span {
+  position: relative;
+  padding-left: 13px;
+  overflow-wrap: anywhere;
+}
+.u-comparar-sugerida-datos > span::before {
+  content: "·";
+  position: absolute;
+  left: 5px;
 }
 .u-comparar-sugerida-texto > small {
   color: var(--u-tinta-3);

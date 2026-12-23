@@ -104,6 +104,23 @@ describe("salir de Cerró", () => {
     expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });
     expect(m.historia()).toEqual([]);
   });
+
+  it("se lleva el recordatorio que puso el cierre para pedirle que lo recomiende: ya no compró nada", async () => {
+    const recomendar = { seguimiento_fecha: "2027-01-22", seguimiento_nota: "Pedirle que te recomiende" };
+    const m = montar({ ...CERRO, ...recomendar });
+    const r = await cambiar({ etapa: "negociando", seguro: "si" });
+    expect(r).toMatchObject({ ok: true, aviso: expect.stringMatching(/^Laura Méndez pasó a Negociando\. Quité su recordatorio\. «Casa en Escazú» sigue como vendida/) });
+    expect(m.cliente()).toMatchObject({ etapa: "negociando", seguimiento_fecha: null, seguimiento_nota: null });
+    await deshacer(r);
+    expect(m.cliente()).toMatchObject({ ...CERRO, ...recomendar });
+  });
+
+  it("el recordatorio que puso el corredor se queda", async () => {
+    const suyo = { seguimiento_fecha: "2026-12-30", seguimiento_nota: "Llamarla por el crédito" };
+    const m = montar({ ...CERRO, ...suyo });
+    expect(await cambiar({ etapa: "negociando", seguro: "si" })).toMatchObject({ aviso: expect.not.stringMatching(/recordatorio/) });
+    expect(m.cliente()).toMatchObject({ etapa: "negociando", ...suyo });
+  });
 });
 
 describe("Deshacer", () => {

@@ -23,6 +23,8 @@ export const MAXIMO_VENTA: Record<Moneda, number> = { USD: 20_000_000, CRC: 10_0
 export const MAXIMO_RENTA: Record<Moneda, number> = { USD: 50_000, CRC: 25_000_000 };
 /** Una comisión de venta por encima de este porcentaje, o del que cobra el corredor si es mayor, se confirma. */
 export const COMISION_ALTA_PCT = 10;
+/** Una comisión de alquiler por debajo de esta parte de un mes de renta se confirma: «1» por «un mes» se lee como el 1 %. */
+export const COMISION_BAJA_RENTA_PCT = 10;
 
 export interface ContextoCierre {
   /** "venta" o "alquiler" (de la casa o de lo que buscaba el cliente). */
@@ -81,11 +83,17 @@ export function montoAlto(monto: number, moneda: Moneda, c: ContextoCierre = {})
   return `Entendí ${montoClaro(monto, moneda)}${alquiler ? " al mes" : ""}. Revisa que no sobre un cero.`;
 }
 
-/** Lo mismo con la comisión. En alquiler no hace falta: nunca pasa de un mes de renta (`leerComision`). */
-export function comisionAlta(comision: number, precio: number, moneda: Moneda, operacion: string | null, pctCorredor: number | null | undefined): string | null {
+/** De qué se saca la comisión: del precio de la casa o de lo que se paga un mes. */
+const deQue = (operacion: string | null | undefined) => (operacion === "alquiler" ? "de un mes de renta" : "del precio");
+
+/**
+ * Lo mismo con la comisión: en una venta, la muy alta; en un alquiler, donde nunca pasa de un mes de renta (`leerComision`), la muy
+ * baja. Cero no se pregunta: se escribe a propósito.
+ */
+export function comisionRara(comision: number, precio: number, moneda: Moneda, operacion: string | null, pctCorredor: number | null | undefined): string | null {
   const pct = redondear((comision / precio) * 100);
-  if (operacion === "alquiler" || pct <= Math.max(COMISION_ALTA_PCT, pctCorredor ?? 0)) return null;
-  return `Tu comisión quedaría en ${montoClaro(comision, moneda)}, el ${porcentaje(pct)} del precio.`;
+  const rara = operacion === "alquiler" ? comision > 0 && pct < COMISION_BAJA_RENTA_PCT : pct > Math.max(COMISION_ALTA_PCT, pctCorredor ?? 0);
+  return rara ? `Tu comisión quedaría en ${montoClaro(comision, moneda)}, el ${porcentaje(pct)} ${deQue(operacion)}.` : null;
 }
 
 export type ComisionLeida =
@@ -107,30 +115,37 @@ const partePequena = (parte: number) => (parte < 0.0001 ? `menos del ${porcentaj
  * sin "%" cuenta como porcentaje si es de 20 o menos y no trae símbolo de moneda ni miles); lo demás es un monto.
  * Un monto que no llega al 0,5 % del precio se rechaza (casi siempre es un porcentaje mal escrito), y nunca puede pasar
  * del precio (en alquiler, un mes de renta es igual al precio, así que cabe). "0" es cero de verdad.
+ * En un alquiler, de 21 a 100 sin símbolo puede ser cualquiera de los dos («50»: medio mes o $50) y se pide aclararlo.
  */
-export function leerComision(texto: string, precio: number, moneda: Moneda): ComisionLeida {
+export function leerComision(texto: string, precio: number, moneda: Moneda, operacion: string | null = null): ComisionLeida {
+  const ejemplo = operacion === "alquiler" ? "50 %" : "5 %";
   const crudo = String(texto ?? "").trim();
   if (!crudo) return { ok: true, comision: null, porcentaje: null };
   const conPct = crudo.includes("%");
   const sinPct = crudo.replace(/%/g, "").trim();
   const conMoneda = traeMoneda(sinPct);
-  if (conPct && conMoneda) return { ok: false, motivo: "Revisa la comisión: escribe un porcentaje (5 %) o un monto ($15.000), no las dos cosas." };
+  if (conPct && conMoneda) return { ok: false, motivo: `Revisa la comisión: escribe un porcentaje (${ejemplo}) o un monto ($${operacion === "alquiler" ? "1.500" : "15.000"}), no las dos cosas.` };
   if (cifraAmbigua(sinPct) && !(conPct || conMoneda)) return { ok: false, motivo: `Revisa la comisión: ${ambigua(sinPct, "el monto")} Si es un porcentaje, agrégale %: 4,5 %.` };
   const n = leerCifra(sinPct);
-  if (n === null || n === "invalido") return { ok: false, motivo: `Revisa la comisión. ${noEntendi(sinPct)} O un porcentaje: 5 %.` };
-  const esPorcentaje = conPct || (!conMoneda && !traeMiles(sinPct) && n <= PORCENTAJE_IMPLICITO_MAX);
-  if (esPorcentaje) {
-    if (n > 100) return { ok: false, motivo: "Revisa la comisión: el porcentaje va de 0 a 100, por ejemplo 5 %." };
+  if (n === null || n === "invalido") return { ok: false, motivo: `Revisa la comisión. ${noEntendi(sinPct)} O un porcentaje: ${ejemplo}.` };
+  const pelado = !conPct && !conMoneda && !traeMiles(sinPct);
+  if (conPct || (pelado && n <= PORCENTAJE_IMPLICITO_MAX)) {
+    if (n > 100) return { ok: false, motivo: `Revisa la comisión: el porcentaje va de 0 a 100, por ejemplo ${ejemplo}.` };
     return { ok: true, comision: redondear((precio * n) / 100), porcentaje: redondear(n) };
   }
   if (n > precio) {
-    return { ok: false, motivo: `La comisión no puede ser mayor que el precio (${montoContable(precio, moneda)}). Escribe el monto que ganaste o el porcentaje (5 %).` };
+    const tope = operacion === "alquiler" ? "un mes de renta" : "el precio";
+    return { ok: false, motivo: `La comisión no puede ser mayor que ${tope} (${montoContable(precio, moneda)}). Escribe el monto que ganaste o el porcentaje (${ejemplo}).` };
   }
   if (n > 0 && n < precio * PARTE_MINIMA_COMISION) {
     return {
       ok: false,
-      motivo: `Entendí una comisión de ${montoContable(n, moneda)}, que es ${partePequena(n / precio)} del precio. Escribe el monto completo o el porcentaje con %, por ejemplo 5 %.`,
+      motivo: `Entendí una comisión de ${montoContable(n, moneda)}, que es ${partePequena(n / precio)} ${deQue(operacion)}. Escribe el monto completo o el porcentaje con %, por ejemplo ${ejemplo}.`,
     };
+  }
+  if (operacion === "alquiler" && pelado && n <= 100) {
+    const [monto, parte] = [montoClaro(n, moneda), porcentaje(n)];
+    return { ok: false, motivo: `Revisa la comisión: «${crudo}» puede ser ${monto} o el ${parte} de la renta. Escribe ${monto} o ${parte}.` };
   }
   return { ok: true, comision: redondear(n), porcentaje: null };
 }
@@ -145,15 +160,18 @@ export function validarCierre(
   moneda: Moneda,
   contexto: ContextoCierre = {},
 ): { ok: true; precio: number; comision: number | null; porcentaje: number | null } | { ok: false; motivo: string } {
-  if (cifraAmbigua(precioTexto)) return { ok: false, motivo: `Revisa el precio: ${ambigua(precioTexto, "el precio")}` };
+  // Con el nombre que tiene el campo: en un alquiler no hay «precio final».
+  const alquiler = contexto.operacion === "alquiler";
+  const campo = alquiler ? "la renta" : "el precio";
+  if (cifraAmbigua(precioTexto)) return { ok: false, motivo: `Revisa ${campo}: ${ambigua(precioTexto, campo)}` };
   const precio = leerCifra(precioTexto);
-  if (precio === null) return { ok: false, motivo: "Escribe el precio final." };
-  if (precio === "invalido") return { ok: false, motivo: `Revisa el precio. ${noEntendi(precioTexto)}` };
-  if (precio <= 0) return { ok: false, motivo: "El precio final tiene que ser mayor que cero." };
+  if (precio === null) return { ok: false, motivo: alquiler ? "Escribe la renta de cada mes." : "Escribe el precio final." };
+  if (precio === "invalido") return { ok: false, motivo: `Revisa ${campo}. ${noEntendi(precioTexto)}` };
+  if (precio <= 0) return { ok: false, motivo: `${alquiler ? "La renta" : "El precio final"} tiene que ser mayor que cero.` };
   const final = redondear(precio);
   const increible = precioIncreible(final, moneda, contexto);
-  if (increible) return { ok: false, motivo: increible };
-  const comision = leerComision(comisionTexto, final, moneda);
+  if (increible) return { ok: false, motivo: alquiler ? increible.replace("no parece el precio final. Escríbelo completo", "no parece la renta de cada mes. Escríbela completa") : increible };
+  const comision = leerComision(comisionTexto, final, moneda, contexto.operacion ?? null);
   if (!comision.ok) return comision;
   return { ok: true, precio: final, comision: comision.comision, porcentaje: comision.porcentaje };
 }
@@ -188,7 +206,7 @@ export function previaComision(e: {
   if (cifraAmbigua(e.precio)) return null;
   const precio = leerCifra(e.precio);
   if (typeof precio !== "number" || precio <= 0) return null;
-  const leida = leerComision(e.comision, precio, e.moneda);
+  const leida = leerComision(e.comision, precio, e.moneda, e.operacion);
   if (!leida.ok) return { texto: leida.motivo, error: true };
   if (leida.comision === null) {
     const queda = e.actual ? comisionAlCorregir(e.actual, { precio, moneda: e.moneda, operacion: e.operacion }) : null;
@@ -197,8 +215,9 @@ export function previaComision(e: {
     const regla = e.operacion === "alquiler" ? "un mes de renta" : porcentaje(e.comisionPct);
     return { texto: `Se calcula: ${montoContable(estimada, e.moneda)} (${regla})`, error: false };
   }
-  const pct = leida.porcentaje ?? (leida.comision / precio) * 100;
-  return { texto: `= ${montoContable(leida.comision, e.moneda)} (${porcentaje(pct)} del precio)`, error: false };
+  const pct = redondear(leida.porcentaje ?? (leida.comision / precio) * 100);
+  const parte = e.operacion === "alquiler" && pct === 100 ? "un mes de renta" : `${porcentaje(pct)} ${deQue(e.operacion)}`;
+  return { texto: `= ${montoContable(leida.comision, e.moneda)} (${parte})`, error: false };
 }
 
 /** La etiqueta del campo: "Tu comisión: % o monto. Vacía: 5 %" (en alquiler, "un mes de renta"). */

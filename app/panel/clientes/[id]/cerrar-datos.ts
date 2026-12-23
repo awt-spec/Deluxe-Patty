@@ -3,7 +3,7 @@ import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { fechaCierre, type Cliente, type FilaCasa, type FilaVisita } from "@/lib/crm/cartera";
 import { contextoDe } from "@/lib/crm/cerrar";
 import { comisionAlCorregir, montoAlto, PARTE_MINIMA_LISTA, validarCierre } from "@/lib/crm/cierre";
-import { liquidacionCierre, type FilaContable } from "@/lib/crm/contable";
+import { liquidacionCierre, montoClaro, porcentaje, redondear, type FilaContable } from "@/lib/crm/contable";
 import { cifraAmbigua, leerCifra, monedaDe, type Moneda } from "@/lib/crm/dinero";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
@@ -174,6 +174,19 @@ export function pistaDeOferta(d: DatosCierre, casa: string | null, escrito: stri
 
 /** El cierre de ahora, para saber si la comisión vacía se queda igual o se vuelve a calcular. null si se está anotando. */
 export const cierreActual = (d: DatosCierre) => (d.cierre && seCorrige(d) ? { ...d.cierre, operacion: operacionDe(d, d.cierre.casa) } : null);
+
+/**
+ * La comisión con la que se abre el campo al corregir: la que ya tenía, como se escribe. Vacío, un precio nuevo la calculaba otra vez con
+ * la de siempre y quien había cobrado el 4 % aparecía con el 5 %. En un alquiler, el campo vacío ya quiere decir un mes de renta.
+ */
+export function comisionEnElCampo(d: DatosCierre): string {
+  const c = cierreActual(d);
+  if (!c || !c.precio || c.comision === null || (c.operacion === "alquiler" && c.comision === c.precio)) return "";
+  // Un porcentaje solo si es redondo («4 %», «4,5 %») y da ese mismo monto: 14.500 no es «3,9 %».
+  const pct = Math.round((c.comision / c.precio) * 1000) / 10;
+  if (redondear((c.precio * pct) / 100) === redondear(c.comision)) return porcentaje(pct);
+  return c.comision <= 100 ? montoClaro(c.comision, c.moneda) : enElCampo(c.comision);
+}
 
 /** La cuenta con lo que va escrito, o null mientras no se entienda. */
 export function cuentaDelCierre(d: DatosCierre, e: { casa: string | null; precio: string; moneda: Moneda; comision: string }): FilaContable[] | null {

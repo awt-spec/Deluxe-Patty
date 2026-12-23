@@ -4,11 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { IconoAsistente, IconoEnviar, IconoMicrofono } from "@/app/panel/iconos";
 import { IconoDeshacer } from "@/app/panel/redes/iconos";
 import { COMPUTADORA, useMedia } from "@/app/panel/redes/navegador";
+import { porQueNoSalio } from "@/app/panel/redes/pedido";
 import { avisar } from "@/app/panel/ui/aviso-flotante";
 import { Hoja } from "@/app/panel/ui/hoja";
 import { Tarjeta } from "@/app/panel/ui/piezas";
 import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
-import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { resumenListo } from "@/lib/panel/movil";
 import { MAX_PEDIDO, type PestanaChat, type TurnoChat } from "@/lib/redes/chat";
 import { guardarEnNavegador } from "@/lib/redes/guardado-estratega";
@@ -120,7 +120,7 @@ export function PideseloAPatty(p: PropsPideselo) {
     try {
       responder(await hacer());
     } catch (e) {
-      responder({ texto: mensajeDeFalla(clasificarFalla(e, { enLinea: navigator.onLine }), "hacerlo"), error: true });
+      responder({ texto: porQueNoSalio(e, "hacerlo"), error: true });
     } finally {
       setPensando(false);
     }

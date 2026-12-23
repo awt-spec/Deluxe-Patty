@@ -24,7 +24,7 @@ export function useDiaPrevisto({ fecha, hora, minutos, casa, visita }: Elegido) 
   return { ...consulta, hay: clave !== null, dia: clave ? consulta.datos : null };
 }
 
-export function ComoQueda({ dia: { dia, hay, alDia, falla, reintentar }, quien }: { dia: ReturnType<typeof useDiaPrevisto>; /** De quién es la que se agenda. */ quien: string }) {
+export function ComoQueda({ dia: { dia, hay, alDia, falla, reintentar }, quien }: { dia: ReturnType<typeof useDiaPrevisto>; /** De quién es la que se agenda; null, todavía no se sabe. */ quien: string | null }) {
   return (
     <Tarjeta titulo="Cómo queda ese día" apoyo={dia ? mayuscula(dia.dia) : undefined} className="u-visita-queda" sinRelleno={!!dia}>
       {falla ? (
@@ -46,8 +46,8 @@ export function ComoQueda({ dia: { dia, hay, alDia, falla, reintentar }, quien }
                 <span className="u-visita-parada-hora">{p.hora}</span>
                 <span className="u-visita-parada-texto">
                   <strong>
-                    {p.esta ? mayuscula(quien) : p.quien}
-                    {p.esta && <span className="u-oculto"> (esta visita)</span>}
+                    {p.esta ? (quien ? mayuscula(quien) : "Esta visita") : p.quien}
+                    {p.esta && quien && <span className="u-oculto"> (esta visita)</span>}
                   </strong>
                   <span className="u-suave">{[p.donde, `hasta ${p.hasta}`].filter(Boolean).join(" · ")}</span>
                   {p.salida && (

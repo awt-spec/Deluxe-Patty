@@ -5,6 +5,7 @@ import type { Propiedad } from "../datos/tipos";
 import type { Marca } from "../fichas/marca";
 import { errorSeguro } from "../monitoreo/errores";
 import type { AjustesImagen } from "./ajustes-imagen";
+import { legibleSobre } from "./estilo-video";
 import { fotoParaDibujar, logoParaDibujar, type MotivoFoto } from "./foto-imagen";
 import { datosCortos, etiquetaCasa, precioCasa, TAMANOS, type Formato } from "./texto";
 
@@ -99,9 +100,10 @@ export async function imagenRedes(opciones: {
           )}
         </div>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: vertical ? "56px 64px" : "34px 56px", gap: vertical ? 22 : 12, color: c.profundo }}>
-          <div style={{ display: "flex", fontSize: vertical ? 32 : 26, color: c.soporte, letterSpacing: 1 }}>{etiquetaCasa(p).toUpperCase()}</div>
+          <div style={{ display: "flex", fontSize: vertical ? 32 : 26, color: legibleSobre(c.soporte, c.base, c.profundo, 4.5), letterSpacing: 1 }}>{etiquetaCasa(p).toUpperCase()}</div>
           <div style={{ display: "flex", fontFamily: "Playfair", fontSize: vertical ? 64 : 50, lineHeight: 1.12 }}>{ajustes.titulo}</div>
-          {precioTexto && <div style={{ display: "flex", fontSize: vertical ? 64 : 52, fontWeight: 600, color: c.principal }}>{precioTexto}</div>}
+          {/* En el teléfono el precio se ve chico: un dorado claro sobre crema no se lee. */}
+          {precioTexto && <div style={{ display: "flex", fontSize: vertical ? 64 : 52, fontWeight: 600, color: legibleSobre(c.principal, c.base, c.profundo, 4.5) }}>{precioTexto}</div>}
           {datos.length > 0 && <div style={{ display: "flex", fontSize: vertical ? 34 : 28 }}>{datos.join("  ·  ")}</div>}
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: vertical ? 220 : 130, padding: "0 56px", background: fondoLogo, color: c.base }}>

@@ -58,7 +58,10 @@ export function AgregarCasa({ elegidas, cliente, faltan, opciones, sugeridas }: 
                   <span className="u-comparar-mini">{c.portada ? <Miniatura src={c.portada} ancho={160} loading="lazy" decoding="async" /> : <IconoCamara tamano={18} />}</span>
                   <span className="u-comparar-sugerida-texto">
                     <strong>{c.titulo}</strong>
-                    <span>{[enCuanto(c), c.zona].filter(Boolean).join(" · ")}</span>
+                    <span className="u-comparar-sugerida-datos">
+                      <span>{enCuanto(c)}</span>
+                      {c.zona && <span>{c.zona}</span>}
+                    </span>
                     {porque && <small>{porque}</small>}
                   </span>
                   <IconoAgregar tamano={18} />

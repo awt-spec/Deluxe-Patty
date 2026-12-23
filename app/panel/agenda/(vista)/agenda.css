@@ -391,6 +391,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--u-hueco);
 }
+/* Junto a un renglón largo el enlace se encogía hasta partirse en dos. */
+.u-agenda-lados .u-tarjeta-cabeza .u-enlace {
+  white-space: nowrap;
+}
 .u-agenda-libres .u-fila-detalle {
   white-space: normal;
 }

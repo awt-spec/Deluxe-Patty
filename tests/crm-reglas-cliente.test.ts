@@ -6,7 +6,7 @@ import { abrirVuelta, sellarVuelta } from "@/lib/crm/deshacer";
 import { noEntendi, NO_ENTENDI_MONTO } from "@/lib/crm/dinero";
 import { nombreCorto } from "@/lib/crm/etapas";
 import { avisoRecordatorio, leerDias, planearCumplido } from "@/lib/crm/seguimiento";
-import { previaDeUnir, type ClienteParaUnir } from "@/lib/crm/unir";
+import { planDeUnir, previaDeUnir, type ClienteParaUnir } from "@/lib/crm/unir";
 import { avisoCanceladas, avisoLeQuedan, visitasQueVienen } from "@/lib/crm/visitas-canceladas";
 
 // Las reglas de un cliente que se ven mejor sin pasar por la acción (las acciones están en tests/acciones/clientes-*.test.ts).
@@ -127,6 +127,10 @@ describe("previaDeUnir: qué queda de cada uno", () => {
     motivo_perdida: null,
     seguimiento_fecha: null,
     seguimiento_nota: null,
+    busca: {},
+    propiedad_interes_id: null,
+    oferta_monto: null,
+    oferta_moneda: "USD",
     cierre_propiedad_id: null,
     cierre_precio: null,
     cierre_comision: null,
@@ -164,6 +168,86 @@ describe("previaDeUnir: qué queda de cada uno", () => {
       Etapa: ["Cerró", "b", "el otro estaba en Interesado"],
       Venta: ["$372.000", "b", null],
       Recordatorio: [null, null, "se quita: ya terminó"],
+    });
+  });
+
+  describe("el negocio que queda es el de uno solo", () => {
+    const casas = new Map([
+      ["escazu", { titulo: "Casa en Escazú", operacion: "venta" }],
+      ["belen", { titulo: "Casa en Belén", operacion: "venta" }],
+      ["lindora", { titulo: "Apartamento en Lindora", operacion: "alquiler" }],
+    ]);
+    const queda = (a: Partial<ClienteParaUnir>, b: Partial<ClienteParaUnir>) => {
+      const p = planDeUnir(uno(a), otro(b), { ...e, casas });
+      if (!p.puede) throw new Error(p.motivo);
+      const renglon = (dato: string) => p.renglones.filter((r) => r.dato === dato).map((r) => [r.queda?.replace(/\u00a0/g, " ") ?? null, r.ojo?.replace(/\u00a0/g, " ") ?? null])[0];
+      return { a: p.a, b: p.b, busca: renglon("Qué busca"), casa: renglon("Le interesa"), oferta: renglon("Oferta") };
+    };
+
+    it("la oferta se queda con su casa: antes quedaba la casa de uno con lo que ofreció el otro por la suya", () => {
+      const r = queda({ propiedad_interes_id: "escazu" }, { etapa: "negociando", propiedad_interes_id: "belen", oferta_monto: 360_000 });
+      expect(r.casa).toEqual(["Casa en Belén", "«Casa en Escazú» pasa a las notas"]);
+      expect(r.oferta).toEqual(["$360.000", null]);
+      expect(r.a).toMatchObject({ propiedad_interes_id: "belen", oferta_monto: 360_000 });
+      expect(r.b.notas).toBe("También le interesaba: Casa en Escazú");
+    });
+
+    it("con dos ofertas queda la de quien va más adelante y la otra pasa a las notas, cada una en su moneda", () => {
+      const r = queda(
+        { etapa: "visita", propiedad_interes_id: "escazu", oferta_monto: "350000.00", notas: "Le gusta la luz" },
+        { etapa: "negociando", propiedad_interes_id: "belen", oferta_monto: 172_000_000, oferta_moneda: "CRC" },
+      );
+      expect(r.oferta).toEqual(["₡172.000.000", "la de $350.000 pasa a las notas"]);
+      expect(r.a).toMatchObject({ propiedad_interes_id: "belen", oferta_monto: 172_000_000, oferta_moneda: "CRC" });
+      expect(r.b.notas).toBe("También ofreció $350.000 por Casa en Escazú");
+      // La misma en los dos no se repite.
+      const igual = { etapa: "negociando" as const, propiedad_interes_id: "belen", oferta_monto: 360_000 };
+      expect(queda(igual, { ...igual, oferta_monto: "360000.00" })).toMatchObject({ a: {}, b: {}, oferta: ["$360.000", null] });
+    });
+
+    it("a quien ya cerró, o sigue activo, no se le pega la oferta del que se dio por perdido", () => {
+      const vieja = { etapa: "perdido" as const, propiedad_interes_id: "belen", oferta_monto: 300_000 };
+      const r = queda({ etapa: "visita", propiedad_interes_id: "escazu" }, vieja);
+      expect(r.a).not.toHaveProperty("oferta_monto");
+      // La función de la base la copiaría: por eso se le quita al que se une.
+      expect(r.b).toMatchObject({ oferta_monto: null, notas: "También ofreció $300.000 por Casa en Belén" });
+      expect(r.oferta).toEqual([null, "la de $300.000 pasa a las notas"]);
+      const cerro = { etapa: "cerrado" as const, cierre_at: "2026-08-10T15:00:00Z", cierre_precio: 372_000 };
+      expect(queda(cerro, { etapa: "negociando", propiedad_interes_id: "belen", oferta_monto: 300_000 }).b).toMatchObject({ propiedad_interes_id: null, oferta_monto: null });
+    });
+
+    it("si no ha ofrecido nadie, la casa de quien va más adelante o, si no tiene, la del otro", () => {
+      expect(queda({ propiedad_interes_id: "escazu" }, { etapa: "visita", propiedad_interes_id: "belen" }).casa).toEqual(["Casa en Belén", "«Casa en Escazú» pasa a las notas"]);
+      expect(queda({}, { propiedad_interes_id: "belen" })).toMatchObject({ casa: ["Casa en Belén", null], b: {} });
+      expect(queda({ etapa: "visita", propiedad_interes_id: "belen" }, {})).toMatchObject({ casa: ["Casa en Belén", null], a: {}, b: {} });
+    });
+
+    it("lo que busca se completa con lo del otro; lo que no cabe pasa a las notas", () => {
+      const r = queda({ busca: { operacion: "venta", zonas: ["Escazú"], presupuesto_max: 500_000, moneda: "USD" } }, { busca: { operacion: "venta", zonas: ["Santa Ana"], habitaciones: 3 } });
+      expect(r.busca).toEqual(["Compra · Santa Ana, Escazú · hasta $500.000 · 3 cuartos", null]);
+      expect(r.b).toEqual({});
+      const dos = queda({ busca: { operacion: "venta", presupuesto_max: 500_000, moneda: "USD" } }, { busca: { operacion: "venta", presupuesto_max: 210_000_000, moneda: "CRC" } });
+      expect(dos.busca).toEqual(["Compra · hasta $500.000", "«Compra · hasta ₡210.000.000» pasa a las notas"]);
+      expect(dos.a).not.toHaveProperty("busca");
+      expect(dos.b.notas).toBe("También buscaba: Compra · hasta ₡210.000.000");
+      // El monto de uno nunca queda con la moneda del otro.
+      expect(queda({ busca: { operacion: "venta", moneda: "USD" } }, { busca: { presupuesto_max: 210_000_000, moneda: "CRC" } }).busca).toEqual(["Compra · hasta ₡210.000.000", null]);
+    });
+
+    it("uno compra y el otro alquila: no se mezclan (el presupuesto de una renta no sirve para comprar)", () => {
+      const compra = { busca: { operacion: "venta" as const, zonas: ["Escazú"] } };
+      const alquila = { busca: { operacion: "alquiler" as const, presupuesto_max: 2_800, moneda: "USD" as const }, propiedad_interes_id: "lindora" };
+      const r = queda(compra, { ...alquila, etapa: "visita" });
+      expect(r.busca).toEqual(["Alquiler · hasta $2.800", "«Compra · Escazú» pasa a las notas"]);
+      expect(r.casa).toEqual(["Apartamento en Lindora", null]);
+      expect(r.a).toMatchObject({ busca: alquila.busca, propiedad_interes_id: "lindora" });
+      expect(r.b.notas).toBe("También buscaba: Compra · Escazú");
+      const otra = queda({ ...compra, etapa: "visita" }, alquila);
+      expect(otra.busca).toEqual(["Compra · Escazú", "«Alquiler · hasta $2.800» pasa a las notas"]);
+      expect(otra.casa).toEqual([null, "«Apartamento en Lindora» pasa a las notas"]);
+      expect(otra.b).toMatchObject({ busca: {}, propiedad_interes_id: null, notas: "También buscaba: Alquiler · hasta $2.800\nTambién le interesaba: Apartamento en Lindora" });
+      // Tampoco si solo se sabe por la casa que le interesa.
+      expect(queda({ etapa: "visita", propiedad_interes_id: "escazu" }, { busca: alquila.busca }).busca).toEqual([null, "«Alquiler · hasta $2.800» pasa a las notas"]);
     });
   });
 

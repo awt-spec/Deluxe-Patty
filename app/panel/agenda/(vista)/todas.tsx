@@ -49,7 +49,6 @@ const NADA: Record<Ver, string> = {
 const POCAS = 6;
 
 export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: PropsVista) {
-  const zona = corredor.zona_horaria;
   const [lista, casas] = await Promise.all([leerLista(supabase, corredor, pedido, hoy), casasConVisitas(supabase, corredor)]);
   const { visitas, casa, desde } = lista;
   const cuenta = cuantasEn(visitas, ahora);

@@ -7,11 +7,11 @@ import { Miniatura } from "@/app/panel/miniatura";
 import { BotonCompartir, usePuedeCompartir } from "@/app/panel/redes/copiar-compartir";
 import { IconoDescargar, IconoDeshacer, IconoMusica, IconoPausa, IconoReproducir, IconoVarita } from "@/app/panel/redes/iconos";
 import { COMPUTADORA, suavidad } from "@/app/panel/redes/navegador";
+import { porQueNoSalio } from "@/app/panel/redes/pedido";
 import { avisar } from "@/app/panel/ui/aviso-flotante";
 import { Dialogo } from "@/app/panel/ui/dialogo";
 import { Enlace, Medidor, Nota, Tarjeta } from "@/app/panel/ui/piezas";
 import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
-import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { aplicarVideo, sugerenciasDe, type EstadoVideo, type TurnoChat } from "@/lib/redes/chat";
 import { nombreDeArchivo } from "@/lib/redes/compartir";
 import { COLORES_NEUTROS, ESTILOS_LISTA, ESTILOS_VIDEO, coloresDelVideo, estiloPorDefecto, type EstiloVideo } from "@/lib/redes/estilo-video";
@@ -237,7 +237,7 @@ export function PanelVideo({ d, opciones, activa, guardar }: { d: DatosEstudio; 
         cambiarCon({ ...antes, escenas: aplicarGuion(antes.escenas, r.escenas, conFotos.map(comoFoto)) }, r.aviso ?? "Listo el guion: revisa el orden y los textos. Puedes cambiar lo que quieras.");
       } else setError(r.motivo);
     } catch (e) {
-      setError(mensajeDeFalla(clasificarFalla(e, { enLinea: navigator.onLine }), "proponer el guion"));
+      setError(porQueNoSalio(e, "proponer el guion"));
     }
     setPensando(false);
   };

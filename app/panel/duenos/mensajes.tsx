@@ -25,6 +25,24 @@ interface Preparados {
 
 /** Lo preparado se queda mientras no se recargue la página: cerrar la ficha no pierde lo escrito. */
 const GUARDADOS = new Map<string, Preparados>();
+/** Los que Patty está preparando: cerrar la ficha y volver a abrirla los sigue esperando, sin pedirlos (ni gastar) otra vez. */
+const EN_CAMINO = new Map<string, Promise<string | null>>();
+
+/** Los pide y los guarda. Devuelve el motivo si no se pudo. */
+function preparar(id: string): Promise<string | null> {
+  const ya = EN_CAMINO.get(id);
+  if (ya) return ya;
+  const pedido = crearMensajesDueno(id)
+    .then((r) => {
+      if (!r.ok) return r.motivo;
+      // Lo escrito mientras tanto también cuenta: se lee de lo guardado, no de cuando se tocó el botón.
+      GUARDADOS.set(id, { mensajes: r.mensajes, antes: GUARDADOS.get(id)?.mensajes ?? null, aviso: r.aviso });
+      return null;
+    })
+    .finally(() => EN_CAMINO.delete(id));
+  EN_CAMINO.set(id, pedido);
+  return pedido;
+}
 
 export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde la lista: empieza sin otro toque. */ deUna: boolean }) {
   const { asistente } = useDuenos();
@@ -41,10 +59,9 @@ export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde
     setError(null);
     empezar(async () => {
       try {
-        const r = await crearMensajesDueno(d.id);
-        if (!r.ok) return setError(r.motivo);
-        // Lo escrito mientras tanto también cuenta: se lee de lo guardado, no de cuando se tocó el botón.
-        guardar({ mensajes: r.mensajes, antes: GUARDADOS.get(d.id)?.mensajes ?? null, aviso: r.aviso });
+        const motivo = await preparar(d.id);
+        if (motivo) setError(motivo);
+        else setP(GUARDADOS.get(d.id) ?? null);
       } catch (e) {
         unstable_rethrow(e);
         // Al recargar se pierden los que ya estaban, con lo que les haya cambiado.
@@ -55,10 +72,10 @@ export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde
   };
   const pedido = useRef(false);
   useEffect(() => {
-    if (!deUna || pedido.current || GUARDADOS.has(d.id)) return;
+    if (pedido.current || !(EN_CAMINO.has(d.id) || (deUna && !GUARDADOS.has(d.id)))) return;
     pedido.current = true;
     crear();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al abrir la ficha desde «que prepare el mensaje».
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una sola vez, al abrir la ficha desde «que prepare el mensaje» o mientras se preparan.
   }, []);
 
   const mensaje = p?.mensajes.find((m) => m.canal === canal);

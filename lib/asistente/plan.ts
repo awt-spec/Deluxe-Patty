@@ -135,15 +135,17 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
 
   // Lo que te espera en el panel.
   const escaladas = (datos.conversacionesEscaladas ?? []).map(sinFormato);
+  const sinContestar = (datos.sinContestar ?? []).map(sinFormato);
   const dudas = datos.dudasPendientes ?? 0;
   seccion([
-    (datos.borradoresPendientes > 0 || escaladas.length > 0 || dudas > 0) && "*Te esperan*",
-    datos.borradoresPendientes > 0 && `• ${plural(datos.borradoresPendientes, "respuesta", "respuestas")} por aprobar`,
+    (escaladas.length > 0 || sinContestar.length > 0 || datos.borradoresPendientes > 0 || dudas > 0) && "*Te esperan*",
     escaladas.length > 0 && `• Quieren hablar contigo (${escaladas.length}): ${lista(escaladas, 3)}`,
+    sinContestar.length > 0 && `• Sin contestar (${sinContestar.length}): ${lista(sinContestar, 3)}`,
+    datos.borradoresPendientes > 0 && `• ${plural(datos.borradoresPendientes, "respuesta", "respuestas")} por aprobar`,
     dudas > 0 && `• ${plural(dudas, "pregunta que no supe contestar", "preguntas que no supe contestar")}`,
   ]);
 
-  // El negocio: ofertas, lo ganado en el mes, prospectos y dueños nuevos.
+  // El negocio: ofertas, lo ganado en el mes, clientes y dueños nuevos.
   const ofertas = datos.ofertas ?? [];
   const enOferta = sumar(ofertas);
   const ganado = ganadoDelMes(datos, ahora, zona);
@@ -154,7 +156,7 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
     hayMonto(enOferta) && `• Ofertas en negociación (${ofertas.length}): ${porMoneda(enOferta)}`,
     ganado.cierres > 0 &&
       `• Ganado este mes: ${hayMonto(ganado.montos) ? `${porMoneda(ganado.montos)} (${plural(ganado.cierres, "cierre", "cierres")})` : plural(ganado.cierres, "cierre", "cierres")}`,
-    prospectos.length > 0 && `• Prospectos nuevos (${prospectos.length}): ${lista(prospectos, 3)}`,
+    prospectos.length > 0 && `• Clientes nuevos (${prospectos.length}): ${lista(prospectos, 3)}`,
     duenos > 0 && `• ${plural(duenos, "dueño directo nuevo", "dueños directos nuevos")} esta semana`,
   ]);
 
@@ -173,15 +175,15 @@ export const MAX_RESUMEN_PLAN = 300;
 export function resumenPlan(corredor: Corredor, datos: DatosPlan): string {
   const n = (x: number | undefined) => x ?? 0;
   const seg = Math.max(n(datos.seguimientosTotal), (datos.seguimientos ?? []).length);
+  const esperan = (datos.conversacionesEscaladas ?? []).length + (datos.sinContestar ?? []).length;
   const partes = [
     plural((datos.citasHoy ?? []).length, "visita hoy", "visitas hoy"),
     (datos.visitasSinResultado ?? []).length && plural(datos.visitasSinResultado.length, "visita de ayer por anotar", "visitas de ayer por anotar"),
     seg && `${seg} por llamar`,
-    (datos.sinRespuesta ?? []).length && plural(datos.sinRespuesta.length, "cliente sin contestar", "clientes sin contestar"),
+    (datos.sinRespuesta ?? []).length && plural(datos.sinRespuesta.length, "cliente que no contesta", "clientes que no contestan"),
     n(datos.borradoresPendientes) && `${datos.borradoresPendientes} por aprobar`,
-    (datos.conversacionesEscaladas ?? []).length &&
-      plural(datos.conversacionesEscaladas.length, "cliente esperando tu respuesta", "clientes esperando tu respuesta"),
-    (datos.prospectosNuevos ?? []).length && plural(datos.prospectosNuevos.length, "prospecto nuevo", "prospectos nuevos"),
+    esperan && plural(esperan, "cliente esperando tu respuesta", "clientes esperando tu respuesta"),
+    (datos.prospectosNuevos ?? []).length && plural(datos.prospectosNuevos.length, "cliente nuevo", "clientes nuevos"),
     n(datos.duenosNuevos) && plural(datos.duenosNuevos, "dueño nuevo", "dueños nuevos"),
   ].filter((x): x is string => typeof x === "string");
   const armar = (p: string[]) =>

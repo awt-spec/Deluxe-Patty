@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { candidatosDe, parDe } from "@/app/panel/clientes/[id]/unir-datos";
 import type { ClienteParaUnir } from "@/lib/crm/unir";
 
-const E = { ahora: new Date("2026-12-23T18:00:00Z"), zona: "America/Costa_Rica" };
+const E = { ahora: new Date("2026-12-23T18:00:00Z"), zona: "America/Costa_Rica", casas: new Map([["belen", { titulo: "Casa en Belén", operacion: "venta" }]]) };
 const cliente = (x: Partial<ClienteParaUnir> & { id: string }): ClienteParaUnir => ({
   nombre: "Natalia Quesada",
   telefono: "+50688880009",
@@ -16,6 +16,10 @@ const cliente = (x: Partial<ClienteParaUnir> & { id: string }): ClienteParaUnir 
   motivo_perdida: null,
   seguimiento_fecha: null,
   seguimiento_nota: null,
+  busca: {},
+  propiedad_interes_id: null,
+  oferta_monto: null,
+  oferta_moneda: "USD",
   cierre_propiedad_id: null,
   cierre_precio: null,
   cierre_comision: null,
@@ -72,6 +76,16 @@ describe("qué queda al unir dos fichas", () => {
     expect(de("b")).toMatchObject({ Nombre: "Naty Quesada", Teléfono: "+506 8888 0010", Correo: "a@ejemplo.com", Etapa: "Visita" });
     expect(Object.keys(de("a"))).not.toContain("Notas");
     expect(siQueda.a).toMatchObject({ pregunta: expect.stringMatching(/no se puede deshacer/) });
+  });
+  it("dice cuál casa y qué oferta quedan, y se calla si no hay", () => {
+    const a = cliente({ id: "a" });
+    const b = cliente({ id: "b", etapa: "negociando", propiedad_interes_id: "belen", oferta_monto: 360_000 });
+    const { siQueda } = parDe(a, b, E);
+    for (const id of ["a", "b"]) {
+      const q = siQueda[id]!;
+      expect(q.puede && q.renglones.filter((r) => r.dato === "Le interesa" || r.dato === "Oferta").map((r) => r.queda)).toEqual(["Casa en Belén", "$360.000"]);
+    }
+    expect(JSON.stringify(parDe(a, cliente({ id: "c" }), E))).not.toMatch(/Le interesa|Oferta|Qué busca/);
   });
   it("con dos ventas distintas no se puede, y dice por qué", () => {
     const venta = (id: string, precio: number) => cliente({ id, etapa: "cerrado", cierre_precio: precio, cierre_at: "2026-12-01T15:00:00Z" });
