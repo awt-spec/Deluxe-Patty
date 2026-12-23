@@ -48,8 +48,9 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const [medido, setMedido] = useState(false);
   /** Cuánto se enseña y la proporción del lienzo, a la que se acomoda todo. */
   const [como, setComo] = useState(SIN_MEDIR);
-  const telefono = como.medida.telefono === true;
+  const telefono = como.medida.telefono !== undefined;
   const [, setCuadro] = useState(0);
+  /** El que se señala con el ratón o el teclado; con el dedo, ninguno. */
   const [foco, setFoco] = useState<string | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   /** Lo que se ve y, en el mismo orden, a dónde va cada uno. */
@@ -142,7 +143,8 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const seguir = () => {
     detener();
     const cuadro = () => {
-      paso(grafo.current.nodos, grafo.current.aristas, arrastre.current?.id ?? null, como.forma);
+      if (!arrastre.current?.id) return detener();
+      paso(grafo.current.nodos, grafo.current.aristas, arrastre.current.id, como.forma);
       setCuadro((c) => c + 1);
       animando.current = requestAnimationFrame(cuadro);
     };
@@ -253,10 +255,10 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
     reacomodar();
   };
 
-  /** Con el teclado: lo que recibe el foco se trae a la vista. */
+  /** Con el teclado: lo que recibe el foco se señala y se trae a la vista. */
   const alEnfocar = (e: React.FocusEvent, n: Nodo) => {
-    setFoco(n.id);
     if (!e.currentTarget.matches(":focus-visible")) return;
+    setFoco(n.id);
     const dentro = n.x > vista.x + 60 && n.x < vista.x + vista.w - 60 && n.y > vista.y + 40 && n.y < vista.y + vista.h - 40;
     if (dentro) return;
     auto.current = false;
@@ -337,7 +339,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
               transform={`translate(${r1(n.x)} ${r1(n.y)})`}
               onPointerDown={(e) => alPresionar(e, n.id)}
               onPointerUp={(e) => alSoltar(e, n)}
-              onPointerEnter={() => setFoco(n.id)}
+              onPointerEnter={(e) => e.pointerType !== "touch" && setFoco(n.id)}
               onPointerLeave={() => setFoco(null)}
               onFocus={(e) => alEnfocar(e, n)}
               onBlur={() => setFoco(null)}

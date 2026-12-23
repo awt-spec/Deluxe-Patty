@@ -6,7 +6,7 @@ export interface EstadoFormularioU {
   pendiente: boolean;
   /** Lo que se mandó, para que solo el botón tocado diga "Guardando…". */
   datos: FormData | null;
-  error: { texto: string; campo?: string; seguir?: string; enlace?: { href: string; texto: string } } | null;
+  error: { texto: string; campo?: string; seguir?: string; enlace?: { href: string; texto: string }; recargar?: boolean } | null;
   /** Ya está corrigiendo el campo del error: su motivo deja de verse. */
   corrigiendo?: boolean;
   /** Para los campos que cambian sin escribir (elegir de una lista). */

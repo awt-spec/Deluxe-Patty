@@ -182,7 +182,7 @@ function pistaDe(id: Atender, suyas: Casa[]): string {
     case "anuncio": {
       // Lo que más urge de ellos; si a todas les falta, eso ya lo dice el nombre.
       const [vencidos, listos, pausados] = (["vencido", "preparado", "pausado"] as const).map((s) => suyas.filter((c) => c.anuncio.situacion === s).length) as [number, number, number];
-      return vencidos ? plural(vencidos, "vencido", "vencidos") : listos ? `${listos} por publicar` : pausados ? plural(pausados, "pausado", "pausados") : "Prepáralos";
+      return vencidos ? plural(vencidos, "vencido", "vencidos") : listos ? `${listos} por publicar` : pausados ? plural(pausados, "pausado", "pausados") : suyas.length === 1 ? "Prepáralo" : "Prepáralos";
     }
     case "falta": {
       // Lo que más se repite primero; a la par, en el orden de importancia de cada casa.

@@ -1,6 +1,6 @@
 import { activa } from "../agenda/estado-visita";
 import { conPunto } from "../agenda/formato";
-import type { QueDecir } from "../agenda/mensaje-visita";
+import { mensajeVisita, type QueDecir } from "../agenda/mensaje-visita";
 import type { Moneda } from "../crm/dinero";
 import { nombreParaSaludar } from "../crm/como-saludar";
 import { montoClaro } from "../crm/contable";
@@ -172,6 +172,31 @@ export function comoAvisar(c: { nombre: string; chat: string | null; escribio: s
   if (!c.chat || !c.escribio) return { puede: false, porque: `${mayuscula(c.nombre)} no te ha escrito por aquí, y WhatsApp no deja escribirle primero.` };
   if (!sePuedeEscribir(c.escribio, ahora)) return { puede: false, porque: `${mayuscula(c.nombre)} te escribió hace más de un día, y WhatsApp ya no deja escribirle desde aquí.` };
   return { puede: true };
+}
+
+/** Lo que se le diría al cliente de una visita, y si desde aquí le llega: lo que enseñan las ventanas de confirmarla y de cancelarla. */
+export interface Avisarle {
+  /** El texto tal cual. */
+  mensaje: string;
+  como: ComoAvisar;
+  telefono: string;
+  /** "Laura", para las frases. */
+  quien: string;
+}
+
+export function avisarleDe(
+  que: QueDecir,
+  v: { inicio: string; cliente: { nombre: string | null; telefono: string }; casa: { titulo: string } | null; chat: string | null; escribio: string | null },
+  corredor: { zona_horaria: string; nombre_contacto: string },
+  ahora: Date,
+): Avisarle {
+  const quien = primerNombre(v.cliente);
+  return {
+    mensaje: mensajeVisita(que, { inicio: new Date(v.inicio), casa: v.casa?.titulo ?? null, zona: corredor.zona_horaria, quien: corredor.nombre_contacto }),
+    como: comoAvisar({ nombre: quien, chat: v.chat, escribio: v.escribio }, ahora),
+    telefono: v.cliente.telefono,
+    quien,
+  };
 }
 
 /** Qué dice el mensaje al agendar o al mover. */

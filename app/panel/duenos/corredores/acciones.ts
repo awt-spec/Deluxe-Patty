@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { telefonoBonito } from "@/lib/crm/perfil";
 import { nombreDistingue, normalizarNombre } from "@/lib/encuentra24/conocidos";
 import { leerCorredoresConocidos } from "@/lib/panel/formularios";
 import { bien, mal, type Resultado } from "@/lib/panel/resultado";
@@ -69,7 +70,7 @@ export async function quitarCorredor(f: FormData): Promise<Resultado> {
     .delete()
     .eq("corredor_id", corredor.id)
     .eq("id", String(f.get("id") ?? ""))
-    .select("nombre, telefono, empresa, anunciante_e24_id");
+    .select("nombre, telefono, empresa, anunciante_e24_id, created_at");
   if (error) {
     anotarError("error_quitar_conocido", corredor.id, error);
     return mal("No se pudo quitar. Vuelve a intentarlo.");
@@ -77,7 +78,8 @@ export async function quitarCorredor(f: FormData): Promise<Resultado> {
   revalidatePath(RUTA);
   const quitado = data?.[0];
   if (!quitado) return mal("Ese corredor ya no está en tu lista.");
-  return bien(`Quité a ${quitado.nombre ?? quitado.telefono ?? "ese corredor"}. Lo que publique desde ahora puede salir como dueño directo.`, {
+  const quien = quitado.nombre ?? (quitado.telefono ? telefonoBonito(quitado.telefono) : "ese corredor");
+  return bien(`Quité a ${quien}. Lo que publique desde ahora puede salir como dueño directo.`, {
     deshacer: Object.fromEntries(Object.entries(quitado).map(([k, v]) => [k, (v as string | null) ?? ""])),
   });
 }
@@ -88,10 +90,12 @@ export async function deshacerConocido(f: FormData): Promise<Resultado> {
   const dato = (k: string) => String(f.get(k) ?? "").trim() || null;
   const quitar = (dato("quitar") ?? "").split(",").filter((id) => ES_ID.test(id));
   const quitado = { nombre: dato("nombre"), telefono: dato("telefono"), empresa: dato("empresa"), anunciante_e24_id: dato("anunciante_e24_id") };
+  // Con su fecha vuelve a su lugar en la lista, no de primero.
+  const desde = Date.parse(dato("created_at") ?? "");
   if (!quitar.length && !quitado.nombre && !quitado.telefono && !quitado.anunciante_e24_id) return mal("No se pudo deshacer.");
   const { error } = quitar.length
     ? await supabase.from("corredores_bloqueados").delete().eq("corredor_id", corredor.id).in("id", quitar)
-    : await supabase.from("corredores_bloqueados").insert({ ...quitado, corredor_id: corredor.id });
+    : await supabase.from("corredores_bloqueados").insert({ ...quitado, corredor_id: corredor.id, ...(desde <= Date.now() && { created_at: new Date(desde).toISOString() }) });
   // Repetido: ya lo habían vuelto a agregar.
   if (error && error.code !== "23505") {
     anotarError("error_deshacer_conocido", corredor.id, error);

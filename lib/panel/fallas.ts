@@ -1,7 +1,7 @@
 // Por qué falló algo en el navegador, en palabras de todos los días. Lo usan la pantalla de error y los chats (Patty,
 // Apartar tiempo): nunca muestran el mensaje técnico crudo, solo un código corto para soporte.
 
-export type Falla = "sesion" | "sin-conexion" | "grande" | "generica";
+export type Falla = "sesion" | "sin-conexion" | "vieja" | "grande" | "generica";
 
 /** Error de redirección de Next (`redirect()` en una acción, o la del proxy con x-action-redirect). */
 function destinoDeRedireccion(e: unknown): string | null {
@@ -23,17 +23,22 @@ function esErrorDeRed(e: unknown): boolean {
   return e.name === "TypeError" && /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(e.message);
 }
 
+/** El panel se publicó de nuevo con esta página abierta: el servidor ya no conoce sus acciones o ya no tiene sus archivos. */
+const esDeOtraVersion = (e: unknown) => e instanceof Error && (e.name === "UnrecognizedActionError" || e.name === "ChunkLoadError");
+
 /**
  * Clasifica un error:
  * - `sesion`: la acción redirigió a /entrar, o el servidor contestó HTML en vez de la respuesta de la acción (lo que
  *   pasaba con la sesión vencida antes del arreglo del proxy).
  * - `sin-conexion`: el navegador dice que no hay red o el fetch no salió.
+ * - `vieja`: salió una versión nueva del panel. Repetir no sirve; recargar, sí.
  * - `grande`: el pedido pasó el límite de tamaño (Vercel o la acción) — solo si se mandaron archivos.
  * - `generica`: cualquier otra cosa.
  */
 export function clasificarFalla(e: unknown, ctx: { enLinea?: boolean; conArchivos?: boolean } = {}): Falla {
   if (esRedireccionAEntrar(e)) return "sesion";
   if (ctx.enLinea === false || esErrorDeRed(e)) return "sin-conexion";
+  if (esDeOtraVersion(e)) return "vieja";
   const mensaje = e instanceof Error ? e.message : "";
   if (ctx.conArchivos && /body exceeded|payload too large|request entity too large|413/i.test(mensaje)) return "grande";
   if (/unexpected response was received from the server/i.test(mensaje)) return ctx.conArchivos ? "grande" : "sesion";
@@ -47,6 +52,8 @@ export function mensajeDeFalla(f: Falla, accion = "mandar"): string {
       return "Tu sesión se cerró. Entra de nuevo y sigues donde estabas.";
     case "sin-conexion":
       return `Parece que no hay conexión. No se pudo ${accion}; lo que escribiste sigue aquí cuando vuelva.`;
+    case "vieja":
+      return "El panel se actualizó y esta página quedó vieja. Recárgala para seguir.";
     case "grande":
       return "Los archivos pesan demasiado para mandarlos juntos. Manda menos o más livianos.";
     default:

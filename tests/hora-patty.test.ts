@@ -90,7 +90,7 @@ describe("la demo cuenta el plan de verdad", () => {
     ]);
     const contextoDe = async (datos: object) => (await contexto(datos)).replace("Clientes que esperan respuesta ahora: ninguno.", esperan);
     const r = respuestaPattyDemo(await contextoDe({ ...plan, dudasPendientes: 4 }), pregunta);
-    expect(r).toContain("### Te esperan (2)\n• Respuesta lista para Rosa Ficticia (hace 3\u00a0h)\n• Juan Ficticio escribió y nadie le ha contestado (ayer)\n• 4 preguntas que no supe contestar");
+    expect(r).toContain("### Te esperan (2)\n• Respuesta lista para Rosa Ficticia (hace\u00a03\u00a0h)\n• Juan Ficticio escribió y nadie le ha contestado (ayer)\n• 4 preguntas que no supe contestar");
     expect(r).not.toContain("por aprobar");
     // Si pregunta por los que esperan, van primero.
     expect(r.indexOf("### Te esperan") < r.indexOf("### Para hoy")).toBe(pregunta.includes("espera"));

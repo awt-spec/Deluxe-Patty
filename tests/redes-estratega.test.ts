@@ -88,7 +88,8 @@ describe("Calculadora de la pauta", () => {
   });
 
   it("el gasto se compara con la comisión solo en la misma moneda", () => {
-    expect(contraComision(252, casa, 5)).toMatchObject({ comision: 62500, moneda: "USD", regla: "5%", pct: 0.4 });
+    expect(contraComision(252, casa, 5)).toMatchObject({ comision: 62500, moneda: "USD", regla: "5 %", pct: 0.4 });
+    expect(contraComision(252, casa, 3.5)?.regla).toBe("3,5 %");
     // En colones no se convierte: se dice la comisión y nada más.
     expect(contraComision(252, { ...casa, moneda: "CRC", precio: 90_000_000 }, 4)).toMatchObject({ comision: 3_600_000, moneda: "CRC", pct: null });
     expect(contraComision(49, { ...casa, operacion: "alquiler", precio: 2800 }, 5)).toMatchObject({ comision: 2800, regla: "un mes de renta", pct: 1.8 });

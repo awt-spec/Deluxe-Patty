@@ -6,7 +6,7 @@ import { useFalla } from "./panel/usar-falla";
 
 // Error fuera del panel (o en su marco): la misma pantalla amable, sin detalle técnico a la vista.
 export default function ErrorAparte({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const { falla, titulo, texto, nota, entrar, reintentar } = useFalla(error, reset);
+  const { falla, titulo, texto, nota, entrar, boton, reintentar } = useFalla(error, reset);
   const cerrada = falla === "sesion";
   return (
     <Aparte
@@ -21,7 +21,7 @@ export default function ErrorAparte({ error, reset }: { error: Error & { digest?
             </a>
           )}
           <button type="button" className="u-aparte-boton" data-tipo={cerrada ? undefined : "primario"} onClick={reintentar}>
-            Reintentar
+            {boton}
           </button>
           <a href="/panel" className="u-aparte-boton">
             Ir al inicio

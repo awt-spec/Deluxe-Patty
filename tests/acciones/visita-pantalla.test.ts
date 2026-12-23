@@ -82,6 +82,12 @@ describe("Lo principal de una visita es lo que toca ahora", () => {
     expect(html).not.toContain("Cómo llegar");
   });
 
+  it("está pasando: dice a qué hora termina, como se dice", async () => {
+    const ahora = (termina: string) => dibujar({ estado: "confirmada", inicio: local("2026-11-16T08:30"), fin: local(`2026-11-16T${termina}`) });
+    expect(await ahora("13:00")).toContain("Es ahora: termina a la 1:00 p. m.");
+    expect(await ahora("10:00")).toContain("Es ahora: termina a las 10:00 a. m.");
+  });
+
   it("no llegó: buscarle otro día para la misma casa; lo anotado se puede corregir", async () => {
     const html = await dibujar({ estado: "no_asistio", ...AYER });
     expect(partes(html)).toEqual({ arriba: ["Agendar otra"], abajo: ["Agendar otra"] });

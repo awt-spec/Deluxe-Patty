@@ -191,7 +191,9 @@ export function puntajePortada(f: FotoAnalizada, formato: "feed" | "historia"): 
 function mejorPortada(fotos: FotoAnalizada[], formato: "feed" | "historia"): FotoAnalizada | null {
   const candidatas = fotos.filter((f) => f.puntaje >= MIN_PORTADA);
   if (!candidatas.length) return null;
-  return candidatas.reduce((a, b) => (puntajePortada(b, formato) > puntajePortada(a, formato) ? b : a));
+  // Con el mismo puntaje abre un espacio de portada: la piscina antes que un cuarto.
+  const gana = (b: FotoAnalizada, a: FotoAnalizada) => puntajePortada(b, formato) - puntajePortada(a, formato) || Number(HEROE.has(b.espacio)) - Number(HEROE.has(a.espacio));
+  return candidatas.reduce((a, b) => (gana(b, a) > 0 ? b : a));
 }
 
 type Requisito = { espacios: Espacio[]; nombre: string };
@@ -236,13 +238,13 @@ export const ORDEN_CARRUSEL: Espacio[] = [
   "area_social",
   "cocina",
   "comedor",
-  "terraza",
-  "piscina",
-  "jardin",
   "dormitorio_principal",
   "bano_principal",
   "dormitorio",
   "bano",
+  "terraza",
+  "jardin",
+  "piscina",
   "vista",
   "fachada",
   "terreno",

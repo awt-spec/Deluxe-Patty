@@ -6,10 +6,12 @@ import type { Parada } from "@/lib/agenda/ruta";
 import { zonaDeCasa } from "@/lib/agenda/ruta";
 import { resumenBusca } from "@/lib/crm/perfil";
 import { enlaceWhatsApp } from "@/lib/crm/propuestas";
+import type { Corredor } from "@/lib/datos/tipos";
 import type { MiDia, VisitaAgenda } from "@/lib/panel/agenda-datos";
 import { camino, datosDeCasa, diaDe, enlaceAgenda, enlaceMover, estadoDeVisita, hechosDelDia, noDaTiempo, nombreDe, plantones, rato, rutaEnMaps, sinPartir, tituloDeDia, yaVino } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
+import { avisarleDe, sinPartir as deUnTiron } from "@/lib/panel/visita-reglas";
 import { IconoAgenda, IconoAgregar, IconoAlerta, IconoCasa, IconoFlecha } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -91,15 +93,13 @@ export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: 
                   {ir.arreglo && <Enlace href={ir.arreglo.href}>{ir.arreglo.texto}</Enlace>}
                 </li>
               ),
-              <Visita key={visita.id} v={visita} parada={parada} elegida={visita.id === pedido.visita} fecha={pedido.fecha} zona={zona} ahora={ahora} />,
+              <Visita key={visita.id} v={visita} parada={parada} elegida={visita.id === pedido.visita} fecha={pedido.fecha} corredor={corredor} ahora={ahora} />,
             ];
           })}
           {vuelta && (
             <li className="u-agenda-camino">
               <IconoCarro tamano={18} />
-              <span>
-                Vuelves a {vuelta.a} cerca de {horaConArticulo(vuelta.hora, zona)} ({vuelta.minutos} min)
-              </span>
+              <span>{deUnTiron(`Vuelves a ${vuelta.a} cerca de ${horaConArticulo(vuelta.hora, zona)} (${vuelta.minutos} min)`)}</span>
             </li>
           )}
         </ol>
@@ -110,15 +110,18 @@ export function Ruta({ corredor, pedido, ahora, hoy, dia }: PropsVista & { dia: 
   );
 }
 
-function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; parada: Parada<VisitaAgenda> | null; elegida: boolean; fecha: string; zona: string; ahora: Date }) {
+function Visita({ v, parada, elegida, fecha, corredor, ahora }: { v: VisitaAgenda; parada: Parada<VisitaAgenda> | null; elegida: boolean; fecha: string; corredor: Corredor; ahora: Date }) {
+  const zona = corredor.zona_horaria;
   const nombre = nombreDe(v.cliente);
   const anotar = faltaAnotar(v, ahora);
+  const confirmar = faltaConfirmar(v, ahora);
   const viene = activa(v.estado) && !anotar;
   const lugar = viene && v.casa ? destino(v.casa) : null;
   const zonaCasa = v.casa && zonaDeCasa(v.casa);
   const busca = resumenBusca(v.cliente.busca);
   const ya = viene ? yaVino(v.antes, zona) : null;
-  const faltas = viene ? plantones(v.antes) : 0;
+  // Ya confirmada, no hay nada que pedir.
+  const faltas = confirmar ? plantones(v.antes) : 0;
   const visita = porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona);
   return (
     <li className="u-agenda-visita" data-tono={estadoDeVisita(v, ahora).tono} data-paso={viene ? undefined : "si"} data-elegida={elegida ? "si" : undefined}>
@@ -182,7 +185,7 @@ function Visita({ v, parada, elegida, fecha, zona, ahora }: { v: VisitaAgenda; p
 
         <div className="u-agenda-hacer">
           {(anotar || !activa(v.estado)) && <ComoTeFue visita={visita} tipo={anotar ? "suave" : undefined} chico />}
-          {faltaConfirmar(v, ahora) && <BotonConfirmar id={v.id} nombre={nombre} />}
+          {confirmar && <BotonConfirmar id={v.id} nombre={nombre} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />}
           {viene && (
             <span className="u-agenda-enlaces">
               {lugar && (

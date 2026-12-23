@@ -182,10 +182,12 @@ describe("lo que pide atención", () => {
   });
 
   it("de los anuncios, lo que más urge: vencidos, por publicar o, si a todas les falta, prepararlos", () => {
-    const pista = (...anuncios: ReturnType<typeof anuncio>[]) => contarAtencion(armar({ casas: [casa()], anuncios }), NADIE).find((g) => g.id === "anuncio")?.pista;
+    const pistaCon = (casas: ReturnType<typeof casa>[], ...anuncios: ReturnType<typeof anuncio>[]) => contarAtencion(armar({ casas, anuncios }), NADIE).find((g) => g.id === "anuncio")?.pista;
+    const pista = (...anuncios: ReturnType<typeof anuncio>[]) => pistaCon([casa()], ...anuncios);
     expect(pista(anuncio({ estado: "vencido", vence_en: dia(3) }))).toBe("1 vencido");
     expect(pista(anuncio({ estado: "borrador", url: null, publicado_en: null, vence_en: null }))).toBe("1 por publicar");
-    expect(pista()).toBe("Prepáralos");
+    expect(pista()).toBe("Prepáralo");
+    expect(pistaCon([casa(), casa({ id: "k2", codigo: "P-002" })])).toBe("Prepáralos");
   });
 
   it("lo que falta se junta por cosa: pocas fotos y ninguna son lo mismo", () => {

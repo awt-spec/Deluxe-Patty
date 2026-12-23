@@ -49,7 +49,7 @@ export function ComoQueda({ dia: { dia, hay, alDia, falla, reintentar }, quien }
                     {p.esta ? mayuscula(quien) : p.quien}
                     {p.esta && <span className="u-oculto"> (esta visita)</span>}
                   </strong>
-                  <span className="u-suave">{[p.donde, `hasta las ${p.hasta}`].filter(Boolean).join(" · ")}</span>
+                  <span className="u-suave">{[p.donde, `hasta ${p.hasta}`].filter(Boolean).join(" · ")}</span>
                   {p.salida && (
                     <span className="u-visita-parada-salida" data-tarde={p.tarde ? "si" : undefined}>
                       {p.salida}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { aFormulario, mismosDatos, type Resultado } from "@/lib/panel/resultado";
 import { avisar } from "./aviso-flotante";
 import { Dialogo } from "./dialogo";
@@ -138,7 +139,11 @@ export function Formulario({
       } catch (e) {
         // Una redirección o la sesión vencida siguen su camino.
         unstable_rethrow(e);
-        setError({ texto: "No se pudo guardar. Lo que escribiste sigue aquí: vuelve a intentarlo." });
+        setError(
+          clasificarFalla(e) === "vieja"
+            ? { texto: `${mensajeDeFalla("vieja")} Si escribiste algo largo, cópialo antes.`, recargar: true }
+            : { texto: "No se pudo guardar. Lo que escribiste sigue aquí: vuelve a intentarlo." },
+        );
       } finally {
         ocupado.current = false;
       }
@@ -222,6 +227,11 @@ export function Formulario({
               <Link href={error.enlace.href} className="u-enlace">
                 {error.enlace.texto}
               </Link>
+            )}
+            {error.recargar && (
+              <button type="button" className="u-boton" data-tamano="chico" onClick={() => window.location.reload()}>
+                Recargar la página
+              </button>
             )}
           </div>
         )}

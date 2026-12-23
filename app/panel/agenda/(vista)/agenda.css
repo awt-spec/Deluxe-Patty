@@ -1055,10 +1055,6 @@
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
-.u-agenda-cancelar {
-  display: grid;
-  gap: 14px;
-}
 
 /* ---- Teléfono ---- */
 @media (max-width: 899px) {

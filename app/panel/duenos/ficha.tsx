@@ -6,6 +6,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { fechaCortaEn } from "@/lib/formato";
 import { haceCuanto, MAX_NOTAS_DUENO, medidorConfianza, nombreEtapa } from "@/lib/panel/duenos";
 import { medidasDueno, porMetro, precioDueno, quePlegar, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { bien } from "@/lib/panel/resultado";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAlerta, IconoEnlace } from "../iconos";
@@ -248,7 +249,7 @@ const TEXTOS = new Map<string, string | null>();
 function TextoDelAnuncio({ d }: { d: DuenoVista }) {
   const id = useId();
   const [texto, setTexto] = useState<string | null | undefined>(() => TEXTOS.get(d.id));
-  const [falla, setFalla] = useState<string | null>(null);
+  const [falla, setFalla] = useState<{ texto: string; vieja?: boolean } | null>(null);
   const [vez, setVez] = useState(0);
   const [entero, setEntero] = useState(false);
   useEffect(() => {
@@ -259,9 +260,10 @@ function TextoDelAnuncio({ d }: { d: DuenoVista }) {
         if (r.ok) TEXTOS.set(d.id, r.texto);
         if (!vigente) return;
         if (r.ok) setTexto(r.texto);
-        else setFalla(r.motivo);
+        else setFalla({ texto: r.motivo });
       },
-      () => vigente && setFalla("No pude leer el texto del anuncio. Revisa tu conexión."),
+      (e: unknown) =>
+        vigente && setFalla(clasificarFalla(e) === "vieja" ? { texto: mensajeDeFalla("vieja"), vieja: true } : { texto: "No pude leer el texto del anuncio. Revisa tu conexión." }),
     );
     return () => {
       vigente = false;
@@ -271,16 +273,17 @@ function TextoDelAnuncio({ d }: { d: DuenoVista }) {
   if (falla)
     return (
       <Nota tono="ambar" Icono={IconoAlerta} rol="status">
-        {falla}{" "}
+        {falla.texto}{" "}
         <button
           type="button"
           className="u-enlace"
           onClick={() => {
+            if (falla.vieja) return window.location.reload();
             setFalla(null);
             setVez((n) => n + 1);
           }}
         >
-          Volver a intentarlo
+          {falla.vieja ? "Recargar la página" : "Volver a intentarlo"}
         </button>
       </Nota>
     );

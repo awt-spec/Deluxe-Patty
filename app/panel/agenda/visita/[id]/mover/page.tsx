@@ -8,7 +8,7 @@ import { leerVisita } from "@/lib/panel/agenda-datos";
 import { diaDe, tituloDeDia } from "@/lib/panel/agenda-vista";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { nuevoEnvio } from "@/lib/panel/una-vez";
-import { horasParaElegirDe, leerFichaDeVisita } from "@/lib/panel/visita-datos";
+import { horasParaElegirDe } from "@/lib/panel/visita-datos";
 import { comoAvisar, enTitulo, primerNombre } from "@/lib/panel/visita-reglas";
 import { IconoAgenda } from "../../../../iconos";
 import { BotonEnlace, Cabecera, Pagina, Tarjeta, Vacio } from "../../../../ui/piezas";
@@ -25,7 +25,7 @@ export default async function MoverVisita({ params }: { params: Promise<{ id: st
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { supabase, corredor } = await sesionConCorredor();
   const ahora = new Date();
-  const [leida, ficha] = await Promise.all([leerVisita(supabase, corredor, id, ahora), leerFichaDeVisita(supabase, corredor, id)]);
+  const leida = await leerVisita(supabase, corredor, id, ahora);
   if (!leida) notFound();
   const v = leida.visita;
   const zona = corredor.zona_horaria;
@@ -70,7 +70,7 @@ export default async function MoverVisita({ params }: { params: Promise<{ id: st
         visita={{ id: v.id, inicio: v.inicio, minutos, casa: v.casa ? { id: v.casa.id, titulo: v.casa.titulo } : null }}
         quien={quien}
         telefono={v.cliente.telefono}
-        como={comoAvisar({ nombre: quien, chat: v.chat, escribio: ficha.escribio }, ahora)}
+        como={comoAvisar({ nombre: quien, chat: v.chat, escribio: v.escribio }, ahora)}
         horas={{ clave: claveDeHoras(v.casa?.id ?? "", minutos), datos: horas }}
         envio={nuevoEnvio()}
         zona={zona}

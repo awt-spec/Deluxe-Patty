@@ -273,6 +273,8 @@ function siLaVisito(c: ClienteDeCasa, x: Hoy, visitas: readonly VisitaDeCasa[]):
 /** `visitas`: las de la casa, de la más nueva a la más vieja (`DetalleCasa.visitas`). */
 export function filaDeInteresado(c: ClienteDeCasa, x: Hoy, visitas: readonly VisitaDeCasa[]): FilaDeInteresado {
   const telefono = telefonoBonito(c.telefono);
+  // Por días del calendario: lo de ayer en la tarde no es «hoy» aunque no hayan pasado 24 horas.
+  const quieto = Math.max(0, diasDesde(c.ultimoMovimiento, x));
   return {
     id: c.id,
     nombre: c.nombre,
@@ -280,8 +282,8 @@ export function filaDeInteresado(c: ClienteDeCasa, x: Hoy, visitas: readonly Vis
     bajoElNombre: c.otra ? `Hoy le interesa ${c.otra.titulo}` : c.nombre === telefono ? null : telefono,
     etapa: c.etapa,
     chat: c.chat,
-    quieto: c.quieto,
-    ultimoContacto: mayuscula(haceDias(c.quieto)),
+    quieto,
+    ultimoContacto: mayuscula(haceDias(quieto)),
     visito: siLaVisito(c, x, visitas),
     oferta: c.oferta ? { monto: montoClaro(c.oferta.monto, c.oferta.moneda), contra: contraLaLista(c.oferta.pctDelPrecio), valor: c.oferta.monto, moneda: c.oferta.moneda } : null,
     sigue: c.paso ? { texto: horaEntera(c.paso.texto), urgente: c.paso.urgente } : null,

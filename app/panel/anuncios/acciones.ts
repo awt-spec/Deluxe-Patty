@@ -15,6 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const ES_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const NO_ENCONTRE = "No encontré ese anuncio.";
+const YA_LO_QUITASTE = "Ese anuncio ya lo quitaste. Actualicé la lista.";
 const NO_GUARDE = "No se pudo guardar. Vuelve a intentarlo.";
 /** Un anuncio que no es borrador necesita número y dirección de Encuentra24: el que se descarta sin publicar lleva estos. */
 const SIN_PUBLICAR = (id: string) => ({ e24_id: `sin-publicar:${id}`, url: "https://www.encuentra24.com/costa-rica-es" });
@@ -52,7 +53,11 @@ async function leerAnuncio(f: FormData, conQuitados = false): Promise<Leido | st
   if (error) anotarError("error_leer_anuncio", s.corredor.id, error);
   if (error) return NO_GUARDE;
   const a = data as unknown as Anuncio | null;
-  if (!a || (a.estado === "eliminado" && !conQuitados)) return NO_ENCONTRE;
+  if (!a) return NO_ENCONTRE;
+  if (a.estado === "eliminado" && !conQuitados) {
+    revalidatePath("/panel/anuncios");
+    return YA_LO_QUITASTE;
+  }
   return { s, hoy: diaEn(s.corredor.zona_horaria), a };
 }
 

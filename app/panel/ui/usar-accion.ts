@@ -3,7 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useCallback, useRef, useTransition } from "react";
 import { aFormulario, type Resultado } from "@/lib/panel/resultado";
-import { avisar } from "./aviso-flotante";
+import { avisar, avisarFalla } from "./aviso-flotante";
 
 type Accion = (f: FormData) => Promise<Resultado | void>;
 
@@ -38,7 +38,7 @@ export function useAccion() {
         } catch (e) {
           // Una redirección o la sesión vencida siguen su camino.
           unstable_rethrow(e);
-          avisar({ texto: "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+          avisarFalla(e, "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.");
         } finally {
           corriendo.current = false;
         }

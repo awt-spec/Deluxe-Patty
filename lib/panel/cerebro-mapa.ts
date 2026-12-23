@@ -79,11 +79,11 @@ export interface Medida {
   brazo: number;
   /** De una fuente a lo suyo, antes de sumar lo que piden sus elementos. */
   ramita: number;
-  /** Cada cosa en su lugar fijo, sin simulación. */
-  telefono?: boolean;
+  /** En el teléfono, el alto del lienzo: cada cosa va en su lugar fijo, sin simulación. */
+  telefono?: number;
 }
 /** En el teléfono una fuente recogida no enseña nada, y así caben todas. Al abrirla, lo suyo sale en columna con casi todo su nombre. */
-export const TELEFONO: Medida = { recogidas: 0, letras: 30, brazo: 120, ramita: 0, telefono: true };
+export const enTelefono = (alto: number): Medida => ({ recogidas: 0, letras: 30, brazo: 120, ramita: 0, telefono: alto });
 /** En la computadora, de la más amplia a la más corta: en un lienzo bajo o angosto se enseña menos, pero se lee todo. */
 const BRAZOS = [[135, 80], [115, 60], [120, 50], [108, 50]] as const;
 const CUANTAS = [[5, 24], [4, 24], [3, 24], [2, 24], [2, 16], [1, 18]] as const;
@@ -92,11 +92,11 @@ export const COMPUTADORA: readonly Medida[] = CUANTAS.flatMap(([recogidas, letra
 /** Lo que queda libre entre dos círculos, y entre un texto y lo que tenga arriba o abajo. */
 const AIRE = { circulo: 14, texto: 8 } as const;
 
-/** En el teléfono, lo de una fuente va en una columna hacia afuera de la rueda: los nombres se leen y nada se encima. */
-function enColumna(rama: { x: number; y: number }, angulo: number, j: number, cuantos: number) {
-  const renglon = Math.min(Math.max(400 / cuantos, 33), 44);
+/** En el teléfono, lo de una fuente va en una columna hacia afuera de la rueda: los nombres se leen y nada se encima. En un lienzo bajito los renglones se juntan. */
+function enColumna(rama: { x: number; y: number }, angulo: number, j: number, cuantos: number, alto: number, brazo: number) {
+  const renglon = Math.min(Math.max((alto - 60) / cuantos, 33), 44);
   const lado = Math.cos(angulo);
-  if (Math.abs(lado) >= 0.5) return { x: Math.sign(lado) * (TELEFONO.brazo + 56), y: rama.y + (j - (cuantos - 1) / 2) * renglon };
+  if (Math.abs(lado) >= 0.5) return { x: Math.sign(lado) * (brazo + 56), y: rama.y + (j - (cuantos - 1) / 2) * renglon };
   // Las de arriba y abajo: al costado, subiendo o bajando desde su círculo.
   return { x: rama.x + 84, y: Math.sin(angulo) < 0 ? rama.y - (cuantos - 1 - j) * renglon : rama.y + j * renglon };
 }
@@ -139,7 +139,7 @@ export function armar(
     const colgar = (hid: string, texto: string, j: number, href?: string) => {
       const ah = afuera + (j - (hojas.length - 1) / 2) * 0.28;
       const [desde, lejos] = fuente ? [fuente, brazo] : [{ x: 0, y: 0 }, 300];
-      const donde = telefono ? enColumna(lugar, a, j, hojas.length) : { x: desde.x + lejos * Math.cos(ah), y: desde.y + lejos * Math.sin(ah) };
+      const donde = telefono ? enColumna(lugar, a, j, hojas.length, telefono, largo) : { x: desde.x + lejos * Math.cos(ah), y: desde.y + lejos * Math.sin(ah) };
       poner({ id: hid, tipo: "hoja", rama: r.clave, texto, href, tono: r.tono, letras, ...donde });
       aristas.push({ de: id, a: hid, largo: brazo });
     };
@@ -335,7 +335,7 @@ const escalaQueCabe = ({ x0, x1, y0, y1 }: Caja, ancho: number, alto: number) =>
 
 /** La medida más amplia con la que el mapa se ve entero, se lee y nada se encima. Si no hay ninguna, solo las fuentes. */
 export function medidaPara(ramas: Rama[], centro: string, ancho: number, alto: number): Medida {
-  if (ancho < ANCHO_TELEFONO) return TELEFONO;
+  if (ancho < ANCHO_TELEFONO) return enTelefono(alto);
   const todas = new Set(ramas.map((r) => r.clave));
   const sirve = (m: Medida) => {
     const grafo = armar(ramas, centro, todas, new Set(), new Map(), m);

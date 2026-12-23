@@ -6,7 +6,7 @@ import type { Tipo } from "@/lib/crm/resultados";
 import type { Periodo } from "@/lib/panel/periodos";
 import { cuantos } from "@/lib/panel/resultados-reglas";
 import { IconoDesplegar, IconoDocumento, IconoMas, IconoResumen } from "../iconos";
-import { avisar } from "../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../ui/aviso-flotante";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { pdfResultados } from "./acciones";
 
@@ -30,7 +30,7 @@ export function Descargas({ periodo, tipo, filtro, cierres }: { periodo: Periodo
       avisar({ texto: "Listo: el PDF quedó en tus descargas." });
     } catch (e) {
       unstable_rethrow(e);
-      avisar({ texto: "No pude armar el PDF. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+      avisarFalla(e, "No pude armar el PDF. Revisa la conexión y vuelve a intentarlo.");
     } finally {
       setArmando(false);
     }

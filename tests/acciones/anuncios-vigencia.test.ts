@@ -134,8 +134,10 @@ describe("Ya lo renové", () => {
     bienDe(await renovarAnuncio(formulario({ id: A })));
     expect(anuncio()).toMatchObject({ estado: "activo", vence_en: masDias(30) });
     expect(malDe(await renovarAnuncio(formulario({ id: BORRADOR }))).error).toBe("Ese anuncio todavía no está publicado.");
+    // Lo quitó en otra pestaña y en esta todavía se veía: se dice qué pasó y la lista se pone al día.
     armar({ estado: "eliminado" });
-    expect(malDe(await renovarAnuncio(formulario({ id: A }))).error).toBe("No encontré ese anuncio.");
+    expect(malDe(await renovarAnuncio(formulario({ id: A }))).error).toBe("Ese anuncio ya lo quitaste. Actualicé la lista.");
+    expect(revalidatePath).toHaveBeenCalledWith("/panel/anuncios");
   });
 
   it("sin sesión manda a entrar", async () => {

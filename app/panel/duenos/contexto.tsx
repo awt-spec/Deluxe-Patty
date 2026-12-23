@@ -6,7 +6,7 @@ import { almacenSesion, esObjeto, esTexto, leerAlmacen } from "@/lib/panel/almac
 import { nombreEtapa, type EtapaDueno } from "@/lib/panel/duenos";
 import { aQuien, DIAS_SIN_MOVIMIENTO, seLePregunta, SIN_TITULO, type DuenoVista } from "@/lib/panel/duenos-lista";
 import { aFormulario, type Resultado } from "@/lib/panel/resultado";
-import { avisar } from "../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../ui/aviso-flotante";
 import { Dialogo } from "../ui/dialogo";
 import { descartarDueno, deshacerDueno, esCorredor, moverDueno, pasarAMisCasas } from "./acciones";
 import { Descartar } from "./descartar";
@@ -126,7 +126,7 @@ export function ProveedorDuenos({
         } catch (e) {
           // Una redirección o la sesión vencida siguen su camino.
           unstable_rethrow(e);
-          avisar({ texto: "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+          avisarFalla(e, "No se pudo guardar. Revisa la conexión y vuelve a intentarlo.");
         } finally {
           corriendo.current.delete(d.id);
         }

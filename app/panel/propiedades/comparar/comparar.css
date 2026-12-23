@@ -334,6 +334,14 @@
   min-width: 0;
   line-height: 1.35;
 }
+/* Al lado de la tabla hay poco ancho: dos renglones antes que cortar el nombre o la zona. */
+.u-comparar-sugerida-texto > :is(strong, span) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
 .u-comparar-sugerida-texto > strong {
   font-weight: 600;
 }

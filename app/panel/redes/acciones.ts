@@ -287,7 +287,8 @@ export async function analizarFotos(casaId: unknown): Promise<Resultado<{ analis
       demo: true,
       aviso: AVISO_DEMO,
       analisis: revisarAnalisis(analisisDemo(fotos), fotos),
-      comentario: "En la demostración las notas son de ejemplo: con tu cuenta, la IA mira cada foto de verdad.",
+      // Que son de ejemplo ya lo dice la pantalla.
+      comentario: "",
       total: fotos.length,
     };
   }

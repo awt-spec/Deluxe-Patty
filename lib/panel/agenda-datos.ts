@@ -50,6 +50,8 @@ export interface VisitaAgenda {
   } | null;
   /** Su chat más reciente (/panel/conversaciones/<id>), aunque la visita no haya salido de ahí. */
   chat: string | null;
+  /** Cuándo escribió por última vez en ese chat: pasadas 24 horas, WhatsApp ya no deja escribirle. */
+  escribio: string | null;
   /** Lo que el corredor contó de esta visita. */
   comoFue: string | null;
   /** Las otras visitas de este cliente antes de esta, la más reciente primero. */
@@ -88,11 +90,11 @@ interface Anotado {
   created_at: string;
 }
 type OtraVisita = Pick<VisitaAgenda, "id" | "inicio" | "estado"> & { propiedades: { titulo: string } | null };
-interface Fila extends Omit<VisitaAgenda, "cliente" | "casa" | "chat" | "comoFue" | "antes"> {
+interface Fila extends Omit<VisitaAgenda, "cliente" | "casa" | "chat" | "escribio" | "comoFue" | "antes"> {
   conversacion_id: string | null;
   contactos: Omit<VisitaAgenda["cliente"], "busca"> & {
     busca: Busca | null;
-    conversaciones: { id: string }[];
+    conversaciones: { id: string; ultimo_mensaje_cliente_at: string | null }[];
     visitas: OtraVisita[];
     comentarios: Anotado[];
     renglones: Anotado[];
@@ -106,7 +108,7 @@ const HISTORIA = ", historia:actividades(tipo, texto, autor, created_at)";
 // de última: antes de «)» la base lee `->0` como una llave llamada "0" y la portada sale vacía.
 const columnas = (historia = "") =>
   `id, inicio, fin, estado, notas, conversacion_id,
-   contactos(id, nombre, telefono, etapa, busca, notas, oferta_monto, oferta_moneda, conversaciones(id),
+   contactos(id, nombre, telefono, etapa, busca, notas, oferta_monto, oferta_moneda, conversaciones(id, ultimo_mensaje_cliente_at),
      visitas:citas(id, inicio, estado, propiedades(titulo)), comentarios:actividades(texto, created_at), renglones:actividades(texto, created_at)${historia}),
    propiedades(portada:fotos->0, id, codigo, titulo, operacion, precio, moneda, habitaciones, banos, zona, canton, estado)`.replace(/\s+/g, " ");
 
@@ -130,6 +132,7 @@ function aVisita({ conversacion_id, contactos, propiedades, ...v }: Fila, corred
     cliente: { ...cliente, busca: busca ?? {} },
     casa: propiedades && { ...propiedades, portada: foto ? (foto.mejorada_url ?? foto.url) : null },
     chat: conversaciones[0]?.id ?? conversacion_id,
+    escribio: conversaciones[0]?.ultimo_mensaje_cliente_at ?? null,
     comoFue: dicho.get(v.id) ?? null,
     antes: visitas
       .filter((o) => Date.parse(o.inicio) < Date.parse(v.inicio))

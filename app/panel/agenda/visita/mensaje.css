@@ -26,3 +26,10 @@
   justify-items: start;
   gap: 10px;
 }
+
+/* Las ventanas de una visita: confirmarla, cancelarla, cuánto dura y cambiar la casa. */
+.u-visita-dialogo {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}

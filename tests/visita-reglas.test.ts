@@ -271,6 +271,11 @@ describe("Cómo queda ese día", () => {
     for (const t of textos) expect(t).not.toMatch(/\d [ap]\. ?m\./);
   });
 
+  it("hasta qué hora, como se dice: «la 1:00» y «las 2:00»", () => {
+    const d = dia("14:00", "Escazú", { visitas: [visita("a", "12:00", "13:00", "Escazú")] });
+    expect(d.paradas.map((p) => p.hasta)).toEqual(["la 1:00 p. m.", "las 3:00 p. m."]);
+  });
+
   it("al mover, la de antes no cuenta ni choca con ella misma", () => {
     const d = dia("10:30", "Escazú", { visitas: [visita("m", "10:00", "11:00", "Escazú")] }, { mover: "m" });
     expect(d.problema).toBeNull();

@@ -7,7 +7,7 @@ import { useFalla } from "./usar-falla";
 // Error en una pantalla del panel: se muestra dentro del panel (con la barra y el menú), así Patty y las demás secciones siguen a mano.
 
 export default function ErrorPanel({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const { falla, titulo, texto, nota, entrar, reintentar } = useFalla(error, reset);
+  const { falla, titulo, texto, nota, entrar, boton, reintentar } = useFalla(error, reset);
   return (
     <SinPantalla
       icono={falla === "sesion" ? <IconoCandado tamano={22} /> : <IconoAlerta tamano={22} />}
@@ -21,7 +21,7 @@ export default function ErrorPanel({ error, reset }: { error: Error & { digest?:
             </a>
           )}
           <button type="button" className="u-boton" data-tipo={falla === "sesion" ? undefined : "primario"} onClick={reintentar}>
-            Reintentar
+            {boton}
           </button>
         </>
       }

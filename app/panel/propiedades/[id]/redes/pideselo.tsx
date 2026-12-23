@@ -138,7 +138,7 @@ export function PideseloAPatty(p: PropsPideselo) {
   };
 
   const botonDeshacer = p.deshacer && (
-    <button type="button" className="u-boton" data-tipo="liso" data-tamano="chico" onClick={p.deshacer} disabled={ocupado} data-patty="redes-chat-deshacer">
+    <button type="button" className="u-boton" data-tipo="liso" data-tamano="chico" onClick={p.deshacer} disabled={ocupado || conVoz} data-patty="redes-chat-deshacer">
       <IconoDeshacer tamano={16} />
       Deshacer
     </button>
@@ -174,13 +174,14 @@ export function PideseloAPatty(p: PropsPideselo) {
             <strong className="u-estudio-chat-pregunta">{confirmar.pregunta}</strong>
             <span className="u-estudio-chat-detalle">{confirmar.detalle}</span>
             <span className="u-campos-pie">
-              <button type="button" className="u-boton" data-tipo="primario" data-tamano="chico" onClick={() => void trabajar("Sí, hazlo", confirmar.hacer)} data-patty="redes-chat-si">
+              <button type="button" className="u-boton" data-tipo="primario" data-tamano="chico" onClick={() => void trabajar("Sí, hazlo", confirmar.hacer)} disabled={conVoz} data-patty="redes-chat-si">
                 Sí, hacerla
               </button>
               <button
                 type="button"
                 className="u-boton"
                 data-tamano="chico"
+                disabled={conVoz}
                 onClick={() => {
                   setConfirmar(null);
                   agregar({ autor: "corredor", texto: "No, mejor no" }, { autor: "asistente", texto: "Está bien, no la hice. No se gastó nada." });

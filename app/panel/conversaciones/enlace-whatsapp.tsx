@@ -4,7 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useTransition, type MouseEvent, type ReactNode } from "react";
 import { enlaceWhatsApp } from "@/lib/crm/propuestas";
 import { aFormulario, type Resultado } from "@/lib/panel/resultado";
-import { avisar } from "../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../ui/aviso-flotante";
 
 interface Props {
   telefono: string;
@@ -51,7 +51,7 @@ export function EnlaceWhatsApp({ telefono, texto, campo, accion, datos, alDeshac
         else if (r.aviso) avisar({ texto: r.aviso, ...(r.deshacer && alDeshacer ? { deshacer: () => alDeshacer(aFormulario(r.deshacer!)) } : {}) });
       } catch (error) {
         unstable_rethrow(error);
-        avisar({ texto: "WhatsApp se abrió, pero aquí no se pudo guardar. Revisa la conexión y vuelve a tocarlo.", tono: "mal" });
+        avisarFalla(error, "WhatsApp se abrió, pero aquí no se pudo guardar. Revisa la conexión y vuelve a tocarlo.");
       }
     });
   };

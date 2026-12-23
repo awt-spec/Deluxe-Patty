@@ -35,27 +35,22 @@ export interface FichaDeVisita {
   interes: string | null;
   /** La casa con la que cerró, si cerró. */
   cerro: string | null;
-  /** Cuándo escribió por última vez en su chat más reciente. */
-  escribio: string | null;
 }
 
 export async function leerFichaDeVisita(supabase: SupabaseClient, corredor: Corredor, id: string): Promise<FichaDeVisita> {
   const { data, error } = await supabase
     .from("citas")
-    .select("propiedades(tipo, provincia, distrito, m2_construccion, m2_terreno), contactos(etapa, propiedad_interes_id, cierre_propiedad_id, conversaciones(id, ultimo_mensaje_cliente_at))")
+    .select("propiedades(tipo, provincia, distrito, m2_construccion, m2_terreno), contactos(etapa, propiedad_interes_id, cierre_propiedad_id)")
     .eq("corredor_id", corredor.id)
     .eq("id", id)
-    .order("updated_at", { referencedTable: "contactos.conversaciones", ascending: false })
-    .limit(1, { referencedTable: "contactos.conversaciones" })
     .maybeSingle();
   if (error) throw new ErrorDatos("leer la ficha de la visita", error.code, "");
-  const fila = data as unknown as { propiedades: FichaDeVisita["casa"]; contactos: (SusCasas & { conversaciones: Chat[] }) | null } | null;
+  const fila = data as unknown as { propiedades: FichaDeVisita["casa"]; contactos: SusCasas | null } | null;
   const cliente = uno(fila?.contactos);
   return {
     casa: uno(fila?.propiedades),
     interes: cliente?.propiedad_interes_id ?? null,
     cerro: cliente && conLaQueCerro(cliente),
-    escribio: cliente?.conversaciones[0]?.ultimo_mensaje_cliente_at ?? null,
   };
 }
 

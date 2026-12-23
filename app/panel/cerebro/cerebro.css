@@ -351,9 +351,6 @@
     display: none;
   }
 }
-.u-cerebro-saber-tabla .u-tabla-celda {
-  padding-block: 11px;
-}
 .u-cerebro-ensenar,
 .u-cerebro-ensenar-campos,
 .u-cerebro-editar {
@@ -399,6 +396,9 @@
 @media (min-width: 900px) {
   .u-cerebro-saber-tabla .u-tabla {
     table-layout: fixed;
+  }
+  .u-cerebro-saber-tabla .u-tabla-celda {
+    padding-block: 11px;
   }
 }
 

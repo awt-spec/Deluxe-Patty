@@ -328,7 +328,8 @@ export function rutaEnMaps(paradas: ParadaAgenda[], base: string | null, ahora: 
   const ultimo = seguidos.at(-1);
   if (!ultimo) return null;
   const q = new URLSearchParams({ api: "1", destination: ultimo, travelmode: "driving" });
-  if (base) q.set("origin", `${base}, Costa Rica`);
+  // De una zona que no se conoce Google buscaría cualquier cosa parecida: mejor sale de donde esté el teléfono.
+  if (zonaConocida(base)) q.set("origin", `${base}, Costa Rica`);
   // Google acepta hasta nueve paradas en el camino.
   const enMedio = seguidos.slice(0, -1).slice(0, 9);
   if (enMedio.length) q.set("waypoints", enMedio.join("|"));
@@ -365,12 +366,11 @@ export function ratosLibres({ huecos, paradas }: Pick<RutaAgenda, "huecos" | "pa
   });
 }
 
-/** "6 horas libres"; null si no queda nada. */
+/** "6 horas libres", "1 h 30 min libres"; null si no queda nada. */
 export function cuantoLibre(huecos: Hueco[]): string | null {
   const minutos = huecos.reduce((s, h) => s + minutosDeHueco(h), 0);
-  const horas = Math.floor(minutos / 60);
   if (!minutos) return null;
-  return horas ? cuantas(horas, "hora libre", "horas libres") : `${minutos} min libres`;
+  return minutos % 60 ? `${rato(minutos)} libres` : cuantas(minutos / 60, "hora libre", "horas libres");
 }
 
 /** Por qué ese día (hoy o uno que viene) no tiene ratos libres, para no dejar el lugar en blanco. */

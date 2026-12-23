@@ -6,6 +6,7 @@ import {
   COMPUTADORA,
   DIBUJO,
   encimados,
+  enTelefono,
   ESCALA_MINIMA,
   haciaLaDerecha,
   limites,
@@ -15,7 +16,6 @@ import {
   nombreSenalado,
   paso,
   ramasDelMapa,
-  TELEFONO,
   vistaInicial,
   VISTA_SIN_MEDIR,
   type Nodo,
@@ -40,7 +40,7 @@ describe("En el teléfono", () => {
 
   it("se abre con todas las fuentes a la vista y sin sus elementos", () => {
     for (const [ancho, alto] of [[390, 453], [360, 349], [430, 540]] as const) {
-      const m = armar(seis, "Patty", de, new Set(), new Map(), TELEFONO);
+      const m = armar(seis, "Patty", de, new Set(), new Map(), medidaPara(seis, "Patty", ancho, alto));
       expect(m.nodos.map((n) => n.tipo)).toEqual(["centro", ...seis.map(() => "rama")]);
       const [l, v] = [limites(m.nodos), vistaInicial(m.nodos, ancho, alto)];
       expect([l.x0 >= v.x, l.x1 <= v.x + v.w, l.y0 >= v.y, l.y1 <= v.y + v.h]).toEqual([true, true, true, true]);
@@ -49,7 +49,7 @@ describe("En el teléfono", () => {
   });
 
   it("al abrir una salen todos sus elementos, no unos cuantos", () => {
-    const m = armar(seis, "Patty", de, new Set(["sabe"]), new Map(), TELEFONO);
+    const m = armar(seis, "Patty", de, new Set(["sabe"]), new Map(), enTelefono(453));
     expect(m.nodos.filter((n) => n.tipo === "hoja")).toHaveLength(13);
     expect(m.nodos.every((n) => !n.texto.startsWith("y "))).toBe(true);
   });
@@ -58,12 +58,24 @@ describe("En el teléfono", () => {
     // Con todas las fuentes y con las que tendría una cuenta que empieza.
     for (const fuentes of [seis, seis.slice(0, 5), seis.slice(0, 4), seis.slice(0, 3), seis.slice(0, 2), seis.slice(0, 1)]) {
       for (const { clave } of fuentes) {
-        const m = armar(fuentes, "Patty", de, new Set([clave]), new Map(), TELEFONO);
+        const m = armar(fuentes, "Patty", de, new Set([clave]), new Map(), enTelefono(453));
         expect(encimados(m.nodos)).toBe(0);
         const suyos = m.nodos.filter((n) => n.rama === clave);
         const [l, v] = [limites(suyos), vistaInicial(m.nodos, 390, 453, clave)];
         expect([clave, l.x0 >= v.x, l.x1 <= v.x + v.w, l.y0 >= v.y, l.y1 <= v.y + v.h]).toEqual([clave, true, true, true, true]);
       }
+    }
+  });
+
+  it("en uno bajito los renglones se juntan: se leen las nueve casas sin arrastrar", () => {
+    const fuentes = [{ ...seis[0]!, hojas: hojas(9) }, ...seis.slice(1)];
+    for (const [alto, minimo] of [[338, 33], [442, 42]] as const) {
+      const m = armar(fuentes, "Patty", de, new Set(["casas"]), new Map(), medidaPara(fuentes, "Patty", 360, alto));
+      const y = m.nodos.filter((n) => n.tipo === "hoja").map((n) => n.y).sort((a, b) => a - b);
+      expect(Math.min(...y.slice(1).map((q, i) => q - y[i]!))).toBeGreaterThanOrEqual(minimo);
+      const v = vistaInicial(m.nodos, 360, alto, "casas");
+      expect(y).toHaveLength(9);
+      expect([alto, y[0]! - 7 >= v.y, y.at(-1)! + 7 <= v.y + v.h]).toEqual([alto, true, true]);
     }
   });
 });
@@ -248,7 +260,7 @@ describe("Qué se ve al abrir", () => {
     const largas = seis.map((r) => ({ ...r, hojas: r.hojas.map((h) => ({ ...h, texto: `${h.texto} y un nombre larguísimo que en el mapa no cabe ni de casualidad` })) }));
     for (const [ancho, alto] of [LIENZOS[1], LIENZOS[6], [390, 442], [360, 338]] as const) {
       const telefono = ancho < 600;
-      const nodos = telefono ? armar(largas, "Patty", new Set(largas.map((r) => r.clave)), new Set(["sabe"]), new Map(), TELEFONO).nodos : en(largas, ancho, alto).nodos;
+      const nodos = telefono ? armar(largas, "Patty", new Set(largas.map((r) => r.clave)), new Set(["sabe"]), new Map(), enTelefono(alto)).nodos : en(largas, ancho, alto).nodos;
       const v = vistaInicial(nodos, ancho, alto, telefono ? "sabe" : null);
       const fuente = new Map(nodos.filter((n) => n.tipo === "rama").map((n) => [n.rama, n]));
       const alcanza = (n: Nodo) => n.href && n.x > v.x && n.x < v.x + v.w && n.y > v.y + 8 && n.y < v.y + v.h - 8;

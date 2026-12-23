@@ -84,7 +84,7 @@ describe("Entre quiénes y qué casas se elige", () => {
   });
 
   it("la hoja de una visita ajena sale vacía", async () => {
-    expect(await leerFichaDeVisita(sesion(), corredor, ID.citaAjena)).toEqual({ casa: null, interes: null, cerro: null, escribio: null });
+    expect(await leerFichaDeVisita(sesion(), corredor, ID.citaAjena)).toEqual({ casa: null, interes: null, cerro: null });
   });
 
   it("de quien ya cerró, la casa del cierre; si no se anotó, la que le interesaba", async () => {

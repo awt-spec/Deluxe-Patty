@@ -57,9 +57,9 @@ export function AgregarCasa({ elegidas, cliente, faltan, opciones, sugeridas }: 
                 <EnlaceRapido href={rutaDeComparar([...elegidas, c.id], cliente)} replace={elegidas.length > 0} scroll={false} className="u-comparar-sugerida">
                   <span className="u-comparar-mini">{c.portada ? <Miniatura src={c.portada} ancho={160} loading="lazy" decoding="async" /> : <IconoCamara tamano={18} />}</span>
                   <span className="u-comparar-sugerida-texto">
-                    <strong className="u-corto">{c.titulo}</strong>
-                    <span className="u-corto">{[enCuanto(c), c.zona].filter(Boolean).join(" · ")}</span>
-                    {porque && <small className="u-corto">{porque}</small>}
+                    <strong>{c.titulo}</strong>
+                    <span>{[enCuanto(c), c.zona].filter(Boolean).join(" · ")}</span>
+                    {porque && <small>{porque}</small>}
                   </span>
                   <IconoAgregar tamano={18} />
                   <span className="u-oculto">Agregarla</span>

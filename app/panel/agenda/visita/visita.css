@@ -229,12 +229,6 @@
   color: var(--u-rojo-tinta);
 }
 
-/* Las ventanas: confirmar, cancelar, cuánto dura y cambiar la casa. */
-.u-visita-dialogo {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
 .u-visita-hoja {
   padding: var(--u-tarjeta-relleno);
 }

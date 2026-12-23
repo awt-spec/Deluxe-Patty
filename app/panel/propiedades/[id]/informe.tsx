@@ -9,7 +9,7 @@ import { EnlaceWhatsApp } from "../../conversaciones/enlace-whatsapp";
 import { IconoAlerta, IconoAtras, IconoChats, IconoDocumento } from "../../iconos";
 import { IconoDescargar } from "../../patty-iconos";
 import { BotonCompartir, BotonCopiar } from "../../redes/copiar-compartir";
-import { avisar } from "../../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../../ui/aviso-flotante";
 import { Dialogo } from "../../ui/dialogo";
 import { Dato, Datos, Nota } from "../../ui/piezas";
 import { pdfDelInforme, prepararInforme } from "../informe-acciones";
@@ -114,7 +114,7 @@ function Informe({ casa }: { casa: string }) {
       if (r.aviso) avisar({ texto: r.aviso });
     } catch (e) {
       unstable_rethrow(e);
-      avisar({ texto: "No pude armar el PDF. Revisa tu conexión y vuelve a intentarlo.", tono: "mal" });
+      avisarFalla(e, "No pude armar el PDF. Revisa tu conexión y vuelve a intentarlo.");
     } finally {
       setArmando(false);
     }

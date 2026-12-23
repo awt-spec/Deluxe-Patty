@@ -26,6 +26,14 @@ describe("clasificarFalla: un mensaje por causa (H-23)", () => {
     // Sin archivos, la respuesta inesperada era la sesión vencida (el proxy devolvía la página de /entrar).
     expect(clasificarFalla(new Error("An unexpected response was received from the server."), { conArchivos: false })).toBe("sesion");
   });
+  it("salió una versión nueva con la página abierta: se recarga, no se repite", () => {
+    const otraVersion = (nombre: string) => Object.assign(new Error("x"), { name: nombre });
+    expect(clasificarFalla(otraVersion("UnrecognizedActionError"))).toBe("vieja");
+    expect(clasificarFalla(otraVersion("ChunkLoadError"), { enLinea: true })).toBe("vieja");
+    // Sin red tampoco baja el archivo, y ahí recargar dejaría la página en blanco.
+    expect(clasificarFalla(otraVersion("ChunkLoadError"), { enLinea: false })).toBe("sin-conexion");
+    expect(mensajeDeFalla("vieja")).toMatch(/Recárgala/);
+  });
   it("lo demás es genérico, y ningún mensaje habla de archivos si no hay", () => {
     expect(clasificarFalla(new Error("boom"))).toBe("generica");
     expect(mensajeDeFalla("generica")).not.toMatch(/archiv/);

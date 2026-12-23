@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { enlaceParaDueno } from "@/lib/panel/duenos";
 import { aQuien, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { CANALES_MENSAJE, MAX_MENSAJE_DUENO, type CanalMensaje, type MensajeDueno } from "@/lib/panel/mensaje-dueno";
 import { IconoAlerta, IconoAsistente } from "../iconos";
 import { Nota } from "../ui/piezas";
@@ -46,7 +47,9 @@ export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde
         guardar({ mensajes: r.mensajes, antes: GUARDADOS.get(d.id)?.mensajes ?? null, aviso: r.aviso });
       } catch (e) {
         unstable_rethrow(e);
-        setError("No pude preparar los mensajes. Revisa tu conexión y vuelve a intentarlo.");
+        // Al recargar se pierden los que ya estaban, con lo que les haya cambiado.
+        const copialos = GUARDADOS.has(d.id) ? " Si cambiaste los mensajes, cópialos antes." : "";
+        setError(clasificarFalla(e) === "vieja" ? mensajeDeFalla("vieja") + copialos : "No pude preparar los mensajes. Revisa tu conexión y vuelve a intentarlo.");
       }
     });
   };

@@ -83,6 +83,7 @@ const visita = (id: string, cuando: string, zona: string | null | false, estado:
   cliente: { id: "c1", nombre: "Laura Mora", telefono: "+50688000001", etapa: "visita", busca: {}, notas: null, oferta_monto: null, oferta_moneda: "USD" },
   casa: zona === false ? null : casa(zona),
   chat: null,
+  escribio: null,
   comoFue: null,
   antes: [],
   ...extra,
@@ -304,6 +305,8 @@ describe("El camino entre visitas", () => {
     expect(Object.fromEntries(q)).toMatchObject({ origin: "Lindora, Costa Rica", waypoints: "Río Oro, Costa Rica", destination: "Escazú, Costa Rica" });
     expect(rutaEnMaps(ruta([dia[0]!]).paradas, "Lindora", AHORA)).toBeNull();
     expect(new URL(rutaEnMaps(ruta([dia[3]!]).paradas, null, AHORA)!).searchParams.has("origin")).toBe(false);
+    // De una zona que no se conoce no se dice la hora de salir: tampoco se le manda a Google, que buscaría cualquier cosa parecida.
+    expect(new URL(rutaEnMaps(ruta([dia[3]!]).paradas, "mi casa", AHORA)!).searchParams.has("origin")).toBe(false);
   });
 });
 
@@ -314,6 +317,10 @@ describe("Ratos libres", () => {
     expect(manana).toMatchObject({ href: "/panel/agenda/nueva?fecha=2026-12-24&hora=08:00", ojo: null });
     expect(tarde!.href).toBe("/panel/agenda/nueva?fecha=2026-12-24&hora=13:00");
     expect(cuantoLibre(ruta([], "2026-12-24").huecos)).toBe("8 horas libres");
+  });
+  it("cuánto suman es lo mismo que dice cada uno: hora y media no es una hora", () => {
+    const libre = (...minutos: number[]) => cuantoLibre(minutos.map((m) => ({ desde: AHORA, hasta: new Date(AHORA.getTime() + m * 60_000), horas: [], faltaZona: false })));
+    expect([libre(60), libre(90), libre(45), libre(150, 75), libre()]).toEqual(["1 hora libre", "1 h 30 min libres", "45 min libres", "3 h 45 min libres", null]);
   });
   it("nunca ofrece una hora que ya pasó", () => {
     // Son las 8:30 y agenda con 3 horas de anticipación: la primera es a las 12 o después.

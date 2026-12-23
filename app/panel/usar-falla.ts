@@ -8,6 +8,7 @@ import { esRutaInterna } from "@/lib/panel/sesion-vencida";
 const DICE: Record<Exclude<Falla, "grande">, [titulo: string, texto: string]> = {
   "sin-conexion": ["Parece que no hay conexión", "Lo que escribiste sigue aquí cuando vuelva. Revisa el wifi o los datos y toca «Reintentar»."],
   sesion: ["Puede que tu sesión se haya cerrado", "Entra de nuevo y sigues donde estabas. Lo que escribiste queda guardado en esta pestaña."],
+  vieja: ["El panel se actualizó", "Esta página quedó vieja. Recárgala y sigues donde estabas."],
   generica: ["Esta pantalla no abrió bien", "Vuelve a intentarlo. Si sigue pasando, dale a soporte el código de abajo."],
 };
 
@@ -38,11 +39,14 @@ export function useFalla(error: Error & { digest?: string }, reset: () => void) 
     texto,
     nota: falla === "generica" ? `Código para soporte: ${codigoDeFalla(error)}` : undefined,
     entrar: `/entrar?aviso=sesion${esRutaInterna(ruta) ? `&volver=${encodeURIComponent(ruta)}` : ""}`,
+    boton: falla === "vieja" ? "Recargar la página" : "Reintentar",
     // Vuelve a pedir los datos al servidor y a pintar la pantalla (reset solo no los pide de nuevo).
-    reintentar: () =>
+    reintentar: () => {
+      if (falla === "vieja") return window.location.reload();
       startTransition(() => {
         router.refresh();
         reset();
-      }),
+      });
+    },
   };
 }

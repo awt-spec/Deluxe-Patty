@@ -1,6 +1,7 @@
-import { comisionEstimada, leerCifra, monedaDe, reglaComision, type Moneda } from "../crm/dinero";
+import { comisionEstimada, leerCifra, monedaDe, type Moneda } from "../crm/dinero";
 import type { Propiedad } from "../datos/tipos";
 import { plural } from "../formato";
+import { comisionTexto } from "../panel/ajustes-reglas";
 import { miles, paraBuscar } from "../panel/formato-panel";
 import { cifrasInventadas, cifrasPermitidas, conCifrasDichas } from "./cifras";
 import { diferenciasConFicha } from "./comparar-ficha";
@@ -345,7 +346,8 @@ export function contraComision(
   const comision = comisionEstimada(Number(casa.precio), comisionPct, casa.operacion);
   if (!(comision > 0)) return null;
   const moneda = monedaDe(casa.moneda);
-  return { comision, moneda, regla: reglaComision(comisionPct, casa.operacion), pct: moneda === "USD" ? Math.round((totalUsd / comision) * 1000) / 10 : null };
+  const regla = casa.operacion === "alquiler" ? "un mes de renta" : `${comisionTexto(comisionPct ?? 5)} %`;
+  return { comision, moneda, regla, pct: moneda === "USD" ? Math.round((totalUsd / comision) * 1000) / 10 : null };
 }
 
 /**

@@ -1,9 +1,10 @@
 import { unstable_rethrow } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { Foto } from "@/lib/datos/tipos";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { aFormulario } from "@/lib/panel/resultado";
 import { ordenarSegun } from "@/lib/propiedades/orden-fotos";
-import { avisar } from "../../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../../ui/aviso-flotante";
 import { ordenarFotosCasa } from "./acciones";
 import { editarFotoRedes, mejorarFotoRedes } from "./redes/acciones";
 
@@ -48,7 +49,7 @@ export function useOrden(id: string, guardadas: Foto[]) {
         unstable_rethrow(e);
         cola.current.siguiente = null;
         setOrden(null);
-        avisar({ texto: "No se pudo guardar el orden. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+        avisarFalla(e, "No se pudo guardar el orden. Revisa la conexión y vuelve a intentarlo.");
       } finally {
         cola.current.guardando = false;
       }
@@ -85,7 +86,7 @@ export function useFotosConIA(id: string) {
         return r.ok ? r.url : null;
       } catch (e) {
         unstable_rethrow(e);
-        avisar({ texto: SIN_RED, tono: "mal" });
+        avisarFalla(e, SIN_RED);
         return null;
       } finally {
         setEnCurso((c) => c.filter((u) => u !== url));
@@ -114,7 +115,7 @@ export function useFotosConIA(id: string) {
         }
       } catch (e) {
         unstable_rethrow(e);
-        motivo = SIN_RED;
+        motivo = clasificarFalla(e) === "vieja" ? mensajeDeFalla("vieja") : SIN_RED;
       } finally {
         setAvance(null);
       }

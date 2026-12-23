@@ -153,6 +153,11 @@ describe("interesados, visitas e historia", () => {
     expect(limpio(fila("a").visito!.texto)).toBe("La vio hace 4 días");
     expect(fila("b").visito).toMatchObject({ texto: "Viene mañana", viene: true });
   });
+  it("el último contacto se cuenta por días del calendario", () => {
+    const contacto = (cuando: string) => limpio(filas(detalle({ clientes: [cliente("a", { propiedad_interes_id: "k1", ultima_actividad_at: cuando })] })).a.ultimoContacto);
+    // Son las 12 en Costa Rica: ayer a las 3 de la tarde no llega a 24 horas, y hace 13 horas todavía era ayer.
+    expect([hace(0, 1), hace(1, -3), hace(2), hace(0, 13)].map(contacto)).toEqual(["Hoy", "Ayer", "Hace 2 días", "Ayer"]);
+  });
   it("una visita que ya pasó sin anotar no dice que no la vio", () => {
     const visito = (...visitas: ReturnType<typeof visita>[]) => {
       const dicho = filas(detalle({ clientes: [cliente("a", { propiedad_interes_id: "k1" })], visitas })).a.visito;

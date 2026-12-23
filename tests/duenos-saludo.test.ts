@@ -26,7 +26,7 @@ describe("con qué nombre se saluda al dueño", () => {
     for (const t of textos(nombre)) expect(t.startsWith(`Hola, ${saludo}, buenas. `), t).toBe(true);
   });
 
-  it.each([["Inversiones del Este"], ["El Roble S.A."], ["Casa Verde SRL"], ["Villas Mora, S. A."], ["Doña"], ["Familia S."], ["88881234"], ["  "], [null]])("«%s»: sin nombre", (nombre) => {
+  it.each([["Inversiones del Este"], ["El Roble S.A."], ["Casa Verde SRL"], ["Villas Mora, S. A."], ["Deluxe Properties"], ["RE/MAX Altitud"], ["Remax"], ["Century 21"], ["Coldwell Banker"], ["Vista Bienes Raíces"], ["Doña"], ["Familia S."], ["88881234"], ["  "], [null]])("«%s»: sin nombre", (nombre) => {
     for (const t of textos(nombre)) expect(t.startsWith("Hola, buenas. "), t).toBe(true);
   });
 

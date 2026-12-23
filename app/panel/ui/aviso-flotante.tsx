@@ -3,6 +3,7 @@
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import type { Resultado } from "@/lib/panel/resultado";
 import { IconoCerrar, IconoCheck } from "../iconos";
 
@@ -12,6 +13,8 @@ interface Aviso {
   texto: string;
   tono?: "bien" | "mal";
   deshacer?: () => Promise<Resultado | void>;
+  /** Ofrece recargar la página. */
+  recargar?: boolean;
 }
 
 /** Sale con cada aviso, también el de deshacer: quien tenga una lista propia abierta (la campana) la vuelve a pedir. */
@@ -19,6 +22,11 @@ export const EVENTO = "u-avisar";
 
 export function avisar(aviso: Aviso) {
   window.dispatchEvent(new CustomEvent<Aviso>(EVENTO, { detail: aviso }));
+}
+
+/** Falló sin que la acción contestara. Si el panel se publicó de nuevo con esta página abierta, repetir no sirve: ofrece recargarla. */
+export function avisarFalla(e: unknown, texto: string) {
+  avisar(clasificarFalla(e) === "vieja" ? { texto: mensajeDeFalla("vieja"), tono: "mal", recargar: true } : { texto, tono: "mal" });
 }
 
 const DURA = { bien: 6000, mal: 14000, deshacer: 12000 };
@@ -83,7 +91,7 @@ export function AvisosFlotantes() {
       avisar(r && !r.ok ? { texto: r.error, tono: "mal" } : { texto: r?.aviso ?? "Listo, quedó como estaba." });
     } catch (e) {
       unstable_rethrow(e);
-      avisar({ texto: "No se pudo deshacer. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+      avisarFalla(e, "No se pudo deshacer. Revisa la conexión y vuelve a intentarlo.");
     }
   };
 
@@ -102,6 +110,11 @@ export function AvisosFlotantes() {
       {aviso.deshacer && (
         <button type="button" className="u-flotante-boton" onClick={deshacer} disabled={trabajando}>
           {trabajando ? "Un momento…" : "Deshacer"}
+        </button>
+      )}
+      {aviso.recargar && (
+        <button type="button" className="u-flotante-boton" onClick={() => window.location.reload()}>
+          Recargar
         </button>
       )}
       <button type="button" className="u-flotante-cerrar" aria-label="Cerrar el aviso" onClick={() => setAviso(null)}>

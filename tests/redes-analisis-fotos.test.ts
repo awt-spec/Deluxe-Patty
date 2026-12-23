@@ -111,6 +111,14 @@ describe("Resumen: portadas, mejoras, faltantes y carrusel", () => {
     expect(r.portadaHistoria?.id).toBe("F2");
   });
 
+  it("con el mismo puntaje abre un espacio de portada, no un cuarto", () => {
+    // El cuarto: 100. La piscina: 88 y 12 por ser de portada.
+    const pareja = [foto(1), foto(2)];
+    const a = revisarAnalisis([nota(1, "dormitorio_principal", 5), nota(2, "piscina", 5, 4, 5, 4)], pareja);
+    expect(a.map((f) => f.puntaje)).toEqual([100, 88]);
+    expect(resumirFotos(a, "casa").portadaFeed?.espacio).toBe("piscina");
+  });
+
   it("a mejorar: luz o nitidez bajas o marcadas, nunca las ya mejoradas, de peor a mejor", () => {
     expect(r.aMejorar.map((f) => f.id)).toEqual(["F5", "F3", "F7"]);
   });
@@ -128,7 +136,7 @@ describe("Resumen: portadas, mejoras, faltantes y carrusel", () => {
   });
 
   it("carrusel: portada primero, luego lo social, cocina, lo privado y el afuera; sin las muy flojas", () => {
-    expect(r.carrusel.map((f) => f.espacio)).toEqual(["sala", "cocina", "piscina", "dormitorio", "fachada"]);
+    expect(r.carrusel.map((f) => f.espacio)).toEqual(["sala", "cocina", "dormitorio", "piscina", "fachada"]);
     expect(r.carrusel.some((f) => f.id === "F5")).toBe(false);
   });
 

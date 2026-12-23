@@ -7,9 +7,11 @@ import { direccionDe, plazosDeRenovar, type AccionAnuncio } from "@/lib/anuncios
 import type { RendimientoAnuncio } from "@/lib/anuncios/rendimiento";
 import { conSuFecha, MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso, vigencia } from "@/lib/anuncios/vigencia";
 import { diaEn } from "@/lib/formato";
+import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { clavePasos } from "@/lib/panel/pasos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../../aviso";
+import { estadoDelServidor } from "../../../duenos/estado-servidor";
 import { IconoAlerta } from "../../../iconos";
 import { AsistentePasos, type PasoGuia } from "../../../pasos/asistente-pasos";
 import { IlusFormularioE24, IlusLeerAnuncio } from "../../../pasos/ilustraciones";
@@ -37,11 +39,13 @@ const DESPUES: Record<Exclude<RendimientoAnuncio["estado"], "borrador">, { texto
 export default async function Publicar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }> }) {
   const [{ id }, { aviso }] = await Promise.all([params, searchParams]);
   const { supabase, corredor } = await sesionConCorredor();
-  const [{ data }, texto, { data: conexiones }] = await Promise.all([
+  const [{ data, error }, texto, { conectada, demo }] = await Promise.all([
     supabase.from("anuncios_e24").select("id, referencia, estado, titulo, url, vence_en, propiedad_id, propiedades(titulo, estado)").eq("corredor_id", corredor.id).eq("id", id).maybeSingle(),
     textoDeAnuncio(supabase, corredor, id),
-    supabase.from("extension_conexiones").select("conectada_at").eq("corredor_id", corredor.id).not("conectada_at", "is", null).is("revocada_at", null).limit(1),
+    estadoDelServidor({ supabase, corredor }),
   ]);
+  // Que la base no conteste no es que el anuncio no exista. 22P02: lo que venía en la dirección no es un id.
+  if (error && error.code !== "22P02") throw new ErrorDatos("guía de publicar", error.code, error.message);
   if (!data || !texto) notFound();
   const { propiedades: casa, ...a } = data as unknown as {
     id: string;
@@ -54,8 +58,6 @@ export default async function Publicar({ params, searchParams }: { params: Promi
     propiedades: { titulo: string; estado: string } | null;
   };
   const { es, en, enlace, falta, fotos } = texto;
-  const demo = corredor.activo === false;
-  const extension = !demo && (conexiones?.length ?? 0) > 0;
   const asistente = corredor.nombre_asistente?.trim() || "Patty";
   const hoy = diaEn(corredor.zona_horaria);
   const estado = a.estado === "activo" ? conSuFecha(a.estado, a.vence_en, hoy) : a.estado;
@@ -175,7 +177,15 @@ export default async function Publicar({ params, searchParams }: { params: Promi
               Ahí toca <strong>Leer este anuncio</strong>. {asistente} encuentra la referencia {a.referencia} y lo marca como publicado.
             </li>
           </ol>
-          {extension ? (
+          {conectada === undefined ? (
+            <p className="pap-nota">
+              No se pudo leer si tu extensión está conectada. Si ya la tienes, no hay que instalarla otra vez: sigue estos pasos.{" "}
+              <a href="/panel/duenos/extension" data-patty="anuncio-instalar-extension">
+                Ver cómo está
+              </a>
+              .
+            </p>
+          ) : conectada ? (
             <p className="pap-nota pap-nota-verde">
               Tu extensión está conectada. Si no ves el panel al lado, actualízala a la versión {manifiesto.version}:{" "}
               <a href="/panel/duenos/extension" data-patty="anuncio-instalar-extension">
@@ -218,15 +228,19 @@ export default async function Publicar({ params, searchParams }: { params: Promi
     >
       <Pagina className="u-anuncios u-anuncios-guia">
         {cabecera}
-        {!hecho && (
-          <Nota tono={avisos.length ? "ambar" : undefined}>
+        {!hecho && avisos.length > 0 && (
+          <Nota tono="ambar">
             {avisos.map((x) => (
               <p key={x.clave}>
                 {x.texto} {x.href && <Enlace href={x.href}>{x.boton}</Enlace>}
               </p>
             ))}
-            <p>Los textos los puedes copiar desde el teléfono. El último paso se hace en tu computadora, con la extensión de Chrome.</p>
           </Nota>
+        )}
+        {!hecho && (
+          <div className="u-solo-tel">
+            <Nota>Los textos los puedes copiar desde el teléfono. El último paso se hace en tu computadora, con la extensión de Chrome.</Nota>
+          </div>
         )}
         {!hecho && <AlVolver />}
         <AsistentePasos

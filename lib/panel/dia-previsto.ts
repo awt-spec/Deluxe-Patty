@@ -16,6 +16,7 @@ interface ParadaPrevista {
   /** La que se está agendando o moviendo. */
   esta: boolean;
   hora: string;
+  /** "la 1:00 p. m.", "las 2:00 p. m." */
   hasta: string;
   /** null en la nueva: la pantalla ya sabe de quién es. */
   quien: string | null;
@@ -84,7 +85,7 @@ export function diaPrevisto({
         id: p.visita.id,
         esta: p.visita.id === NUEVA,
         hora: reloj(p.visita.inicio),
-        hasta: reloj(p.visita.fin),
+        hasta: sinPartirHora(horaConArticulo(new Date(p.visita.fin), zona)),
         quien: p.visita.quien,
         donde: p.zona,
         salida: salida && sinPartir(salida),

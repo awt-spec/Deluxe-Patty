@@ -410,10 +410,17 @@
   border-top: 0;
 }
 .u-casa-persona-texto {
+  position: relative;
   min-width: 0;
 }
 .u-casa-persona-nombre {
   font-weight: 600;
+}
+/* Se toca todo lo suyo, no solo el renglón del nombre. */
+a.u-casa-persona-nombre::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 .u-casa-persona .u-casa-persona-nombre,
 .u-casa-persona .u-suave {

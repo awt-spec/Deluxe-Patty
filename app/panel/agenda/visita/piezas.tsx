@@ -7,23 +7,23 @@ import { enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
 import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { aFormulario } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import type { CasaParaElegir, ComoAvisar, QuienLaVe } from "@/lib/panel/visita-reglas";
+import type { Avisarle, CasaParaElegir, QuienLaVe } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { IconoAgenda, IconoCerrar, IconoDocumento, IconoReloj } from "../../iconos";
 import { fichaDeCasaPatty } from "../../patty-herramientas-acciones";
-import { avisar } from "../../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../../ui/aviso-flotante";
 import { CampoFichas } from "../../ui/campos";
 import { Dialogo } from "../../ui/dialogo";
 import { Formulario } from "../../ui/formulario";
 import { Hoja } from "../../ui/hoja";
 import { Menu, OpcionMenu } from "../../ui/menu";
 import { useAccion } from "../../ui/usar-accion";
-import { cambiarLaVisita, corregirResultado, deshacerVisita, guardarDetalleVisita } from "../acciones";
+import { corregirResultado, deshacerVisita, guardarDetalleVisita } from "../acciones";
 import { HojaComoTeFue } from "../como-te-fue";
 import { casasParaVisita } from "./acciones";
 import { duraciones } from "./duraciones";
 import { ElegirCasa } from "./elegir-casa";
-import { MandarloPorFuera, MensajeAlCliente } from "./mensaje";
+import { VentanaCancelar, VentanaConfirmar } from "./ventanas";
 
 // Los botones de la hoja de la visita (app/panel/agenda/visita/[id]/page.tsx).
 
@@ -47,35 +47,15 @@ export function ComoLlegar({ lugar, donde, tipo }: { /** Para el mapa: "Escazú,
   );
 }
 
-interface Avisarle {
-  /** El texto tal cual le va a llegar. */
-  mensaje: string;
-  como: ComoAvisar;
-  telefono: string;
-  /** "Laura", para las frases. */
-  quien: string;
-}
-
 /** Le escribe al cliente, así que antes se ve qué le va a llegar. */
-export function ConfirmarVisita({ id, mensaje, como, telefono, quien, ancho }: Avisarle & { id: string; ancho?: "todo" }) {
-  const [abierto, setAbierto] = useState(false);
+export function ConfirmarVisita({ id, avisarle, ancho }: { id: string; avisarle: Avisarle; ancho?: "todo" }) {
+  const [abierta, setAbierta] = useState(false);
   return (
     <>
-      <button type="button" className="u-boton" data-tipo="primario" data-ancho={ancho} aria-haspopup="dialog" onClick={() => setAbierto(true)}>
-        {como.puede ? "Confirmar y avisarle" : "Confirmar la visita"}
+      <button type="button" className="u-boton" data-tipo="primario" data-ancho={ancho} aria-haspopup="dialog" onClick={() => setAbierta(true)}>
+        {avisarle.como.puede ? "Confirmar y avisarle" : "Confirmar la visita"}
       </button>
-      <Dialogo abierto={abierto} alCerrar={() => setAbierto(false)} titulo="Confirmar la visita">
-        <Formulario accion={cambiarLaVisita} alDeshacer={deshacerVisita} alListo={() => setAbierto(false)} className="u-visita-dialogo" etiqueta={`Confirmar la visita de ${quien}`}>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="estado" value="confirmada" />
-          <MensajeAlCliente titulo={como.puede ? `A ${quien} le llega por WhatsApp:` : `Para decírselo a ${quien}:`} texto={mensaje} />
-          <MandarloPorFuera como={como} telefono={telefono} texto={mensaje} />
-          <div className="u-dialogo-botones">
-            {como.puede && <BotonEnviar texto="Sin avisarle" pendiente="Confirmando…" tipo="normal" name="callada" value="si" />}
-            {como.puede ? <BotonEnviar texto="Confirmar y avisarle" pendiente="Confirmando…" tipo="primario" name="avisar" value="si" /> : <BotonEnviar texto="Confirmarla" pendiente="Confirmando…" tipo="primario" />}
-          </div>
-        </Formulario>
-      </Dialogo>
+      <VentanaConfirmar id={id} abierta={abierta} alCerrar={() => setAbierta(false)} {...avisarle} />
     </>
   );
 }
@@ -84,7 +64,6 @@ export function ConfirmarVisita({ id, mensaje, como, telefono, quien, ancho }: A
 export function MasDeLaVisita({ id, minutos, cancelar }: { id: string; minutos: number; cancelar: Avisarle }) {
   const [abierto, setAbierto] = useState<"dura" | "cancelar" | null>(null);
   const cerrar = () => setAbierto(null);
-  const { mensaje, como, telefono, quien } = cancelar;
   return (
     <>
       <Menu boton="Más" etiqueta="Más para hacer con esta visita">
@@ -109,18 +88,7 @@ export function MasDeLaVisita({ id, minutos, cancelar }: { id: string; minutos: 
         </Formulario>
       </Dialogo>
 
-      <Dialogo abierto={abierto === "cancelar"} alCerrar={cerrar} titulo={`¿Cancelar la visita de ${quien}?`}>
-        <Formulario accion={cambiarLaVisita} alDeshacer={deshacerVisita} alListo={cerrar} className="u-visita-dialogo">
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="estado" value="cancelada" />
-          <MensajeAlCliente titulo={como.puede ? `Si le avisas, a ${quien} le llega por WhatsApp:` : `Para decírselo a ${quien}:`} texto={mensaje} />
-          <MandarloPorFuera como={como} telefono={telefono} texto={mensaje} />
-          <div className="u-dialogo-botones">
-            {como.puede && <BotonEnviar texto="Cancelar sin avisarle" pendiente="Cancelando…" tipo="normal" name="callada" value="si" />}
-            {como.puede ? <BotonEnviar texto="Cancelar y avisarle" pendiente="Cancelando…" tipo="peligro" name="avisar" value="si" /> : <BotonEnviar texto="Sí, cancelarla" pendiente="Cancelando…" tipo="peligro" />}
-          </div>
-        </Formulario>
-      </Dialogo>
+      <VentanaCancelar id={id} abierta={abierto === "cancelar"} alCerrar={cerrar} {...cancelar} />
     </>
   );
 }
@@ -321,7 +289,7 @@ export function FichaPdf({ casa }: { casa: string }) {
       else avisar({ texto: "La ficha está lista: toca «Abrir la ficha»." });
     } catch (e) {
       unstable_rethrow(e);
-      avisar({ texto: "No pude armar la ficha. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+      avisarFalla(e, "No pude armar la ficha. Revisa la conexión y vuelve a intentarlo.");
       setEstado("nada");
     }
   };

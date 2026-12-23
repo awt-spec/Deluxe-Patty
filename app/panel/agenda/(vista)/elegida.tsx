@@ -14,6 +14,7 @@ import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
 import { leerPreparacion } from "@/lib/panel/preparar-visita";
+import { avisarleDe } from "@/lib/panel/visita-reglas";
 import { IconoCasa, IconoCerrar, IconoTelefono } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -42,7 +43,7 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
       }
       pie={
         <div className="u-agenda-elegida-pie">
-          {faltaConfirmar(v, ahora) && <BotonConfirmar id={v.id} nombre={nombre} />}
+          {faltaConfirmar(v, ahora) && <BotonConfirmar id={v.id} nombre={nombre} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />}
           {!viene && <ComoTeFue visita={porAnotar({ ...v, cliente: { id: cliente.id, nombre } }, zona)} tipo="suave" chico />}
           {porVenir && (
             <BotonEnlace href={enlaceMover(v.id)} chico>
@@ -54,7 +55,7 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
               Ver la visita
             </BotonEnlace>
           )}
-          <MenuVisita v={opcionesDe(v, ahora, zona)} ver={faltaConfirmar(v, ahora)} />
+          <MenuVisita v={opcionesDe(v, corredor, ahora)} ver={faltaConfirmar(v, ahora)} />
         </div>
       }
     >

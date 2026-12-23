@@ -73,10 +73,12 @@ describe("leerAgenda", () => {
     expect((await leer("2026-11-22")).visitas).toEqual([]);
   });
 
-  it("trae el chat más reciente del cliente, aunque la visita se haya agendado a mano", async () => {
+  it("trae el chat más reciente del cliente y cuándo escribió en él, aunque la visita se haya agendado a mano", async () => {
     db.agregar("citas", visita(1, "2026-11-19", "10:00"), visita(2, "2026-11-19", "12:00", { contacto_id: PERDIDO, conversacion_id: null }));
-    db.agregar("conversaciones", { id: "vieja", ...deluxe, contacto_id: ID.cliente, updated_at: local("2026-10-01T08:00") });
-    expect((await leer("2026-11-19")).visitas.map((v) => v.chat)).toEqual([ID.conversacion, null]);
+    db.agregar("conversaciones", { id: "vieja", ...deluxe, contacto_id: ID.cliente, ultimo_mensaje_cliente_at: local("2026-10-01T08:00"), updated_at: local("2026-10-01T08:00") });
+    const { visitas } = await leer("2026-11-19");
+    expect(visitas.map((v) => v.chat)).toEqual([ID.conversacion, null]);
+    expect(visitas.map((v) => v.escribio && Date.parse(v.escribio))).toEqual([Date.parse(local("2026-11-16T08:00")), null]);
   });
 
   it("de la casa trae una sola foto: la primera, mejorada si la hay, y solo si es suya (en la demo, cualquiera)", async () => {

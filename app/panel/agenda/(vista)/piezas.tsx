@@ -1,12 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activa, faltaConfirmar } from "@/lib/agenda/estado-visita";
-import { conPunto, etiquetaHorario } from "@/lib/agenda/formato";
 import { zonaDeCasa } from "@/lib/agenda/ruta";
 import type { Corredor } from "@/lib/datos/tipos";
 import type { VisitaAgenda } from "@/lib/panel/agenda-datos";
 import { comoMoverse, enlaceMover, estadoDeVisita, nombreDe, type Pedido } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
+import { avisarleDe } from "@/lib/panel/visita-reglas";
 import { IconoAlerta, IconoAtras, IconoFlecha } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { BotonEnlace, Chip } from "../../ui/piezas";
@@ -91,15 +91,14 @@ export function SinHorario({ asistente }: { asistente: string }) {
 }
 
 /** Lo que admite una visita a esta hora, para su menú. */
-export function opcionesDe(v: VisitaAgenda, ahora: Date, zona: string): OpcionesDeVisita {
+export function opcionesDe(v: VisitaAgenda, corredor: Corredor, ahora: Date): OpcionesDeVisita {
   const porVenir = activa(v.estado) && Date.parse(v.inicio) > ahora.getTime();
   return {
     id: v.id,
     nombre: nombreDe(v.cliente),
-    cuando: conPunto(etiquetaHorario(new Date(v.inicio), zona)),
-    confirmar: faltaConfirmar(v, ahora),
-    porVenir,
-    anotar: porVenir ? null : porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: nombreDe(v.cliente) } }, zona),
+    confirmar: faltaConfirmar(v, ahora) ? avisarleDe("confirmar", v, corredor, ahora) : null,
+    cancelar: porVenir ? avisarleDe("cancelar", v, corredor, ahora) : null,
+    anotar: porVenir ? null : porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: nombreDe(v.cliente) } }, corredor.zona_horaria),
     yaTiene: !activa(v.estado),
     cliente: v.cliente.id,
     casa: v.casa?.id ?? null,

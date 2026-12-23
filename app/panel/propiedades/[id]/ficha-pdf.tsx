@@ -2,6 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { puedeCompartir } from "@/lib/redes/compartir";
 import { bajarArchivo } from "../../conversaciones/adjuntos";
 import { IconoAlerta, IconoDocumento } from "../../iconos";
@@ -41,7 +42,7 @@ function Armarla({ alCerrar }: { alCerrar: () => void }) {
         setLista({ nombre: r.nombre, archivo, direccion: archivo ? URL.createObjectURL(archivo) : r.url });
       } catch (e) {
         unstable_rethrow(e);
-        setError("No pude armar la ficha. Revisa tu conexión y vuelve a intentarlo.");
+        setError(clasificarFalla(e) === "vieja" ? mensajeDeFalla("vieja") : "No pude armar la ficha. Revisa tu conexión y vuelve a intentarlo.");
       }
     };
     void armar();

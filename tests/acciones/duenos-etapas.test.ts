@@ -370,12 +370,19 @@ describe("corredores conocidos", () => {
   });
 
   it("quitar se puede deshacer y no promete que el mismo anuncio vuelve", async () => {
-    armar({ corredores_bloqueados: [{ id: "b1", corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", anunciante_e24_id: null }] });
+    const created_at = "2026-11-02T15:00:00.000Z";
+    armar({ corredores_bloqueados: [{ id: "b1", corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", anunciante_e24_id: null, created_at }] });
     const r = bienDe(await quitarCorredor(formulario({ id: "b1" })));
     expect(r.aviso).toBe("Quité a María Solís. Lo que publique desde ahora puede salir como dueño directo.");
     expect(base.tablas.corredores_bloqueados).toEqual([]);
     bienDe(await deshacer(r, deshacerConocido));
-    expect(base.tablas.corredores_bloqueados).toMatchObject([{ corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX" }]);
+    // Con su fecha: vuelve a su lugar en la lista, no de primero.
+    expect(base.tablas.corredores_bloqueados).toMatchObject([{ corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", created_at }]);
+  });
+
+  it("al quitar uno sin nombre dice su teléfono como se lee", async () => {
+    armar({ corredores_bloqueados: [{ id: "b1", corredor_id: ID.deluxe, nombre: null, telefono: "+50688881234", empresa: null, anunciante_e24_id: null, created_at: "2026-11-02T15:00:00.000Z" }] });
+    expect(bienDe(await quitarCorredor(formulario({ id: "b1" }))).aviso).toMatch(/^Quité a \+506 8888 1234\. /);
   });
 });
 

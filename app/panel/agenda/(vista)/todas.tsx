@@ -1,5 +1,6 @@
 import { activa, faltaAnotar, faltaConfirmar } from "@/lib/agenda/estado-visita";
 import { zonaDeCasa } from "@/lib/agenda/ruta";
+import type { Corredor } from "@/lib/datos/tipos";
 import { fechaCorta } from "@/lib/formato";
 import type { VisitaAgenda } from "@/lib/panel/agenda-datos";
 import { casasConVisitas, leerLista } from "@/lib/panel/agenda-lista";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
+import { avisarleDe } from "@/lib/panel/visita-reglas";
 import { IconoCasa } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { Enlace, Nota, Pestanas } from "../../ui/piezas";
@@ -34,12 +36,13 @@ import { ChipVisita, dondeEs, opcionesDe, type PropsVista } from "./piezas";
 
 // Todas las visitas en una tabla: las que vienen, las que faltan por confirmar o por anotar, las que pasaron y las que se cancelaron.
 
+/** Valen también si se ven solo las de un mes, las de una casa o las de los últimos tres meses. */
 const NADA: Record<Ver, string> = {
-  proximas: "No tienes visitas por venir.",
-  sin_confirmar: "Todas las que vienen están confirmadas.",
-  sin_anotar: "Todas las que pasaron están anotadas.",
-  pasadas: "Todavía no ha pasado ninguna visita.",
-  canceladas: "No se ha cancelado ninguna visita.",
+  proximas: "No hay visitas por venir.",
+  sin_confirmar: "No hay ninguna sin confirmar.",
+  sin_anotar: "No hay ninguna sin anotar.",
+  pasadas: "No hay visitas pasadas.",
+  canceladas: "No hay visitas canceladas.",
 };
 
 /** Hasta cuántas se encuentran sin buscar. */
@@ -111,7 +114,7 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
             ...(ver === "pasadas" ? [{ clave: "estado", todos: "Cómo salió", opciones: SALIO }] : []),
           ]}
           columnas={columnas(vienen)}
-          filas={suyas.map((v) => fila(v, { ahora, zona, hoy, ver }))}
+          filas={suyas.map((v) => fila(v, { corredor, ahora, hoy, ver }))}
         />
         {hayAntes && (
           <div className="u-agenda-antes">
@@ -145,7 +148,8 @@ const columnas = (vienen: boolean): ColumnaTabla[] => [
   { clave: "mas", titulo: "Más", lado: "derecha", tel: "no", ancho: "64px" },
 ];
 
-function fila(v: VisitaAgenda, { ahora, zona, hoy, ver }: { ahora: Date; zona: string; hoy: string; ver: Ver }): FilaTabla {
+function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corredor; ahora: Date; hoy: string; ver: Ver }): FilaTabla {
+  const zona = corredor.zona_horaria;
   const nombre = nombreDe(v.cliente);
   const href = `/panel/agenda/visita/${v.id}`;
   const fecha = diaDe(v.inicio, zona);
@@ -196,7 +200,7 @@ function fila(v: VisitaAgenda, { ahora, zona, hoy, ver }: { ahora: Date; zona: s
         </span>
       ) : faltaConfirmar(v, ahora) ? (
         <span className={ver === "sin_confirmar" ? undefined : "u-solo-pc"}>
-          <BotonConfirmar id={v.id} nombre={nombre} />
+          <BotonConfirmar id={v.id} nombre={nombre} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />
         </span>
       ) : v.comoFue && !activa(v.estado) ? (
         <span className="u-agenda-como-fue">{v.comoFue}</span>
@@ -207,7 +211,7 @@ function fila(v: VisitaAgenda, { ahora, zona, hoy, ver }: { ahora: Date; zona: s
           </ComoTeFue>
         </span>
       ) : null,
-      mas: <MenuVisita v={opcionesDe(v, ahora, zona)} />,
+      mas: <MenuVisita v={opcionesDe(v, corredor, ahora)} />,
     },
   };
 }

@@ -389,7 +389,21 @@ describe("por WhatsApp", () => {
     expect(r).toEqual({ tipo: "corredor", accion: "ayuda" });
     expect(db.bloqueos).toHaveLength(0);
     expect(enviados.at(-1)).toContain("No lo aparté");
-    expect(enviados.at(-1)).toContain("3:00 p. m.");
+    expect(enviados.at(-1)).toContain("a las 3:00 p. m.");
+  });
+
+  it("la visita de la una choca «a la 1:00», no «a las 1:00»: por WhatsApp y en el chat de Patty", async () => {
+    const ops = [apartar({ desde: "2026-11-17", rato: "tarde" })];
+    const deLaUna = async (d: Awaited<ReturnType<typeof preparar>>["db"]) => {
+      await d.repo.crearCita({ corredor_id: "c1", contacto_id: "ct", conversacion_id: null, propiedad_id: null, inicio: new Date("2026-11-17T19:00:00Z"), fin: new Date("2026-11-17T20:00:00Z") } as never);
+    };
+    const { enviados } = await porWhatsApp("no puedo el martes en la tarde ni el viernes", ops, deLaUna);
+    expect(enviados.at(-1)).toContain("a la 1:00 p. m.");
+    const { apartarConPatty } = await import("../lib/agenda/patty-apartar");
+    const { corredor, db, deps } = await preparar(ops);
+    await deLaUna(db);
+    const r = await apartarConPatty(deps as never, { rpc: async () => ({ data: true, error: null }) } as never, corredor, "no puedo el martes en la tarde ni el viernes", AHORA);
+    expect(r.ok && r.texto).toContain("tienes una visita a la 1:00 p. m.");
   });
 
   it("«quita lo del viernes» quita lo apartado ese día y nada más", async () => {

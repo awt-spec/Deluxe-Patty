@@ -1,50 +1,63 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { minutosLocales } from "@/lib/agenda/tiempo";
-import { BotonEnviar } from "../../boton-enviar";
+import type { VisitaPorAnotar } from "@/lib/panel/como-te-fue";
+import type { Avisarle } from "@/lib/panel/visita-reglas";
 import { IconoAgenda, IconoCandado, IconoCasa, IconoCerrar, IconoChats, IconoCheck, IconoDocumento, IconoLapiz, IconoMas, IconoPersonas, IconoReloj } from "../../iconos";
 import { IconoDescargar } from "../../redes/iconos";
-import { Casilla } from "../../ui/campos";
-import { Dialogo } from "../../ui/dialogo";
-import { Formulario } from "../../ui/formulario";
 import { Menu, OpcionMenu } from "../../ui/menu";
-import { useAccion } from "../../ui/usar-accion";
-import { cambiarLaVisita, deshacerVisita } from "../acciones";
 import { HojaComoTeFue } from "../como-te-fue";
+import { VentanaCancelar, VentanaConfirmar } from "../visita/ventanas";
 
 // Lo que se hace con una visita sin salir de la agenda: confirmarla, contar cómo salió, cancelarla. La pantalla se queda donde está.
 
-const confirmada = (id: string) => ({ id, estado: "confirmada", avisar: "1" });
+/** Si no se le puede escribir, no promete avisarle. */
+const textoConfirmar = ({ como }: Avisarle) => (como.puede ? "Confirmar y avisarle" : "Confirmar");
 
-export function BotonConfirmar({ id, nombre }: { id: string; nombre: string }) {
-  const { ocupado, hacer } = useAccion();
+/** Una ventana se dibuja la primera vez que se abre (en una lista de cincuenta visitas serían cien de más) y ahí se queda: al cerrarla, el foco vuelve a su botón. */
+function useVentana<T extends string>() {
+  const [cual, setCual] = useState<T | null>(null);
+  const [abierta, setAbierta] = useState(false);
+  return {
+    cual,
+    abierta,
+    abrir: (v: T) => {
+      setCual(v);
+      setAbierta(true);
+    },
+    cerrar: () => setAbierta(false),
+  };
+}
+
+export function BotonConfirmar({ id, nombre, avisarle }: { id: string; nombre: string; avisarle: Avisarle }) {
+  const { cual, abierta, abrir, cerrar } = useVentana<"confirmar">();
+  const texto = textoConfirmar(avisarle);
   return (
-    <button
-      type="button"
-      className="u-boton u-agenda-confirmar"
-      data-tipo="suave"
-      data-tamano="chico"
-      disabled={ocupado}
-      aria-busy={ocupado}
-      aria-label={`Confirmar y avisarle a ${nombre}`}
-      onClick={() => hacer(cambiarLaVisita, confirmada(id), { alDeshacer: deshacerVisita })}
-    >
-      {ocupado ? "Confirmando…" : "Confirmar y avisarle"}
-    </button>
+    <>
+      <button
+        type="button"
+        className="u-boton u-agenda-confirmar"
+        data-tipo="suave"
+        data-tamano="chico"
+        aria-haspopup="dialog"
+        aria-label={avisarle.como.puede ? `${texto} a ${nombre}` : `Confirmar la visita con ${nombre}`}
+        onClick={() => abrir("confirmar")}
+      >
+        {texto}
+      </button>
+      {cual && <VentanaConfirmar id={id} abierta={abierta} alCerrar={cerrar} {...avisarle} />}
+    </>
   );
 }
 
 export interface OpcionesDeVisita {
   id: string;
   nombre: string;
-  /** "jueves 24 de diciembre, 9:00 a. m." */
-  cuando: string;
-  /** Lo que admite a esta hora. */
-  confirmar: boolean;
+  /** Lo que se le diría. null: ya está confirmada, o ya pasó. */
+  confirmar: Avisarle | null;
   /** Todavía no empieza: se puede mover o cancelar. */
-  porVenir: boolean;
+  cancelar: Avisarle | null;
   /** Ya empezó, o ya tiene resultado: contar cómo salió. */
   anotar: VisitaPorAnotar | null;
   yaTiene: boolean;
@@ -56,9 +69,7 @@ export interface OpcionesDeVisita {
 
 /** Los tres puntos de una visita. `ver`: con el enlace a la visita (sobra si ya se está en ella). */
 export function MenuVisita({ v, ver = true }: { v: OpcionesDeVisita; ver?: boolean }) {
-  const [abierta, setAbierta] = useState<"como" | "cancelar" | null>(null);
-  const { ocupado, hacer } = useAccion();
-  const cerrar = () => setAbierta(null);
+  const { cual, abierta, abrir, cerrar } = useVentana<"como" | "confirmar" | "cancelar">();
   return (
     <>
       <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más de la visita con ${v.nombre}`} className="u-boton-icono">
@@ -68,16 +79,16 @@ export function MenuVisita({ v, ver = true }: { v: OpcionesDeVisita; ver?: boole
           </OpcionMenu>
         )}
         {v.confirmar && (
-          <OpcionMenu Icono={IconoCheck} alTocar={() => !ocupado && hacer(cambiarLaVisita, confirmada(v.id), { alDeshacer: deshacerVisita })}>
-            Confirmar y avisarle
+          <OpcionMenu Icono={IconoCheck} alTocar={() => abrir("confirmar")}>
+            {textoConfirmar(v.confirmar)}
           </OpcionMenu>
         )}
         {v.anotar && (
-          <OpcionMenu Icono={IconoLapiz} alTocar={() => setAbierta("como")}>
+          <OpcionMenu Icono={IconoLapiz} alTocar={() => abrir("como")}>
             {v.yaTiene ? "Cambiar el resultado" : "¿Cómo te fue?"}
           </OpcionMenu>
         )}
-        {v.porVenir && (
+        {v.cancelar && (
           <OpcionMenu href={v.mover} Icono={IconoReloj}>
             Buscar otra hora
           </OpcionMenu>
@@ -95,30 +106,15 @@ export function MenuVisita({ v, ver = true }: { v: OpcionesDeVisita; ver?: boole
             Ver la casa
           </OpcionMenu>
         )}
-        {v.porVenir && (
-          <OpcionMenu Icono={IconoCerrar} tono="rojo" alTocar={() => setAbierta("cancelar")}>
+        {v.cancelar && (
+          <OpcionMenu Icono={IconoCerrar} tono="rojo" alTocar={() => abrir("cancelar")}>
             Cancelar la visita
           </OpcionMenu>
         )}
       </Menu>
-      {/* Se dibujan solo al abrirlas: en una lista de cincuenta visitas serían cien ventanas de más. */}
-      {abierta === "como" && v.anotar && <HojaComoTeFue visita={v.anotar} abierta alCerrar={cerrar} />}
-      {abierta === "cancelar" && (
-        <Dialogo abierto alCerrar={cerrar} titulo={`¿Cancelar la visita con ${v.nombre}?`}>
-          <Formulario accion={cambiarLaVisita} alDeshacer={deshacerVisita} alListo={cerrar} className="u-agenda-cancelar">
-            <input type="hidden" name="id" value={v.id} />
-            <input type="hidden" name="estado" value="cancelada" />
-            <p className="u-dialogo-texto">Es el {v.cuando}</p>
-            <Casilla nombre="avisar" valor="1" etiqueta="Avisarle por WhatsApp que queda cancelada" marcada />
-            <div className="u-dialogo-botones">
-              <button type="button" className="u-boton" onClick={cerrar}>
-                Mejor no
-              </button>
-              <BotonEnviar tipo="peligro" texto="Cancelar la visita" pendiente="Cancelando…" />
-            </div>
-          </Formulario>
-        </Dialogo>
-      )}
+      {cual === "como" && v.anotar && <HojaComoTeFue visita={v.anotar} abierta={abierta} alCerrar={cerrar} />}
+      {cual === "confirmar" && v.confirmar && <VentanaConfirmar id={v.id} abierta={abierta} alCerrar={cerrar} {...v.confirmar} />}
+      {cual === "cancelar" && v.cancelar && <VentanaCancelar id={v.id} abierta={abierta} alCerrar={cerrar} {...v.cancelar} />}
     </>
   );
 }

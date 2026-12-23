@@ -28,7 +28,7 @@ export function VistaSabe({ datos: d, asistente, zona, ahora }: { datos: Datos; 
   // Con pocas cosas la tabla es corta: lo que falta de las casas va debajo de ella, y no todo en la columna angosta.
   const pocas = d.sabe.length <= POCAS;
   const porCasa = (
-    <Tarjeta titulo="Lo que falta de tus casas" numero={porCompletar.length || null} tonoNumero="ambar" apoyo={porCompletar.length ? "Sin eso te tiene que preguntar" : undefined} id="huecos" sinRelleno pie={porCompletar.length > CASAS_A_LA_VISTA ? <Enlace href="/panel/propiedades">Ver las {porCompletar.length} en Mis casas</Enlace> : undefined}>
+    <Tarjeta titulo="Lo que falta de tus casas" numero={porCompletar.length || null} tonoNumero="ambar" apoyo={porCompletar.length ? "Sin eso te tiene que preguntar" : undefined} id="huecos" sinRelleno pie={porCompletar.length > CASAS_A_LA_VISTA ? <Enlace href="/panel/propiedades?atender=falta">Completarlas en Mis casas</Enlace> : undefined}>
       {porCompletar.length ? (
         <Lista etiqueta="Casas por completar">
           {porCompletar.slice(0, CASAS_A_LA_VISTA).map((c) => (

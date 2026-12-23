@@ -26,6 +26,7 @@ const UNE: Record<string, Record<string, { por: string; varias?: true }>> = {
   citas: { contactos: { por: "contacto_id" }, propiedades: { por: "propiedad_id" } },
   conversaciones: { contactos: { por: "contacto_id" } },
   contactos: { citas: { por: "contacto_id", varias: true }, actividades: { por: "contacto_id", varias: true }, conversaciones: { por: "contacto_id", varias: true } },
+  propiedades: { citas: { por: "propiedad_id", varias: true } },
 };
 interface Orden {
   c: string;
@@ -224,6 +225,9 @@ export class BaseAgenda {
         if (filas.length) this.escrituras.push({ quien, op, tabla, valores, filas: filas.length });
         return { data: pedido === null ? null : filas.map(mostrar), error: null };
       }
+      // Con «tabla!inner(…)», la fila que no tiene ninguna del otro lado no sale.
+      const conAlguna = partir(pedido ?? "").flatMap((p) => /^(\w+)!inner\(/.exec(p)?.[1] ?? []);
+      if (conAlguna.length) filas = filas.filter((f) => conAlguna.every((t) => (mostrar(f)[t] as unknown[]).length));
       const total = filas.length;
       filas = ordenar(filas, orden);
       return { data: contar ? null : filas.slice(desde, desde + Math.min(limite, 1000)).map(mostrar), error: null, count: total };

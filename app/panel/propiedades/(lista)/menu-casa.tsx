@@ -20,7 +20,7 @@ import {
   IconoTablero,
 } from "../../iconos";
 import { fichaDeCasaPatty } from "../../patty-herramientas-acciones";
-import { avisar, LugarDelAviso } from "../../ui/aviso-flotante";
+import { LugarDelAviso, avisar, avisarFalla } from "../../ui/aviso-flotante";
 import type { useAccionesDeCasa } from "./acciones-casa";
 
 // El «⋯» de cada casa. Es una sola ventana para toda la lista: se pone junto al botón que se tocó (arriba si abajo no cabe) y en el
@@ -249,7 +249,7 @@ function FichaPdf({ casa, alCerrar }: { casa: string; alCerrar: () => void }) {
     } catch (e) {
       unstable_rethrow(e);
       if (!vigente.current) return;
-      avisar({ texto: "No pude armar la ficha. Revisa la conexión y vuelve a intentarlo.", tono: "mal" });
+      avisarFalla(e, "No pude armar la ficha. Revisa la conexión y vuelve a intentarlo.");
       setEstado("nada");
     }
   };

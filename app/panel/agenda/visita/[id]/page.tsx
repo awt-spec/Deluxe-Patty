@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { duracionTexto, horaCorta } from "@/lib/agenda/formato";
+import { duracionTexto, horaConArticulo, horaCorta } from "@/lib/agenda/formato";
 import { destino } from "@/lib/agenda/mapas";
-import { mensajeVisita, type QueDecir } from "@/lib/agenda/mensaje-visita";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
@@ -13,7 +12,7 @@ import { porAnotar } from "@/lib/panel/como-te-fue";
 import { leerPreparacion } from "@/lib/panel/preparar-visita";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { leerFichaDeVisita } from "@/lib/panel/visita-datos";
-import { comoAvisar, comoSeLlama, enTitulo, momentoDe, primerNombre, sinPartir } from "@/lib/panel/visita-reglas";
+import { avisarleDe, comoSeLlama, enTitulo, momentoDe, primerNombre, sinPartir } from "@/lib/panel/visita-reglas";
 import { IconoAlerta, IconoReloj } from "../../../iconos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, Columna, Enlace, Pagina, Rejilla, Tarjeta } from "../../../ui/piezas";
 import { ComoTeFue } from "../../como-te-fue";
@@ -51,10 +50,6 @@ export default async function Visita({ params, searchParams }: { params: Promise
   const esAhora = momento === "anotar" && fin > ahora;
   const estado = estadoDeVisita(v, ahora);
   const anotada = porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: comoSeLlama(v.cliente) } }, zona);
-
-  const mensaje = (que: QueDecir) => mensajeVisita(que, { inicio, casa: v.casa?.titulo ?? null, zona, quien: corredor.nombre_contacto });
-  const como = comoAvisar({ nombre: quien, chat: v.chat, escribio: ficha.escribio }, ahora);
-  const avisarle = (que: QueDecir) => ({ mensaje: mensaje(que), como, telefono: v.cliente.telefono, quien });
 
   const lugar = v.casa && destino(v.casa);
   const donde = v.casa?.zona ?? v.casa?.canton ?? "";
@@ -95,20 +90,20 @@ export default async function Visita({ params, searchParams }: { params: Promise
         acciones={
           <>
             <span className="u-visita-principal u-solo-pc">
-              {momento === "confirmar" && <ConfirmarVisita id={v.id} {...avisarle("confirmar")} />}
+              {momento === "confirmar" && <ConfirmarVisita id={v.id} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />}
               {momento === "anotar" && comoTeFue}
               {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
               {comoLlegar(tipoDeIr) ?? (momento === "ir" && faltaLugar)}
               {!porVenir && momento !== "anotar" && agendarOtra}
             </span>
             {momento === "anotar" && <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla</BotonEnlace>}
-            {porVenir && <MasDeLaVisita id={v.id} minutos={minutos} cancelar={avisarle("cancelar")} />}
+            {porVenir && <MasDeLaVisita id={v.id} minutos={minutos} cancelar={avisarleDe("cancelar", v, corredor, ahora)} />}
           </>
         }
       />
 
-      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={sinPartirHora(horaCorta(fin, zona))}>
-        {momento === "confirmar" && <ConfirmarVisita id={v.id} {...avisarle("confirmar")} ancho="todo" />}
+      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={sinPartirHora(horaConArticulo(fin, zona))}>
+        {momento === "confirmar" && <ConfirmarVisita id={v.id} avisarle={avisarleDe("confirmar", v, corredor, ahora)} ancho="todo" />}
         {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
       </Camino>
 
@@ -169,6 +164,7 @@ function Camino({
   donde: string;
   ahora: Date;
   esAhora: boolean;
+  /** "la 1:00 p. m." */
   hasta: string;
   /** Solo en el teléfono. */
   children: React.ReactNode;
@@ -189,7 +185,7 @@ function Camino({
         <div className="u-visita-camino-texto">
           {tarde ? <IconoAlerta tamano={20} /> : <IconoReloj tamano={20} />}
           <div>
-            {esAhora && <p className="u-visita-camino-hora">Es ahora: termina a las {hasta}</p>}
+            {esAhora && <p className="u-visita-camino-hora">Es ahora: termina a {hasta}</p>}
             {va && (
               <p className={va.arreglo ? undefined : "u-visita-camino-hora"}>
                 {sinPartir(va.texto)} {va.arreglo && <Enlace href={v.casa ? va.arreglo.href : "#casa"}>{va.arreglo.texto}</Enlace>}

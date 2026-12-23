@@ -3,11 +3,10 @@ import { accionesDe, accionPrincipal, cuandoVence, ESTADO_ANUNCIO, publicadoHace
 import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, SITUACION_VISITA } from "@/lib/crm/casa-ficha";
 import type { VisitaDeCasa } from "@/lib/crm/casas-detalle";
 import { liquidacionCierre } from "@/lib/crm/contable";
-import { cerrada, datosEnUnaLinea, diaDe, fechaChica, hoyEn, nombreEstado, precioDe, tipoDe } from "@/lib/crm/lista-casas";
+import { cerrada, datosEnUnaLinea, diaDe, fechaChica, haceCuanto, hoyEn, nombreEstado, precioDe, tipoDe } from "@/lib/crm/lista-casas";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { fechaCorta } from "@/lib/formato";
 import { MAX_VARIANTES } from "@/lib/fotos/variantes";
-import { haceDias } from "@/lib/panel/atencion-reglas";
 import { porAnotar, type VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { paraAbrir } from "../../anuncios/piezas";
 import type { AnuncioAbierto } from "../../anuncios/ventanas";
@@ -127,7 +126,7 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
     cierre: cierre && {
       clienteId: cierre.clienteId,
       cliente: cierre.cliente,
-      cuando: `${fechaCorta(diaDe(cierre.fecha, x.zona))}, ${haceDias(Math.max(0, Math.round((ahora.getTime() - Date.parse(cierre.fecha)) / 86_400_000)))}`,
+      cuando: `${fechaCorta(diaDe(cierre.fecha, x.zona))}, ${haceCuanto(diaDe(cierre.fecha, x.zona), x.hoy)}`,
       dias: cierre.dias,
       visitas: casa.visitas.hechas,
       cuenta:

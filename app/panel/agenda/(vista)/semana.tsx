@@ -174,7 +174,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
                   className="u-agenda-libre"
                   data-junto={junto(d, { desde, hasta })}
                   style={minutos(desde, hasta)}
-                  aria-label={`Agendar el ${tituloDeDia(d.fecha, hoy, zona).replace(/^(Hoy|Mañana), /, "").toLowerCase()} a las ${hora(inicio, zona)}`}
+                  aria-label={`Agendar el ${tituloDeDia(d.fecha, hoy, zona).replace(/^(Hoy|Mañana), /, "").toLowerCase()} a ${horaConArticulo(inicio, zona)}`}
                 >
                   <IconoAgregar tamano={16} />
                 </EnlaceRapido>

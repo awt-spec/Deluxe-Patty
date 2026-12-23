@@ -5,7 +5,7 @@ import { errorSeguro } from "../monitoreo/errores";
 import { choquesConVisitas, resumenGuardado, type Apartado } from "./apartar-ia";
 import { AYUDA_BLOQUEO } from "./bloquear";
 import { entenderPedidoApartado } from "./entender-apartado";
-import { horaCorta } from "./formato";
+import { horaConArticulo } from "./formato";
 import { MAX_DE_UNA_VEZ, repartirApartado, sigueApartado, textos, type Rato } from "./quitar";
 
 // "Apartar tiempo" por WhatsApp cuando el código no lo entiende solo. Por WhatsApp no hay dónde dejar una propuesta
@@ -70,7 +70,7 @@ export async function apartarPorWhatsApp(
       const choques = choquesConVisitas(apartados, citas);
       const conChoque = apartados.filter((a) => choques[a.clave]);
       if (conChoque.length) {
-        const visitas = conChoque.flatMap((a) => choques[a.clave].map((v) => `${a.texto.split(" · ")[0]} a las ${horaCorta(new Date(v.inicio), zona)}`));
+        const visitas = conChoque.flatMap((a) => choques[a.clave].map((v) => `${a.texto.split(" · ")[0]} a ${horaConArticulo(new Date(v.inicio), zona)}`));
         return {
           texto:
             `${aviso}Esto entendí:\n${apartados.map((a) => `• ${a.texto}`).join("\n")}\n\n` +
