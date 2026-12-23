@@ -2134,6 +2134,24 @@ form[aria-busy="true"] .ad-boton[type="submit"] {
   content: none;
 }
 @media (max-width: 899px) {
+  /* Con el dedo: nada de menos de 44 px. */
+  .ad-boton.chico,
+  .ad-indice a,
+  .ad-segmentos button,
+  .ad-usuario .ad-detalle:not([open]) > summary {
+    min-height: 44px;
+  }
+  .ad-enlace-fila {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -10px 0;
+  }
+  .ad-x {
+    width: 44px;
+    height: 44px;
+    margin: -10px -12px -10px 0;
+  }
   .ad-personas li {
     flex-wrap: wrap;
   }

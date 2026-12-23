@@ -53,7 +53,7 @@ export function MarcoAdmin({ correo, children }: { correo: string; children: Rea
       </aside>
 
       {/* Teléfono: barra de arriba con la marca y la cuenta. */}
-      <div className="ad-arriba">
+      <header className="ad-arriba">
         <div className="ad-marca">
           <span className="ad-marca-logo" aria-hidden>
             P
@@ -70,7 +70,7 @@ export function MarcoAdmin({ correo, children }: { correo: string; children: Rea
             <Cuenta />
           </div>
         </details>
-      </div>
+      </header>
 
       <main className="ad-cuerpo" id="contenido" tabIndex={-1}>
         {children}
