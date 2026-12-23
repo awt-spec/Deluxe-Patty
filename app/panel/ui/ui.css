@@ -438,7 +438,8 @@
   .u-cifra-etiqueta {
     grid-column: 1 / -1;
     display: flex;
-    align-items: center;
+    /* El dibujo va con el primer renglón: si la etiqueta ocupa dos, al centro queda flotando. */
+    align-items: flex-start;
     gap: 6px;
     font-size: var(--u-letra-chica);
     font-weight: 550;
@@ -447,6 +448,7 @@
   }
   .u-cifra-etiqueta > svg {
     flex: none;
+    margin-top: calc((1.35em - 16px) / 2);
     color: var(--u-gris);
   }
   .u-cifra-valor {

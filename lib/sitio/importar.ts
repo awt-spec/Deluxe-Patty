@@ -4,14 +4,18 @@ import type { Corredor, Foto } from "../datos/tipos";
 import { copiarFotoExterna } from "../fotos/copiar";
 import { errorSeguro } from "../monitoreo/errores";
 import { ordenarFotos } from "../panel/formularios";
-import { PREFIJO_UBICACION, loQueDiceElSitio, resolverZona, temaUbicacion, zonaDeRespuesta, type ZonaResuelta } from "./ubicacion";
+import { CODIGO_SITIO, estadoAlImportar, type EstadoCasa } from "./casa-del-sitio";
+import { leerMarcasDeEstado } from "./marcas-de-estado";
+import { PREFIJO_UBICACION, loQueDiceElSitio, lugarDeZona, resolverZona, temaUbicacion, zonaDeRespuesta, type Lugar, type ZonaResuelta } from "./ubicacion";
 
 // Casas del sitio web del corredor → sus casas en el portal (para la asistente, la ficha, la agenda y el CRM).
-// El sitio publica una exportación JSON (en el de Deluxe, una función de su Supabase) y un cron la lee cada hora:
+// El sitio publica una exportación JSON (en el de Deluxe, una función de su Supabase) y un cron la lee cada 10 minutos:
 //  - crea o pone al día cada casa por su código del sitio (DP-XXXXXX): el sitio manda en esas casas;
 //  - copia las fotos al bucket propio (la ficha PDF y la imagen para redes solo usan fotos propias), unas cuantas
 //    por vuelta para no pasarse de tiempo, y quita las que allá ya no están;
 //  - una casa vendida allá queda vendida (o alquilada); una oculta o que desaparece de la exportación, pausada;
+//  - una casa disponible allá queda como la puso el corredor en el portal (vendida, reservada, pausada…) mientras no la
+//    vuelva a ofrecer (lib/sitio/marcas-de-estado.ts); qué más es del portal está en lib/sitio/casa-del-sitio.ts;
 //  - las casas de ejemplo de la semilla (EJEMPLO-*) se borran (o se pausan si algo las usa);
 //  - la zona sale de `resolverZona` (el barrio más preciso que la agenda conoce). Si hay dudas, se guarda la mejor
 //    conjetura y queda la pregunta "Ubicación DP-XXXXXX: …" en `conocimiento` (pendiente); cuando el corredor
@@ -65,13 +69,14 @@ export type CasaSitio = {
   amenidades?: string[];
   /** Fotos en su orden: direcciones públicas del Storage del sitio (o transformadas, o `bucket/llave`). */
   imagenes?: unknown[];
+  /** Nombre de la casa en la dirección del sitio (`/share/<slug>`). */
+  slug?: string | null;
   url_e24?: string | null;
   estado?: string;
   oculta?: boolean;
 };
 
-/** Código que viene del sitio (DP- y 6 letras o números): así se distinguen de las casas hechas en el portal. */
-export const CODIGO_SITIO = /^DP-[0-9A-Z]{6}$/;
+export { CODIGO_SITIO };
 
 const TIPOS: Record<string, string> = { house: "casa", villa: "casa", apartment: "apartamento", penthouse: "apartamento", condo: "apartamento", lot: "lote" };
 const AMENIDADES: Record<string, string> = {
@@ -167,6 +172,23 @@ export async function leerExportacion(url: string): Promise<CasaSitio[]> {
   return json.propiedades as CasaSitio[];
 }
 
+/**
+ * Una casa como la tiene el sitio ahora, para una pantalla del panel: la misma exportación en caché 5 minutos y sin hacer
+ * esperar más de 4 segundos. null: el sitio ya no la lista; undefined: el sitio no contestó.
+ */
+export async function casaEnExportacion(url: string, codigo: string): Promise<CasaSitio | null | undefined> {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(4_000), headers: { accept: "application/json" }, next: { revalidate: 300 } });
+    if (!r.ok) return undefined;
+    const { propiedades } = (await r.json()) as { propiedades?: CasaSitio[] };
+    if (!Array.isArray(propiedades)) return undefined;
+    return propiedades.find((c) => typeof c?.codigo === "string" && c.codigo.toUpperCase() === codigo.toUpperCase()) ?? null;
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "error_leer_casa_en_sitio", error: errorSeguro(e) }));
+    return undefined;
+  }
+}
+
 const PUBLICA = "/storage/v1/object/public/";
 const TRANSFORMADA = "/storage/v1/render/image/public/";
 /** Fotos por casa que se traen del sitio (la que más tiene hoy trae 35; antes el tope de 30 cortaba las últimas). */
@@ -260,9 +282,10 @@ export type ResultadoSincronizacion = {
 type Pregunta = { id: string; tema: string; respuesta: string | null; estado: string };
 const CODIGO_EN_TEMA = /^Ubicación (DP-[0-9A-Z]{6})\b/i;
 
-type Existente = { id: string; codigo: string; fotos: Foto[] | null; estado: string } & Record<string, unknown>;
+type Existente = { id: string; codigo: string; fotos: Foto[] | null; estado: EstadoCasa } & Record<string, unknown>;
 
-const COLUMNAS = "id, codigo, fotos, estado, titulo, tipo, operacion, precio, moneda, provincia, canton, distrito, zona, habitaciones, banos, m2_construccion, m2_terreno, descripcion, amenidades, url_e24";
+/** Lo que la importación compara y escribe de cada casa (la ficha completa, sin fechas). */
+export const COLUMNAS_CASA = "id, codigo, fotos, estado, titulo, tipo, operacion, precio, moneda, provincia, canton, distrito, zona, habitaciones, banos, m2_construccion, m2_terreno, descripcion, amenidades, url_e24";
 
 /** ¿Cambió algo de la ficha? (los números de la base pueden venir como texto: se comparan como números). */
 function cambio(actual: Record<string, unknown>, nueva: Record<string, unknown>): boolean {
@@ -284,7 +307,7 @@ export async function sincronizarSitio(
   let presupuesto = opciones.maxFotos ?? 80;
   const hasta = opciones.hasta ?? Date.now() + 240_000;
 
-  const { data } = await db.from("propiedades").select(COLUMNAS).eq("corredor_id", corredor.id).limit(1000);
+  const { data } = await db.from("propiedades").select(COLUMNAS_CASA).eq("corredor_id", corredor.id).limit(1000);
   const existentes = new Map(((data ?? []) as Existente[]).map((p) => [p.codigo.toUpperCase(), p]));
 
   // Las casas de ejemplo de la semilla: fuera (si algo las usa, se pausan).
@@ -310,6 +333,9 @@ export async function sincronizarSitio(
     if (codigo && (!preguntas.has(codigo) || p.estado === "activo")) preguntas.set(codigo, p);
   }
 
+  // El estado que el corredor le puso a cada casa en el portal.
+  const marcas = await leerMarcasDeEstado(db, corredor.id);
+
   const enSitio = new Set<string>();
   for (const casa of casas) {
     const fila = filaDesdeSitio(casa);
@@ -318,12 +344,20 @@ export async function sincronizarSitio(
     if (enSitio.has(codigo)) continue;
     enSitio.add(codigo);
     try {
-      await ubicarCasa(db, corredor.id, casa, fila, preguntas.get(codigo), res);
       let propiedad = existentes.get(codigo);
+      if (propiedad) {
+        // Sin las marcas no se sabe si la vendió en el portal: se queda como está, nunca se vuelve a ofrecer a ciegas.
+        fila.estado = estadoAlImportar(fila.estado as EstadoCasa, marcas ? marcas.get(propiedad.id) : propiedad.estado);
+        // El enlace del anuncio lo guarda la extensión al leerlo en Encuentra24: que el sitio no lo traiga no es razón para borrarlo.
+        if (fila.url_e24 === null) delete fila.url_e24;
+      }
+      await ubicarCasa(db, corredor.id, casa, fila, preguntas.get(codigo), res);
       if (propiedad) {
         // Solo se escribe si algo cambió en el sitio (la vuelta corre seguido).
         if (cambio(propiedad, fila)) {
-          const { error } = await db.from("propiedades").update(fila).eq("corredor_id", corredor.id).eq("id", propiedad.id);
+          // La vuelta puede tardar minutos copiando fotos: si mientras tanto el corredor cambió el estado en el portal, no se
+          // pisa (el filtro por el estado que se leyó no encuentra la casa) y la próxima vuelta ya ve su marca.
+          const { error } = await db.from("propiedades").update(fila).eq("corredor_id", corredor.id).eq("id", propiedad.id).eq("estado", propiedad.estado);
           if (error) throw Object.assign(new Error("propiedad"), { operacion: "actualizar", code: error.code });
           res.actualizadas++;
         }
@@ -378,12 +412,13 @@ export async function sincronizarSitio(
     }
   }
 
-  // Las que vinieron del sitio y allá ya no están: pausadas (no se borran: pueden tener clientes y visitas).
+  // Las que vinieron del sitio y allá ya no están: pausadas (no se borran: pueden tener clientes y visitas). También una
+  // reservada en el portal: la asistente todavía la nombra a los clientes. Una vendida o alquilada se queda así.
   for (const [codigo, p] of existentes) {
-    if (!CODIGO_SITIO.test(codigo) || enSitio.has(codigo) || p.estado !== "activa") continue;
+    if (!CODIGO_SITIO.test(codigo) || enSitio.has(codigo) || (p.estado !== "activa" && p.estado !== "reservada")) continue;
     // Recién publicada desde el chat de Patty: la exportación (en caché) todavía no la lista; no se pausa.
     if ((p.fotos ?? []).some(subidaReciente)) continue;
-    await db.from("propiedades").update({ estado: "inactiva" }).eq("corredor_id", corredor.id).eq("id", p.id);
+    await db.from("propiedades").update({ estado: "inactiva" }).eq("corredor_id", corredor.id).eq("id", p.id).eq("estado", p.estado);
     res.pausadas++;
   }
   return res;
@@ -396,7 +431,8 @@ export async function sincronizarSitio(
 async function ubicarCasa(db: SupabaseClient, corredorId: string, casa: CasaSitio, fila: Record<string, unknown>, pregunta: Pregunta | undefined, res: ResultadoSincronizacion) {
   if (pregunta?.estado === "activo") {
     const confirmada = zonaDeRespuesta(pregunta.respuesta);
-    if (confirmada) fila.zona = confirmada;
+    // Con el cantón y el distrito que le tocan: los del sitio son los de la ubicación que el corredor corrigió.
+    if (confirmada) Object.assign(fila, lugarDeZona(confirmada, fila as Lugar), { zona: confirmada });
     return;
   }
   const r = ubicacionDeCasa(casa);

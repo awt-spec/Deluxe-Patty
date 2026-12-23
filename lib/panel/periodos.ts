@@ -5,18 +5,22 @@ import { miles } from "./formato-panel";
 // Periodos de los reportes y del Inicio, siempre contra un tramo igual de largo: "este mes" va del 1 a hoy y se compara con los
 // mismos días del mes pasado, no con el mes completo (a mitad de mes todo parecería haber caído). En la zona del corredor.
 
-export type Periodo = "mes" | "mes_pasado" | "30" | "90" | "anio";
+export type Periodo = "mes" | "mes_pasado" | "trimestre" | "30" | "90" | "anio" | "anio_pasado" | "todo";
 
 export const PERIODOS: { valor: Periodo; nombre: string; corto: string }[] = [
   { valor: "mes", nombre: "Este mes", corto: "Mes" },
   { valor: "mes_pasado", nombre: "Mes pasado", corto: "Pasado" },
+  { valor: "trimestre", nombre: "Este trimestre", corto: "Trimestre" },
   { valor: "30", nombre: "Últimos 30 días", corto: "30 días" },
   { valor: "90", nombre: "Últimos 90 días", corto: "90 días" },
   { valor: "anio", nombre: "Este año", corto: "Año" },
+  { valor: "anio_pasado", nombre: "Año pasado", corto: "Año pasado" },
+  { valor: "todo", nombre: "Todo", corto: "Todo" },
 ];
 
-/** El de la dirección (`?periodo=`), o "este mes" si no viene o no existe. */
-export const leerPeriodo = (v: string | string[] | undefined): Periodo => PERIODOS.find((p) => p.valor === v)?.valor ?? "mes";
+/** El de la dirección (`?periodo=`), o "este mes" si no viene, no existe o esa pantalla no lo ofrece. */
+export const leerPeriodo = (v: string | string[] | undefined, ofrece?: readonly Periodo[]): Periodo =>
+  PERIODOS.find((p) => p.valor === v && (!ofrece || ofrece.includes(p.valor)))?.valor ?? "mes";
 
 export interface Tramo {
   desde: Date;
@@ -26,11 +30,13 @@ export interface Tramo {
 export interface Rango extends Tramo {
   periodo: Periodo;
   nombre: string;
-  /** El tramo contra el que se compara, igual de largo. */
-  antes: Tramo;
-  /** "los mismos días de noviembre", "los 30 días anteriores". */
+  /** El tramo contra el que se compara, igual de largo; "todo" no se compara con nada. */
+  antes: Tramo | null;
+  /** "los mismos días de noviembre", "los 30 días anteriores"; vacío en "todo". */
   contra: string;
 }
+/** Un periodo que sí tiene con qué compararse. */
+export type RangoConAntes = Rango & { antes: Tramo };
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 export const nombreMes = (mes: number) => MESES[(((mes - 1) % 12) + 12) % 12]!;
@@ -46,10 +52,37 @@ const mismoDia = (f: FechaLocal, mes: FechaLocal): FechaLocal => {
   return { ...mes, dia, diaSemana: new Date(Date.UTC(mes.anio, mes.mes - 1, dia)).getUTCDay() };
 };
 
+export function rangoDe(periodo: Exclude<Periodo, "todo">, ahora: Date, zona: string): RangoConAntes;
+export function rangoDe(periodo: Periodo, ahora: Date, zona: string): Rango;
 export function rangoDe(periodo: Periodo, ahora: Date, zona: string): Rango {
   const hoy = fechaLocal(ahora, zona);
   const minutos = minutosLocales(ahora, zona);
   const nombre = PERIODOS.find((p) => p.valor === periodo)!.nombre;
+  // Desde antes de que hubiera nada guardado: para graficarlo, empieza en el primer dato.
+  if (periodo === "todo") return { periodo, nombre, desde: aUtc(primero({ anio: 2000, mes: 1 }), 0, zona), hasta: ahora, antes: null, contra: "" };
+  if (periodo === "trimestre") {
+    // El del calendario: octubre, noviembre y diciembre son uno. Contra los mismos días del anterior.
+    const inicio = primero(hoy, -((hoy.mes - 1) % 3));
+    return {
+      periodo,
+      nombre,
+      desde: aUtc(inicio, 0, zona),
+      hasta: ahora,
+      antes: { desde: aUtc(primero(inicio, -3), 0, zona), hasta: aUtc(mismoDia(hoy, primero(hoy, -3)), minutos, zona) },
+      contra: "los mismos días del trimestre pasado",
+    };
+  }
+  if (periodo === "anio_pasado") {
+    const enero = primero({ anio: hoy.anio - 1, mes: 1 });
+    return {
+      periodo,
+      nombre,
+      desde: aUtc(enero, 0, zona),
+      hasta: aUtc(primero({ anio: hoy.anio, mes: 1 }), 0, zona),
+      antes: { desde: aUtc(primero({ anio: hoy.anio - 2, mes: 1 }), 0, zona), hasta: aUtc(enero, 0, zona) },
+      contra: String(hoy.anio - 2),
+    };
+  }
   if (periodo === "30" || periodo === "90") {
     // Días completos: hoy cuenta como uno.
     const n = Number(periodo);

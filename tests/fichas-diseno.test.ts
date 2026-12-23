@@ -1,5 +1,7 @@
+import { inflateSync } from "node:zlib";
 import QRCode from "qrcode";
-import { describe, expect, it } from "vitest";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
 import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas, esCifra, MAX_FOTOS_GALERIA, reticulaGaleria, tamanoTitulo } from "@/lib/fichas/diseno";
 import { cifrasFicha, parrafosDescripcion, precioFicha } from "@/lib/fichas/ficha";
 import { fotosDeFicha, generarFicha } from "@/lib/fichas/generar";
@@ -116,7 +118,7 @@ describe("datos de la ficha", () => {
 
   it("precio en dólares, colones y alquiler al mes; sin precio no hay cifra", () => {
     expect(precioFicha(casa())).toBe("$450.000");
-    expect(precioFicha(casa({ moneda: "CRC", precio: 245000000 }))).toBe("CRC 245.000.000");
+    expect(precioFicha(casa({ moneda: "CRC", precio: 245000000 }))).toBe("₡245.000.000");
     expect(precioFicha(casa({ operacion: "alquiler", precio: 3200 }))).toBe("$3.200 al mes");
     expect(precioFicha(casa({ precio: null }))).toBeNull();
   });
@@ -135,7 +137,31 @@ describe("datos de la ficha", () => {
   });
 });
 
+/** Los mapas de letras que trae el PDF (van comprimidos): dicen qué caracteres puede mostrar de verdad. */
+function letrasDelPdf(pdf: Buffer): string {
+  return [...pdf.toString("latin1").matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+    .map((m) => {
+      try {
+        return inflateSync(Buffer.from(m[1], "latin1")).toString("latin1");
+      } catch {
+        return ""; // Una foto u otro trozo que no va comprimido así.
+      }
+    })
+    .join("\n");
+}
+
 describe("PDF armados (casos borde)", () => {
+  it("los colones se ven ₡ en la ficha y en el documento de Patty (sin la letra de respaldo salía «¡850.000»)", async () => {
+    for (const marca of [MARCA_DELUXE, marcaNeutra("Inmobiliaria Ejemplo")]) {
+      const ficha = await generarFicha({ marca, whatsappAsistente: null, propiedad: casa({ moneda: "CRC", precio: 850000 }) });
+      expect(letrasDelPdf(ficha)).toMatch(/<20a1>/i);
+      const patty = await generarPdfPatty({
+        titulo: "Informe", texto: "Comisión: ₡850.000", diagramas: [], marca, corredor: "Deluxe Properties", fecha: "13 de noviembre de 2026", asistente: "Patty",
+      });
+      expect(letrasDelPdf(patty)).toMatch(/<20a1>/i);
+    }
+  }, 30_000);
+
   it("con 0, 1 y 20 fotos y textos largos no revienta y tiene sus páginas", async () => {
     const foto = await QRCode.toDataURL("foto de prueba", { width: 200 });
     const fotos = (n: number) => Array.from({ length: n }, (_, i) => ({ url: foto, orden: i }));
@@ -154,6 +180,26 @@ describe("PDF armados (casos borde)", () => {
     expect(contarPaginas(una)).toBe(3);
     expect(contarPaginas(veinte)).toBeGreaterThanOrEqual(4); // + galería (la descripción larga sigue en otra página)
     expect(contarPaginas(veinte)).toBeLessThanOrEqual(6);
+  }, 60_000);
+
+  it("una foto WebP sale en la ficha y una que no se puede abrir se salta (la siguiente es la portada)", async () => {
+    const lisa = () => sharp({ create: { width: 320, height: 220, channels: 3, background: { r: 20, g: 60, b: 200 } } });
+    const webp = `data:image/webp;base64,${(await lisa().webp().toBuffer()).toString("base64")}`;
+    const noEsFoto = `data:image/jpeg;base64,${Buffer.from("esto no es una foto").toString("base64")}`;
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const conFotos = (urls: string[]) =>
+      generarFicha({ marca: MARCA_DELUXE, whatsappAsistente: null, propiedad: casa({ fotos: urls.map((url, orden) => ({ url, orden })) }) });
+    // Cada foto va una vez en el PDF como JPEG (el logo es otro formato).
+    const cuantas = (pdf: Buffer) => pdf.toString("latin1").split("/DCTDecode").length - 1;
+    const sinFotos = cuantas(await conFotos([]));
+    expect(cuantas(await conFotos([webp])) - sinFotos).toBe(1);
+    expect(registro).not.toHaveBeenCalled();
+    expect(cuantas(await conFotos([noEsFoto, webp])) - sinFotos).toBe(1);
+    // Al registro va el motivo, nunca la dirección de la foto.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(String(registro.mock.calls[0][0])).toContain("no_es_foto");
+    expect(String(registro.mock.calls[0][0])).not.toContain("base64");
+    registro.mockRestore();
   }, 60_000);
 
   it("sin marca, el comando arma la ficha neutra con el nombre del corredor", async () => {

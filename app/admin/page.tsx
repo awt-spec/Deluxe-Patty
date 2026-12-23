@@ -1,6 +1,7 @@
 import { sesionSuperadmin } from "@/lib/admin/superadmin";
 import { listaAtencion } from "@/lib/admin/atencion";
 import { cargarCorredores, llavesWhatsApp } from "@/lib/admin/datos";
+import { PREFIJO_ESTADO_PORTAL } from "@/lib/sitio/marcas-de-estado";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Mensaje } from "./ui";
 import { VistaResumen } from "./vistas/resumen";
@@ -25,6 +26,8 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
       .not("clave", "like", "busqueda_auto:%")
       // Marcas del match proactivo (casa ya propuesta o descartada para un cliente).
       .not("clave", "like", "propuesta%")
+      // Estado que el corredor le puso a una casa del sitio (lib/sitio/marcas-de-estado.ts).
+      .not("clave", "like", `${PREFIJO_ESTADO_PORTAL}%`)
       .order("enviada_at", { ascending: false })
       .limit(8),
     db
@@ -35,6 +38,8 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
       .not("clave", "like", "busqueda_auto:%")
       // Marcas del match proactivo (casa ya propuesta o descartada para un cliente).
       .not("clave", "like", "propuesta%")
+      // Estado que el corredor le puso a una casa del sitio (lib/sitio/marcas-de-estado.ts).
+      .not("clave", "like", `${PREFIJO_ESTADO_PORTAL}%`)
       .gte("enviada_at", desde),
   ]);
 

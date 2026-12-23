@@ -25,9 +25,10 @@ export function diaEn(zona = "America/Costa_Rica", dias = 0, ahora = new Date())
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: zona }).format(d);
 }
 
-/** 520000, "USD" → "$520.000"; otras monedas con su código. */
+/** 520000, "USD" → "$520.000"; 850000, "CRC" → "₡850.000" (como `montoExacto`); otras monedas con su código. */
 export function precio(valor: number, moneda: string | null): string {
   const cifra = Math.round(valor).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (moneda === "CRC") return `₡${cifra}`;
   return moneda === "USD" || moneda === null ? `$${cifra}` : `${moneda} ${cifra}`;
 }
 

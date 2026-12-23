@@ -7,10 +7,17 @@ import type { Marca } from "./marca";
 
 export type Colores = Marca["colores"];
 
+/**
+ * Letra del texto. El símbolo ₡ solo viene en el archivo "latin-ext" de Inter (`InterExt`): sin él de respaldo, el PDF escribe
+ * "¡850.000" donde dice "₡850.000".
+ */
+export const LETRA: string[] = ["Inter", "InterExt"];
+const LETRA_SERIF: string[] = ["Playfair", "InterExt"];
+
 /** Familias de letra: la serif de la marca (Playfair Display) o todo en Inter para la versión sobria. */
 export function tipografiaDe(marca: Pick<Marca, "tipografia"> | null) {
   const serif = (marca?.tipografia ?? "serif") === "serif";
-  return { titulo: serif ? "Playfair" : "Inter", pesoTitulo: serif ? 400 : 600, serif } as const;
+  return { titulo: serif ? LETRA_SERIF : LETRA, pesoTitulo: serif ? 400 : 600, serif } as const;
 }
 
 // Trazos de 24×24, solo líneas: se ven igual en papel y en pantalla y no dependen de una fuente de íconos.

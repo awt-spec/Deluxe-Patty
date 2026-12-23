@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cambioEntre, cuantosEn, enCasillas, enTramo, leerPeriodo, rangoDe } from "../lib/panel/periodos";
+import { cambioEntre, cuantosEn, enCasillas, enTramo, leerPeriodo, rangoDe, tramoCorto } from "../lib/panel/periodos";
 
 const CR = "America/Costa_Rica";
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica (UTC−6).
@@ -44,6 +44,36 @@ describe("periodos", () => {
   });
   it("un periodo desconocido en la dirección es este mes", () => {
     expect([leerPeriodo("90"), leerPeriodo("cualquiera"), leerPeriodo(undefined), leerPeriodo(["30"])]).toEqual(["90", "mes", "mes", "mes"]);
+  });
+  it("uno que la pantalla no ofrece también es este mes", () => {
+    expect([leerPeriodo("30", ["mes", "anio"]), leerPeriodo("anio", ["mes", "anio"])]).toEqual(["mes", "anio"]);
+  });
+  it("el trimestre es el del calendario y se compara con los mismos días del anterior", () => {
+    const r = rangoDe("trimestre", ahora, CR);
+    expect(tramo(r)).toEqual(["2026-10-01T06:00:00.000Z", "2026-12-23T17:00:00.000Z"]);
+    expect(tramo(r.antes)).toEqual(["2026-07-01T06:00:00.000Z", "2026-09-23T17:00:00.000Z"]);
+    // En enero, el anterior es el último del año pasado; un 31 contra un mes de 30 llega al último día.
+    const enero = rangoDe("trimestre", new Date("2027-01-31T17:00:00Z"), CR);
+    expect(tramo(enero.antes)).toEqual(["2026-10-01T06:00:00.000Z", "2026-10-31T17:00:00.000Z"]);
+    expect(tramo(rangoDe("trimestre", new Date("2026-12-31T17:00:00Z"), CR).antes)[1]).toBe("2026-09-30T17:00:00.000Z");
+  });
+  it("el año pasado es completo, contra el año completo de antes", () => {
+    const r = rangoDe("anio_pasado", ahora, CR);
+    expect(tramo(r)).toEqual(["2025-01-01T06:00:00.000Z", "2026-01-01T06:00:00.000Z"]);
+    expect(tramo(r.antes)).toEqual(["2024-01-01T06:00:00.000Z", "2025-01-01T06:00:00.000Z"]);
+    expect(r.contra).toBe("2024");
+  });
+  it("todo no se compara con nada", () => {
+    const r = rangoDe("todo", ahora, CR);
+    expect(r.antes).toBeNull();
+    expect(enTramo("2019-05-02T12:00:00Z", r)).toBe(true);
+  });
+  it("el tramo en pocas letras, en la fecha de Costa Rica", () => {
+    expect(tramoCorto(rangoDe("mes", ahora, CR).antes, CR)).toBe("1–23 nov");
+    expect(tramoCorto(rangoDe("30", ahora, CR).antes, CR)).toBe("25 oct – 23 nov");
+    // Un día suelto, y el final justo a medianoche no suma otro día.
+    expect(tramoCorto({ desde: new Date("2026-12-01T06:00:00Z"), hasta: new Date("2026-12-02T06:00:00Z") }, CR)).toBe("1 dic");
+    expect(tramoCorto({ desde: new Date("2026-12-31T06:00:00Z"), hasta: new Date("2027-01-02T06:00:00Z") }, CR)).toBe("31 dic – 1 ene");
   });
 });
 

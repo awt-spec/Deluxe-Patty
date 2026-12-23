@@ -5,6 +5,7 @@ import {
   leerCorredoresConocidos,
   leerFranja,
   leerNumero,
+  leerPrecioCasa,
   leerPropiedad,
   moverFoto,
   normalizarTelefono,
@@ -67,6 +68,41 @@ describe("formulario de propiedad", () => {
     expect(motivo({ habitaciones: "2,5" })).toMatch(/habitaciones/);
     expect(motivo({ banos: "2,3" })).toMatch(/baños/);
     expect(motivo({ url_e24: "https://otro-sitio.com/x" })).toMatch(/encuentra24/);
+  });
+
+  // El precio es lo que la asistente les dice a los clientes: antes "1" dejaba la casa en $1 y "1,250" en $1.250.
+  it.each([
+    [{ precio: "1" }, "Revisa el precio. Entendí $1,00. ¿Era $1.000.000,00? Escríbelo completo, por ejemplo 1000000."],
+    [{ precio: "450" }, "Revisa el precio. Entendí $450,00. ¿Era $450.000,00? Escríbelo completo, por ejemplo 450000."],
+    [{ precio: "1,25" }, "Revisa el precio. Entendí $1,25. ¿Era $1.250.000,00? Escríbelo completo, por ejemplo 1250000."],
+    [{ precio: "1,250" }, "Revisa el precio: «1,250» puede ser 1,25 o 1.250. Escríbelo completo y sin la coma, por ejemplo 1250 o 1.250.000."],
+    [{ precio: "$ 450,000" }, "Revisa el precio: «$ 450,000» puede ser 450 o 450.000. Escríbelo completo y sin la coma, por ejemplo 450000 o 450.000."],
+    [{ precio: "85.000", moneda: "CRC" }, "Revisa el precio. Entendí ₡85.000,00. ¿Era ₡85.000.000,00? Escríbelo completo, por ejemplo 85000000."],
+    [{ precio: "2", operacion: "alquiler" }, "Revisa el precio. Entendí $2,00. ¿Era $2.000,00? Escríbelo completo, por ejemplo 2000."],
+    [{ precio: "un millón" }, "Revisa el precio. No entendí el monto. Escríbelo en números, así: 1250000 o 1.250.000."],
+  ])("un precio que no puede ser o que se lee de dos formas no se guarda: dice lo que entendió (%o)", (extra, motivo) => {
+    expect(leerPropiedad(campos({ ...casa, ...extra }))).toEqual({ ok: false, motivo });
+  });
+
+  it.each([
+    ["1.250.000", "USD", "venta", 1250000],
+    ["$1,250,000.50", "USD", "venta", 1250000.5],
+    ["₡95.000.000", "CRC", "venta", 95000000],
+    ["1250", "USD", "alquiler", 1250],
+    ["1.250", "USD", "alquiler", 1250],
+    ["", "USD", "venta", null],
+  ] as const)("el precio «%s» (%s, %s) se entiende tal cual", (escrito, moneda, operacion, valor) => {
+    expect(leerPrecioCasa(escrito, moneda, operacion)).toEqual({ ok: true, valor });
+  });
+
+  // Antes la base los rechazaba y solo se veía "No se pudo guardar. Revisa los datos.", sin decir cuál.
+  it.each([
+    [{ habitaciones: "99999" }, "Revisa las habitaciones: entendí 99.999 y lo más que se puede guardar es 500."],
+    [{ banos: "999999" }, "Revisa los baños: entendí 999.999 y lo más que se puede guardar es 99."],
+    [{ m2_construccion: "320.000.000" }, "Revisa los m² de construcción: entendí 320.000.000 y lo más que se puede guardar es 1.000.000."],
+    [{ m2_terreno: "50.000.000.000" }, "Revisa los m² de terreno: entendí 50.000.000.000 y lo más que se puede guardar es 1.000.000.000."],
+  ])("dice cuál medida es demasiado grande (%o)", (extra, motivo) => {
+    expect(leerPropiedad(campos({ ...casa, ...extra }))).toEqual({ ok: false, motivo });
   });
 
   it("propone el siguiente código libre", () => {

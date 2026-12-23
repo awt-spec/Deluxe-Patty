@@ -1,5 +1,6 @@
 import { aUtc, minutosDe, type FechaLocal } from "../agenda/tiempo";
-import { leerCifra, leerPorcentaje } from "../crm/dinero";
+import { precioIncreible } from "../crm/cierre";
+import { NO_ENTENDI_MONTO, centavos, cifraAmbigua, leerCifra, leerPorcentaje } from "../crm/dinero";
 import { LIMITES, limpiarTexto, textoLibre } from "./texto-libre";
 import { zonaParaGuardar } from "../sitio/ubicacion";
 import type { Foto } from "../datos/tipos";
@@ -70,6 +71,38 @@ function uno<T extends string>(valor: string, permitidos: readonly T[]): T | nul
   return (permitidos as readonly string[]).includes(valor) ? (valor as T) : null;
 }
 
+/**
+ * El precio de una casa, con las mismas reglas que un cierre: lo que no se entiende, lo que se puede leer de dos formas
+ * ("1,250") y lo que no puede ser ("1" en una venta) no se guarda y se dice qué se entendió, porque es la cifra que la
+ * asistente les da a los clientes. Vacío → null (sin precio publicado). La pantalla la puede usar mientras se escribe:
+ * si sale bien, "Así quedará" es `precio(valor, moneda)` de lib/formato.ts; si no, el motivo.
+ */
+export function leerPrecioCasa(escrito: string, moneda: DatosPropiedad["moneda"], operacion: DatosPropiedad["operacion"]): Validado<number | null> {
+  if (cifraAmbigua(escrito)) {
+    const [a, b] = escrito.replace(/[^\d,]/g, "").split(",");
+    const conDecimales = String(Number(`${a}.${b}`)).replace(".", ",");
+    // Con una sola cifra antes de la coma casi siempre son miles de dólares ("1,250" = 1.250.000).
+    const ejemplo = a.length === 1 ? `${a}${b} o ${a}.${b}.000` : `${a}${b} o ${a}.${b}`;
+    return { ok: false, motivo: `Revisa el precio: «${escrito.trim()}» puede ser ${conDecimales} o ${a}.${b}. Escríbelo completo y sin la coma, por ejemplo ${ejemplo}.` };
+  }
+  const n = leerCifra(escrito);
+  if (n === null) return { ok: true, valor: null };
+  if (n === "invalido") return { ok: false, motivo: `Revisa el precio. ${NO_ENTENDI_MONTO}` };
+  if (n === 0) return { ok: false, motivo: "El precio no puede ser cero: déjalo vacío si no se publica." };
+  const increible = precioIncreible(n, moneda, { operacion });
+  if (increible) return { ok: false, motivo: `Revisa el precio. ${increible}` };
+  return { ok: true, valor: centavos(n) };
+}
+
+/** Las medidas de la casa y lo más que se acepta: lo que cabe en la base y todavía se cree (un hotel, una finca grande). */
+const MEDIDAS = {
+  habitaciones: { nombre: "las habitaciones", maximo: 500 },
+  banos: { nombre: "los baños", maximo: 99 },
+  m2_construccion: { nombre: "los m² de construcción", maximo: 1_000_000 },
+  m2_terreno: { nombre: "los m² de terreno", maximo: 1_000_000_000 },
+} as const;
+const conMiles = (n: number) => String(n).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
 export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
   const codigo = texto(f, "codigo").toUpperCase().replace(/\s+/g, "-");
   const titulo = texto(f, "titulo");
@@ -87,20 +120,15 @@ export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
   const estado = uno(texto(f, "estado") || "activa", ESTADOS);
   if (!tipo || !operacion || !moneda || !estado) return { ok: false, motivo: "Revisa el tipo, la operación y el estado." };
 
+  const precio = leerPrecioCasa(texto(f, "precio"), moneda, operacion);
+  if (!precio.ok) return precio;
   const numeros: Record<string, number | null> = {};
-  const nombres: Record<string, string> = {
-    precio: "el precio",
-    habitaciones: "las habitaciones",
-    banos: "los baños",
-    m2_construccion: "los m² de construcción",
-    m2_terreno: "los m² de terreno",
-  };
-  for (const [k, nombre] of Object.entries(nombres)) {
+  for (const [k, { nombre, maximo }] of Object.entries(MEDIDAS)) {
     const n = leerNumero(texto(f, k));
     if (n === "invalido") return { ok: false, motivo: `Revisa ${nombre}: escribe solo el número.` };
+    if (n !== null && n > maximo) return { ok: false, motivo: `Revisa ${nombre}: entendí ${conMiles(n)} y lo más que se puede guardar es ${conMiles(maximo)}.` };
     numeros[k] = n;
   }
-  if (numeros.precio === 0) return { ok: false, motivo: "El precio no puede ser cero: déjalo vacío si no se publica." };
   if (numeros.habitaciones !== null && !Number.isInteger(numeros.habitaciones)) {
     return { ok: false, motivo: "Las habitaciones van sin decimales." };
   }
@@ -121,7 +149,7 @@ export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
       titulo,
       tipo,
       operacion,
-      precio: numeros.precio,
+      precio: precio.valor,
       moneda,
       provincia: opcional(f, "provincia"),
       canton: opcional(f, "canton"),

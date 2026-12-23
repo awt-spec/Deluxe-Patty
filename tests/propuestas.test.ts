@@ -132,7 +132,7 @@ describe("mensajePropuesta", () => {
 
   it("en colones y alquiler, con su moneda", () => {
     const t = mensajePropuesta({ nombre: "Luis" }, casa("b", { operacion: "alquiler", precio: 450000, moneda: "CRC" }), { nombre_contacto: "Patricia" });
-    expect(t).toContain("• Alquiler: CRC 450.000");
+    expect(t).toContain("• Alquiler: ₡450.000");
   });
 
   it("no inventa lo que la ficha no trae: sin precio, zona, cuartos ni baños no hay esas líneas", () => {

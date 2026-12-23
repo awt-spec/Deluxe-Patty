@@ -56,6 +56,29 @@ describe("¿Dónde queda esta casa?", () => {
     expect(estado.admin.escrituras).toEqual([]);
   });
 
+  it.each([
+    // Otro cantón: el distrito viejo era del cantón viejo y no se inventa uno.
+    ["Santa Ana", { canton: "Escazú", distrito: "San Rafael" }, { zona: "Santa Ana", canton: "Santa Ana", distrito: null, provincia: "San José" }],
+    // Un barrio con un solo distrito: se sabe cuál es.
+    ["Lindora", { canton: "Escazú", distrito: "San Rafael" }, { zona: "Lindora", canton: "Santa Ana", distrito: "Pozos", provincia: "San José" }],
+    ["Playas del Coco", { canton: "Escazú", distrito: null }, { zona: "Playas del Coco", canton: "Carrillo", distrito: "Sardinal", provincia: "Guanacaste" }],
+    // Mismo cantón y un distrito que cuadra: se queda como estaba.
+    ["Guachipelín", { canton: "Escazú", distrito: "San Rafael" }, { zona: "Guachipelín", canton: "Escazú", distrito: "San Rafael", provincia: "San José" }],
+    // Un lugar que no está en la lista: no se sabe de qué cantón es y no se toca lo demás.
+    ["Barrio Inventado", { canton: "Escazú", distrito: "San Rafael" }, { zona: "Barrio Inventado", canton: "Escazú", distrito: "San Rafael", provincia: "San José" }],
+  ])("al confirmar «%s», cantón, distrito y provincia quedan de acuerdo con la zona", async (zona, antes, despues) => {
+    const casa = estado.sesion!.supabase.tablas.propiedades[0];
+    Object.assign(casa, { provincia: "San José", zona: "Escazú", ...antes });
+    await redirigeA(casas.confirmarUbicacion(formulario({ id: ID.casa, zona })));
+    expect(casa).toMatchObject(despues);
+  });
+
+  it("si no se puede guardar la respuesta, avisa y no toca la casa (la importación la devolvería)", async () => {
+    estado.sesion!.supabase.errorEn.conocimiento = { code: "XX000" };
+    expect(decodeURIComponent(await redirigeA(casas.confirmarUbicacion(formulario({ id: ID.casa, zona: "Santa Ana" }))))).toMatch(/No se pudo guardar la zona/);
+    expect(estado.sesion!.supabase.tablas.propiedades[0].zona).toBe("Lindora");
+  });
+
   it("si no había pregunta, la crea ya contestada", async () => {
     estado.sesion!.supabase.tablas.conocimiento = [];
     await redirigeA(casas.confirmarUbicacion(formulario({ id: ID.casa, zona: "Lindora" })));

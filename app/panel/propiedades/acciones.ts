@@ -1,13 +1,14 @@
 "use server";
 
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prepararAnuncio } from "@/lib/anuncios/preparar";
 import { RechazoModelo } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
-import type { FichaParcial, Foto } from "@/lib/datos/tipos";
+import type { FichaParcial, Foto, Propiedad } from "@/lib/datos/tipos";
 import { fichaDePropiedad } from "@/lib/fichas/comando";
 import type { EstiloAmueblado } from "@/lib/fotos/editor";
 import { mejorarFotos } from "@/lib/fotos/mejorar";
@@ -17,6 +18,7 @@ import {
   agregarFotos,
   leerPropiedad,
   moverFoto,
+  ordenarFotos,
   rutaDePropiedad,
   rutaFotoOriginal,
   siguienteCodigo,
@@ -31,8 +33,11 @@ import {
   fichaLimpia,
   resumenFicha,
 } from "@/lib/propiedades/conversar";
-import { PREFIJO_UBICACION, temaUbicacion } from "@/lib/sitio/ubicacion";
-import { normalizarZona } from "@/lib/agenda/zonas";
+import { MOTIVO_FOTOS_DEL_SITIO, cambiosQuePisaElSitio, esCodigoDelSitio, mandaElSitio, motivoDatosDelSitio, pisaLasFotos, porQueNoSeOfrece } from "@/lib/sitio/casa-del-sitio";
+import { NO_SE_PUDO_EL_ESTADO, cambiarEstadoDeCasa, estadoEnElSitio } from "@/lib/sitio/estado-portal";
+import { COLUMNAS_CASA } from "@/lib/sitio/importar";
+import { marcarEstado } from "@/lib/sitio/marcas-de-estado";
+import { COLUMNAS_POR_UBICAR, NO_SE_PUDO_LA_ZONA, guardarZona, zonaElegida, type CasaPorUbicar } from "@/lib/sitio/confirmar-zona";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -40,9 +45,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // que generan la ficha, el anuncio y la mejora de fotos usan el backend, después de comprobar con la
 // sesión que la propiedad es suya.
 
+/** Vuelve a una pantalla con su aviso. El aviso va antes del ancla: detrás del `#` el navegador no lo lee y no se veía. */
 const ir = (ruta: string, aviso: string): never => {
   revalidatePath("/panel/propiedades");
-  redirect(`${ruta}?aviso=${encodeURIComponent(aviso)}`);
+  const [camino, ancla] = ruta.split("#");
+  redirect(`${camino}?aviso=${encodeURIComponent(aviso)}${ancla ? `#${ancla}` : ""}`);
 };
 
 const EN_LA_DEMO = "En la demo no se suben ni se mejoran fotos.";
@@ -51,12 +58,12 @@ async function propiedadPropia(id: string) {
   const s = await sesionConCorredor();
   const { data } = await s.supabase
     .from("propiedades")
-    .select("id, codigo, fotos")
+    .select(COLUMNAS_CASA)
     .eq("corredor_id", s.corredor.id)
     .eq("id", id)
     .maybeSingle();
   if (!data) ir("/panel/propiedades", "No encontré la propiedad.");
-  return { ...s, propiedad: data as { id: string; codigo: string; fotos: Foto[] } };
+  return { ...s, propiedad: data as Propiedad & { fotos: Foto[] } };
 }
 
 function motivoError(error: { code?: string; message: string }): string {
@@ -87,66 +94,66 @@ export async function crearPropiedad(_previo: EstadoFormulario, f: FormData): Pr
 
 export async function guardarPropiedad(_previo: EstadoFormulario, f: FormData): Promise<EstadoFormulario> {
   const id = String(f.get("id") ?? "");
-  const { supabase, corredor } = await propiedadPropia(id);
+  const { supabase, corredor, propiedad } = await propiedadPropia(id);
+  // Si el sitio ya no lista la casa, la importación no vuelve a escribir sus datos: se edita como cualquier otra.
+  const enElSitio = await estadoEnElSitio(supabase, corredor.id, propiedad.codigo);
+  if (mandaElSitio(enElSitio)) return guardarCasaDelSitio(f, supabase, corredor.id, propiedad);
   const r = leerPropiedad(f);
   if (!r.ok) return devolver(f, r.motivo);
+  // Mientras conserve el código del sitio, el estado sigue las mismas reglas que en los botones (cambiarEstadoDeCasa).
+  if (esCodigoDelSitio(r.valor.codigo) && r.valor.estado !== propiedad.estado) {
+    const porQueNo = r.valor.estado === "activa" ? porQueNoSeOfrece(enElSitio) : null;
+    if (porQueNo) return devolver(f, porQueNo);
+    if (!(await marcarEstado(createAdminClient(), corredor.id, id, r.valor.estado))) return devolver(f, NO_SE_PUDO_EL_ESTADO);
+  }
   const { error } = await supabase.from("propiedades").update(r.valor).eq("corredor_id", corredor.id).eq("id", id);
   if (error) return devolver(f, motivoError(error));
   return ir(`/panel/propiedades/${id}`, "Guardado.");
 }
 
+/**
+ * El formulario de una casa que viene del sitio. Aquí solo se guardan el estado y la zona; lo demás lo vuelve a escribir la
+ * importación en minutos, así que en vez de guardarlo y perderlo se dice dónde se cambia (y lo escrito no se borra).
+ */
+async function guardarCasaDelSitio(f: FormData, supabase: SupabaseClient, corredorId: string, casa: Propiedad): Promise<EstadoFormulario> {
+  const perdidos = cambiosQuePisaElSitio(f, casa);
+  if (perdidos.length > 0) return devolver(f, motivoDatosDelSitio(perdidos));
+  const zona = zonaElegida(f.get("zona") ?? casa.zona);
+  if (casa.zona && !zona) return devolver(f, "Escribe la zona de la casa.");
+  if (zona && zona !== zonaElegida(casa.zona) && !(await guardarZona(supabase, corredorId, casa, zona))) return devolver(f, NO_SE_PUDO_LA_ZONA);
+  const estado = String(f.get("estado") ?? casa.estado);
+  if (estado === casa.estado) return ir(`/panel/propiedades/${casa.id}`, "Guardado.");
+  const r = await cambiarEstadoDeCasa(supabase, createAdminClient(), corredorId, casa, estado);
+  return r.ok ? ir(`/panel/propiedades/${casa.id}`, r.aviso) : devolver(f, r.aviso);
+}
+
 export async function cambiarEstado(f: FormData) {
   const id = String(f.get("id") ?? "");
-  const estado = String(f.get("estado") ?? "");
-  const { supabase, corredor } = await propiedadPropia(id);
-  const { error } = await supabase.from("propiedades").update({ estado }).eq("corredor_id", corredor.id).eq("id", id);
+  const { supabase, corredor, propiedad } = await propiedadPropia(id);
+  const r = await cambiarEstadoDeCasa(supabase, createAdminClient(), corredor.id, propiedad, String(f.get("estado") ?? ""));
   // Desde el grupo "Pausadas" de Mis casas se vuelve a la lista.
-  if (String(f.get("volver_a") ?? "") === "lista") ir("/panel/propiedades", error ? "No se pudo cambiar el estado." : estado === "activa" ? "Listo, la casa vuelve a estar en oferta." : "Estado actualizado.");
-  ir(`/panel/propiedades/${id}`, error ? "No se pudo cambiar el estado." : "Estado actualizado.");
+  ir(String(f.get("volver_a") ?? "") === "lista" ? "/panel/propiedades" : `/panel/propiedades/${id}`, r.aviso);
 }
 
 // --- Ubicación por confirmar ------------------------------------------------------------------------
 
-/**
- * "¿Dónde queda esta casa?": el corredor elige la zona. Se guarda en la casa (la agenda calcula el traslado con
- * ella) y como respuesta de la pregunta "Ubicación <código>" en el cerebro, que la importación del sitio respeta en
- * cada vuelta y la asistente conoce. Todo con su sesión (RLS) y filtrando por su corredor.
- */
+/** "¿Dónde queda esta casa?": el corredor elige la zona (la agenda calcula el traslado con ella). */
 export async function confirmarUbicacion(f: FormData) {
   const id = String(f.get("id") ?? "");
-  const zona = normalizarZona(String(f.get("zona") ?? "")).slice(0, 80);
+  const zona = zonaElegida(f.get("zona"));
   const volverAFicha = String(f.get("volver_a") ?? "") === "ficha";
   const volver = volverAFicha && /^[0-9a-f-]{36}$/.test(id) ? `/panel/propiedades/${id}` : "/panel/propiedades";
   if (!/^[0-9a-f-]{36}$/.test(id) || !zona) ir(volver, "Elige la zona.");
   const { supabase, corredor } = await sesionConCorredor();
   const { data: casa } = await supabase
     .from("propiedades")
-    .select("id, codigo, titulo, canton, distrito")
+    .select(COLUMNAS_POR_UBICAR)
     .eq("corredor_id", corredor.id)
     .eq("id", id)
     .maybeSingle();
   if (!casa) ir("/panel/propiedades", "No encontré la propiedad.");
-  const c = casa as { id: string; codigo: string; titulo: string; canton: string | null; distrito: string | null };
-  const { error } = await supabase.from("propiedades").update({ zona }).eq("corredor_id", corredor.id).eq("id", c.id);
-  if (error) ir(volver, "No se pudo guardar la zona.");
-
-  const prefijo = `${PREFIJO_UBICACION}${c.codigo}`;
-  const { data: preguntas } = await supabase
-    .from("conocimiento")
-    .select("id, tema")
-    .eq("corredor_id", corredor.id)
-    .like("tema", `${prefijo}%`)
-    .limit(10);
-  const pregunta = ((preguntas ?? []) as { id: string; tema: string }[]).find((p) => p.tema.startsWith(`${prefijo}:`));
-  const ahora = new Date().toISOString();
-  if (pregunta) {
-    await supabase.from("conocimiento").update({ respuesta: zona, estado: "activo", updated_at: ahora }).eq("corredor_id", corredor.id).eq("id", pregunta.id);
-  } else {
-    const sitio = [c.distrito, c.canton].filter(Boolean).join(", ") || "nada";
-    await supabase
-      .from("conocimiento")
-      .insert({ corredor_id: corredor.id, tema: temaUbicacion(c.codigo, c.titulo, sitio, []), respuesta: zona, estado: "activo", origen: "manual" });
-  }
+  const c = casa as unknown as CasaPorUbicar;
+  if (!(await guardarZona(supabase, corredor.id, c, zona))) ir(volver, NO_SE_PUDO_LA_ZONA);
   revalidatePath(`/panel/propiedades/${c.id}`);
   ir(volver, `Listo: ${c.codigo} queda en ${zona}.`);
 }
@@ -208,9 +215,13 @@ const ACCIONES_FOTO = new Set(["principal", "subir", "bajar", "quitar"]);
 export async function ordenarFoto(f: FormData) {
   const id = String(f.get("id") ?? "");
   const accion = String(f.get("accion") ?? "");
-  const { corredor, propiedad } = await propiedadPropia(id);
+  const { supabase, corredor, propiedad } = await propiedadPropia(id);
   if (ACCIONES_FOTO.has(accion)) {
     const fotos = moverFoto(propiedad.fotos, String(f.get("url") ?? ""), accion as "principal");
+    // Las fotos del sitio y su orden los vuelve a poner la importación: guardarlos aquí sería perderlos en minutos.
+    if (pisaLasFotos(ordenarFotos(propiedad.fotos), fotos) && mandaElSitio(await estadoEnElSitio(supabase, corredor.id, propiedad.codigo))) {
+      ir(`/panel/propiedades/${id}#fotos`, MOTIVO_FOTOS_DEL_SITIO);
+    }
     // El archivo queda en el bucket: quitarla de la propiedad no borra nada que ya se haya compartido.
     await createAdminClient().from("propiedades").update({ fotos }).eq("corredor_id", corredor.id).eq("id", id);
   }

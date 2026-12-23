@@ -7,6 +7,7 @@ import { marcaNeutra, type Marca } from "../fichas/marca";
 import {
   EncabezadoDelgado,
   FilaCifras,
+  LETRA,
   MARGEN_PAGINA as M,
   mezclar,
   PieDePagina,
@@ -208,7 +209,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           <View key={i} wrap={false} style={{ flexDirection: "row", marginVertical: 8 }}>
             <View style={{ width: 3, backgroundColor: c.principal, borderRadius: 1 }} />
             <View style={{ flex: 1, backgroundColor: suave, paddingVertical: 10, paddingHorizontal: 14, borderTopRightRadius: 3, borderBottomRightRadius: 3 }}>
-              <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: t.serif ? 11.5 : 10.5, lineHeight: 1.5, color: c.profundo }}>
+              <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: t.serif ? 11.5 : 10.5, lineHeight: 1.5, color: c.profundo }}>
                 <Linea texto={b.texto} color={c.profundo} />
               </Text>
             </View>
@@ -240,12 +241,12 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
   }
 
   // Sin lineHeight en la página: con él, react-pdf deja de dibujar el pie fijo. Cada texto lleva el suyo.
-  const paginaContenido = { fontFamily: "Inter", fontSize: 10.2, color: tinta, paddingTop: 66, paddingBottom: 56, paddingHorizontal: M, backgroundColor: blanco };
+  const paginaContenido = { fontFamily: LETRA, fontSize: 10.2, color: tinta, paddingTop: 66, paddingBottom: 56, paddingHorizontal: M, backgroundColor: blanco };
 
   return (
     <Document title={titulo} author={marca.nombre} creator={marca.nombre} language="es">
       {portadaCompleta && (
-        <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: "Inter", color: c.base, paddingHorizontal: 56, paddingTop: 64, paddingBottom: 56 }}>
+        <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: LETRA, color: c.base, paddingHorizontal: 56, paddingTop: 64, paddingBottom: 56 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
             {logo ? logoDe(84) : <Text style={{ ...serif, fontSize: 16, color: blanco }}>{marca.nombre}</Text>}
             <Text style={{ ...etiqueta, color: mezclar(c.base, c.profundo, 0.35) }}>{fecha}</Text>
@@ -262,7 +263,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           <View style={{ position: "absolute", left: 56, right: 56, bottom: 52, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderTopWidth: 0.6, borderTopColor: mezclar(c.soporte, c.profundo, 0.4), paddingTop: 10 }}>
             <Text style={{ fontSize: 8.5, color: mezclar(c.base, c.profundo, 0.3) }}>{firma}</Text>
             {marca.eslogan && (
-              <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: 10, color: c.principal }}>{marca.eslogan}</Text>
+              <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: 10, color: c.principal }}>{marca.eslogan}</Text>
             )}
           </View>
         </Page>
