@@ -38,7 +38,7 @@ export function Descargas({ periodo, tipo, filtro, cierres }: { periodo: Periodo
 
   // Un enlace de siempre, no uno de la app: lo que contesta es un archivo, no una pantalla.
   const lista = cierres > 0 && (
-    <a href={`/panel/negocio/cierres${filtro}`} className="u-menu-opcion" data-patty="resultados-excel">
+    <a href={`/panel/negocio/cierres${filtro}`} download className="u-menu-opcion" data-patty="resultados-excel">
       <IconoResumen tamano={19} />
       <span className="u-menu-texto">
         Descargar los cierres

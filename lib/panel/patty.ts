@@ -15,7 +15,7 @@ import { mensajeFallaIA, registrarFallaIA } from "../asistente/falla-ia";
 import { armarPlan, datosDelPlan } from "../asistente/plan";
 import type { Dependencias } from "../asistente/procesar";
 import { monedaDe, montoExacto } from "../crm/dinero";
-import { NOMBRE_ETAPA, resumenBusca, type Busca, type Etapa } from "../crm/perfil";
+import { NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import type { Corredor, PresupuestoIA } from "../datos/tipos";
 import { plural } from "../formato";
 import { energiaDePresupuesto } from "../ia/energia";
@@ -39,6 +39,7 @@ export interface TurnoPatty {
 }
 
 const uno = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+const quienEs = (p: { nombre: string | null; telefono: string } | null) => (p ? (p.nombre ?? telefonoBonito(p.telefono)) : "un cliente");
 
 /** Lo que trajo una consulta. Si falló, se corta: con la lista vacía Patty contestaría «no has ganado nada» o «no tienes clientes». */
 function leido<T>({ data, error }: { data: T; error: { code: string } | null }): T {
@@ -127,7 +128,7 @@ export async function contextoPatty(
   }[]).map((c) => {
     const dias = Math.floor((ahora.getTime() - Date.parse(c.etapa_at)) / 86_400_000);
     return [
-      `- ${c.nombre ?? c.telefono}: ${NOMBRE_ETAPA[c.etapa]} (${dias < 1 ? "desde hoy" : `hace ${plural(dias, "día", "días")}`})`,
+      `- ${quienEs(c)}: ${NOMBRE_ETAPA[c.etapa]} (${dias < 1 ? "desde hoy" : `hace ${plural(dias, "día", "días")}`})`,
       resumenBusca(c.busca ?? {}) ? `busca ${resumenBusca(c.busca)}` : null,
       c.seguimiento_fecha ? `recordatorio ${c.seguimiento_fecha <= hoy ? "para hoy o vencido" : c.seguimiento_fecha}: ${c.seguimiento_nota ?? "escribirle"}` : null,
       c.motivo_perdida ? `se perdió: ${c.motivo_perdida}` : null,
@@ -149,7 +150,7 @@ export async function contextoPatty(
   }[]).map((c) => {
     const cl = uno(c.contactos);
     const casa = uno(c.propiedades);
-    return `- ${etiquetaHorario(new Date(c.inicio), zona)}: ${cl?.nombre ?? cl?.telefono ?? "cliente"}${casa ? `, ${casa.titulo}${casa.zona ? ` (${casa.zona})` : ""}` : ""}${c.estado === "confirmada" ? ", confirmada" : ", por confirmar"}`;
+    return `- ${etiquetaHorario(new Date(c.inicio), zona)}: ${quienEs(cl)}${casa ? `, ${casa.titulo}${casa.zona ? ` (${casa.zona})` : ""}` : ""}${c.estado === "confirmada" ? ", confirmada" : ", por confirmar"}`;
   });
 
   // Cifras del negocio armadas por el código: lo ganado, el embudo, las ofertas, las visitas y las casas.
@@ -248,7 +249,7 @@ async function contextoCliente(db: SupabaseClient, corredor: Corredor, id: strin
   ]);
   if (!c) return [];
   const lineas = [
-    `Cliente: ${c.nombre ?? c.telefono}. Etapa: ${NOMBRE_ETAPA[c.etapa as Etapa]}. Llegó por ${c.origen}.`,
+    `Cliente: ${c.nombre ?? telefonoBonito(c.telefono)}. Etapa: ${NOMBRE_ETAPA[c.etapa as Etapa]}. Llegó por ${c.origen}.`,
     sigue,
     `Busca: ${resumenBusca((c.busca ?? {}) as Busca) || "todavía no lo dijo"}.`,
     c.seguimiento_fecha ? `Recordatorio ${c.seguimiento_fecha}: ${c.seguimiento_nota ?? "escribirle"}.` : "Sin recordatorio.",
@@ -297,7 +298,7 @@ export async function contextoPantalla(db: SupabaseClient, corredor: Corredor, r
     if (v) {
       const cl = uno(v.contactos as never) as { nombre: string | null; telefono: string; busca: Busca } | null;
       const casa = uno(v.propiedades as never) as { titulo: string; zona: string | null } | null;
-      lineas.push(`Visita: ${etiquetaHorario(new Date(v.inicio as string), zona)}, ${v.estado}, con ${cl?.nombre ?? cl?.telefono ?? "un cliente"}${casa ? `, para ver ${casa.titulo}${casa.zona ? ` en ${casa.zona}` : ""}` : ""}. El cliente busca: ${resumenBusca(cl?.busca ?? {}) || "no lo dijo"}.`);
+      lineas.push(`Visita: ${etiquetaHorario(new Date(v.inicio as string), zona)}, ${v.estado}, con ${quienEs(cl)}${casa ? `, para ver ${casa.titulo}${casa.zona ? ` en ${casa.zona}` : ""}` : ""}. El cliente busca: ${resumenBusca(cl?.busca ?? {}) || "no lo dijo"}.`);
     }
     lineas.push(await datosDePantalla(db, corredor, ruta, ahora));
   } else {

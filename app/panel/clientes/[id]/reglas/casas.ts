@@ -6,6 +6,7 @@ import { monedaDe } from "@/lib/crm/dinero";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { encaja, type Busca } from "@/lib/crm/perfil";
 import { porQueEncaja, puntajeEncaje } from "@/lib/crm/propuestas";
+import { numeroBanos } from "@/lib/formato";
 import { mayuscula } from "@/lib/panel/agenda-vista";
 import { haceDias } from "@/lib/panel/atencion-reglas";
 import { contraLista, cuandoCorto } from "@/lib/panel/inicio-reglas";
@@ -198,7 +199,7 @@ export function paraComparar(c: CasaCompleta, busca: Busca, ahora: Date, zona: s
     precio: precioDeCasa(c),
     metro: precioPorMetro({ ...c, precio: precio || null, moneda: monedaDe(c.moneda) })?.replace(" por m²", "") ?? null,
     cuartos: c.habitaciones,
-    banos: c.banos === null ? null : String(c.banos).replace(".", ","),
+    banos: c.banos === null ? null : numeroBanos(numero(c.banos)),
     construccion: metros(c.m2_construccion),
     terreno: metros(c.m2_terreno),
     zona: c.zona ?? c.canton,

@@ -1,6 +1,7 @@
 import { diaLargo, horaCorta } from "../agenda/formato";
 import { fechaIso, fechaLocal, limitesDia, minutosDe, minutosLocales } from "../agenda/tiempo";
 import type { Corredor, DatosPlan } from "../datos/tipos";
+import { plural } from "../formato";
 import type { Dependencias } from "./contexto";
 import { conversacionDelCorredor, enviarAlCorredor } from "./corredor";
 import { errorSeguro } from "../monitoreo/errores";
@@ -19,8 +20,6 @@ function lista(nombres: string[], max = 5): string {
 /** "Rosa, Juan y 3 más": los nombres que se muestran y cuántos faltan del total. */
 const conResto = (nombres: string[], total: number) =>
   total > nombres.length ? `${nombres.join(", ")} y ${total - nombres.length} más` : nombres.join(", ");
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /**
  * Nombres de clientes, casas y notas vienen de la base o del perfil de WhatsApp: sin `*`, `_`, `~` ni `` ` ``,

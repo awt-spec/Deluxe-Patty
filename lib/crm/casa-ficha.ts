@@ -2,7 +2,7 @@ import { horaCorta } from "../agenda/formato";
 import { diasEntreFechas } from "../agenda/tiempo";
 import { direccionDe } from "../anuncios/pantalla";
 import type { EstadoCasa } from "../sitio/casa-del-sitio";
-import { fechaCorta } from "../formato";
+import { fechaCorta, plural } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
 import type { Bloque } from "../propiedades/datos-casa";
 import { montoPorMetro, type Casa } from "./casas";
@@ -18,7 +18,6 @@ import { telefonoBonito, type Etapa } from "./perfil";
 // Lo que dice la ficha de una casa: a qué estados puede pasar, sus seis cifras, qué abre el botón de «Qué sigue», cómo se lee cada
 // interesado, cada visita y cada renglón de su historia, y con qué texto se manda. Puro: las cifras las arman casas.ts y casas-detalle.ts.
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** La hora no se parte en dos renglones. */
 const deUna = (t: string) => t.replace(/ /g, "\u00a0");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ANOTAR, TEXTO_MAXIMO } from "@/lib/crm/actividades";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../../boton-enviar";
@@ -17,9 +17,11 @@ export function Anotar({ cliente, recordatorio, enHoja = false, alListo }: { cli
   const [escrito, setEscrito] = useState("");
   const [tipo, setTipo] = useState("");
   const [dias, setDias] = useState("");
+  const caja = useRef<HTMLDivElement>(null);
   const empezo = enHoja || !!escrito.trim() || !!tipo;
   const listo = () => {
-    setEscrito("");
+    // Vacía, o con lo que se siguió escribiendo mientras se guardaba lo de antes.
+    setEscrito(caja.current?.querySelector("textarea")?.value ?? "");
     setTipo("");
     setDias("");
     alListo?.();
@@ -29,6 +31,7 @@ export function Anotar({ cliente, recordatorio, enHoja = false, alListo }: { cli
       <input type="hidden" name="cliente" value={cliente} />
       <input type="hidden" name="tipo" value={tipo} />
       <div
+        ref={caja}
         className="u-cliente-anotar-texto"
         onChange={(e) => {
           if (e.target instanceof HTMLTextAreaElement) setEscrito(e.target.value);

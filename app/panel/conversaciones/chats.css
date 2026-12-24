@@ -393,18 +393,6 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .u-chat-filtros[data-desliza="derecha"],
-  .u-chat-rapidas[data-desliza="derecha"] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
-  }
-  .u-chat-filtros[data-desliza="izquierda"],
-  .u-chat-rapidas[data-desliza="izquierda"] {
-    mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
-  }
-  .u-chat-filtros[data-desliza="ambos"],
-  .u-chat-rapidas[data-desliza="ambos"] {
-    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 48px), transparent);
-  }
   .u-chat-filtro {
     min-height: 44px;
     padding: 0 14px;

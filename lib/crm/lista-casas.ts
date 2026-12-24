@@ -1,6 +1,6 @@
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { direccionDe } from "../anuncios/pantalla";
-import { enLista, textoBanos } from "../formato";
+import { enLista, plural, textoBanos } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
 import { ETIQUETA_ESTADO, ETIQUETA_TIPO } from "../panel/formularios";
 import { comparar, miles, paraBuscar } from "../panel/formato-panel";
@@ -72,7 +72,6 @@ export interface ElegidoCasas {
 /** Sin nada elegido. */
 export const SIN_FILTROS = { ver: "", atender: "", operacion: "", zona: "", tipo: "", moneda: "USD", desde: null, hasta: null, cuartos: null, q: "", u: 0 } as const satisfies Omit<ElegidoCasas, "orden" | "vista">;
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const estaEn = <T extends string>(lista: readonly T[], v: string | null): T | null => lista.find((x) => x === v) ?? null;
 const positivo = (v: string | null) => (v && /^\d{1,12}$/.test(v) && Number(v) > 0 ? Number(v) : null);
 

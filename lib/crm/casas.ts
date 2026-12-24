@@ -2,7 +2,7 @@ import { activa as sigueEnPie, faltaAnotar } from "../agenda/estado-visita";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { diasParaVencer, vigencia } from "../anuncios/vigencia";
 import type { EstadoCita } from "../datos/tipos";
-import { fechaCorta } from "../formato";
+import { fechaCorta, plural } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
 import { miles } from "../panel/formato-panel";
 import { problemasDeCasa } from "../panel/herramientas-patty";
@@ -312,7 +312,6 @@ const positivo = (v: number | string | null | undefined): number | null => {
   const n = numero(v);
   return n !== null && n > 0 ? n : null;
 };
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 export const nombreCliente = (c: { nombre: string | null; telefono: string }) => c.nombre?.trim() || telefonoBonito(c.telefono);
 
 export function agrupar<T>(lista: T[], clave: (x: T) => string | null | undefined): Map<string, T[]> {

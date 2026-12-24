@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Casa } from "@/lib/crm/casas";
 import { cerrada, nombreEstado, precioDe, rutaDelAnuncio } from "@/lib/crm/lista-casas";
+import { plural } from "@/lib/formato";
 import {
   IconoAnuncio,
   IconoCandado,
@@ -20,11 +20,10 @@ import {
   IconoTablero,
 } from "../../iconos";
 import { fichaDeCasaPatty } from "../../patty-herramientas-acciones";
-import { LugarDelAviso, avisar, avisarFalla } from "../../ui/aviso-flotante";
+import { avisar, avisarFalla } from "../../ui/aviso-flotante";
+import { OpcionMenu } from "../../ui/menu";
+import { MenuDeLista } from "../../ui/menu-lista";
 import type { useAccionesDeCasa } from "./acciones-casa";
-
-// El «⋯» de cada casa. Es una sola ventana para toda la lista: se pone junto al botón que se tocó (arriba si abajo no cabe) y en el
-// teléfono sube desde abajo. Se recorre con las flechas y se cierra con Escape, al tocar fuera o si su botón sale de la vista.
 
 export interface MenuAbierto {
   casa: Casa;
@@ -32,113 +31,24 @@ export interface MenuAbierto {
 }
 type Acciones = ReturnType<typeof useAccionesDeCasa>;
 
+/** El «⋯» de cada casa. */
 export function MenuCasa({ abierto, alCerrar, acciones }: { abierto: MenuAbierto | null; alCerrar: () => void; acciones: Acciones }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useLayoutEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (!abierto) {
-      if (d.open) d.close();
-      return;
-    }
-    if (!d.open) d.showModal();
-    colocar(d, abierto.boton);
-    // La página puede venir deslizándose todavía cuando se toca el botón: el menú se va con él en vez de cerrarse solo.
-    const seguir = (e: Event) => {
-      if (e.target instanceof Node && !d.contains(e.target) && !colocar(d, abierto.boton)) alCerrar();
-    };
-    document.addEventListener("scroll", seguir, { capture: true, passive: true });
-    return () => document.removeEventListener("scroll", seguir, { capture: true });
-  }, [abierto, alCerrar]);
-
-  const flechas = (e: React.KeyboardEvent) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-    const opciones = [...(ref.current?.querySelectorAll<HTMLElement>(".u-menu-opcion:not(:disabled)") ?? [])];
-    const i = opciones.indexOf(document.activeElement as HTMLElement);
-    const va = e.key === "Home" ? 0 : e.key === "End" ? opciones.length - 1 : e.key === "ArrowDown" ? (i + 1) % opciones.length : (i - 1 + opciones.length) % opciones.length;
-    e.preventDefault();
-    opciones[va]?.focus();
-  };
-
   const c = abierto?.casa;
   const precio = c && precioDe(c);
   return (
-    <dialog
-      ref={ref}
-      className="u-casas-menu"
-      aria-label={c ? `Qué hacer con ${c.titulo}` : undefined}
-      onClose={(e) => e.target === ref.current && alCerrar()}
-      onKeyDown={flechas}
-      onClick={(e) => {
-        // Tocar fuera, o cualquier opción que ya hace lo suyo.
-        if (e.target === ref.current || (e.target as HTMLElement).closest("a, button[data-cierra]")) alCerrar();
-      }}
+    <MenuDeLista
+      boton={abierto?.boton ?? null}
+      etiqueta={c && `Qué hacer con ${c.titulo}`}
+      quien={c?.titulo}
+      detalle={c && [c.codigo, nombreEstado(c.estado), precio && `${precio.monto}${precio.alMes ? " al mes" : ""}`].filter(Boolean).join(" · ")}
+      alCerrar={alCerrar}
     >
-      {c && (
-        <div className="u-casas-menu-caja">
-          <p className="u-casas-menu-cual u-solo-tel">
-            <strong>{c.titulo}</strong>
-            <span className="u-suave">{[c.codigo, nombreEstado(c.estado), precio && `${precio.monto}${precio.alMes ? " al mes" : ""}`].filter(Boolean).join(" · ")}</span>
-          </p>
-          <Opciones key={c.id} c={c} acciones={acciones} alCerrar={alCerrar} />
-        </div>
-      )}
-      <LugarDelAviso />
-    </dialog>
+      {c && <Opciones key={c.id} c={c} acciones={acciones} alCerrar={alCerrar} />}
+    </MenuDeLista>
   );
 }
 
-/** Debajo del botón y pegado a su derecha; si no cabe, arriba. En el teléfono manda el CSS. Dice si el botón sigue a la vista. */
-function colocar(d: HTMLDialogElement, boton: HTMLElement): boolean {
-  if (window.matchMedia("(max-width: 899px)").matches) {
-    d.style.removeProperty("left");
-    d.style.removeProperty("top");
-    return true;
-  }
-  const b = boton.getBoundingClientRect();
-  if (!boton.isConnected || b.bottom < 0 || b.top > window.innerHeight) return false;
-  const { width, height } = d.getBoundingClientRect();
-  const margen = 8;
-  const abajo = b.bottom + 6;
-  const arriba = b.top - 6 - height;
-  const y = abajo + height <= window.innerHeight - margen ? abajo : arriba >= margen ? arriba : window.innerHeight - margen - height;
-  d.style.left = `${Math.max(margen, Math.min(b.right - width, window.innerWidth - margen - width))}px`;
-  d.style.top = `${Math.max(margen, y)}px`;
-  return true;
-}
-
-type Icono = (p: { tamano?: number }) => React.ReactNode;
-
-function Contenido({ Icono, children, detalle }: { Icono: Icono; children: React.ReactNode; detalle?: React.ReactNode }) {
-  return (
-    <>
-      <Icono tamano={19} />
-      <span className="u-menu-texto">
-        {children}
-        {detalle && <small>{detalle}</small>}
-      </span>
-    </>
-  );
-}
-
-function Ir({ href, fuera = false, ...x }: { href: string; fuera?: boolean; Icono: Icono; children: React.ReactNode; detalle?: React.ReactNode }) {
-  return (
-    <Link href={href} className="u-menu-opcion" {...(fuera && { target: "_blank", rel: "noreferrer" })}>
-      <Contenido {...x} />
-    </Link>
-  );
-}
-function Hacer({ alTocar, ...x }: { alTocar: () => void; Icono: Icono; children: React.ReactNode; detalle?: React.ReactNode }) {
-  return (
-    <button type="button" className="u-menu-opcion" data-cierra="" onClick={alTocar}>
-      <Contenido {...x} />
-    </button>
-  );
-}
 const Raya = () => <span className="u-menu-raya" role="separator" />;
-
-const cuantos = (n: number) => `${n} ${n === 1 ? "cliente" : "clientes"}`;
 
 function Opciones({ c, acciones, alCerrar }: { c: Casa; acciones: Acciones; alCerrar: () => void }) {
   const { abrir, reactivar } = acciones;
@@ -152,69 +62,69 @@ function Opciones({ c, acciones, alCerrar }: { c: Casa; acciones: Acciones; alCe
     <>
       {pausada && (
         <>
-          <Hacer Icono={IconoCasa} detalle="Vuelve a estar en oferta" alTocar={() => reactivar(c)}>
+          <OpcionMenu Icono={IconoCasa} detalle="Vuelve a estar en oferta" alTocar={() => reactivar(c)}>
             Volver a ofrecerla
-          </Hacer>
-          <Hacer Icono={IconoReloj} detalle={c.pausa?.motivo ?? "No está anotado"} alTocar={() => abrir("pausar", c)}>
+          </OpcionMenu>
+          <OpcionMenu Icono={IconoReloj} detalle={c.pausa?.motivo ?? "No está anotado"} alTocar={() => abrir("pausar", c)}>
             Por qué está pausada
-          </Hacer>
+          </OpcionMenu>
           <Raya />
         </>
       )}
       {yaCerro && c.cierre && (
-        <Ir Icono={IconoPersonas} href={`/panel/clientes/${c.cierre.clienteId}`} detalle={c.cierre.cliente}>
+        <OpcionMenu Icono={IconoPersonas} href={`/panel/clientes/${c.cierre.clienteId}`} detalle={c.cierre.cliente}>
           {alquiler ? "A quién se la alquilaste" : "A quién se la vendiste"}
-        </Ir>
+        </OpcionMenu>
       )}
       {yaCerro && !c.cierre && (
-        <Hacer Icono={IconoPersonas} detalle={c.cerroOtro ? "La cerró otro corredor" : "Falta a quién y en cuánto"} alTocar={() => abrir("vender", c)}>
+        <OpcionMenu Icono={IconoPersonas} detalle={c.cerroOtro ? "La cerró otro corredor" : "Falta a quién y en cuánto"} alTocar={() => abrir("vender", c)}>
           {alquiler ? "Anotar el alquiler" : "Anotar la venta"}
-        </Hacer>
+        </OpcionMenu>
       )}
       {c.enOferta && (
-        <Ir Icono={IconoEnviar} href={`${ficha}?hacer=proponer`} detalle={leSirve > 0 && `Le puede servir a ${cuantos(leSirve)}`}>
+        <OpcionMenu Icono={IconoEnviar} href={`${ficha}?hacer=proponer`} detalle={leSirve > 0 && `Le puede servir a ${plural(leSirve, "cliente", "clientes")}`}>
           Mandársela a un cliente
-        </Ir>
+        </OpcionMenu>
       )}
       <FichaPdf casa={c.id} alCerrar={alCerrar} />
       {(c.enOferta || anuncio.id) && (
-        <Ir Icono={IconoAnuncio} href={rutaDelAnuncio(c)} fuera={anuncio.situacion === "solo_enlace"} detalle={anuncio.texto}>
+        <OpcionMenu Icono={IconoAnuncio} href={rutaDelAnuncio(c)} fuera={anuncio.situacion === "solo_enlace"} detalle={anuncio.texto}>
           {anuncio.situacion === "ninguno" ? "Preparar el anuncio" : "Anuncio"}
-        </Ir>
+        </OpcionMenu>
       )}
-      <Ir Icono={IconoMegafono} href={`${ficha}/redes`}>
+      <OpcionMenu Icono={IconoMegafono} href={`${ficha}/redes`}>
         Imagen y video para redes
-      </Ir>
+      </OpcionMenu>
       <Raya />
       {c.enOferta && (
-        <Hacer Icono={IconoCandado} detalle={c.reserva?.cliente && `${c.reserva.anotada ? "La reservó" : "La está negociando"} ${c.reserva.cliente}`} alTocar={() => abrir("reservar", c)}>
+        <OpcionMenu Icono={IconoCandado} detalle={c.reserva?.cliente && `${c.reserva.anotada ? "La reservó" : "La está negociando"} ${c.reserva.cliente}`} alTocar={() => abrir("reservar", c)}>
           {c.estado === "reservada" ? "La reserva" : "Reservar"}
-        </Hacer>
+        </OpcionMenu>
       )}
       {!yaCerro && (
-        <Hacer Icono={IconoLlave} alTocar={() => abrir("vender", c)}>
+        <OpcionMenu Icono={IconoLlave} alTocar={() => abrir("vender", c)}>
           {alquiler ? "Ya se alquiló" : "Ya se vendió"}
-        </Hacer>
+        </OpcionMenu>
       )}
       {c.enOferta && (
-        <Hacer Icono={IconoReloj} detalle="Dejar de ofrecerla un tiempo" alTocar={() => abrir("pausar", c)}>
+        <OpcionMenu Icono={IconoReloj} detalle="Dejar de ofrecerla un tiempo" alTocar={() => abrir("pausar", c)}>
           Pausar
-        </Hacer>
+        </OpcionMenu>
       )}
       {yaCerro && (
-        <Hacer Icono={IconoCasa} detalle={alquiler ? "Se desocupó" : "Se cayó la venta"} alTocar={() => abrir("reactivar", c)}>
+        <OpcionMenu Icono={IconoCasa} detalle={alquiler ? "Se desocupó" : "Se cayó la venta"} alTocar={() => abrir("reactivar", c)}>
           Volver a ofrecerla
-        </Hacer>
+        </OpcionMenu>
       )}
-      <Hacer Icono={IconoSelector} detalle={c.delSitio && "Lo manda tu sitio web"} alTocar={() => abrir("precio", c)}>
+      <OpcionMenu Icono={IconoSelector} detalle={c.delSitio && "Lo manda tu sitio web"} alTocar={() => abrir("precio", c)}>
         {yaCerro ? "Corregir el precio de lista" : "Cambiar el precio"}
-      </Hacer>
-      <Ir Icono={IconoLapiz} href={`${ficha}?ver=datos`} detalle={c.delSitio && "Casi todos los manda tu sitio web"}>
+      </OpcionMenu>
+      <OpcionMenu Icono={IconoLapiz} href={`${ficha}?ver=datos`} detalle={c.delSitio && "Casi todos los manda tu sitio web"}>
         Cambiar datos
-      </Ir>
-      <Ir Icono={IconoTablero} href={`/panel/propiedades/comparar?casas=${c.id}`}>
+      </OpcionMenu>
+      <OpcionMenu Icono={IconoTablero} href={`/panel/propiedades/comparar?casas=${c.id}`}>
         Compararla con otra
-      </Ir>
+      </OpcionMenu>
     </>
   );
 }
@@ -255,17 +165,17 @@ function FichaPdf({ casa, alCerrar }: { casa: string; alCerrar: () => void }) {
   };
   if (typeof estado === "object")
     return (
-      <a href={estado.url} target="_blank" rel="noreferrer" className="u-menu-opcion">
-        <Contenido Icono={IconoDocumento} detalle="Ya está lista">
-          Abrir la ficha PDF
-        </Contenido>
-      </a>
+      <OpcionMenu Icono={IconoDocumento} href={estado.url} fuera detalle="Ya está lista">
+        Abrir la ficha PDF
+      </OpcionMenu>
     );
   return (
-    <button type="button" className="u-menu-opcion" aria-disabled={estado === "armando"} aria-busy={estado === "armando"} onClick={() => void armar()}>
-      <Contenido Icono={IconoDocumento} detalle={<span role="status">{estado === "armando" ? "Armándola, un momento…" : "Para mandar por WhatsApp"}</span>}>
+    <button type="button" className="u-menu-opcion" data-sigue="" aria-disabled={estado === "armando"} aria-busy={estado === "armando"} onClick={() => void armar()}>
+      <IconoDocumento tamano={19} />
+      <span className="u-menu-texto">
         Ficha PDF
-      </Contenido>
+        <small role="status">{estado === "armando" ? "Armándola, un momento…" : "Para mandar por WhatsApp"}</small>
+      </span>
     </button>
   );
 }

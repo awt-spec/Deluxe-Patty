@@ -61,16 +61,6 @@
 .u-clientes-columna-lista {
   position: relative;
 }
-/* Hacia dónde hay más filtros (lo marca app/panel/tiras.tsx). */
-.u-clientes-filtros[data-desliza="derecha"] {
-  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
-}
-.u-clientes-filtros[data-desliza="izquierda"] {
-  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
-}
-.u-clientes-filtros[data-desliza="ambos"] {
-  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 44px), transparent);
-}
 .u-clientes-filtro,
 .u-clientes-llamar {
   display: inline-flex;
@@ -835,73 +825,10 @@ body:has(.u-clientes-tarjeta[data-lleva="si"]) :is(.u-flotante-aviso, .u-mascota
   margin-right: -4px;
 }
 
-/* ---- El menú de cada cliente: junto al botón que se tocó; en el teléfono sube desde abajo ---- */
-.u-clientes-menu {
-  position: fixed;
-  inset: auto;
-  width: 262px;
-  max-width: none;
-  max-height: calc(100dvh - 16px);
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  border: 1px solid var(--u-borde);
-  border-radius: 12px;
-  background: var(--u-superficie);
-  color: var(--u-tinta);
-  font-size: var(--u-letra);
-  line-height: 1.35;
-  box-shadow: var(--u-sombra-alta);
-}
-.u-clientes-menu:not([open]) {
-  display: none;
-}
-.u-clientes-menu::backdrop {
-  background: transparent;
-}
-.u-clientes-menu-caja {
-  display: grid;
-  padding: 6px;
-}
-.u-clientes-menu .u-menu-opcion {
-  min-height: 38px;
-}
-.u-clientes-menu .u-menu-opcion[aria-current] {
-  background: var(--u-verde-suave);
-}
+/* ---- El menú de cada cliente ---- */
 .u-clientes-menu-atras {
   margin-bottom: 4px;
   font-weight: 650;
-}
-.u-clientes-menu-sigue {
-  margin-left: auto;
-  color: var(--u-tinta-3);
-}
-@media (max-width: 899px) {
-  .u-clientes-menu {
-    inset: auto 0 0;
-    width: 100%;
-    max-height: 88dvh;
-    border: 0;
-    border-radius: 18px 18px 0 0;
-  }
-  .u-clientes-menu::backdrop {
-    background: rgb(17 27 33 / 45%);
-  }
-  .u-clientes-menu-caja {
-    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
-  }
-  .u-clientes-menu-quien {
-    display: grid;
-    gap: 2px;
-    padding: 10px 10px 12px;
-    border-bottom: 1px solid var(--u-borde);
-    margin-bottom: 6px;
-    overflow-wrap: anywhere;
-  }
-  .u-clientes-menu .u-menu-opcion {
-    min-height: 48px;
-  }
 }
 
 /* ---- Ventanas ---- */

@@ -12,6 +12,7 @@ import { armarLista, paraLlamar, porQueLlamar } from "../crm/lista-clientes";
 import { buscaVacia, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Etapa } from "../crm/perfil";
 import { leerTipo, PERIODOS_RESULTADOS, type Resultados, type Tipo } from "../crm/resultados";
 import type { Corredor, EstadoCita } from "../datos/tipos";
+import { plural } from "../formato";
 import { ErrorDatos, errorSeguro } from "../monitoreo/errores";
 import { carteraDe } from "./cartera";
 import { casasDe } from "./casas-datos";
@@ -28,7 +29,6 @@ import { comoSeLlama, primerNombre } from "./visita-reglas";
 // que arman esas pantallas, para que la asistente nunca diga un número distinto del que se está viendo.
 
 const MAX = 25;
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const partes = (p: (string | null | undefined | false)[]) => p.filter(Boolean).join("; ");
 /** "Rosa, Juan y 3 más". */
 const nombres = (lista: { nombre: string }[], max = 5) => {

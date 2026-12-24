@@ -1,4 +1,4 @@
-import { enLista, numeroBanos } from "../formato";
+import { enLista, numeroBanos, plural } from "../formato";
 import { miles, paraBuscar } from "../panel/formato-panel";
 import { montoPorMetro, type Casa } from "./casas";
 import { montoClaro, porcentaje } from "./contable";
@@ -38,7 +38,6 @@ export interface ParteComparada {
   renglones: Renglon[];
 }
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const metros = (n: number) => `${miles(n, Number.isInteger(n) ? 0 : 1)} m²`;
 const deTierra = (tipo: string) => tipo === "lote" || tipo === "finca";
 

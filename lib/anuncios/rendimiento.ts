@@ -1,6 +1,7 @@
 import { diasEntreFechas } from "../agenda/tiempo";
 import { monedaDe, sumar, type Montos } from "../crm/dinero";
 import type { AnuncioResumen } from "../datos/tipos";
+import { plural } from "../formato";
 import { comoSeCerro } from "./casa-cerrada";
 import { quienEscribio, type LlegadaPorEnlace } from "./llegadas";
 import { conSuFecha, vigencia, type VigenciaAnuncio } from "./vigencia";
@@ -129,7 +130,6 @@ export interface Rendimiento<C extends ClienteDeAnuncio> {
   cifras: CifrasAnuncios;
 }
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const comisiones = (clientes: ClienteDeAnuncio[]) => sumar(clientes.map((c) => ({ monto: c.cierre_comision ?? 0, moneda: monedaDe(c.cierre_moneda) })));
 
 /** Qué hacer con el anuncio, en una frase. Con pocos datos no se saca una conclusión. */

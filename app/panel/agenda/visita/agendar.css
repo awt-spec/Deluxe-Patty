@@ -197,8 +197,13 @@
   .u-visita-armar-dos > .u-columna {
     display: contents;
   }
+  /* La pregunta va pegada encima de la barra, junto al botón que se acaba de tocar: quedaba detrás de ella y parecía que no pasaba nada. */
   .u-visita-armar > .u-formulario-pie {
+    position: sticky;
+    z-index: 27;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 76px);
     order: 1;
+    box-shadow: var(--u-sombra-alta);
   }
   .u-visita-armar > .u-acciones-fijas {
     order: 2;
@@ -209,8 +214,12 @@
     flex: 1 1 100%;
     padding: 8px 12px;
   }
-  /* Con el teclado abierto tapaba el campo donde se escribe: espera al final y vuelve al cerrarlo. */
-  html[data-teclado="abierto"] .u-visita-armar > .u-acciones-fijas {
+  /* Mientras se pregunta, las dudas de la hora se leen en «Cómo queda ese día»: la barra mide siempre lo mismo y no la tapa. */
+  .u-visita-armar:has(> .u-formulario-pie) > .u-acciones-fijas > .u-visita-armar-dudas {
+    display: none;
+  }
+  /* Con el teclado abierto tapaban el campo donde se escribe: esperan al final y vuelven al cerrarlo. */
+  html[data-teclado="abierto"] .u-visita-armar > :is(.u-acciones-fijas, .u-formulario-pie) {
     position: static;
   }
   /* El botón, lo que pida su texto («Agendar y avisar»); lo demás es del día y la hora. */

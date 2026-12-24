@@ -132,7 +132,7 @@ export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
     return { ok: false, motivo: "Los cuartos van sin decimales." };
   }
   if (numeros.banos !== null && !Number.isInteger(numeros.banos * 2)) {
-    return { ok: false, motivo: "Los baños van enteros o con medio (por ejemplo 2,5)." };
+    return { ok: false, motivo: "Los baños van enteros o con medio (por ejemplo 2½)." };
   }
   for (const k of ["m2_construccion", "m2_terreno"]) if (numeros[k] === 0) numeros[k] = null;
 

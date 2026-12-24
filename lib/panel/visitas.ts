@@ -316,7 +316,7 @@ export async function moverVisita(
   const { data, error } = await db.from("citas").update(quedo).eq("corredor_id", corredor.id).eq("id", citaId).in("estado", ["agendada", "confirmada"]).select("id");
   if (error || data?.length === 0) {
     await turno.soltar();
-    return error ? { ok: false, motivo: error.code === CHOCA ? OCUPADO : "No se pudo mover la visita." } : YA_CAMBIO;
+    return error ? { ok: false, motivo: error.code === CHOCA ? OCUPADO : "No se pudo mover la visita. Inténtalo de nuevo." } : YA_CAMBIO;
   }
   const zona = corredor.zona_horaria;
   const { ids, movio } = await anotar(db, corredor, cita.contacto_id, cita.cliente?.ultima_actividad_at, [

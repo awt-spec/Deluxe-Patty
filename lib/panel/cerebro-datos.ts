@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Corredor } from "../datos/tipos";
+import { seDijo } from "../asistente/texto-seguro";
+import type { Corredor, Mensaje } from "../datos/tipos";
 import { todas } from "../datos/todas";
 import { ErrorDatos } from "../monitoreo/errores";
 import { esDePrueba } from "../simulador/calificar";
@@ -359,9 +360,9 @@ export async function clienteDePrueba(supabase: SupabaseClient, corredorId: stri
     : { data: [], error: null };
   return {
     nombre: contacto.nombre,
-    historial: filas<Omit<MensajeSimulado, "contenido"> & { contenido: string | null; estado_borrador: string | null }>(hablado, "lo que hablaron")
+    historial: filas<Omit<MensajeSimulado, "contenido"> & Pick<Mensaje, "contenido" | "estado_borrador">>(hablado, "lo que hablaron")
       // Lo que no se le mandó no lo leyó.
-      .filter((m) => m.contenido && m.estado_borrador !== "pendiente" && m.estado_borrador !== "descartado")
+      .filter((m) => m.contenido && seDijo(m))
       .map((m) => ({ direccion: m.direccion, autor: m.autor, contenido: m.contenido! }))
       .reverse(),
     citas: filas<ClienteDePrueba["citas"][number]>(citas, "visitas del cliente"),

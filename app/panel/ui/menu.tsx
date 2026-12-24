@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { IconoDesplegar } from "../iconos";
+import { IconoDesplegar, IconoFlecha } from "../iconos";
 
 type Icono = (p: { tamano?: number }) => React.ReactNode;
 
@@ -139,15 +139,21 @@ export function OpcionMenu({
   detalle,
   tono,
   fuera = false,
+  sigue = false,
+  puesta = false,
   alTocar,
   dataPatty,
 }: {
   href?: string;
   Icono?: Icono;
   children: React.ReactNode;
-  detalle?: string;
+  detalle?: React.ReactNode;
   tono?: "rojo";
   fuera?: boolean;
+  /** Abre otra página del mismo menú (`MenuDeLista`): no lo cierra. */
+  sigue?: boolean;
+  /** Es la que ya tiene. */
+  puesta?: boolean;
   alTocar?: () => void;
   dataPatty?: string;
 }) {
@@ -158,6 +164,11 @@ export function OpcionMenu({
         {children}
         {detalle && <small>{detalle}</small>}
       </span>
+      {sigue && (
+        <span className="u-menu-sigue">
+          <IconoFlecha tamano={15} />
+        </span>
+      )}
     </>
   );
   if (href && fuera)
@@ -171,7 +182,7 @@ export function OpcionMenu({
       {dentro}
     </Link>
   ) : (
-    <button type="button" className="u-menu-opcion" data-tono={tono} onClick={alTocar} data-patty={dataPatty}>
+    <button type="button" className="u-menu-opcion" data-tono={tono} data-sigue={sigue ? "" : undefined} aria-current={puesta ? "true" : undefined} onClick={alTocar} data-patty={dataPatty}>
       {dentro}
     </button>
   );

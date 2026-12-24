@@ -2381,6 +2381,71 @@
     background: var(--u-borde);
   }
 
+  /* ---- El «⋯» de cada renglón (app/panel/ui/menu-lista.tsx): junto al botón que se tocó; en el teléfono sube desde abajo ---- */
+  .u-menu-lista {
+    position: fixed;
+    inset: auto;
+    width: 270px;
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--u-borde);
+    border-radius: 12px;
+    background: var(--u-superficie);
+    color: var(--u-tinta);
+    font-size: var(--u-letra);
+    line-height: 1.35;
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-menu-lista:not([open]) {
+    display: none;
+  }
+  .u-menu-lista::backdrop {
+    background: transparent;
+  }
+  .u-menu-lista-caja {
+    display: grid;
+    padding: 6px;
+  }
+  .u-menu-lista .u-menu-opcion {
+    min-height: 38px;
+  }
+  .u-menu-opcion[aria-current] {
+    background: var(--u-verde-suave);
+  }
+  .u-menu-sigue {
+    margin-left: auto;
+    color: var(--u-tinta-3);
+  }
+  @media (max-width: 899px) {
+    .u-menu-lista {
+      inset: auto 0 0;
+      width: 100%;
+      max-height: 88dvh;
+      border: 0;
+      border-radius: 18px 18px 0 0;
+    }
+    .u-menu-lista::backdrop {
+      background: rgb(17 27 33 / 45%);
+    }
+    .u-menu-lista-caja {
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    }
+    .u-menu-lista-quien {
+      display: grid;
+      gap: 2px;
+      margin-bottom: 6px;
+      padding: 10px 10px 12px;
+      border-bottom: 1px solid var(--u-borde);
+      overflow-wrap: anywhere;
+    }
+    .u-menu-lista .u-menu-opcion {
+      min-height: 48px;
+    }
+  }
+
   /* ---- Hoja lateral (app/panel/ui/hoja.tsx): detalle o avisos sin salir de la pantalla ---- */
   .u-hoja {
     position: fixed;

@@ -1,6 +1,8 @@
+import { plural } from "../formato";
+
 // Subir fotos al sitio web desde el chat de Patty: reglas puras del flujo (las usa el chat en el navegador y se prueban
 // solas). Pasos: elegir la casa (solo casas del sitio, DP-XXXXXX y activas) → ¿mejorarlas con IA? → orden y portada →
-// tarjeta "¿Las subo?" → resultado. Nada sale hasta "Sí, subir al sitio". Este archivo no importa nada.
+// tarjeta "¿Las subo?" → resultado. Nada sale hasta "Sí, subir al sitio".
 
 export type CasaDelSitio = { id: string; codigo: string; titulo: string; zona: string | null; foto: string | null };
 
@@ -117,8 +119,6 @@ export function pedidoDeEnvio(e: EnvioSitio): { fotos: { camino: string; usar: "
     portada: Math.max(0, listas.findIndex((f) => f.id === portada?.id)),
   };
 }
-
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Líneas de la tarjeta "¿Las subo?" (la primera en negrita). */
 export function resumenEnvio(e: EnvioSitio): string[] {
