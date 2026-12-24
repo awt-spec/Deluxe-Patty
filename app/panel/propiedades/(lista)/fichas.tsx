@@ -6,6 +6,7 @@ import { IconoCamara, IconoMas } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { Chip } from "../../ui/piezas";
+import { seguirEnLoNuevo } from "../../ui/ver-mas";
 import { useAccionesDeCasa } from "./acciones-casa";
 
 // Las casas en fichas: la foto con su estado, en cuánto está, qué pasa con ella y tres números. En el teléfono, la misma ficha acostada:
@@ -25,7 +26,15 @@ export function Fichas({ casas, hoy, atendiendo, cuantas, alVerMas, className }:
           <span className="u-tabla-van">
             Se ven {cuantas} de {casas.length}
           </span>
-          <button type="button" className="u-boton" data-tamano="chico" onClick={alVerMas}>
+          <button
+            type="button"
+            className="u-boton"
+            data-tamano="chico"
+            onClick={(e) => {
+              seguirEnLoNuevo(e);
+              alVerMas();
+            }}
+          >
             Ver más
           </button>
         </div>

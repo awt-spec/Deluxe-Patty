@@ -8,10 +8,10 @@ import { Chip, FotoRedonda, type Tono } from "./piezas";
 // Lo que comparten Inicio y Chats: en qué está un chat, si le llegó lo último que se le escribió y el renglón de Inicio.
 
 export const NOMBRE_ESTADO_CHAT: Record<EstadoChat, { texto: string; corto?: string; tono: Tono } | null> = {
-  hablar: { texto: "Quiere hablar contigo", corto: "Te busca", tono: "rojo" },
+  hablar: { texto: "Quiere hablar contigo", corto: "Quiere hablar", tono: "rojo" },
   sin_contestar: { texto: "Sin contestar", tono: "rojo" },
-  respuesta: { texto: "Respuesta lista", corto: "Por revisar", tono: "ambar" },
-  tuyo: { texto: "Lo llevas tú", corto: "Tuyo", tono: "azul" },
+  respuesta: { texto: "Respuesta lista", tono: "ambar" },
+  tuyo: { texto: "Lo llevas tú", tono: "azul" },
   // Lo normal no lleva etiqueta: así se ven las que importan.
   asistente: null,
   cerrado: { texto: "Archivado", tono: "gris" },

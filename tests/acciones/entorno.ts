@@ -95,6 +95,8 @@ function consulta(db: SupabaseFalso, tabla: string): Consulta {
   const parecidos: [string, string][] = [];
   /** `.not(columna, "is", null)`: las que tienen algo ahí. */
   const conDato: string[] = [];
+  /** `.range(desde, hasta)`. Sin él salen hasta 1.000 filas, como en Supabase, que tampoco avisa que faltan. */
+  let tramo = [0, 999];
   let op: Escritura["op"] | "select" = "select";
   let valores: unknown;
   let contar = false;
@@ -112,7 +114,7 @@ function consulta(db: SupabaseFalso, tabla: string): Consulta {
   const resolver = () => {
     if (op === "select") {
       const r = filas();
-      return { data: soloCabecera ? null : r, error: null, count: contar ? r.length : undefined };
+      return { data: soloCabecera ? null : r.slice(tramo[0], Math.min(tramo[1]!, tramo[0]! + 999) + 1), error: null, count: contar ? r.length : undefined };
     }
     const error = db.errorEn[tabla];
     if (error) {
@@ -157,7 +159,7 @@ function consulta(db: SupabaseFalso, tabla: string): Consulta {
     is: () => q,
     order: () => q,
     limit: () => q,
-    range: () => q,
+    range: (desde: unknown, hasta: unknown) => ((tramo = [desde as number, hasta as number]), q),
     maybeSingle: async () => {
       const r = resolver();
       const d = Array.isArray(r.data) ? (r.data[0] ?? null) : r.data;

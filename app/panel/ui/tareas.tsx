@@ -3,6 +3,7 @@ import { cuantosDelGrupo, GRUPOS_AVISOS, type AvisoPanel, type Urgencia } from "
 import { IconoDesplegar } from "../iconos";
 import { FilaAviso } from "./avisos";
 import { Numero, type Tono } from "./piezas";
+import { LosDemas } from "./ver-mas";
 
 // Lo que hay que hacer, por urgencia, para Inicio: los primeros de cada grupo a la vista y el resto a un toque, sin cambiar de
 // pantalla. Es la misma lista de la campana (lib/panel/atencion.ts).
@@ -36,14 +37,13 @@ export function Tareas({ avisos }: { avisos: AvisoPanel[] }) {
             ))}
           </ul>
           {resto.length > 0 && (
-            <details className="u-tareas-mas">
-              <summary className="u-tareas-ver">Ver {resto.length} más</summary>
+            <LosDemas cuantos={resto.length}>
               <ul className="u-lista">
                 {resto.map((a) => (
                   <FilaAviso key={a.clave} a={a} />
                 ))}
               </ul>
-            </details>
+            </LosDemas>
           )}
         </section>
         {/* En el teléfono, lo que no es de hoy espera plegado: el día de hoy queda más arriba. */}

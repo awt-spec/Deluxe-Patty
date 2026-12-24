@@ -6,6 +6,7 @@ import type { DiaConHoras } from "@/lib/panel/horas-buenas";
 import type { HorasParaElegir } from "@/lib/panel/visita-datos";
 import { mayuscula } from "@/lib/panel/visita-reglas";
 import { Chip, Nota } from "../../ui/piezas";
+import { seguirEnLoNuevo } from "../../ui/ver-mas";
 import { ErrorDeCampo } from "../error-de-campo";
 import { horasParaElegir } from "./acciones";
 import { claveDeHoras } from "./duraciones";
@@ -84,7 +85,16 @@ export function Cuando({
             <Dia key={d.fecha} d={d} fecha={fecha} hora={hora} alElegir={alElegir} />
           ))}
           {dias.length > aLaVista.length && (
-            <button type="button" className="u-boton u-visita-mas-dias" data-tipo="liso" data-tamano="chico" onClick={() => setTodas(true)}>
+            <button
+              type="button"
+              className="u-boton u-visita-mas-dias"
+              data-tipo="liso"
+              data-tamano="chico"
+              onClick={(e) => {
+                seguirEnLoNuevo(e);
+                setTodas(true);
+              }}
+            >
               Ver más días
             </button>
           )}

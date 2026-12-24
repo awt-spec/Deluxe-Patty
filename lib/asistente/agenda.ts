@@ -181,7 +181,7 @@ export async function flujoAgenda(
       if (!d.mensaje) {
         resultado = {
           tipo: "escalar",
-          aviso: aviso({ titulo: `${cliente} escribió sobre una visita`, porQue: "la asistente no supo qué responder", mensaje: entrada.texto, queHacer: "escríbele tú" }),
+          aviso: aviso({ titulo: `${cliente} escribió sobre una visita`, porQue: `${corredor.nombre_asistente || "la asistente"} no supo qué responder`, mensaje: entrada.texto, queHacer: "escríbele tú" }),
         };
         break;
       }

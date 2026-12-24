@@ -76,6 +76,16 @@ describe("tablas del PDF", () => {
     expect(anchosColumnas([], [])).toEqual([]);
   });
 
+  it("un monto tiene el campo que mide, aunque las demás columnas traigan textos largos", () => {
+    const anchos = anchosColumnas(
+      ["Cliente", "Casa", "Zona", "Pide", "Ofrece", "Comisión", "Qué sigue"],
+      [["María de los Ángeles Rodríguez", "Casa contemporánea con vista al valle", "San Rafael de Escazú", "₡198.500.000", "₡185.000.000", "₡9.250.000", "Contestarle hoy y ofrecerle la visita del martes"]],
+    );
+    expect(anchos.reduce((s, a) => s + a, 0)).toBeCloseTo(100, 5);
+    expect(anchos.map(Math.round).slice(3, 6)).toEqual([16, 16, 14]);
+    expect(Math.min(...anchos)).toBeGreaterThanOrEqual(10);
+  });
+
   it("alinea a la derecha solo las columnas de cifras", () => {
     expect(columnasNumericas([["Escazú", "3", "$450.000", "—"], ["Belén", "4", "$615.000", "$1"]], 4)).toEqual([false, true, true, true]);
     expect(columnasNumericas([["", ""]], 2)).toEqual([false, false]);

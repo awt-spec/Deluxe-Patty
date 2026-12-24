@@ -114,7 +114,8 @@ export function Casas({
           columnas={[
             { clave: "casa", titulo: "Casa", orden: "asc" },
             { clave: "material", titulo: "Material", ancho: "26%", tel: "todo" },
-            { clave: "plan", titulo: "Plan", ancho: "16.5%", tel: "todo" },
+            // En el teléfono, la estrategia y la pauta están al entrar a la casa: así caben más casas a la vista.
+            { clave: "plan", titulo: "Plan", ancho: "16.5%", tel: "no" },
             { clave: "movimiento", titulo: "Movimiento", orden: "desc", ancho: "18%", tel: "todo" },
           ]}
           filas={casas.map((c) => fila(c, guardado ?? [], (iso) => cuandoCorto(iso, new Date(ahora), zona, () => "hoy").toLowerCase()))}

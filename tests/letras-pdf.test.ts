@@ -113,4 +113,8 @@ it("un monto en colones no se parte aunque la columna sea angosta, y un enlace s
   expect(texto).toContain("AnaSolís₡4.800.000");
   expect(texto).not.toContain("\0");
   expect(texto).not.toContain(enlace);
+  const larga = "| Cliente | Casa | Pide | Ofrece | Qué sigue |\n|---|---|---|---|---|\n| María de los Ángeles | Casa contemporánea con vista al valle en Escazú | ₡198.500.000 | ₡185.000.000 | Contestarle hoy y ofrecerle la visita del martes a las tres |";
+  const cinco = textoDelPdf(await generarPdfPatty({ ...enElPanel, titulo: "Resumen", diagramas: [], texto: larga }));
+  expect(cinco).toContain("₡198.500.000₡185.000.000");
+  expect(cinco).not.toContain("\0");
 }, 30_000);

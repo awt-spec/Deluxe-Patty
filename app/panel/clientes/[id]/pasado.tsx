@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { IconoAgenda, IconoCasa, IconoChats, IconoCheck, IconoCorreo, IconoEnviar, IconoEstrella, IconoLapiz, IconoMas, IconoPersonas, IconoTablero, IconoTelefono } from "../../iconos";
 import { LineaTiempo, Tarjeta, type Icono, type Tono } from "../../ui/piezas";
+import { seguirEnLoNuevo } from "../../ui/ver-mas";
 import { Anotar } from "./anotar";
 import type { Ficha } from "./armar";
 import { FILTROS, filtrar, type Filtro } from "./opciones";
@@ -77,7 +78,14 @@ export function Pasado({ f }: { f: Pick<Ficha, "id" | "historia" | "recordatorio
         <LineaTiempo eventos={suyos.slice(0, quedan ? cuantos : undefined).map((h) => ({ clave: h.clave, ...COMO[h.clase], titulo: h.titulo, detalle: h.detalle && <Detalle texto={h.detalle} />, cuando: h.fecha, href: h.href ?? undefined }))} />
       )}
       {quedan > 0 && (
-        <button type="button" className="u-boton u-cliente-mas" onClick={() => setCuantos((n) => n + 20)}>
+        <button
+          type="button"
+          className="u-boton u-cliente-mas"
+          onClick={(e) => {
+            seguirEnLoNuevo(e);
+            setCuantos((n) => n + 20);
+          }}
+        >
           Ver {quedan} más
         </button>
       )}

@@ -279,7 +279,7 @@ export function ListaDeChats({
             type="search"
             className="u-chat-buscar-campo"
             aria-label="Buscar en los chats"
-            placeholder="Nombre, teléfono, casa o algo que se dijo"
+            placeholder="Nombre, casa o algo que se dijo"
             autoComplete="off"
             enterKeyHint="search"
             maxLength={80}

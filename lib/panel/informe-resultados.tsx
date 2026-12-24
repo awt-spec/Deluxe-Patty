@@ -1,11 +1,10 @@
 import "server-only";
-import { Document, Image, Page, View, renderToBuffer, type DocumentProps, type TextProps } from "@react-pdf/renderer";
-import type { PropsWithChildren, ReactElement, ReactNode } from "react";
+import { Document, Image, Page, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
+import type { ReactElement, ReactNode } from "react";
 import { diaLargo } from "../agenda/formato";
 import { montoClaro, porcentaje } from "../crm/contable";
 import type { Moneda, Montos } from "../crm/dinero";
 import type { FilaCierre } from "../crm/resultados";
-import { PALABRA_LARGA } from "../fichas/diseno";
 import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
 import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, Text, tipografiaDe } from "../fichas/piezas-pdf";
@@ -60,20 +59,13 @@ const SIN = "—";
 
 // --- Piezas -------------------------------------------------------------------------------------------------------
 
-/** El signo ₡ viene en otro archivo de letra y react-pdf parte el renglón justo ahí, con un guion: el castigo de 10.000 se lo prohíbe. */
-const Texto = ({ children, ...p }: PropsWithChildren<TextProps>) => (
-  <Text {...(typeof children === "string" && PALABRA_LARGA.test(children) ? {} : { hyphenationPenalty: 10_000 })} {...p}>
-    {children}
-  </Text>
-);
-
 /** `largo`: puede seguir en otra página. Las demás van enteras, con su título. */
 function Seccion({ tema, titulo, apoyo, largo, children }: { tema: Tema; titulo: string; apoyo?: string; largo?: boolean; children: ReactNode }) {
   const cabeza = (
     <View minPresenceAhead={90} style={{ marginTop: 15, marginBottom: 8 }}>
-      <Texto style={{ ...tema.serif, fontSize: 15, lineHeight: 1.25, color: tema.c.profundo }}>{titulo}</Texto>
+      <Text style={{ ...tema.serif, fontSize: 15, lineHeight: 1.25, color: tema.c.profundo }}>{titulo}</Text>
       <View style={{ width: 32, height: 1.2, backgroundColor: tema.c.principal, marginTop: 5 }} />
-      {apoyo && <Texto style={{ fontSize: 8.8, lineHeight: 1.4, color: APOYO, marginTop: 6 }}>{apoyo}</Texto>}
+      {apoyo && <Text style={{ fontSize: 8.8, lineHeight: 1.4, color: APOYO, marginTop: 6 }}>{apoyo}</Text>}
     </View>
   );
   // Sin caja alrededor: `minPresenceAhead` solo mira a los hermanos.
@@ -94,7 +86,7 @@ function Frase({ tema, children }: { tema: Tema; children: string | null }) {
   if (!children) return null;
   return (
     <View wrap={false} style={{ marginTop: 9, backgroundColor: tema.suave, borderLeftWidth: 3, borderLeftColor: tema.c.principal, borderRadius: 3, paddingVertical: 7, paddingHorizontal: 11 }}>
-      <Texto style={{ fontSize: 9.5, lineHeight: 1.4, color: tema.c.profundo }}>{children}</Texto>
+      <Text style={{ fontSize: 9.5, lineHeight: 1.4, color: tema.c.profundo }}>{children}</Text>
     </View>
   );
 }
@@ -102,7 +94,7 @@ function Frase({ tema, children }: { tema: Tema; children: string | null }) {
 /** Más filas que esto y la tabla puede seguir en otra página. */
 const LARGA = 8;
 
-const Nada = ({ children }: { children: string }) => <Texto style={{ fontSize: 9.5, lineHeight: 1.4, color: APOYO }}>{children}</Texto>;
+const Nada = ({ children }: { children: string }) => <Text style={{ fontSize: 9.5, lineHeight: 1.4, color: APOYO }}>{children}</Text>;
 
 interface Columna {
   /** Sin títulos, la tabla sale sin encabezado. */
@@ -123,8 +115,8 @@ function Tabla({ tema, columnas, filas, total }: { tema: Tema; columnas: Columna
         const { dato, abajo } = typeof x === "string" ? { dato: x, abajo: null } : x;
         return (
           <View key={j} style={celda(j)}>
-            <Texto style={{ fontSize: 8.6, lineHeight: 1.3, color: TINTA, fontWeight: estilo.peso ?? (j === 0 ? 500 : 400), textAlign: columnas[j]!.lado ?? "left" }}>{dato}</Texto>
-            {!!abajo && <Texto style={{ fontSize: 7.4, lineHeight: 1.3, color: APOYO, textAlign: columnas[j]!.lado ?? "left" }}>{abajo}</Texto>}
+            <Text style={{ fontSize: 8.6, lineHeight: 1.3, color: TINTA, fontWeight: estilo.peso ?? (j === 0 ? 500 : 400), textAlign: columnas[j]!.lado ?? "left" }}>{dato}</Text>
+            {!!abajo && <Text style={{ fontSize: 7.4, lineHeight: 1.3, color: APOYO, textAlign: columnas[j]!.lado ?? "left" }}>{abajo}</Text>}
           </View>
         );
       })}
@@ -136,9 +128,9 @@ function Tabla({ tema, columnas, filas, total }: { tema: Tema; columnas: Columna
       {columnas[0]!.titulo && (
         <View fixed minPresenceAhead={30} style={{ flexDirection: "row", backgroundColor: tema.c.profundo }}>
           {columnas.map((k, j) => (
-            <Texto key={j} style={{ ...celda(j), fontSize: 8, lineHeight: 1.3, fontWeight: 600, color: BLANCO, textAlign: k.lado ?? "left" }}>
+            <Text key={j} style={{ ...celda(j), fontSize: 8, lineHeight: 1.3, fontWeight: 600, color: BLANCO, textAlign: k.lado ?? "left" }}>
               {k.titulo}
-            </Texto>
+            </Text>
           ))}
         </View>
       )}
@@ -153,18 +145,18 @@ function Tarjeta({ tema, etiqueta, lineas, notas }: { tema: Tema; etiqueta: stri
   const largo = Math.max(...lineas.map((l) => l.length));
   return (
     <View style={{ flexGrow: 1, flexBasis: 0, borderWidth: 0.75, borderColor: tema.linea, borderRadius: 4, paddingVertical: 11, paddingHorizontal: 10 }}>
-      <Texto style={{ fontSize: 8, lineHeight: 1.3, color: APOYO, marginBottom: 4 }}>{etiqueta}</Texto>
+      <Text style={{ fontSize: 8, lineHeight: 1.3, color: APOYO, marginBottom: 4 }}>{etiqueta}</Text>
       {lineas.map((l) => (
-        <Texto key={l} style={{ ...tema.serif, fontSize: largo > 11 ? 13 : largo > 9 ? 14.5 : 17, lineHeight: 1.25, color: tema.c.profundo }}>
+        <Text key={l} style={{ ...tema.serif, fontSize: largo > 11 ? 13 : largo > 9 ? 14.5 : 17, lineHeight: 1.25, color: tema.c.profundo }}>
           {l}
-        </Texto>
+        </Text>
       ))}
       {notas
         .filter((n): n is string => !!n)
         .map((n) => (
-          <Texto key={n} style={{ fontSize: 7.6, lineHeight: 1.4, color: APOYO, marginTop: 3 }}>
+          <Text key={n} style={{ fontSize: 7.6, lineHeight: 1.4, color: APOYO, marginTop: 3 }}>
             {n}
-          </Texto>
+          </Text>
         ))}
     </View>
   );
@@ -178,13 +170,13 @@ function Meses({ tema, meses, moneda }: { tema: Tema; meses: DatosResultados["ba
   const mayor = Math.max(...meses.map((m) => m.ganado[moneda]));
   return (
     <View wrap={false} style={{ marginBottom: 10 }}>
-      <Texto style={{ fontSize: 8.6, lineHeight: 1.3, fontWeight: 600, color: TINTA, marginBottom: 4 }}>En {NOMBRE_MONEDA[moneda]}</Texto>
+      <Text style={{ fontSize: 8.6, lineHeight: 1.3, fontWeight: 600, color: TINTA, marginBottom: 4 }}>En {NOMBRE_MONEDA[moneda]}</Text>
       <View style={{ flexDirection: "row", alignItems: "flex-end", borderBottomWidth: 0.75, borderBottomColor: tema.linea }}>
         {meses.map((m) => {
           const monto = m.ganado[moneda];
           return (
             <View key={m.clave} style={{ flexGrow: 1, flexBasis: 0, height: ALTO_BARRA + 12, justifyContent: "flex-end", alignItems: "center" }}>
-              {monto > 0 && <Texto style={{ fontSize: 6.8, lineHeight: 1.3, color: TINTA, marginBottom: 2 }}>{montoCorto(monto, moneda)}</Texto>}
+              {monto > 0 && <Text style={{ fontSize: 6.8, lineHeight: 1.3, color: TINTA, marginBottom: 2 }}>{montoCorto(monto, moneda)}</Text>}
               {monto > 0 && <View style={{ width: 16, height: Math.max(2, (monto / mayor) * (ALTO_BARRA - 2)), backgroundColor: tema.c.profundo, borderTopLeftRadius: 2.5, borderTopRightRadius: 2.5 }} />}
             </View>
           );
@@ -192,10 +184,10 @@ function Meses({ tema, meses, moneda }: { tema: Tema; meses: DatosResultados["ba
       </View>
       <View style={{ flexDirection: "row", marginTop: 3 }}>
         {meses.map((m, i) => (
-          <Texto key={m.clave} style={{ flexGrow: 1, flexBasis: 0, fontSize: 7, lineHeight: 1.3, color: m.enCurso ? TINTA : APOYO, fontWeight: m.enCurso ? 600 : 400, textAlign: "center" }}>
+          <Text key={m.clave} style={{ flexGrow: 1, flexBasis: 0, fontSize: 7, lineHeight: 1.3, color: m.enCurso ? TINTA : APOYO, fontWeight: m.enCurso ? 600 : 400, textAlign: "center" }}>
             {m.nombre.slice(0, 3)}
             {i === 0 || m.nombre === "enero" ? ` ${m.clave.slice(2, 4)}` : ""}
-          </Texto>
+          </Text>
         ))}
       </View>
     </View>
@@ -249,14 +241,14 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
                   <Image src={logo} style={{ width: 34, height: 34, objectFit: "contain" }} />
                 </View>
               )}
-              <Texto style={{ ...tema.serif, fontSize: 12.5, color: mezclar(c.principal, BLANCO, 0.25), marginLeft: logo ? 10 : 0 }}>{marca.nombre}</Texto>
+              <Text style={{ ...tema.serif, fontSize: 12.5, color: mezclar(c.principal, BLANCO, 0.25), marginLeft: logo ? 10 : 0 }}>{marca.nombre}</Text>
             </View>
-            <Texto style={{ fontSize: 8.5, color: mezclar(BLANCO, c.profundo, 0.2) }}>{mayuscula(diaLargo(ahora, zona))}</Texto>
+            <Text style={{ fontSize: 8.5, color: mezclar(BLANCO, c.profundo, 0.2) }}>{mayuscula(diaLargo(ahora, zona))}</Text>
           </View>
-          <Texto style={{ ...tema.serif, fontSize: 25, lineHeight: 1.2, color: BLANCO, marginTop: 20 }}>Resultados</Texto>
+          <Text style={{ ...tema.serif, fontSize: 25, lineHeight: 1.2, color: BLANCO, marginTop: 20 }}>Resultados</Text>
           <View style={{ width: 48, height: 1.2, backgroundColor: c.principal, marginTop: 10, marginBottom: 8 }} />
-          <Texto style={{ fontSize: 10, lineHeight: 1.4, color: mezclar(BLANCO, c.profundo, 0.12) }}>{periodo}</Texto>
-          <Texto style={{ fontSize: 8, lineHeight: 1.4, color: mezclar(BLANCO, c.profundo, 0.3), marginTop: 3 }}>Para uso interno: lleva nombres de clientes.</Texto>
+          <Text style={{ fontSize: 10, lineHeight: 1.4, color: mezclar(BLANCO, c.profundo, 0.12) }}>{periodo}</Text>
+          <Text style={{ fontSize: 8, lineHeight: 1.4, color: mezclar(BLANCO, c.profundo, 0.3), marginTop: 3 }}>Para uso interno: lleva nombres de clientes.</Text>
         </View>
 
         <FilaCifras>
@@ -273,7 +265,7 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
             />,
           ]}
         </FilaCifras>
-        <Texto style={{ fontSize: 8, lineHeight: 1.4, color: APOYO, marginTop: 7 }}>Ganado son las comisiones que anotaste al cerrar, no lo que ya te pagaron. Dólares y colones van siempre aparte.</Texto>
+        <Text style={{ fontSize: 8, lineHeight: 1.4, color: APOYO, marginTop: 7 }}>Ganado son las comisiones que anotaste al cerrar, no lo que ya te pagaron. Dólares y colones van siempre aparte.</Text>
 
         <Seccion tema={tema} titulo="Este trimestre" apoyo={`${trimestreEnPalabras(ahora, zona)}. Es de hoy: no depende del periodo de arriba.`}>
           {delTrimestre.length ? (
@@ -313,9 +305,9 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
               />
             )}
             {puedeEntrar.casaCerrada.map((c) => (
-              <Texto key={c.id} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
+              <Text key={c.id} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
                 No suma: {nombreDe(c)} {sigueNegociando(c)}.
-              </Texto>
+              </Text>
             ))}
           </Seccion>
         )}
@@ -328,10 +320,10 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
         <Seccion tema={tema} titulo="Tus cierres" apoyo={cierres.filas.length ? "«Pedía» es el precio que tiene la casa hoy." : undefined} largo={cierres.filas.length > LARGA}>
           {cierres.filas.length ? <Cierres tema={tema} filas={cierres.filas} dia={dia} /> : <Nada>Ningún cierre en este periodo.</Nada>}
           {totalesDeCierres(cierres.filas).map((t) => (
-            <Texto key={t.moneda} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
-              <Texto style={{ fontWeight: 600 }}>En {NOMBRE_MONEDA[t.moneda]}: </Texto>
+            <Text key={t.moneda} style={{ fontSize: 9, lineHeight: 1.4, marginTop: 6 }}>
+              <Text style={{ fontWeight: 600 }}>En {NOMBRE_MONEDA[t.moneda]}: </Text>
               {[t.comision > 0 ? `${montoClaro(t.comision, t.moneda)} en comisiones` : "Falta la comisión", ...detalleDelTotal(t)].join(" · ")}
-            </Texto>
+            </Text>
           ))}
           <Frase tema={tema}>{fraseCierres(cierres.filas)}</Frase>
         </Seccion>
@@ -341,9 +333,9 @@ function Informe({ d, marca, logo }: { d: DatosResultados; marca: Marca; logo: s
             <View wrap={false}>
               {pasos.map((p) => (
                 <View key={p.paso} style={{ flexDirection: "row", alignItems: "center", marginBottom: 5 }}>
-                  <Texto style={{ width: 100, fontSize: 9, lineHeight: 1.3 }}>{p.nombre}</Texto>
+                  <Text style={{ width: 100, fontSize: 9, lineHeight: 1.3 }}>{p.nombre}</Text>
                   <View style={{ flex: 1, height: 11, backgroundColor: tema.suave, borderRadius: 2 }}>{p.n > 0 && <View style={{ width: `${(p.n / llegaron) * 100}%`, height: 11, backgroundColor: c.profundo, borderRadius: 2 }} />}</View>
-                  <Texto style={{ width: 70, fontSize: 9, lineHeight: 1.3, fontWeight: 600, textAlign: "right" }}>{p.paso === "llego" ? p.n : `${p.n} de ${llegaron}`}</Texto>
+                  <Text style={{ width: 70, fontSize: 9, lineHeight: 1.3, fontWeight: 600, textAlign: "right" }}>{p.paso === "llego" ? p.n : `${p.n} de ${llegaron}`}</Text>
                 </View>
               ))}
             </View>

@@ -17,6 +17,7 @@ import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { BotonEnlace, Cabecera, Chip, Cifra, Cifras, Fila, Lista, Nota, Numero, Pagina, Plegable, Rejilla, Segmento, Tarjeta, Vacio } from "../../ui/piezas";
 import { Preguntar } from "../../ui/preguntar";
 import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
+import { LosDemas } from "../../ui/ver-mas";
 import { BotonAnuncio, BotonPreparar, MenuAnuncio, MenuAyuda } from "../botones";
 import { CifrasDelMes } from "../mes";
 import { Comision, FotoCasa, paraAbrir, Vence } from "../piezas";
@@ -180,10 +181,9 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
       <>
         <ul className="u-lista">{suyas.slice(0, corte).map(tarea)}</ul>
         {corte < suyas.length && (
-          <details className="u-tareas-mas">
-            <summary className="u-tareas-ver">Ver {suyas.length - corte} más</summary>
+          <LosDemas cuantos={suyas.length - corte}>
             <ul className="u-lista">{suyas.slice(corte).map(tarea)}</ul>
-          </details>
+          </LosDemas>
         )}
       </>
     );

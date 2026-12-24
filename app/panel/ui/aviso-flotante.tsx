@@ -69,7 +69,11 @@ export function AvisosFlotantes() {
     const suyo = document.activeElement;
     if (!suyo || !puesta.current?.contains(suyo) || !suyo.matches(":focus-visible")) return;
     const a = antes.current;
-    (a instanceof HTMLElement && a.isConnected ? a : document.getElementById("contenido"))?.focus({ preventScroll: true });
+    const alContenido = () => document.getElementById("contenido")?.focus({ preventScroll: true });
+    if (!(a instanceof HTMLElement) || !a.isConnected) return alContenido();
+    a.focus({ preventScroll: true });
+    // Lo que se deshizo puede llevarse ese botón un momento después: «Cambió la oferta» vuelve a ser «Anotar una oferta».
+    setTimeout(() => document.activeElement === document.body && alContenido(), 600);
   }, []);
 
   useEffect(() => {

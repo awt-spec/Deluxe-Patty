@@ -93,6 +93,15 @@ export function anchosColumnas(cabecera: string[], filas: string[][]): number[] 
   let anchos = pesos.map((p) => Math.max(piso, (p / total) * 100));
   const suma = anchos.reduce((s, a) => s + a, 0);
   anchos = anchos.map((a) => (a / suma) * 100);
+  // Un monto no se parte («₡» en un renglón y «198.500.000» en otro): su columna lleva lo que mide, y lo ponen las que más tienen.
+  const faltan = cabecera.map((_, j) => {
+    const monto = Math.max(0, ...filas.flatMap((f) => (f[j] ?? "").match(/[₡$][\d.,]+/g) ?? []).map((m) => m.length));
+    return monto ? Math.max(0, 3 + 1.1 * monto - anchos[j]) : 0;
+  });
+  const sobran = anchos.map((a, j) => (faltan[j] ? 0 : Math.max(0, a - piso)));
+  const [falta, sobra] = [faltan, sobran].map((lista) => lista.reduce((s, x) => s + x, 0));
+  const pasan = Math.min(falta, sobra);
+  if (pasan) anchos = anchos.map((a, j) => a + (faltan[j] / falta) * pasan - (sobran[j] / sobra) * pasan);
   // Redondeo a una décima con el resto en la columna más ancha, para que sumen exactamente 100.
   const redondos = anchos.map((a) => Math.round(a * 10) / 10);
   const mayor = redondos.indexOf(Math.max(...redondos));

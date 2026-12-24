@@ -5,6 +5,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { IconoAbajo, IconoArriba, IconoBuscar } from "../iconos";
 import { coincide, comparar, miles } from "@/lib/panel/formato-panel";
 import { EnlaceRapido } from "./enlace-rapido";
+import { seguirEnLoNuevo } from "./ver-mas";
 
 // Tabla del panel: se busca, se filtra y se ordena al instante en el navegador (las filas ya vienen todas del servidor) y lo
 // elegido queda en la dirección, para volver con "Atrás" y encontrarla igual. En el teléfono cada fila es una tarjeta.
@@ -141,7 +142,10 @@ export function Tabla({
     anotar({ orden: `${c.clave}:${direccion}` });
   };
 
-  const verMas = () => anotar({ hasta: String(cuantas + porPagina) });
+  const verMas = (e: React.MouseEvent<HTMLButtonElement>) => {
+    seguirEnLoNuevo(e);
+    anotar({ hasta: String(cuantas + porPagina) });
+  };
 
   return (
     <div className="u-tabla-todo" data-patty={dataPatty}>

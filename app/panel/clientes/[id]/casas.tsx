@@ -7,6 +7,7 @@ import { Miniatura } from "../../miniatura";
 import { descartarPropuesta, deshacerPropuesta } from "../../propuestas-acciones";
 import { Menu, OpcionMenu } from "../../ui/menu";
 import { Chip, Tarjeta } from "../../ui/piezas";
+import { seguirEnLoNuevo } from "../../ui/ver-mas";
 import { marcarInteres } from "../acciones";
 import type { Ficha } from "./armar";
 import { useFicha } from "./contexto";
@@ -58,7 +59,14 @@ export function Casas({ f }: { f: DeLasCasas }) {
             ))}
           </ul>
           {sirven.length > aLaVista.length && (
-            <button type="button" className="u-enlace u-cliente-ver" onClick={() => setTodas(true)}>
+            <button
+              type="button"
+              className="u-enlace u-cliente-ver"
+              onClick={(e) => {
+                seguirEnLoNuevo(e);
+                setTodas(true);
+              }}
+            >
               Ver {sirven.length - aLaVista.length} más
             </button>
           )}

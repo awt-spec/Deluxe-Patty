@@ -40,7 +40,7 @@ const DESCRIPCION_TIPO: Record<MensajeEntrante["tipo"], string> = {
   audio: "un audio",
   documento: "un documento",
   ubicacion: "una ubicación",
-  otro: "un mensaje que la asistente no puede leer",
+  otro: "un mensaje que no se puede leer",
 };
 
 /** Respuesta fija (armada por el código) cuando llega algo que la asistente no lee; sale una vez al día por chat. */

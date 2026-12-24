@@ -11,6 +11,7 @@ import { useMedia } from "@/app/panel/redes/navegador";
 import { porQueNoSalio } from "@/app/panel/redes/pedido";
 import { avisar } from "@/app/panel/ui/aviso-flotante";
 import { Enlace, Nota, Tarjeta, Vacio } from "@/app/panel/ui/piezas";
+import { seguirEnLoNuevo } from "@/app/panel/ui/ver-mas";
 import { MAX_TITULO_IMAGEN, direccionImagen, motivoTitulo, tituloDeFicha } from "@/lib/redes/ajustes-imagen";
 import { esCostosa, sugerenciasDe, type OperacionImagen, type TurnoChat } from "@/lib/redes/chat";
 import { nombreDeArchivo } from "@/lib/redes/compartir";
@@ -390,7 +391,15 @@ function LaFoto({
         })}
       </div>
       {aLaVista.length < grupos.length && (
-        <button type="button" className="u-boton" data-tamano="chico" onClick={() => setTodas(true)}>
+        <button
+          type="button"
+          className="u-boton"
+          data-tamano="chico"
+          onClick={(e) => {
+            seguirEnLoNuevo(e);
+            setTodas(true);
+          }}
+        >
           Ver las {grupos.length} fotos
         </button>
       )}

@@ -38,6 +38,7 @@ import { IconoAgenda, IconoAlerta, IconoChats, IconoCheck, IconoPersonas, IconoR
 import { Columnas } from "../../ui/graficos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, ChipEtapa, Cifra, Cifras, Columna, Enlace, Fila, FotoRedonda, Lista, Nota, Pagina, Rejilla, Tarjeta, Vacio } from "../../ui/piezas";
 import { Preguntar } from "../../ui/preguntar";
+import { LosDemas } from "../../ui/ver-mas";
 import { BotonAnuncio, BotonPreparar, BotonVolver, MenuAnuncio } from "../botones";
 import { CopiarAnuncio } from "../copiar";
 import { Comision, FotoCasa, OrdenDeFotos, paraAbrir, Vence } from "../piezas";
@@ -246,10 +247,9 @@ export default async function PaginaAnuncio({ params, searchParams }: { params: 
                     <div className="u-anuncios-personas">
                       <Lista etiqueta="Clientes que trajo este anuncio">{filas.slice(0, corte).map(cliente)}</Lista>
                       {corte < filas.length && (
-                        <details className="u-tareas-mas">
-                          <summary className="u-tareas-ver">Ver {filas.length - corte} más</summary>
+                        <LosDemas cuantos={filas.length - corte}>
                           <Lista etiqueta="Los demás clientes que trajo este anuncio">{filas.slice(corte).map(cliente)}</Lista>
-                        </details>
+                        </LosDemas>
                       )}
                     </div>
                   ) : (

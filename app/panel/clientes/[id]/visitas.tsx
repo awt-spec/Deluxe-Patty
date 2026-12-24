@@ -6,6 +6,7 @@ import { cambiarLaVisita, deshacerVisita } from "../../agenda/acciones";
 import { ComoTeFue } from "../../agenda/como-te-fue";
 import { IconoAgenda } from "../../iconos";
 import { BotonEnlace, Chip, Tarjeta } from "../../ui/piezas";
+import { seguirEnLoNuevo } from "../../ui/ver-mas";
 import type { Ficha, VisitaEnPantalla } from "./armar";
 import { useFicha } from "./contexto";
 
@@ -42,7 +43,14 @@ export function Visitas({ f }: { f: Pick<Ficha, "id" | "activo" | "visitas"> }) 
         </ul>
       )}
       {!todas && hechas.length > A_LA_VISTA && (
-        <button type="button" className="u-enlace u-cliente-ver" onClick={() => setTodas(true)}>
+        <button
+          type="button"
+          className="u-enlace u-cliente-ver"
+          onClick={(e) => {
+            seguirEnLoNuevo(e);
+            setTodas(true);
+          }}
+        >
           Ver las {hechas.length} que ya pasaron
         </button>
       )}

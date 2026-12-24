@@ -14,6 +14,7 @@ import { CampoArea } from "../ui/campos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { BotonEnlace, ChipEtapa, FotoRedonda, Nota, Tarjeta, Vacio } from "../ui/piezas";
+import { seguirEnLoNuevo } from "../ui/ver-mas";
 import { useAncla } from "./ancla";
 import { cerrarTeclado, useDudaLeida, useUnaVez, type Accion } from "./envio";
 import { useGuardado } from "./guardado";
@@ -164,7 +165,14 @@ function Casa({
         </ul>
         {visibles.length < clientes.length && (
           <div className="u-revisar-casa-mas">
-            <button type="button" className="u-enlace" onClick={() => setTodos(true)}>
+            <button
+              type="button"
+              className="u-enlace"
+              onClick={(e) => {
+                seguirEnLoNuevo(e);
+                setTodos(true);
+              }}
+            >
               Ver los otros {clientes.length - visibles.length}
             </button>
           </div>

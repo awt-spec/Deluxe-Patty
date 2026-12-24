@@ -17,6 +17,7 @@ import type { Dependencias } from "../asistente/procesar";
 import { monedaDe, montoExacto } from "../crm/dinero";
 import { NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import type { Corredor, PresupuestoIA } from "../datos/tipos";
+import { todas } from "../datos/todas";
 import { plural } from "../formato";
 import { energiaDePresupuesto } from "../ia/energia";
 import { inicioDeMes, resumirNegocio, seccionNegocio, type EntradaNegocio, type FilaClienteNegocio } from "./negocio-patty";
@@ -192,15 +193,16 @@ async function entradaNegocio(
   hace7: Date,
 ): Promise<Omit<EntradaNegocio, "visitasProximas" | "energia">> {
   const [clientes, casas, hechas, duenos, uso] = await Promise.all([
-    db
-      .from("contactos")
-      .select("etapa, etapa_at, busca, propiedad_interes_id, oferta_monto, oferta_moneda, cierre_at, cierre_comision, cierre_moneda")
-      .eq("corredor_id", corredor.id)
-      .eq("es_corredor", false)
-      .order("created_at", { ascending: false })
-      .limit(2000)
-      .then(leido),
-    db.from("propiedades").select("id, estado, operacion").eq("corredor_id", corredor.id).limit(2000).then(leido),
+    todas<FilaClienteNegocio>("lectura de clientes", (a, b) =>
+      db
+        .from("contactos")
+        .select("etapa, etapa_at, busca, propiedad_interes_id, oferta_monto, oferta_moneda, cierre_at, cierre_comision, cierre_moneda")
+        .eq("corredor_id", corredor.id)
+        .eq("es_corredor", false)
+        .order("id")
+        .range(a, b),
+    ),
+    todas<EntradaNegocio["casas"][number]>("lectura de casas", (a, b) => db.from("propiedades").select("id, estado, operacion").eq("corredor_id", corredor.id).order("id").range(a, b)),
     db
       .from("citas")
       .select("id")
@@ -215,8 +217,8 @@ async function entradaNegocio(
   ]);
   const mensajes = Number((uso as { mensajes_entrantes?: number } | null)?.mensajes_entrantes);
   return {
-    clientes: (clientes ?? []) as FilaClienteNegocio[],
-    casas: (casas ?? []) as EntradaNegocio["casas"],
+    clientes,
+    casas,
     visitasHechas: (hechas ?? []).length,
     duenosNuevos: (duenos ?? []).length,
     mensajesMes: Number.isFinite(mensajes) ? mensajes : null,

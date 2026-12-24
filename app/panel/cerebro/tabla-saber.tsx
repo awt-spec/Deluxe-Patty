@@ -10,6 +10,7 @@ import { Formulario } from "../ui/formulario";
 import { Hoja } from "../ui/hoja";
 import { Enlace } from "../ui/piezas";
 import { Tabla } from "../ui/tabla";
+import { seguirEnLoNuevo } from "../ui/ver-mas";
 import { deshacerCambio, volverAUsarlo } from "./acciones";
 import { BotonQuitar, FormularioDeSaber } from "./formulario";
 
@@ -166,7 +167,15 @@ export function Olvidadas({ cosas }: { cosas: { id: string; tema: string; respue
       </ul>
       {cosas.length > visibles.length && (
         <div className="u-cerebro-mas">
-          <button type="button" className="u-boton" data-tamano="chico" onClick={() => setTodas(true)}>
+          <button
+            type="button"
+            className="u-boton"
+            data-tamano="chico"
+            onClick={(e) => {
+              seguirEnLoNuevo(e);
+              setTodas(true);
+            }}
+          >
             Ver las {cosas.length}
           </button>
         </div>

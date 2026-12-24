@@ -24,6 +24,7 @@ import { ContextoFormulario } from "../ui/formulario-contexto";
 import { Hoja } from "../ui/hoja";
 import { BotonEnlace, Dato, Datos, Nota } from "../ui/piezas";
 import { useAccion } from "../ui/usar-accion";
+import { seguirEnLoNuevo } from "../ui/ver-mas";
 import { clientesParaAnotar } from "./(lista)/acciones";
 import { cambiarPrecio, deshacerCiclo, pausarCasa, previaDeVender, quitarReserva, reactivarCasa, reservarCasa, venderCasa } from "./ciclo-acciones";
 import { CampoPrecio } from "./formulario-bloques";
@@ -163,7 +164,15 @@ function ElegirPersona({ pregunta, gente, corredor, valor, alCambiar }: { pregun
         ))}
       </div>
       {sobran > 1 && (
-        <button type="button" className="u-boton u-ciclo-mas" data-tamano="chico" onClick={() => setTodos(true)}>
+        <button
+          type="button"
+          className="u-boton u-ciclo-mas"
+          data-tamano="chico"
+          onClick={(e) => {
+            seguirEnLoNuevo(e);
+            setTodos(true);
+          }}
+        >
           Ver {sobran} interesados más
         </button>
       )}
