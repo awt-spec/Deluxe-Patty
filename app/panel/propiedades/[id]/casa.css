@@ -476,7 +476,7 @@ a.u-casa-persona-nombre:hover {
 }
 /* Los enlaces a WhatsApp no son botones del kit: su tamaño y su color van aquí. */
 .u-casa-chico {
-  min-height: 34px;
+  min-height: 32px;
   padding-inline: 11px;
   font-size: var(--u-letra-chica);
 }
@@ -1143,6 +1143,10 @@ a.u-casa-persona-nombre:hover {
   }
   .u-casa > .u-acciones-fijas {
     order: 6;
+  }
+  /* La pregunta de un dato («¿no sobra un cero?») se queda encima de la barra fija, no detrás. */
+  .u-casa [data-error-general] {
+    scroll-margin-bottom: calc(var(--nav-alto) + var(--nav-saliente) + 80px);
   }
 
   /* Cuatro cifras: los días, los interesados, las visitas y la oferta (o el anuncio, si todavía no hay ninguna). */

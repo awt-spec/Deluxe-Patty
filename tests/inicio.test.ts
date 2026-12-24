@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { armarCartera, totalesCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
-import { aQuienes, cifrasInicio, contraLista, cuandoCorto, partesDinero, porPartes, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
+import { aQuienes, cifrasInicio, contraLista, cuandoCorto, noLeDaTiempo, partesDinero, porPartes, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
+import { horasDeSalida } from "../lib/asistente/plan";
 import { hora } from "../lib/panel/formato-panel";
 
 const ZONA = "America/Costa_Rica";
@@ -169,6 +170,15 @@ describe("a quiénes les sirve una casa", () => {
     expect(aQuienes([c("Laura Vargas"), c(null)])).toBe("Laura y +506 8888 0001");
     expect(aQuienes([c("Laura Vargas"), c("Marco Solís"), c("Ana"), c("Eva")])).toBe("Laura, Marco y 2 más");
     expect(aQuienes([c("Doña Cecilia Rojas"), c("Inversiones del Este")])).toBe("doña Cecilia e Inversiones del Este");
+  });
+});
+
+describe("la hora de salida", () => {
+  it("si no le da tiempo entre dos visitas, se marca; las demás, no", () => {
+    const visita = (h: string, fin: string, zona: string) => ({ inicio: new Date(cr("2026-12-23", h)), fin: new Date(cr("2026-12-23", fin)), zona });
+    const [primera, pegada, holgada] = horasDeSalida([visita("10:00", "11:00", "Curridabat"), visita("11:10", "12:00", "Santa Ana"), visita("16:00", "17:00", "Escazú")], "Lindora", ZONA, AHORA);
+    expect(pegada).toMatch(/llegas \d+ min tarde/);
+    expect([primera!, pegada!, holgada!].map(noLeDaTiempo)).toEqual([false, true, false]);
   });
 });
 

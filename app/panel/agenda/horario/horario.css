@@ -367,3 +367,13 @@
     flex: 1 1 auto;
   }
 }
+
+/* En un teléfono de 320, «Mañana» se partía en su cuadro. */
+@media (max-width: 345px) {
+  .u-horario-tira > .u-horario-opcion {
+    padding-inline: 1px;
+  }
+  .u-horario-tira > .u-horario-opcion > small {
+    white-space: nowrap;
+  }
+}

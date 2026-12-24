@@ -189,6 +189,7 @@ export function Formulario({
   }, [repetido]);
 
   // El error se ve: se abre lo plegado y se enfoca el campo. La pantalla solo se mueve si no estaba a la vista (el margen, en ui.css).
+  // Una duda se contesta al pie, junto al botón que se acaba de tocar: en una ventana larga, irse al campo la dejaba fuera de la vista.
   useEffect(() => {
     if (!error) return;
     const form = ref.current;
@@ -196,9 +197,10 @@ export function Formulario({
     const suelto = campo instanceof RadioNodeList ? campo[0] : campo;
     // El de elegir escribiendo manda su valor en un campo oculto: el que se ve es su vecino.
     const control = suelto instanceof HTMLInputElement && suelto.type === "hidden" ? suelto.closest(".u-campo")?.querySelector<HTMLElement>("input:not([type='hidden'])") : suelto;
-    const donde = control instanceof HTMLElement ? control : form?.querySelector<HTMLElement>("[data-error-general]");
+    const alCampo = control instanceof HTMLElement && !error.seguir && !error.enlace;
+    const donde = alCampo ? control : form?.querySelector<HTMLElement>("[data-error-general]");
     for (let d = donde?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
-    if (control instanceof HTMLElement) control.focus({ preventScroll: true });
+    if (alCampo) control.focus({ preventScroll: true });
     donde?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [error]);
 

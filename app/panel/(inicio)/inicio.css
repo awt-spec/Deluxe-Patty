@@ -74,6 +74,9 @@
   font-weight: 600;
   color: var(--u-verde-fuerte);
 }
+.u-inicio-salida[data-mal] {
+  color: var(--u-rojo-tinta);
+}
 .u-inicio-mapas {
   display: flex;
   flex-wrap: wrap;
@@ -111,6 +114,17 @@
     align-items: center;
     min-height: 24px;
     margin-top: 2px;
+  }
+}
+/* Más angosta todavía (una portátil de 1280 px), a su lado cabe «Maps», no «Google Maps»; y en un teléfono de 360, el estado sin su punto. */
+@container dia (max-width: 399px) {
+  .u-inicio-mapas .u-solo-pc {
+    display: none;
+  }
+}
+@container dia (max-width: 349px) {
+  .u-inicio-visita:not([data-hecha]) > .u-chip::before {
+    display: none;
   }
 }
 .u-inicio-visita[data-hecha] .u-inicio-hora,
@@ -417,12 +431,8 @@
     min-height: 44px;
   }
 }
-/* Pantallas de 360 px: el estado cabe junto a los mapas sin su punto de color. */
 @media (max-width: 379px) {
   .u-inicio-mapas {
     gap: 0 8px;
-  }
-  .u-inicio-visita:not([data-hecha]) > .u-chip::before {
-    display: none;
   }
 }

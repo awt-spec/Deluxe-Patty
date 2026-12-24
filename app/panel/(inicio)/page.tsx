@@ -10,7 +10,7 @@ import { lugarDe, tareasDe } from "@/lib/panel/atencion-reglas";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { datosInicio, type VisitaInicio } from "@/lib/panel/inicio";
-import { aQuienes, cuandoCorto, partesDinero, porPartes, saludo } from "@/lib/panel/inicio-reglas";
+import { aQuienes, cuandoCorto, noLeDaTiempo, partesDinero, porPartes, saludo } from "@/lib/panel/inicio-reglas";
 import { PASOS_PUESTA } from "@/lib/panel/puesta";
 import { contadoresDe } from "@/lib/panel/secciones";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -64,7 +64,11 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
             <span className="u-solo-tel">{!v.casa.zona ? v.casa.titulo : hecha || paso ? v.casa.zona : `${v.casa.zona} · ${v.casa.titulo}`}</span>
           </span>
         )}
-        {v.salida && <span className="u-inicio-salida">{v.salida}</span>}
+        {v.salida && (
+          <span className="u-inicio-salida" data-mal={noLeDaTiempo(v.salida) ? "si" : undefined}>
+            {v.salida}
+          </span>
+        )}
         {!hecha && !paso && lugar && (
           <span className="u-inicio-mapas">
             <a href={enlaceWaze(lugar)} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Waze a la casa de ${nombre(v.cliente)}`}>

@@ -140,7 +140,7 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
             etiqueta="¿Y ahora qué? Te lo recuerdo"
             opciones={DIAS}
             alCambiar={() => setDias(true)}
-            ayuda={dias ? `El recordatorio dirá: «${nota}».` : resultado === "realizada" && !corrige ? "Si no eliges, queda para mañana, o para el día que ya tenías." : "Si no eliges, no pongo recordatorio."}
+            ayuda={dias ? `El recordatorio dirá: «${nota}».` : resultado === "realizada" && !corrige ? "Si no eliges, te lo recuerdo mañana; si ya tenía un recordatorio, queda ese." : "Si no eliges, no pongo recordatorio."}
           />
           {dictando ? (
             // Lo que está diciendo todavía no está escrito: guardar ahora lo perdería.

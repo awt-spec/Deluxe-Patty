@@ -197,6 +197,9 @@ export function saludo(ahora: Date, zona: string): string {
   return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
 }
 
+/** Esa hora de salida avisa que no le da tiempo («…: llegas 15 min tarde…», de `horasDeSalida`): va en rojo, como en la agenda. */
+export const noLeDaTiempo = (salida: string): boolean => /: llegas \d+ min tarde/.test(salida);
+
 /** Las visitas repartidas: las de hoy (hechas y por hacer) y las que vienen después. */
 export function repartirVisitas<T extends { inicio: string }>(visitas: T[], ahora: Date, zona: string): { hoy: T[]; manana: T[]; despues: T[] } {
   const hoy = limitesDia(ahora, zona);

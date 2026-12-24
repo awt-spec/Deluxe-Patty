@@ -95,7 +95,7 @@ async function leerComprador(c: CasoCasa, f: FormData, { quedaComo }: PreviaDeVe
   if ("falta" in leida) return leida;
   if ("sinTelefono" in leida) {
     const texto = `Sin el teléfono de ${leida.sinTelefono} no se puede guardar a quién, y no cuenta en Resultados.`;
-    return esSeguro(f) ? { sinAnotar: texto } : { falta: mal(texto, "telefono", { seguir }) };
+    return esSeguro(f) ? { sinAnotar: texto } : { falta: mal(texto, undefined, { seguir }) };
   }
   const { persona } = leida;
   const { cliente } = persona;
@@ -114,11 +114,11 @@ async function leerComprador(c: CasoCasa, f: FormData, { quedaComo }: PreviaDeVe
     zona: c.corredor.zona_horaria,
   });
   if (!plan.ok) return { falta: mal(plan.motivo, plan.campo) };
-  // Un solo sí las cubre: van todas juntas.
+  // Un solo sí las cubre: van todas juntas. Y sin decir el campo: salen al pie, y con él la ventana bajaba al campo y no se veían.
   const dudas = juntar(persona.duda, yaTiene?.texto, plan.duda);
   if (dudas && !esSeguro(f)) {
     const seguirCon = plan.duda || (persona.duda && yaTiene) ? ASI_ES : persona.duda ? ES_LA_MISMA : "Sí, es esta venta";
-    return { falta: mal(dudas, persona.duda ? "telefono" : undefined, { seguir: seguirCon }) };
+    return { falta: mal(dudas, undefined, { seguir: seguirCon }) };
   }
   return { persona, plan };
 }
@@ -201,10 +201,10 @@ export async function reservarCasa(f: FormData): Promise<Resultado> {
     if (leida && "falta" in leida) return leida.falta;
     const persona = leida && "persona" in leida ? leida.persona : null;
     if (!persona && !esSeguro(f)) {
-      const [texto, donde] = leida && "sinTelefono" in leida ? [`Sin el teléfono de ${leida.sinTelefono} no se puede guardar quién la reservó.`, "telefono"] : ["Elige quién la reservó.", "quien"];
-      return mal(texto, donde, { seguir: "Reservarla sin decir quién" });
+      const texto = leida && "sinTelefono" in leida ? `Sin el teléfono de ${leida.sinTelefono} no se puede guardar quién la reservó.` : "Elige quién la reservó.";
+      return mal(texto, undefined, { seguir: "Reservarla sin decir quién" });
     }
-    if (persona?.duda && !esSeguro(f)) return mal(persona.duda, "telefono", { seguir: ES_LA_MISMA });
+    if (persona?.duda && !esSeguro(f)) return mal(persona.duda, undefined, { seguir: ES_LA_MISMA });
     const tenia = casa.reserva?.anotada ? casa.reserva : null;
     const misma = persona ? !!tenia && persona.cliente?.id === tenia.clienteId && hasta.valor === tenia.hasta : !tenia;
     if (casa.estado === "reservada" && misma) return bien("Ya estaba reservada así.");

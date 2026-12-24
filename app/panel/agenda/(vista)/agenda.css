@@ -1255,6 +1255,11 @@
   .u-agenda-pie {
     gap: 4px 8px;
   }
+  /* En un teléfono de 320 px la pregunta más larga no cabe en un renglón y ensanchaba la página. */
+  .u-agenda-pie > .u-boton {
+    max-width: 100%;
+    white-space: normal;
+  }
   .u-agenda-tira {
     gap: 2px;
   }
@@ -1445,5 +1450,18 @@
   }
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {
     align-content: start;
+  }
+}
+
+/* Un teléfono de 320 (o con la letra agrandada): «Agenda» se partía en dos para dejarle sitio al botón, que se entiende sin su dibujo. */
+@media (max-width: 345px) {
+  .u-agenda .u-cabecera-fila {
+    column-gap: 8px;
+  }
+  .u-agenda .u-cabecera-titulo {
+    white-space: nowrap;
+  }
+  .u-agenda .u-cabecera-acciones > .u-boton[data-tipo="primario"] > svg {
+    display: none;
   }
 }

@@ -60,6 +60,8 @@ async function sale(r: Promise<Resultado>): Promise<Salio> {
 async function falla(r: Promise<Resultado>): Promise<Fallo> {
   const dado = await r;
   if (dado.ok) throw new Error(`Salió: ${dado.aviso}`);
+  // La pregunta sale al pie: con un campo, la ventana baja hasta el campo y en el teléfono la pregunta no se ve.
+  if (dado.seguir) expect(dado).not.toHaveProperty("campo");
   return dado;
 }
 const deshacer = (r: Salio) => mandar(deshacerCiclo, r.deshacer!);
@@ -338,11 +340,10 @@ describe("vender a otra persona", () => {
     expect(await falla(mandar(venderCasa, malEscrito))).toEqual({
       ok: false,
       error: "Ese teléfono es de Luis Solano, no de Rosa Vega. Revisa el número.",
-      campo: "telefono",
       seguir: "Sí, es la misma persona",
     });
     // Al reservarla, igual.
-    expect(await falla(mandar(reservarCasa, malEscrito))).toMatchObject({ campo: "telefono", seguir: "Sí, es la misma persona" });
+    expect(await falla(mandar(reservarCasa, malEscrito))).toMatchObject({ seguir: "Sí, es la misma persona" });
     expect(db.foto()).toBe(foto);
     // Con otra duda, van juntas: un solo sí las cubre.
     expect((await falla(mandar(venderCasa, { ...malEscrito, precio: "4800000" }))).error).toMatch(/^Ese teléfono es de Luis Solano, no de Rosa Vega\. Revisa el número\. .+4\.800\.000/);
@@ -361,7 +362,7 @@ describe("vender a otra persona", () => {
 
   it("sin teléfono no se puede guardar: pregunta y, si sigue, solo marca la casa", async () => {
     const duda = await falla(mandar(venderCasa, { ...A_OTRA, telefono: "" }));
-    expect(duda).toMatchObject({ campo: "telefono", seguir: "Marcarla vendida sin anotar a quién" });
+    expect(duda).toMatchObject({ seguir: "Marcarla vendida sin anotar a quién" });
     const r = await sale(mandar(venderCasa, { ...A_OTRA, telefono: "", seguro: "si" }));
     expect(db.casa(CASA).estado).toBe("vendida");
     expect(db.tablas.contactos).toHaveLength(6);
