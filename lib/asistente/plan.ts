@@ -1,12 +1,12 @@
 import { diaLargo, horaCorta } from "../agenda/formato";
 import { fechaIso, fechaLocal, limitesDia, minutosDe, minutosLocales } from "../agenda/tiempo";
 import type { Corredor, DatosPlan } from "../datos/tipos";
-import { plural } from "../formato";
+import { acortar, plural } from "../formato";
 import type { Dependencias } from "./contexto";
 import { conversacionDelCorredor, enviarAlCorredor } from "./corredor";
 import { errorSeguro } from "../monitoreo/errores";
 import { minutosEntre } from "../agenda/zonas";
-import { hayMonto, montoExacto, sumar, type Montos } from "../crm/dinero";
+import { hayMonto, montoExacto, type Montos } from "../crm/dinero";
 import { comisiones, delMes, mesLocal } from "../crm/ganado";
 import { marcarPreguntadasEnPlan } from "../agenda/seguimiento-visitas";
 
@@ -124,7 +124,7 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
   const sinRespuesta = (datos.sinRespuesta ?? []).map(sinFormato);
   const nombresSeg = seguimientos.slice(0, 3).map((s) => {
     const nota = s.nota ? sinFormato(s.nota) : "";
-    return nota ? `${sinFormato(s.cliente)} (${nota.length > 40 ? `${nota.slice(0, 39)}…` : nota})` : sinFormato(s.cliente);
+    return nota ? `${sinFormato(s.cliente)} (${acortar(nota, 40)})` : sinFormato(s.cliente);
   });
   seccion([
     (totalSeg > 0 || sinRespuesta.length > 0) && "*Para hoy*",
@@ -145,14 +145,16 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
   ]);
 
   // El negocio: ofertas, lo ganado en el mes, clientes y dueños nuevos.
-  const ofertas = datos.ofertas ?? [];
-  const enOferta = sumar(ofertas);
+  const { cuentan, ventas, rentas } = datos.ofertas;
+  // Una renta es lo de un mes: se dice aparte, nunca sumada con el precio de una casa.
+  const deRentas = hayMonto(rentas) && `${porMoneda(rentas)} al mes en alquileres`;
+  const enOferta = deRentas ? [hayMonto(ventas) && `${porMoneda(ventas)} en ventas`, deRentas].filter(Boolean).join(" y ") : porMoneda(ventas);
   const ganado = ganadoDelMes(datos, ahora, zona);
   const prospectos = (datos.prospectosNuevos ?? []).map(sinFormato);
   const duenos = datos.duenosNuevos ?? 0;
   seccion([
-    (hayMonto(enOferta) || ganado.cierres > 0 || prospectos.length > 0 || duenos > 0) && "*Tu negocio*",
-    hayMonto(enOferta) && `• Ofertas en negociación (${ofertas.length}): ${porMoneda(enOferta)}`,
+    (cuentan > 0 || ganado.cierres > 0 || prospectos.length > 0 || duenos > 0) && "*Tu negocio*",
+    cuentan > 0 && `• Ofertas en negociación (${cuentan}): ${enOferta}`,
     ganado.cierres > 0 &&
       `• Ganado este mes: ${hayMonto(ganado.montos) ? `${porMoneda(ganado.montos)} (${plural(ganado.cierres, "cierre", "cierres")})` : plural(ganado.cierres, "cierre", "cierres")}`,
     prospectos.length > 0 && `• Clientes nuevos (${prospectos.length}): ${lista(prospectos, 3)}`,

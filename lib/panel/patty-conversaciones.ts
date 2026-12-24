@@ -1,4 +1,5 @@
 import type { FichaParcial } from "../datos/tipos";
+import { inicioSinPartir } from "../whatsapp/formato";
 import { casaGuardada, esObjeto, esTexto, turnoValido, type CasaGuardada, type TurnoGuardado } from "./almacen";
 import type { Herramienta } from "./herramientas-patty";
 
@@ -142,7 +143,7 @@ const enUnaLinea = (texto: string) => texto.replace(/\s+/g, " ").trim();
 /** Hasta `largo` letras, sin partir una palabra. */
 function recortar(linea: string, largo: number): string {
   if (linea.length <= largo) return linea;
-  const corte = linea.slice(0, largo);
+  const corte = inicioSinPartir(linea, largo);
   return `${corte.slice(0, Math.max(corte.lastIndexOf(" "), 20)).trimEnd()}…`;
 }
 

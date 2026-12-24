@@ -158,7 +158,7 @@ function deCerrada(c: Casa, hoy: Hoy): Record<string, React.ReactNode> {
           {rebaja && <small>{rebaja}</small>}
         </span>
       ),
-    comision: cierre.comision ? <Monto>{montoClaro(cierre.comision, cierre.moneda)}</Monto> : <Anotar c={c} texto="Anotarla" de="la comisión" />,
+    comision: cierre.comision !== null ? <Monto>{montoClaro(cierre.comision, cierre.moneda)}</Monto> : <Anotar c={c} texto="Anotarla" de="la comisión" />,
     cerro: fechaChica(diaDe(cierre.fecha, hoy.zona), hoy.hoy),
     tardo: cierre.dias === 0 ? "El mismo día" : `${cierre.dias} ${cierre.dias === 1 ? "día" : "días"}`,
   };

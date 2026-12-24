@@ -4,6 +4,7 @@ import { useState } from "react";
 import { sigueValiendo } from "@/lib/agenda/estado-visita";
 import { CUENTA_MAX, cuentaAlElegir, esResultado, fraseComoFue, leerComoFue, notaDespues, OPINIONES, RESULTADOS, type Opinion, type Resultado, type VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { BotonEnviar } from "../boton-enviar";
+import { useBorradorTexto } from "../conservar-borrador";
 import { IconoAlerta, IconoCheck, IconoCerrar } from "../iconos";
 import { CampoFichas } from "../ui/campos";
 import { Formulario } from "../ui/formulario";
@@ -83,6 +84,8 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
   // La que sale marcada cuando aparecen las fichas: si pasa por «No llegó» y vuelve a «Se hizo», sigue la que había elegido.
   const [marcada, setMarcada] = useState(antes.opinion);
   const [cuenta, setCuenta] = useState(antes.cuenta);
+  // Lo contado y sin guardar (entró una llamada, se cerró sin querer) sigue ahí al volver a abrirla.
+  const olvidar = useBorradorTexto(`como-te-fue-${visita.id}`, cuenta === antes.cuenta ? "" : cuenta, setCuenta);
   const [dictando, setDictando] = useState(false);
   const [dias, setDias] = useState(false);
   const elegir = (r: Resultado) => {
@@ -93,7 +96,16 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
   const quien = visita.cliente.nombre ?? "tu cliente";
   const nota = resultado && notaDespues(resultado, opinion, visita.casa);
   return (
-    <Formulario accion={anotarComoFue} alDeshacer={deshacerComoFue} alListo={alListo} className="u-visita-como" etiqueta={`¿Cómo te fue con ${quien}?`}>
+    <Formulario
+      accion={anotarComoFue}
+      alDeshacer={deshacerComoFue}
+      alListo={() => {
+        olvidar();
+        alListo();
+      }}
+      className="u-visita-como"
+      etiqueta={`¿Cómo te fue con ${quien}?`}
+    >
       <input type="hidden" name="id" value={visita.id} />
       <input type="hidden" name="cliente" value={visita.cliente.id} />
       {corrige && <input type="hidden" name="corregir" value="si" />}

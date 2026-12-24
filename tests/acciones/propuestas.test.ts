@@ -151,7 +151,7 @@ describe("Proponerle una casa nueva (Revisar)", () => {
     expect(await enviar()).toEqual(mal("Te escribió hace más de un día: WhatsApp no deja escribirle primero desde aquí. Ábrelo en tu WhatsApp."));
     nadaCambio();
     empezar([]);
-    expect(await enviar()).toEqual(mal(expect.stringContaining("no te ha escrito por la asistente")));
+    expect(await enviar()).toEqual(mal(expect.stringContaining("todavía no ha escrito por aquí")));
     nadaCambio();
   });
 
@@ -329,7 +329,7 @@ describe("Mandarle una casa cualquiera desde su chat", () => {
     empezar([msj(25 * 60)]);
     expect(await mandar()).toEqual(mal(expect.stringContaining("hace más de un día")));
     t.conversaciones.shift();
-    expect(await mandar({ conversacion: "", contacto: id(2, 1) })).toEqual(mal(expect.stringContaining("no te ha escrito por la asistente")));
+    expect(await mandar({ conversacion: "", contacto: id(2, 1) })).toEqual(mal(expect.stringContaining("todavía no ha escrito por aquí")));
     nadaCambio();
   });
 

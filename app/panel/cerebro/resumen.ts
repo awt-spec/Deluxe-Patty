@@ -1,5 +1,5 @@
 import { sinTildes } from "@/lib/agenda/zonas";
-import { enLista, plural } from "@/lib/formato";
+import { acortar, enLista, plural } from "@/lib/formato";
 
 // Reglas puras del Cerebro de la asistente: de qué trata cada cosa que sabe, qué cambió en una corrección, la lista de
 // "Qué tan lista está" y el horario en una línea por día. Todo lo arma el código con lo que la página ya leyó.
@@ -169,7 +169,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "tono",
       listo: d.tono.trim().length > 0,
       titulo: "Cómo escribe",
-      detalle: d.tono.trim() ? `«${d.tono.trim().length > 60 ? `${d.tono.trim().slice(0, 59)}…` : d.tono.trim()}»` : "No le has dicho cómo quieres que escriba",
+      detalle: d.tono.trim() ? `«${acortar(d.tono.trim(), 60)}»` : "No le has dicho cómo quieres que escriba",
       href: "/panel/cerebro?ver=contesta#tono",
       accion: "Decirle cómo",
     },

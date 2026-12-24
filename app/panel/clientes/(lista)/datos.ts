@@ -1,9 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DatosLista, MasDelCliente } from "@/lib/crm/lista-clientes";
+import { origenCon } from "@/lib/crm/perfil";
 import { todas } from "@/lib/datos/todas";
 import type { Corredor } from "@/lib/datos/tipos";
 import { carteraDe } from "@/lib/panel/cartera";
+import { delSitioWeb } from "@/lib/panel/del-sitio";
 
 // Lo que la lista de Clientes necesita, con la sesión de la corredora (RLS): la cartera y, de cada uno, su correo, sus notas, lo último
 // que se escribieron y lo último que se anotó. Todo a la vez y todas las filas.
@@ -14,7 +16,7 @@ export const VISITA_DE_AGENDA = "^(la visita|visita|no lleg|fue a ver)";
 export async function datosDeLaLista(supabase: SupabaseClient, corredor: Corredor, ahora: Date): Promise<DatosLista> {
   type Ficha = { id: string; email: string | null; notas: string | null; actividades: { tipo: string; created_at: string }[] | null };
   type Chat = { contacto_id: string; ultimo_mensaje_cliente_at: string | null; mensajes: { created_at: string; direccion: string; autor: string }[] | null };
-  const [cartera, fichas, chats, enOferta] = await Promise.all([
+  const [cartera, fichas, chats, enOferta, delSitio] = await Promise.all([
     carteraDe(supabase, corredor, ahora),
     todas<Ficha>("lista_clientes", (desde, hasta) =>
       supabase
@@ -43,7 +45,9 @@ export async function datosDeLaLista(supabase: SupabaseClient, corredor: Corredo
     todas<DatosLista["enOferta"][number]>("lista_casas", (desde, hasta) =>
       supabase.from("propiedades").select("id, operacion, tipo, precio, moneda, zona, canton, habitaciones").eq("corredor_id", corredor.id).eq("estado", "activa").order("id").range(desde, hasta),
     ),
+    delSitioWeb(supabase, corredor.id),
   ]);
+  const clientes = cartera.clientes.map((c) => ({ ...c, origen: origenCon(c.origen, delSitio.has(c.id)) }));
   const chatDe = new Map(chats.map((c) => [c.contacto_id, c]));
   const mas = new Map<string, MasDelCliente>(
     fichas.map((f) => {
@@ -62,5 +66,5 @@ export async function datosDeLaLista(supabase: SupabaseClient, corredor: Corredo
       ];
     }),
   );
-  return { ...cartera, mas, enOferta, ahora, zona: corredor.zona_horaria, asistente: corredor.nombre_asistente ?? "Patty" };
+  return { ...cartera, clientes, mas, enOferta, ahora, zona: corredor.zona_horaria, asistente: corredor.nombre_asistente ?? "Patty" };
 }

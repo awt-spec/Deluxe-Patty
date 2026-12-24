@@ -417,8 +417,8 @@ export async function anotarSeguimiento(
     partes.push(confirmacion(cita, r.estado, zona, pendientes.length > 1));
   }
   if (partes.length === 0) return null;
-  if (recordatorios === 1) partes.push("Mañana te recuerdo darle seguimiento.");
-  else if (recordatorios > 1) partes.push("Mañana te recuerdo darles seguimiento.");
+  if (recordatorios === 1) partes.push("Mañana te recuerdo preguntarle qué le pareció.");
+  else if (recordatorios > 1) partes.push("Mañana te recuerdo preguntarles qué les pareció.");
   const otra = pendientes.find((c) => !anotadas.has(c.id));
   if (otra) partes.push(`Todavía me falta saber cómo te fue en ${deLaVisita(otra, zona, true)}.`);
   return partes.join(" ");

@@ -2,7 +2,7 @@ import { diasEntreFechas } from "../agenda/tiempo";
 import { nombreParaSaludar } from "../crm/como-saludar";
 import { sumar, type Montos } from "../crm/dinero";
 import { mesLocal } from "../crm/ganado";
-import { diaEn, fechaCorta } from "../formato";
+import { acortar, diaEn, fechaCorta } from "../formato";
 import { datosParaMensaje, mensajesDeCodigo, suAnuncio } from "./mensaje-dueno";
 
 // Dueños directos (app/panel/duenos): el embudo de captación, la tarjeta de cada dueño y los mensajes que el
@@ -178,7 +178,7 @@ export function razonesDueno(razones: readonly { texto: string; lado: "pro" | "c
   const aFavor: string[] = [];
   const enContra: string[] = [];
   for (const r of razones) {
-    const texto = r.texto.length > 90 ? `${r.texto.slice(0, 88).trimEnd()}…` : r.texto;
+    const texto = acortar(r.texto, 90);
     const corto = texto.charAt(0).toUpperCase() + texto.slice(1);
     ((r.lado ?? ladoDeSenal(r.texto)) === "pro" ? aFavor : enContra).push(corto);
   }

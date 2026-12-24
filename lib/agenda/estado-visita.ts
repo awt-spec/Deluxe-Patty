@@ -1,4 +1,5 @@
 import type { EstadoCita } from "../datos/tipos";
+import { acortar } from "../formato";
 
 // Qué le falta a una visita según la hora que es, y lo que queda escrito al decir cómo salió. Lo usan la ruta del día, las cifras
 // del mes, las listas de la agenda, las acciones del panel y las respuestas por WhatsApp, para que todas digan lo mismo.
@@ -49,7 +50,7 @@ export const COMO_FUE = "Cómo fue la visita: ";
 /** Lo que contó el corredor, como queda en la Historia (la base guarda hasta 500 letras). */
 export function notaComoFue(texto: string): string {
   const nota = `${COMO_FUE}${texto.trim()}`;
-  return nota.length > 500 ? `${nota.slice(0, 499)}…` : nota;
+  return nota.length > 500 ? acortar(nota, 499) : nota;
 }
 
 /** El recordatorio que se pone solo cuando la visita se hizo. Si el corredor lo cambia, deja de ser este texto y ya es suyo. */

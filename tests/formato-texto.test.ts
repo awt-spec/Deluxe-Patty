@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { algunos, enLista } from "../lib/formato";
+import { acortar, algunos, enLista } from "../lib/formato";
 
 describe("enLista: varias cosas en una frase", () => {
   it("una, dos o más; sin nada no dice nada", () => {
@@ -17,4 +17,16 @@ describe("enLista: varias cosas en una frase", () => {
 it("algunos: los primeros por su nombre y los demás contados", () => {
   expect([algunos([]), algunos(["Ana"]), algunos(["Ana", "Luis", "Marta"]), algunos(["Ana", "Luis", "Marta", "Pedro", "Rosa"])]).toEqual(["", "Ana", "Ana, Luis y Marta", "Ana, Luis y 3 más"]);
   expect([algunos(["Ana", "Luis", "Marta", "Pedro"], 4), algunos(["Ana", "Luis", "Marta", "Pedro", "Rosa"], 4)]).toEqual(["Ana, Luis, Marta y Pedro", "Ana, Luis, Marta y 2 más"]);
+});
+
+describe("acortar: lo que no cabe termina en «…»", () => {
+  it("lo que cabe queda igual y no deja un espacio antes de los puntos", () => {
+    expect(acortar("Laura", 5)).toBe("Laura");
+    expect(acortar("Casa en Escazú", 5)).toBe("Casa…");
+  });
+  it("nunca deja un emoji a la mitad", () => {
+    for (const texto of ["Laura 🌸🌸", "Casa 👩‍👩‍👧 con jardín", "Hola 👋🏽 Ana"])
+      for (let n = 1; n < texto.length; n++) expect(acortar(texto, n).isWellFormed()).toBe(true);
+    expect(acortar("Ana 🌸", 5)).toBe("Ana…");
+  });
 });

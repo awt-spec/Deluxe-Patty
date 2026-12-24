@@ -69,7 +69,7 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
     visitas,
     chats: chats.map((c): FilaUltimo => {
       const ultimo = c.mensajes?.[0] ?? null;
-      const estado = estadoDe({ estado: c.estado, control: c.control, conBorrador: conBorrador.has(c.id), ultimo, sinContestar: esperan.get(c.id) ?? null }, ahora);
+      const estado = estadoDe({ estado: c.estado, control: c.control, conBorrador: conBorrador.has(c.id), ultimo, sinContestar: esperan.get(c.id) ?? null, escribio: c.ultimo_mensaje_cliente_at }, ahora);
       return {
         contacto_id: c.contacto_id,
         conversacion_id: c.id,

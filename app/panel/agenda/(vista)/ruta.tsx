@@ -211,6 +211,12 @@ function Visita({ v, parada, elegida, fecha, corredor, ahora }: { v: VisitaAgend
                   Escribirle
                 </a>
               )}
+              {/* En la computadora está al lado, en los tres puntos de la visita. */}
+              {Date.parse(v.inicio) > ahora.getTime() && (
+                <EnlaceRapido href={enlaceMover(v.id)} className="u-enlace u-solo-tel" aria-label={`Mover la visita con ${nombre}`}>
+                  Mover
+                </EnlaceRapido>
+              )}
             </span>
           )}
         </div>

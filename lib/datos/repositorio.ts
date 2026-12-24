@@ -33,6 +33,7 @@ import type { PresupuestoIA,
 import { ErrorDatos } from "../monitoreo/errores";
 import type { TipoActividad } from "../crm/actividades";
 import { comoSeCerro } from "../anuncios/casa-cerrada";
+import { ofertasEnPie, type ClienteQueOfrece } from "../panel/negocio-patty";
 import { llegadasPorEnlace, quienEscribio } from "../anuncios/llegadas";
 import type { AnuncioReporte } from "../anuncios/reporte";
 import { losSinContestar } from "./sin-contestar";
@@ -852,7 +853,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
           sinRespuesta(),
           db
             .from("contactos")
-            .select("oferta_monto, oferta_moneda")
+            .select("etapa, busca, propiedad_interes_id, oferta_monto, oferta_moneda, casa:propiedades!contactos_propiedad_interes_fk(id, estado, operacion)")
             .eq("corredor_id", corredorId)
             .eq("es_corredor", false)
             .eq("etapa", "negociando")
@@ -926,10 +927,10 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         })),
         seguimientosTotal: seguimientos.count ?? (seguimientos.data ?? []).length,
         sinRespuesta: noContestan,
-        ofertas: ((ofertas.data ?? []) as { oferta_monto: number | string; oferta_moneda: string | null }[]).map((o) => ({
-          monto: Number(o.oferta_monto),
-          moneda: o.oferta_moneda === "CRC" ? ("CRC" as const) : ("USD" as const),
-        })),
+        ofertas: ofertasEnPie({
+          clientes: (ofertas.data ?? []) as ClienteQueOfrece[],
+          casas: (ofertas.data ?? []).flatMap((o) => uno(o.casa as Embebido<{ id: string; estado: string; operacion: string }>) ?? []),
+        }),
         cierres: ((cierres.data ?? []) as { cierre_at: string | null; etapa_at: string | null; cierre_comision: number | string | null; cierre_moneda: string | null }[]).map(
           (c) => ({
             cierre_at: c.cierre_at ?? c.etapa_at,

@@ -55,10 +55,9 @@ export const PASOS = ["llego", "vio", "negocio", "cerro"] as const;
 export type PasoLogrado = (typeof PASOS)[number];
 const NOMBRE_PASO: Record<PasoLogrado, string> = { llego: "Llegaron", vio: "Vieron una casa", negocio: "Negociaron", cerro: "Cerraron" };
 
-/** Los de cada origen, juntos. `sitio` no lo guarda la base: sirve si quien llama separa a los que llegaron por el sitio web. */
+/** Los de cada origen, juntos. */
 export const NOMBRE_ORIGEN: Record<string, string> = {
   ...DE_DONDE_VINO,
-  sitio: "Tu sitio web",
   // De un anuncio también se escribe por WhatsApp.
   whatsapp: "WhatsApp directo",
   referido: "Recomendados",

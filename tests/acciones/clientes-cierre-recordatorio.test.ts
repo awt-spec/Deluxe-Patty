@@ -312,6 +312,12 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
 
 describe("la casa que le interesa y su oferta", () => {
   const oferta = con(acciones.guardarOportunidad);
+
+  it("sin escribir cuánto no dice «ya estaba así»: lo gris del campo es lo que piden, no lo que ofreció", async () => {
+    const m = montar();
+    for (const x of [{}, { casa: OTRA_CASA }]) expect(await oferta({ ...x, oferta: " ", oferta_moneda: "USD" })).toEqual({ ok: false, error: "Escribe cuánto ofreció.", campo: "oferta" });
+    expect(m.escrituras()).toEqual([]);
+  });
   const OFRECIO = { etapa: "negociando", oferta_monto: 360_000, oferta_moneda: "USD", propiedad_interes_id: ID.casa };
 
   it("una oferta creíble se guarda, lo pasa a Negociando y se puede deshacer", async () => {

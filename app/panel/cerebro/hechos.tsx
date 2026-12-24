@@ -1,5 +1,6 @@
 import { etiquetaCorta } from "@/lib/agenda/formato";
 import { telefonoBonito } from "@/lib/crm/perfil";
+import { acortar } from "@/lib/formato";
 import { duracion, listasDe, type Hecho, type PersonaChat } from "@/lib/panel/cerebro-cifras";
 import { nombreCorto } from "@/lib/panel/cerebro-mapa";
 import { hora, paraBuscar } from "@/lib/panel/formato-panel";
@@ -64,7 +65,7 @@ export function Cuando({ iso, ahora, zona }: { iso: string; ahora: Date; zona: s
 
 const nada = <span className="u-cerebro-nada">—</span>;
 /** En la lista se ven dos renglones: el resto se lee en el chat. */
-export const corta = (t: string) => (t.length > 280 ? `${t.slice(0, 280).trimEnd()}…` : t);
+export const corta = (t: string) => acortar(t, 280);
 
 export function filaDeHecho(h: Hecho, ahora: Date, zona: string, asistente: string): FilaTabla {
   const quien = nombreDe(h.cliente);

@@ -3,7 +3,7 @@ import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { montoExacto } from "../crm/dinero";
 import { resumenBusca, type Etapa } from "../crm/perfil";
 import type { CasaPropuesta, ClientePropuesta } from "../crm/propuestas";
-import { precio, textoBanos } from "../formato";
+import { acortar, precio, textoBanos } from "../formato";
 import { esObjeto } from "./almacen";
 import { haceDias, tareasDe, type AvisoPanel } from "./atencion-reglas";
 import type { Chat, MensajeChat, PropuestaChat } from "./chat";
@@ -173,7 +173,7 @@ const LARGO_RESUMEN = 90;
 /** Lo de «Sobre X» en una línea, para el teléfono, donde llega plegado: lo que ella anotó de él pesa más que lo que se puede averiguar. */
 export function resumenSobre(t: Pick<Chat, "recordatorio" | "casa" | "oferta" | "historia"> & { cliente: Pick<Chat["cliente"], "notas" | "busca"> }): string {
   const nota = enUnaLinea(t.cliente.notas ?? "") || enUnaLinea(t.recordatorio?.nota ?? "");
-  if (nota) return nota.length > LARGO_RESUMEN ? `${nota.slice(0, LARGO_RESUMEN).trimEnd()}…` : nota;
+  if (nota) return acortar(nota, LARGO_RESUMEN);
   const hay = [resumenBusca(t.cliente.busca) && "lo que busca", t.casa && (t.oferta ? "la casa por la que ofreció" : "la casa que le interesa"), t.historia.length > 0 && "lo último que pasó", "su teléfono"].filter((x): x is string => !!x);
   const frase = hay.length > 1 ? `${hay.slice(0, -1).join(", ")} y ${hay.at(-1)}` : hay[0]!;
   return frase.charAt(0).toUpperCase() + frase.slice(1);

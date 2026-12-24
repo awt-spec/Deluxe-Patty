@@ -11,6 +11,7 @@ import { aFormulario, bien, type Resultado } from "@/lib/panel/resultado";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { primerNombre } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
+import { FormularioConBorrador } from "../../cerebro/formulario";
 import { IconoChats, IconoCheck, IconoTelefono } from "../../iconos";
 import { CampoArea, CampoFichas, CampoTexto } from "../../ui/campos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
@@ -302,14 +303,14 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
             </button>
           </div>
           {abierto === "contesto" && (
-            <Formulario accion={contesto} alDeshacer={deshacer} alListo={() => alPasar("contesto")} className="u-clientes-llamada-form" etiqueta={`Anotar la llamada con ${quien}`}>
+            <FormularioConBorrador nombre={`llamada-${l.id}`} accion={contesto} alDeshacer={deshacer} alListo={() => alPasar("contesto")} className="u-clientes-llamada-form" etiqueta={`Anotar la llamada con ${quien}`}>
               <input type="hidden" name="cliente" value={l.id} />
               <input type="hidden" name="tipo" value="llamada" />
               <CampoArea nombre="texto" etiqueta="¿Qué te dijo?" opcional maximo={TEXTO_MAXIMO} marcador="Le gustó, pero quiere verla con la esposa" />
               <CampoFichas nombre="siguiente" etiqueta="¿Cuándo le vuelves a hablar?" opciones={CUANDO} valor="7" />
               <CampoTexto nombre="siguiente_nota" etiqueta="¿Para qué?" opcional marcador="Volver a llamar" maximo={LIMITES.nota} />
               <BotonEnviar tipo="primario" texto={ultimo ? "Guardar y terminar" : "Guardar y pasar al siguiente"} pendiente="Guardando…" />
-            </Formulario>
+            </FormularioConBorrador>
           )}
           {abierto === "otro" && <OtroDia l={l} hoy={hoy} alCrecer={aLaVista} alDeshacer={deshacer} alListo={() => alPasar("otro")} />}
         </div>

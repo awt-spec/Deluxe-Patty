@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crearGrabadora, MAX_SEGUNDOS, type Aparato, type Grabacion } from "@/app/panel/conversaciones/grabar-nota";
+import { crearGrabadora, DOS_TOQUES_MS, MAX_SEGUNDOS, type Aparato, type Grabacion } from "@/app/panel/conversaciones/grabar-nota";
 
 // La nota de voz para un cliente. Lo que importa: el micrófono solo está abierto mientras se ve que está grabando.
 
@@ -27,7 +27,7 @@ class GrabadoraFalsa {
   }
 }
 
-function montar({ sabeGrabar = true } = {}) {
+function montar({ sabeGrabar = true, llevaRato = true } = {}) {
   const pedidos: { aceptar: (f: MediaStream) => void; negar: (nombre: string) => void }[] = [];
   const pasos: Grabacion[] = [];
   const grabadoras: GrabadoraFalsa[] = [];
@@ -43,6 +43,8 @@ function montar({ sabeGrabar = true } = {}) {
   const alTerminar = vi.fn();
   const alFallar = vi.fn();
   const nota = crearGrabadora({ aparato: () => (sabeGrabar ? aparato : null), alCambiar: (g) => pasos.push(g), alTerminar, alFallar });
+  // El micrófono ya llevaba un rato en la pantalla.
+  if (llevaRato) vi.advanceTimersByTime(DOS_TOQUES_MS);
   return { nota, pedidos, grabar, grabadoras, alTerminar, alFallar, ahora: () => pasos.at(-1) };
 }
 
@@ -111,6 +113,45 @@ describe("grabar una nota de voz", () => {
     expect(micro.abierto()).toBe(false);
   });
 
+  // Mandar, el micrófono, parar y «mandar la nota» van en el mismo lugar: el segundo de dos toques seguidos cae en el botón que sigue.
+  describe("dos toques seguidos", () => {
+    it("en Mandar no la ponen a grabar", async () => {
+      const m = montar({ llevaRato: false });
+      await vi.advanceTimersByTimeAsync(250);
+      void m.nota.empezar();
+      expect(m.pedidos).toHaveLength(0);
+      expect(m.ahora()).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(DOS_TOQUES_MS);
+      void m.nota.empezar();
+      expect(m.pedidos).toHaveLength(1);
+    });
+
+    it("en el micrófono no la paran apenas empieza", async () => {
+      const m = await grabando();
+      await vi.advanceTimersByTimeAsync(200);
+      m.nota.terminar();
+      await asentar();
+      expect(m.micro.abierto()).toBe(true);
+      expect(m.alFallar).not.toHaveBeenCalled();
+      await pasan(3);
+      m.nota.terminar();
+      await asentar();
+      expect(m.alTerminar).toHaveBeenCalledOnce();
+    });
+
+    it("al parar no la mandan sin oírla", async () => {
+      const m = await grabando();
+      await pasan(5);
+      m.nota.terminar();
+      await asentar();
+      expect(m.alTerminar).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(m.nota.recien()).toBe(true);
+      await vi.advanceTimersByTimeAsync(DOS_TOQUES_MS);
+      expect(m.nota.recien()).toBe(false);
+    });
+  });
+
   it.each([
     ["no sabe grabar", (m: ReturnType<typeof montar>) => m.grabar.mockImplementationOnce(() => { throw new Error("NotSupportedError"); })],
     ["falla al arrancar", (m: ReturnType<typeof montar>) => m.grabar.mockImplementationOnce(() => Object.assign(new GrabadoraFalsa(), { start: () => { throw new Error("InvalidStateError"); } }) as unknown as MediaRecorder)],
@@ -132,6 +173,7 @@ describe("grabar una nota de voz", () => {
     const [viejo, nuevo] = [microfonoFalso(), microfonoFalso()];
     void m.nota.empezar();
     m.nota.borrar();
+    await vi.advanceTimersByTimeAsync(DOS_TOQUES_MS);
     void m.nota.empezar();
     m.pedidos[1]!.aceptar(nuevo.flujo);
     m.pedidos[0]!.aceptar(viejo.flujo);
@@ -180,7 +222,7 @@ describe("grabar una nota de voz", () => {
 
   it("un toque sin querer no deja una nota de medio segundo", async () => {
     const m = await grabando();
-    await vi.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(700);
     m.nota.terminar();
     await asentar();
     expect(m.alTerminar).not.toHaveBeenCalled();

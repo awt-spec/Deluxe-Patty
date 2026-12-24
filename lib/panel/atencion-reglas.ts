@@ -4,6 +4,7 @@ import { monedaDe, montoExacto } from "../crm/dinero";
 import { telefonoBonito } from "../crm/perfil";
 import type { PendienteAnuncio } from "../anuncios/que-hacer";
 import type { EstadoCita } from "../datos/tipos";
+import { acortar } from "../formato";
 import { porAnotar, type VisitaPorAnotar } from "./como-te-fue";
 import { paraBuscar } from "./formato-panel";
 import type { EnCola } from "./pendientes";
@@ -107,7 +108,7 @@ const nombreDe = (p: Persona | null) => (p ? (p.nombre ?? telefonoBonito(p.telef
 /** La casa con su zona, que no se repite si el título ya la dice («Casa nueva en Río Oro»). */
 export const lugarDe = (casa: { titulo: string; zona?: string | null } | null) =>
   casa ? (casa.zona && !paraBuscar(casa.titulo).includes(paraBuscar(casa.zona)) ? `${casa.titulo} · ${casa.zona}` : casa.titulo) : undefined;
-const corta = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n).trimEnd()}…` : t);
+const corta = (t: string) => acortar(t, 90);
 
 /** "hoy", "ayer", "hace 5 días", "mañana", "en 3 días". */
 export function haceDias(dias: number): string {

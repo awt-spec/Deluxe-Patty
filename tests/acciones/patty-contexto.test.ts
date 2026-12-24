@@ -264,7 +264,7 @@ describe("lo que se está viendo", () => {
 });
 
 describe("quién espera respuesta", () => {
-  const deps = { repo: { datosPlan: async () => ({ citasHoy: [], citasManana: 0, borradoresPendientes: 0, conversacionesEscaladas: [] }), propiedadesActivas: async () => [] } } as never;
+  const deps = { repo: { datosPlan: async () => ({ citasHoy: [], citasManana: 0, borradoresPendientes: 0, conversacionesEscaladas: [], ofertas: { cuentan: 0, ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 } } }), propiedadesActivas: async () => [] } } as never;
 
   it("sale de los avisos del menú y la campana, también desde la extensión", async () => {
     atencionDe.mockResolvedValue([{ clave: "a", tipo: "sin_contestar", urgencia: "ya", titulo: "Laura Ficticia escribió y nadie le ha contestado", cuando: "hace 2 h", href: `/panel/conversaciones/${ID.conversacion}`, accion: "Contestar" }]);
@@ -298,7 +298,7 @@ describe("quién espera respuesta", () => {
 
 describe("si una lectura falla, no lo cuenta como cero ni como «no hay»", () => {
   const repo = {
-    datosPlan: async () => ({ citasHoy: [], citasManana: 0, borradoresPendientes: 0, conversacionesEscaladas: [] }),
+    datosPlan: async () => ({ citasHoy: [], citasManana: 0, borradoresPendientes: 0, conversacionesEscaladas: [], ofertas: { cuentan: 0, ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 } } }),
     propiedadesActivas: async () => [],
     presupuestoIA: async () => ({ gastoDia: 0, gastoMes: 0, topeDia: 10, topeMes: 150 }),
   };

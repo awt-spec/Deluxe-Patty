@@ -1,6 +1,8 @@
 // Lo que la asistente pide hacer en pantalla ("llévame a…"): los pasos que vienen al final de su respuesta, separados del
 // texto. Puro; quien los hace es app/panel/guia.tsx.
 
+import { acortar } from "../formato";
+
 export type Paso =
   | { tipo: "ir"; ruta: string }
   | { tipo: "señalar"; lugar: string; texto: string }
@@ -65,7 +67,7 @@ export function resumenParaGlobo(texto: string, max = 260): string {
     .replace(/[*_`|]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return plano.length > max ? `${plano.slice(0, max - 1).trimEnd()}…` : plano;
+  return acortar(plano, max - 1);
 }
 
 export type Caja = { top: number; left: number; width: number; height: number };

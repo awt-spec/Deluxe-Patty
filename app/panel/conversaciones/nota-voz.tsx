@@ -107,7 +107,8 @@ export function NotaDeVoz({
   }
 
   async function mandar() {
-    if (estado.paso !== "lista") return;
+    // Dos toques seguidos al parar: que no salga sin haberla podido oír.
+    if (estado.paso !== "lista" || grabadora.current?.recien()) return;
     const { nota } = estado;
     alFallar(null);
     setEstado({ paso: "mandando", nota });

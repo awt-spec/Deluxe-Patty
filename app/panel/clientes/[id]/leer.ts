@@ -10,6 +10,7 @@ import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
 import { estadoDe, type UltimoMensaje } from "@/lib/panel/bandeja-reglas";
 import { carteraDe } from "@/lib/panel/cartera";
+import { delSitioWeb } from "@/lib/panel/del-sitio";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { esId } from "../guardar";
@@ -32,6 +33,8 @@ export interface Leido {
   email: string | null;
   notas: string | null;
   anuncio: { id: string; titulo: string | null; casa: string | null } | null;
+  /** Llegó por el sitio web. */
+  delSitio: boolean;
   /** De lo más nuevo a lo más viejo. */
   actividades: FilaActividad[];
   correos: FilaCorreo[];
@@ -68,7 +71,7 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
     return data as T;
   };
 
-  const [cartera, contacto, actividades, correos, chats, detalles, conCorreo, marcas] = await Promise.all([
+  const [cartera, contacto, actividades, correos, chats, detalles, conCorreo, marcas, delSitio] = await Promise.all([
     carteraDe(supabase, corredor),
     una<Contacto | null>("datos", supabase.from("contactos").select("email, notas, anuncios_e24(id, titulo, propiedad_id)").eq("corredor_id", corredor.id).eq("id", id).maybeSingle()),
     una<FilaActividad[]>(
@@ -109,6 +112,7 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
       supabase.from("contactos").select("id, email").eq("corredor_id", corredor.id).eq("es_corredor", false).not("email", "is", null).order("id").range(desde, hasta),
     ),
     leerMarcas(corredor.id, id),
+    delSitioWeb(supabase, corredor.id, id),
   ]);
 
   const cliente = cartera.clientes.find((c) => c.id === id);
@@ -131,6 +135,7 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
     email: contacto.email?.trim() || null,
     notas: contacto.notas?.trim() || null,
     anuncio: anuncio && { id: anuncio.id, titulo: anuncio.titulo, casa: anuncio.propiedad_id },
+    delSitio: delSitio.has(id),
     actividades,
     correos,
     chats: chats.map((c) => ({ id: c.id, resumen: c.resumen, mensajes: c.hilo ?? [] })),
@@ -153,7 +158,7 @@ function loQueEspera(cliente: Cliente, chats: Chat[], ahora: Date): Leido["esper
   if (cliente.activo) return null;
   for (const c of chats) {
     const ultimo = c.hilo?.[0] ?? null;
-    const que = estadoDe({ estado: c.estado, control: c.control, conBorrador: !!c.pendientes?.length, ultimo }, ahora);
+    const que = estadoDe({ estado: c.estado, control: c.control, conBorrador: !!c.pendientes?.length, ultimo, escribio: c.ultimo_mensaje_cliente_at }, ahora);
     if (que === "hablar" || que === "respuesta" || que === "sin_contestar") return { tipo: "contestar", que, desde: c.ultimo_mensaje_cliente_at ?? ultimo?.created_at ?? ahora.toISOString() };
   }
   return null;

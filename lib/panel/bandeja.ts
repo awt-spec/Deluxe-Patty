@@ -116,7 +116,7 @@ async function leerLista(
     return {
       id: c.id,
       contacto: { id, nombre, telefono, etapa },
-      estado: estadoDe({ estado: c.estado, control: c.control, conBorrador: conBorrador.has(c.id), ultimo, sinContestar }, ahora),
+      estado: estadoDe({ estado: c.estado, control: c.control, conBorrador: conBorrador.has(c.id), ultimo, sinContestar, escribio: c.ultimo_mensaje_cliente_at }, ahora),
       ultimo,
       vista: vistaDe(ultimo),
       cuando,

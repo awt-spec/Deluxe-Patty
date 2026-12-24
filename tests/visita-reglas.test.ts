@@ -108,6 +108,14 @@ describe("Elegir al cliente", () => {
     expect(primerNombre({ nombre: "Inversiones Turísticas y Agropecuarias del Este", telefono: "" })).toBe("Inversiones Turísticas y…");
   });
 
+  it("un nombre con muchos emojis no se corta a la mitad de uno: salía «�» y la página del mes se volvía a dibujar entera", () => {
+    // Con media figura, encodeURIComponent falla.
+    for (const n of [5, 6, 7, 8]) expect(() => encodeURIComponent(primerNombre({ nombre: `${"👩‍👩‍👧‍👦"}${"🏡".repeat(n)}`, telefono: "" }))).not.toThrow();
+    expect(primerNombre({ nombre: "🏡".repeat(20), telefono: "" })).toBe(`${"🏡".repeat(12)}…`);
+    // En WhatsApp muchos empiezan su nombre con uno: se le dice por el nombre, no por el dibujo.
+    expect(primerNombre({ nombre: "🌸 Ana López 🌸", telefono: "" })).toBe("Ana");
+  });
+
   it("ni un teléfono en el título ni una hora o unos minutos se parten en dos renglones; un nombre sí puede", () => {
     expect(enTitulo({ nombre: null, telefono: "+50688880001" })).not.toContain(" ");
     expect(enTitulo({ nombre: " Laura María Mora ", telefono: "+50688880001" })).toBe("Laura María Mora");

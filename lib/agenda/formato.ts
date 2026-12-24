@@ -51,7 +51,8 @@ export function etiquetaHorario(fecha: Date, zona: string): string {
 }
 
 const DIAS_CORTOS: Record<string, string> = { Mon: "Lun", Tue: "Mar", Wed: "Mié", Thu: "Jue", Fri: "Vie", Sat: "Sáb", Sun: "Dom" };
-const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+/** Septiembre es «sep» en todo el panel. */
+export const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** "Mar 9 dic · 10:00 a. m." (lo que cabe en el título de una fila de lista, 24 caracteres) en la zona del corredor. */
 export function etiquetaCorta(fecha: Date, zona: string): string {

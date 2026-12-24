@@ -38,11 +38,19 @@ export const AYUDA_ETAPA: Record<Etapa, string> = {
 export const DE_DONDE_VINO: Record<string, string> = {
   referido: "Recomendado",
   whatsapp: "WhatsApp",
+  // La base no lo guarda: lo pone `origenCon`.
+  sitio: "Tu sitio web",
   anuncio: "Encuentra24",
   correo: "Correo",
   busqueda: "Búsqueda de dueños",
   otro: "Llamada o en persona",
 };
+
+/**
+ * De dónde vino, sabiendo si llegó por el sitio web (`lib/panel/del-sitio.ts`): a ese la base lo guarda como de WhatsApp. Lo que ya es
+ * seguro (Encuentra24) y lo que anotó la corredora («Recomendado», «Llamada o en persona») no se cambia.
+ */
+export const origenCon = (origen: string | null, delSitio: boolean): string | null => (delSitio && (origen === "whatsapp" || !origen) ? "sitio" : origen);
 
 /** Por qué se pierde un cliente: botones para no escribir. */
 export const MOTIVOS_PERDIDA = [

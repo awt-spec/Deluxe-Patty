@@ -20,7 +20,7 @@ const base = (e: Partial<EntradaNegocio> = {}): EntradaNegocio => ({
   ...e,
 });
 
-const cierre = (at: string, comision: number, moneda: "USD" | "CRC") => ({
+const cierre = (at: string, comision: number | null, moneda: "USD" | "CRC") => ({
   etapa: "cerrado",
   oferta_monto: null,
   oferta_moneda: null,
@@ -49,6 +49,13 @@ describe("sección Negocio de Patty", () => {
     expect(texto).toContain("- Ganado este mes (noviembre): $12.500 y ₡850.000 en comisiones, 2 cierres.");
     expect(texto).toContain("- Ganado el mes pasado (octubre): $4.000 en comisiones, 2 cierres.");
     expect(texto).not.toMatch(/862\.500|863/);
+  });
+
+  it("no cobrar comisión es $0; la que falta anotar se dice que falta", () => {
+    const de = (...comisiones: (number | null)[]) => seccionNegocio(resumirNegocio(base({ clientes: comisiones.map((c) => cierre("2026-11-05T16:00:00Z", c, "USD")) }), AHORA, CR));
+    expect(de(0)).toContain("- Ganado este mes (noviembre): $0 en comisiones, 1 cierre.");
+    expect(de(null)).toContain("- Ganado este mes (noviembre): 1 cierre, sin la comisión anotada.");
+    expect(de(5_000, 0, null)).toContain("- Ganado este mes (noviembre): $5.000 en comisiones, 3 cierres (1 sin la comisión anotada).");
   });
 
   it("una venta vieja sin la fecha del cierre cuenta en el mes en que pasó a Cerró, como en Resultados", () => {

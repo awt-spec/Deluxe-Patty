@@ -268,7 +268,7 @@ export function repoEnMemoria(corredor: Corredor) {
       seguimientos: [],
       seguimientosTotal: 0,
       sinRespuesta: [],
-      ofertas: [],
+      ofertas: { cuentan: 0, ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 } },
       cierres: [],
       duenosNuevos: 0,
       dudasPendientes: conocimiento.filter((k) => !k.respuesta).length,

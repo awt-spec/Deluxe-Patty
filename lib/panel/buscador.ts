@@ -48,7 +48,7 @@ const entrada = (tipo: TipoHallazgo, titulo: string, href: string, detalle: stri
 /** Lo que se crea o se hace desde cualquier pantalla ("+ Nuevo" usa la misma lista). */
 export const ACCIONES: Entrada[] = [
   entrada("accion", "Agregar un cliente", "/panel/clientes/nuevo", "Alguien que no llegó por WhatsApp", "nuevo crear contacto comprador"),
-  entrada("accion", "Agregar una casa", "/panel/propiedades/nueva", "Contándosela a la asistente o llenando la ficha", "nueva crear propiedad subir apartamento lote"),
+  entrada("accion", "Agregar una casa", "/panel/propiedades/nueva", "Contada con tus palabras o en ficha", "nueva crear propiedad subir apartamento lote"),
   entrada("accion", "Agendar una visita", "/panel/agenda/nueva", "Con un cliente y una casa", "nueva cita crear mostrar"),
   entrada("accion", "Apartar tiempo", "/panel/agenda/bloquear", "Para que no te agenden visitas encima", "bloquear vacaciones compromiso no puedo libre"),
 ];

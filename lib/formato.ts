@@ -1,5 +1,7 @@
 // Formatos para lo que ve el corredor: fechas y precios como se escriben en Costa Rica.
 
+import { inicioSinPartir } from "./whatsapp/formato";
+
 /** "2026-10-19" → "19 de octubre". */
 export function fechaCorta(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -53,6 +55,12 @@ export function textoBanos(n: number): string {
   const v = Math.round(n * 100) / 100;
   return `${numeroBanos(v)} ${v === 1 || v === 0.5 ? "baño" : "baños"}`;
 }
+
+/**
+ * Lo que cabe en `max` letras, con «…» si falta. Un emoji nunca queda a la mitad: media figura se ve como «�», y como el servidor y el
+ * navegador la escriben distinto, la página entera se volvía a dibujar.
+ */
+export const acortar = (texto: string, max: number): string => (texto.length > max ? `${inicioSinPartir(texto, max).trimEnd()}…` : texto);
 
 /** "1 día", "10 días". */
 export const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;

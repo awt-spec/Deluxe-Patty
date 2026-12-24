@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoCerrar } from "../iconos";
 import { Formulario } from "../ui/formulario";
@@ -35,6 +35,11 @@ export function PreguntaBloqueo({
 }) {
   const [ver, setVer] = useState(false);
   const [abierta, setAbierta] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+  // «Sí, apartar» desaparece al tocarlo: con el teclado, el foco sigue en lo que salió en su lugar y no al principio de la página.
+  useEffect(() => {
+    if (abierta) caja.current?.querySelector<HTMLElement>("form button")?.focus();
+  }, [abierta]);
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo existe en el navegador: se lee al montar para no romper la hidratación.
@@ -54,7 +59,7 @@ export function PreguntaBloqueo({
   };
 
   return (
-    <div className="u-pregunta" role="group" aria-label={`Pregunta de ${nombre}`} data-patty="pregunta-bloqueo">
+    <div ref={caja} className="u-pregunta" role="group" aria-label={`Pregunta de ${nombre}`} data-patty="pregunta-bloqueo">
       <div className="u-pregunta-linea">
         <p className="u-pregunta-texto">¿Tienes algún compromiso {dia}?</p>
         <button type="button" className="u-boton-icono" onClick={libre} aria-label="Cerrar por hoy">

@@ -4,7 +4,7 @@ import { comparar } from "@/app/panel/clientes/[id]/reglas/comparar";
 import type { CasaCompleta, FilaActividad, FilaChat, VisitaSuya } from "@/app/panel/clientes/[id]/reglas/filas";
 import { buscaCuartos, filtrar } from "@/app/panel/clientes/[id]/opciones";
 import { cuandoOfrecio, historiaDe, ofertasDe } from "@/app/panel/clientes/[id]/reglas/historia";
-import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "@/app/panel/clientes/[id]/reglas/resumen";
+import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar } from "@/app/panel/clientes/[id]/reglas/resumen";
 import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "@/app/panel/clientes/[id]/reglas/visitas";
 import { etiquetaHorario } from "@/lib/agenda/formato";
@@ -288,6 +288,10 @@ describe("comparar casas", () => {
     expect(fila(casas, "Terreno")).toBeUndefined();
   });
 
+  it("el medio baño se escribe ½", () => {
+    expect(fila([de({}), de({ id: S, banos: 4 })], "Baños")?.celdas).toEqual([{ dice: ["3½"], mejor: null }, { dice: ["4"], mejor: "la que más tiene" }]);
+  });
+
   it("dice qué cumple de lo que busca", () => {
     const pide = { zonas: ["Escazú"], presupuesto_max: 1_200_000, habitaciones: 4 };
     expect(fila([de({}, pide), de({ id: S, zona: "Jacó", canton: "Garabito" }, {})], "Lo que pide")?.celdas.map((c) => c.dice)).toEqual([["Busca en Escazú", "Se pasa 5 % de su presupuesto", "Tiene los 4 cuartos que pide"], []]);
@@ -297,7 +301,9 @@ describe("comparar casas", () => {
 describe("resumen", () => {
   it("dice de dónde llegó, también si fue por el sitio web", () => {
     expect(comoLlego("anuncio", false).corto).toBe("Encuentra24");
-    expect(comoLlego("whatsapp", vinoDelSitio([{ texto: "Pidió la visita desde el sitio web" }])).frase).toBe("Llegó desde tu sitio web");
+    expect(comoLlego("whatsapp", true)).toEqual({ corto: "Tu sitio web", frase: "Llegó desde tu sitio web" });
+    // En «Tus cierres», su Excel y su PDF decía «Llamada o en persona».
+    expect(nombreOrigen({ origen: "sitio" })).toBe("Tu sitio web");
     expect(comoLlego("referido", true).corto).toBe("Recomendado");
   });
 

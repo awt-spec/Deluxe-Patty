@@ -19,7 +19,7 @@ import { casaQueCerro, casasDelCliente, paraComparar, precioDeCasa } from "./reg
 import type { VisitaSuya } from "./reglas/filas";
 import { cuandoOfrecio, historiaDe, ofertasDe, type OfertaPasada } from "./reglas/historia";
 import { corto, haceTiempo } from "./reglas/palabras";
-import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar, vinoDelSitio } from "./reglas/resumen";
+import { comoLlego, despuesDePerderse, faltaSaber, interesEn, queHayEnJuego, queQuiere, queRecordar } from "./reglas/resumen";
 import { pedirRecomendado, queSigue, type PasoDeFicha } from "./reglas/sigue";
 import { repartirVisitas, visitasSuyas } from "./reglas/visitas";
 
@@ -114,7 +114,7 @@ export function armarFicha(l: Leido, ahora: Date) {
   const visitas = visitasSuyas({ cliente: c.id, visitas: l.visitas, casas, actividades: l.actividades, zona });
   const { vienen, pasadas } = repartirVisitas(visitas, ahora);
   const ofrecio = Number(c.oferta_monto ?? 0) > 0 ? cuandoOfrecio(l.actividades) : null;
-  const llego = comoLlego(c.origen, vinoDelSitio(l.actividades));
+  const llego = comoLlego(c.origen, l.delSitio);
   const dijo = loUltimoQueDijo(l, ahora);
   const conSuNombre = { id: c.id, nombre: comoSeLlama(c) };
   const paraAnotar = (v: VisitaSuya) => porAnotar({ id: v.id, inicio: v.inicio, estado: v.estado, cliente: conSuNombre, casa: v.titulo ? { titulo: v.titulo } : null, comoFue: v.comoFue }, zona);

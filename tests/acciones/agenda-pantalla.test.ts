@@ -136,6 +136,13 @@ describe("Lo que dice cada día", () => {
     expect(await enQueVa("visita")).toBe("|Por confirmar|");
   });
 
+  it("la que viene se puede mover sin abrirla; la que ya empezó, no", async () => {
+    const mover = `href="/panel/agenda/visita/${ID.cita}/mover"`;
+    expect(await dibujar({ fecha: MANANA })).toContain(mover);
+    vi.setSystemTime(new Date(local(`${MANANA}T14:30`)));
+    expect(await dibujar({ fecha: MANANA })).not.toContain(mover);
+  });
+
   it("a qué hora se vuelve, sin partir la hora ni los minutos en dos renglones", async () => {
     const html = await dibujar({ fecha: MANANA });
     expect(html).toMatch(/Vuelves a [^<]*? cerca de las \d+:\d\d\u00a0p\.\u00a0m\. \(\d+\u00a0min\)/);

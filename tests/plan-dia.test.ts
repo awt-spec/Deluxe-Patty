@@ -19,7 +19,7 @@ const vacio = (): DatosPlan => ({
   seguimientos: [],
   seguimientosTotal: 0,
   sinRespuesta: [],
-  ofertas: [],
+  ofertas: { cuentan: 0, ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 } },
   cierres: [],
   duenosNuevos: 0,
   dudasPendientes: 0,
@@ -39,10 +39,7 @@ const lleno = (): DatosPlan => ({
   seguimientos: [{ cliente: "Rosa Jiménez", nota: "mandar contrato" }, { cliente: "Juan Pérez", nota: null }],
   seguimientosTotal: 2,
   sinRespuesta: ["Elena Castro"],
-  ofertas: [
-    { monto: 350_000, moneda: "USD" },
-    { monto: 95_000_000, moneda: "CRC" },
-  ],
+  ofertas: { cuentan: 2, ventas: { USD: 350_000, CRC: 95_000_000 }, rentas: { USD: 0, CRC: 0 } },
   cierres: [
     { cierre_at: "2026-10-05T18:00:00Z", cierre_comision: 17_500, cierre_moneda: "USD" },
     // Del mes pasado: no cuenta.
@@ -94,7 +91,7 @@ describe("armarPlan (plan del día)", () => {
   });
 
   it("dólares y colones nunca se suman: cada moneda por su lado", () => {
-    const datos = { ...vacio(), ofertas: lleno().ofertas.concat({ monto: 50_000, moneda: "USD" }) };
+    const datos = { ...vacio(), ofertas: { cuentan: 3, ventas: { USD: 400_000, CRC: 95_000_000 }, rentas: { USD: 0, CRC: 0 } } };
     datos.cierres = [
       { cierre_at: "2026-10-05T18:00:00Z", cierre_comision: 10_000, cierre_moneda: "USD" },
       { cierre_at: "2026-10-06T18:00:00Z", cierre_comision: 2_500_000, cierre_moneda: "CRC" },
@@ -103,6 +100,12 @@ describe("armarPlan (plan del día)", () => {
     expect(texto).toContain("• Ofertas en negociación (3): $400.000 · ₡95.000.000");
     expect(texto).toContain("• Ganado este mes: $10.000 · ₡2.500.000 (2 cierres)");
     expect(texto).not.toMatch(/95\.400\.000|2\.510\.000/);
+  });
+
+  it("una renta es lo de un mes: va aparte de las ventas, igual que en Inicio, Clientes y Patty", () => {
+    const con = (ventas: number, rentas: number) => armarPlan(corredor(), { ...vacio(), ofertas: { cuentan: 2, ventas: { USD: ventas, CRC: 0 }, rentas: { USD: rentas, CRC: 0 } } }, AHORA);
+    expect(con(1_815_000, 2_600)).toContain("• Ofertas en negociación (2): $1.815.000 en ventas y $2.600 al mes en alquileres");
+    expect(con(0, 2_600)).toContain("• Ofertas en negociación (2): $2.600 al mes en alquileres");
   });
 
   it("el mes de lo ganado es el local: un cierre del 31 de octubre a las 18:30 en Costa Rica es de octubre", () => {

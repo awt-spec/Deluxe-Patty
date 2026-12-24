@@ -59,7 +59,7 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/panel\/negocio/, "Resultados"],
   [/^\/panel\/cerebro/, "Cerebro"],
   [/^\/panel\/probar/, "La prueba"],
-  [/^\/panel\/patty/, "La asistente"],
+  [/^\/panel\/patty/, "Tu asistente"],
   [/^\/panel\/empezar\/sola/, "Contestar sola"],
   [/^\/panel\/empezar/, "Puesta en marcha"],
   [/^\/panel\/ajustes/, "Ajustes"],

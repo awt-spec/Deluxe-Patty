@@ -33,6 +33,8 @@ export function planearOferta(e: { cliente: Interesado; casa: CasaDelCierre | nu
   const contexto = contextoDe(casa, c.busca);
   const leida = e.oferta ? validarOfertaCon(e.oferta.monto, e.oferta.moneda, contexto) : null;
   if (leida && !leida.ok) return leida;
+  // El campo enseña en gris lo que piden por la casa: sin escribir nada parece puesto, y «ya estaba así» se leía como anotada.
+  if (leida && leida.valor === null && !tenia) return { ok: false, motivo: "Escribe cuánto ofreció." };
   const nueva = !e.oferta || !leida ? tenia : leida.valor === null ? null : { monto: leida.valor, moneda: e.oferta.moneda };
 
   if (nueva && (nueva.monto !== tenia?.monto || nueva.moneda !== tenia.moneda)) {

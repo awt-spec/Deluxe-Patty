@@ -1,4 +1,4 @@
-import { diaLargo, horaCorta } from "../agenda/formato";
+import { diaLargo, horaCorta, MESES_CORTOS } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { EstadoCita } from "../datos/tipos";
 import { haceDias, haceRato } from "../panel/atencion-reglas";
@@ -396,8 +396,7 @@ export function armarLista(d: DatosLista): FilaLista[] {
   return filas.sort(comoToca);
 }
 
-const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-const fechaDeTabla = (dia: string, hoy: string) => `${Number(dia.slice(8, 10))} ${MES[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
+const fechaDeTabla = (dia: string, hoy: string) => `${Number(dia.slice(8, 10))} ${MESES_CORTOS[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
 
 const comoSeLlama = (c: Pick<Cliente, "nombre" | "telefono">) => c.nombre?.trim() || telefonoBonito(c.telefono);
 

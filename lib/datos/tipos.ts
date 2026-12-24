@@ -1,4 +1,5 @@
 // Filas de la base que usa el backend. Reflejan supabase/migrations.
+import type { Montos } from "../crm/dinero";
 import type { Busca, Etapa } from "../crm/perfil";
 import type { Marca } from "../fichas/marca";
 
@@ -241,8 +242,8 @@ export interface DatosPlan {
   seguimientosTotal: number;
   /** Clientes activos cuyo último mensaje real fue nuestro hace más de 3 días (misma regla que Inicio). */
   sinRespuesta: string[];
-  /** Ofertas de clientes en negociación, cada una en su moneda (nunca se suman dólares con colones). */
-  ofertas: { monto: number; moneda: "USD" | "CRC" }[];
+  /** Las ofertas en pie, como las cuentan Inicio, Clientes y la asistente: cada casa una vez, sin las ya vendidas, y las rentas (de un mes) aparte. */
+  ofertas: { cuentan: number; ventas: Montos; rentas: Montos };
   /** Cierres recientes (cierre_at o, si falta, cuando pasó a cerrado); el plan se queda con los del mes local. */
   cierres: { cierre_at: string | null; cierre_comision: number | null; cierre_moneda: string | null }[];
   /** Dueños directos encontrados en los últimos 7 días que todavía no se contactan. */

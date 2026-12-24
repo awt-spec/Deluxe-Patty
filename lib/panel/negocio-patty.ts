@@ -24,6 +24,9 @@ export interface FilaClienteNegocio {
   cierre_moneda: string | null;
 }
 
+/** Lo que hace falta saber de un cliente para contar su oferta. */
+export type ClienteQueOfrece = Pick<FilaClienteNegocio, "etapa" | "busca" | "propiedad_interes_id" | "oferta_monto" | "oferta_moneda">;
+
 export interface EntradaNegocio {
   clientes: FilaClienteNegocio[];
   /** Estado de cada casa del corredor (activa, reservada, inactiva, vendida, alquilada). */
@@ -39,9 +42,17 @@ export interface EntradaNegocio {
   energia: EstadoEnergia | null;
 }
 
+/** `sinComision`: cierres a los que falta anotársela. Una de 0 es que no cobró, no que falte. */
+interface GanadoEnElMes {
+  nombre: string;
+  ganado: Montos;
+  cierres: number;
+  sinComision: number;
+}
+
 export interface ResumenNegocio {
-  mes: { nombre: string; ganado: Montos; cierres: number };
-  mesPasado: { nombre: string; ganado: Montos; cierres: number };
+  mes: GanadoEnElMes;
+  mesPasado: GanadoEnElMes;
   embudo: { etapa: Etapa; n: number }[];
   /** Cuántas, y cuánto suman: cada casa una vez, sin las que ya se vendieron o alquilaron. Una renta es lo de un mes: va aparte. */
   ofertas: { n: number; cuentan: number; ventas: Montos; rentas: Montos };
@@ -62,7 +73,7 @@ export function resumirNegocio(e: EntradaNegocio, ahora: Date, zona: string): Re
   const cerrados = e.clientes.filter((c) => c.etapa === "cerrado");
   const delMesDe = (clave: string) => {
     const lista = delMes(cerrados, clave, zona, (c) => c.cierre_at ?? c.etapa_at);
-    return { nombre: nombreMes(clave), ganado: comisiones(lista), cierres: lista.length };
+    return { nombre: nombreMes(clave), ganado: comisiones(lista), cierres: lista.length, sinComision: lista.filter((c) => c.cierre_comision === null).length };
   };
   const cuenta = (estado: string) => e.casas.filter((c) => c.estado === estado).length;
   return {
@@ -79,11 +90,11 @@ export function resumirNegocio(e: EntradaNegocio, ahora: Date, zona: string): Re
   };
 }
 
-/** Lo mismo que suma Negociando en Inicio y en Clientes, pero solo con lo que ofrecieron. */
-function ofertasEnPie({ clientes, casas }: Pick<EntradaNegocio, "clientes" | "casas">): ResumenNegocio["ofertas"] {
+/** Lo mismo que suma Negociando en Inicio y en Clientes, pero solo con lo que ofrecieron. También la usa el plan de la mañana. */
+export function ofertasEnPie({ clientes, casas }: { clientes: ClienteQueOfrece[]; casas: EntradaNegocio["casas"] }): ResumenNegocio["ofertas"] {
   const deId = new Map(casas.map((c) => [c.id, c]));
   const ofrecen = clientes.filter((c) => c.etapa === "negociando" && Number(c.oferta_monto ?? 0) > 0);
-  const porCasa = new Map<unknown, FilaClienteNegocio>();
+  const porCasa = new Map<unknown, ClienteQueOfrece>();
   for (const c of ofrecen) {
     const casa = deId.get(c.propiedad_interes_id ?? "");
     if (casa?.estado === "vendida" || casa?.estado === "alquilada") continue;
@@ -119,10 +130,11 @@ function montos(m: Montos): string | null {
 
 const veces = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-function lineaGanado(etiqueta: string, g: { nombre: string; ganado: Montos; cierres: number }): string {
-  const plata = montos(g.ganado);
-  if (!g.cierres && !plata) return `- ${etiqueta} (${g.nombre}): sin cierres.`;
-  return `- ${etiqueta} (${g.nombre}): ${plata ?? "sin comisión anotada"} en comisiones, ${veces(g.cierres, "cierre", "cierres")}.`;
+function lineaGanado(etiqueta: string, { nombre, ganado, cierres, sinComision }: GanadoEnElMes): string {
+  const que = `- ${etiqueta} (${nombre}):`;
+  if (!cierres) return `${que} sin cierres.`;
+  if (sinComision === cierres) return `${que} ${veces(cierres, "cierre", "cierres")}, sin la comisión anotada.`;
+  return `${que} ${montos(ganado) ?? "$0"} en comisiones, ${veces(cierres, "cierre", "cierres")}${sinComision ? ` (${sinComision} sin la comisión anotada)` : ""}.`;
 }
 
 /** El texto de la sección, corto. */

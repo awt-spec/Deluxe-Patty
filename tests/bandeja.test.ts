@@ -22,6 +22,17 @@ describe("en qué está cada chat", () => {
   it("recién escrito no está sin contestar: la asistente puede estar respondiendo", () => {
     expect(estado({ ultimo: m({ created_at: hace(2) }) })).toBe("asistente");
   });
+  it("de quien escribió hace más de dos semanas ya no se dice que espera: el mismo número que Inicio, la campana y el plan", () => {
+    const dias = (n: number) => ({ ultimo: m({ created_at: hace(60 * 24 * n) }), escribio: hace(60 * 24 * n) });
+    expect(estado(dias(13))).toBe("sin_contestar");
+    expect(estado(dias(15))).toBe("asistente");
+    expect(estado({ ...dias(15), control: "corredor" })).toBe("tuyo");
+    // Lo último fue nuestro y no le llegó: cuenta desde que él escribió.
+    expect(estado({ ultimo: m({ direccion: "saliente", estado_entrega: "fallido" }), sinContestar: { cuantos: 1, desde: hace(60 * 24 * 20) }, escribio: hace(60 * 24 * 20) })).toBe("asistente");
+    // Pidió hablar con ella, o hay una respuesta por aprobar: eso no caduca.
+    expect(estado({ ...dias(40), estado: "escalada" })).toBe("hablar");
+    expect(estado({ ...dias(40), conBorrador: true })).toBe("respuesta");
+  });
   it("cuántos días lleva callado", () => {
     expect(silencioDe(m({ direccion: "saliente", created_at: hace(60 * 24 * 4 + 5) }), ahora)).toBe(4);
     expect(silencioDe(m(), ahora)).toBeNull();

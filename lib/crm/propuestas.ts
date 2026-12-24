@@ -164,7 +164,7 @@ export function chatParaEscribir<T extends { estado: string; ultimo_mensaje_clie
 const VENTANA_MS = 24 * 60 * 60_000;
 
 export function ventanaDelCliente(ultimo: string | null, ahora: Date): Ventana {
-  if (!ultimo) return { abierta: false, razon: "Este cliente no te ha escrito por la asistente: WhatsApp no deja escribirle primero desde aquí. Ábrelo en tu WhatsApp." };
+  if (!ultimo) return { abierta: false, razon: "Este cliente todavía no ha escrito por aquí: WhatsApp no deja escribirle primero. Ábrelo en tu WhatsApp." };
   if (ahora.getTime() - new Date(ultimo).getTime() < VENTANA_MS) return { abierta: true, razon: null };
   return { abierta: false, razon: "Te escribió hace más de un día: WhatsApp no deja escribirle primero desde aquí. Ábrelo en tu WhatsApp." };
 }

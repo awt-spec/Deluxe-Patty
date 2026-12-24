@@ -1,4 +1,5 @@
 import { textoLibre } from "../panel/texto-libre";
+import { acortar } from "../formato";
 import { cambiosDeEtapa, SIN_RECORDATORIO } from "./cierre";
 import { montoClaro } from "./contable";
 import { monedaDe } from "./dinero";
@@ -35,7 +36,7 @@ const NOMBRE_MAXIMO = 40;
 /** "Laura Méndez", cortado si es larguísimo; null si no tiene. */
 export function nombreCorto(nombre: string | null | undefined): string | null {
   const n = (nombre ?? "").trim();
-  return n.length > NOMBRE_MAXIMO ? `${n.slice(0, NOMBRE_MAXIMO - 1).trimEnd()}…` : n || null;
+  return n.length > NOMBRE_MAXIMO ? acortar(n, NOMBRE_MAXIMO - 1) : n || null;
 }
 /** "Laura Méndez pasó a Visita" o, sin nombre, "Pasó a Visita". */
 const deQuien = (nombre: string | null, frase: string) => (nombreCorto(nombre) ? `${nombreCorto(nombre)} ${frase}` : frase.charAt(0).toUpperCase() + frase.slice(1));

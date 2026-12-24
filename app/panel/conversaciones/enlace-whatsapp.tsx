@@ -19,6 +19,8 @@ interface Props {
   alAbrir?: () => void;
   children: ReactNode;
   className?: string;
+  /** Con la clase `u-boton`: del tamaño de los botones chicos del kit. */
+  chico?: boolean;
   dataPatty?: string;
   title?: string;
 }
@@ -28,7 +30,7 @@ interface Props {
  * toque de ella. Si la abriera el código cuando vuelve la acción, el navegador la bloquearía. La acción corre al mismo tiempo y contesta
  * con su aviso.
  */
-export function EnlaceWhatsApp({ telefono, texto, campo, accion, datos, alDeshacer, alAbrir, children, className, dataPatty, title }: Props) {
+export function EnlaceWhatsApp({ telefono, texto, campo, accion, datos, alDeshacer, alAbrir, children, className, chico, dataPatty, title }: Props) {
   const [, empezar] = useTransition();
   const loEscrito = (a: HTMLAnchorElement): string => {
     if (texto !== undefined) return texto;
@@ -61,6 +63,7 @@ export function EnlaceWhatsApp({ telefono, texto, campo, accion, datos, alDeshac
       target="_blank"
       rel="noreferrer"
       className={className}
+      data-tamano={chico ? "chico" : undefined}
       data-patty={dataPatty}
       title={title}
       onPointerDown={poner}

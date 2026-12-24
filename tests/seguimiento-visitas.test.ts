@@ -139,7 +139,7 @@ describe("seguimiento de visitas", () => {
     expect(db.actividades.every((a) => a.corredor_id === "c1" && a.contacto_id === "rob")).toBe(true);
     const rob = db.contactos.find((c) => c.id === "rob")!;
     expect(rob.seguimiento_fecha).toBe("2026-10-21");
-    expect(textos().at(-1)).toBe("Listo, lo anoté en la historia de Robert. Mañana te recuerdo darle seguimiento.");
+    expect(textos().at(-1)).toBe("Listo, lo anoté en la historia de Robert. Mañana te recuerdo preguntarle qué le pareció.");
     expect(cerebro.analizar).not.toHaveBeenCalled();
     // Ya respondida: el siguiente mensaje va al análisis de siempre.
     await dePatricia("Y qué tal se ve el mercado en Santa Ana esta semana");
@@ -230,7 +230,7 @@ describe("seguimiento de visitas", () => {
       expect(estadoAna()).toBe("realizada");
       expect(cita().estado).toBe("agendada");
       expect(textos().at(-1)).toBe(
-        "Listo, lo anoté en la historia de Ána (visita de la 1:00 p. m.). Mañana te recuerdo darle seguimiento. " +
+        "Listo, lo anoté en la historia de Ána (visita de la 1:00 p. m.). Mañana te recuerdo preguntarle qué le pareció. " +
           "Todavía me falta saber cómo te fue en la visita de las 3:00 p. m. con Robert Miller (Casa Lindora).",
       );
     });
@@ -246,7 +246,7 @@ describe("seguimiento de visitas", () => {
       ]);
       expect(textos().at(-1)).toBe(
         "Listo, lo anoté en la historia de Robert (visita de las 3:00 p. m. a Casa Lindora). " +
-          "Anotado: no llegó a la visita de la 1:00 p. m. Lo dejé en la historia de Ána. Mañana te recuerdo darle seguimiento.",
+          "Anotado: no llegó a la visita de la 1:00 p. m. Lo dejé en la historia de Ána. Mañana te recuerdo preguntarle qué le pareció.",
       );
     });
 
@@ -376,7 +376,7 @@ describe("seguimiento de visitas", () => {
 
   it.each([
     ["Inversiones El Roble", "Inversiones quiere hacer una oferta", "de Inversiones El Roble"],
-    ["🌸 Laura", "Con Laura muy bien, le encantó", "de 🌸 Laura"],
+    ["🌸 Laura", "Con Laura muy bien, le encantó", "de Laura"],
     ["J. Mora", "Mora quiere hacer una oferta", "de J. Mora"],
     ["Sr. Mora", "Con Mora muy bien, le encantó", "del Sr. Mora"],
     [null, "Le encantó, quiere hacer una oferta", "del cliente"],

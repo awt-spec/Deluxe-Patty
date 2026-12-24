@@ -23,7 +23,8 @@ function deNombre(palabra: string): string {
 export function nombreParaSaludar(nombre: string | null | undefined): string | null {
   const completo = (nombre ?? "").trim();
   if (SOCIEDAD.test(completo) || INMOBILIARIA.test(completo)) return null;
-  const [primera = "", segunda = ""] = completo.split(/\s+/);
+  // En WhatsApp muchos empiezan su nombre con un dibujo: «🌸 Ana López» es Ana.
+  const [primera = "", segunda = ""] = completo.split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p));
   const trato = TRATO.test(primera) ? primera.toLowerCase() : TRATO_CORTO.test(primera) ? primera : null;
   const quien = deNombre(trato ? segunda : primera);
   if (!quien) return null;

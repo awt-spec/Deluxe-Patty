@@ -1,3 +1,4 @@
+import { MESES_CORTOS } from "../agenda/formato";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { direccionDe } from "../anuncios/pantalla";
 import { enLista, plural, textoBanos } from "../formato";
@@ -268,7 +269,7 @@ export function clavesDeOrden(c: Casa): Record<string, string | number | null> {
     cliente: c.cierre?.cliente ?? null,
     final: c.cierre ? claveDinero(c.cierre.precio, c.cierre.moneda, c.operacion === "alquiler") : null,
     cerro: c.cierre ? Date.parse(c.cierre.fecha) : null,
-    comision: c.cierre?.comision ? claveDinero(c.cierre.comision, c.cierre.moneda, false) : null,
+    comision: c.cierre ? claveDinero(c.cierre.comision, c.cierre.moneda, false) : null,
     tardo: c.cierre?.dias ?? null,
     pausa: c.pausa?.motivo ?? null,
     desde: c.pausa?.desde ?? null,
@@ -348,9 +349,8 @@ export interface Hoy {
 }
 export const hoyEn = (ahora: Date, zona: string): Hoy => ({ zona, hoy: fechaIso(fechaLocal(ahora, zona)) });
 
-const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 /** "14 ago" y, si no fue este año, "14 ago 2025". */
-export const fechaChica = (dia: string, hoy: string): string => `${Number(dia.slice(8, 10))} ${MES[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
+export const fechaChica = (dia: string, hoy: string): string => `${Number(dia.slice(8, 10))} ${MESES_CORTOS[Number(dia.slice(5, 7)) - 1]}${dia.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${dia.slice(0, 4)}`}`;
 /** Lo que no se debe partir en dos renglones: «el 9» en uno y «dic» en otro. */
 const junto = (t: string): string => t.replaceAll(" ", "\u00a0");
 /** La misma, dentro de una frase. */
@@ -472,7 +472,8 @@ export function enFicha(c: Casa, x: Hoy, atendiendo: Atender | "" = ""): EnFicha
       linea: { texto: `A ${cierre.cliente}, el ${fechaJunta(diaDe(cierre.fecha, x.zona), x.hoy)}`, tono: "azul" },
       numeros: [
         ...(enOtro ? [{ valor: porcentaje(Math.abs(cierre.rebaja!)), nombre: `${cierre.rebaja! > 0 ? "menos" : "más"} que la lista`, tel: null }] : []),
-        ...(cierre.comision ? [{ valor: montoClaro(cierre.comision, cierre.moneda), nombre: "de comisión", tel: `Comisión ${montoClaro(cierre.comision, cierre.moneda)}` }] : []),
+        // Cero también es una respuesta: no cobró. Vacía es que falta anotarla.
+        ...(cierre.comision !== null ? [{ valor: montoClaro(cierre.comision, cierre.moneda), nombre: "de comisión", tel: `Comisión ${montoClaro(cierre.comision, cierre.moneda)}` }] : []),
         lleva(cierre.dias, "en cerrar", plural(cierre.dias, "día", "días")),
       ],
     };
@@ -594,7 +595,7 @@ const COLUMNAS: Columna[] = [
   { titulo: "A quién se le vendió o alquiló", solo: cerrada, de: (c) => c.cierre?.cliente ?? (c.cerroOtro ? "La cerró otro corredor" : null) },
   { titulo: "Precio final", solo: cerrada, de: (c) => numero(c.cierre?.precio) },
   { titulo: "Tu comisión", solo: cerrada, de: (c) => numero(c.cierre?.comision) },
-  { titulo: "Moneda del cierre", solo: cerrada, de: (c) => (c.cierre && (c.cierre.precio || c.cierre.comision) ? enPalabras(c.cierre.moneda) : null) },
+  { titulo: "Moneda del cierre", solo: cerrada, de: (c) => (c.cierre && (c.cierre.precio !== null || c.cierre.comision !== null) ? enPalabras(c.cierre.moneda) : null) },
   { titulo: "Cerró el", solo: cerrada, de: (c, x) => c.cierre && fechaDeExcel(diaDe(c.cierre.fecha, x.zona)) },
   { titulo: "Días que tardó", solo: cerrada, de: (c) => c.cierre?.dias },
   { titulo: "Por qué está pausada", solo: (c) => c.estado === "inactiva", de: (c) => (c.pausa ? motivoDePausa(c) : null) },

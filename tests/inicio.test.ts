@@ -44,7 +44,9 @@ describe("las cifras de Inicio", () => {
     const negocia = (casa: string, oferta?: number) => ({ etapa: "negociando" as const, propiedad_interes_id: casa, oferta_monto: oferta ?? null, oferta_moneda: oferta ? "USD" : null });
     const c = cifrasInicio(cartera([negocia("k1", 450_000), negocia("k1"), negocia("k2")]), [], AHORA, ZONA);
     expect(c.negociando.valor).toBe("$450.000");
-    expect(c.negociando.nota).toBe("3 clientes");
+    // La cifra es la de las ventas: la nota dice cuántos quedan por fuera.
+    expect(c.negociando.nota).toBe("3 clientes, 1 de alquiler");
+    expect(cifrasInicio(cartera([negocia("k1", 450_000), negocia("k1")]), [], AHORA, ZONA).negociando.nota).toBe("2 clientes");
     expect(cifrasInicio(cartera([negocia("k2")]), [], AHORA, ZONA).negociando).toMatchObject({ valor: "$1.800", nota: "al mes · 1 cliente" });
   });
 

@@ -4,6 +4,7 @@ import {
   anuncioCorto,
   casasParaExcel,
   clavePrecio,
+  clavesDeOrden,
   contarAtencion,
   contraLaLista,
   datosCortos,
@@ -443,6 +444,21 @@ describe("el archivo de Excel", () => {
     expect([de("Código"), de("Estado"), de("Precio"), de("Moneda"), de("Baños")]).toEqual(["P-001", "Disponible", "500000", "Dólares", "2,5"]);
     expect([de("Interesados"), de("Próxima visita"), de("Mejor oferta"), de("Quién ofreció")]).toEqual(["Ana Ruiz", "24/12/2026", "460000", "Ana Ruiz"]);
     expect(de("El anuncio vence")).toBe(dia(-10).split("-").reverse().join("/"));
+  });
+
+  it("no cobrar comisión también es una respuesta: sale $0, y vacía solo si no la ha anotado", () => {
+    const con = (cierre_comision: number | null) =>
+      una({
+        casas: [casa({ estado: "vendida" })],
+        clientes: [cliente("c1", { nombre: "Laura", etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: 500_000, cierre_comision, cierre_at: hace(5) })],
+      });
+    const cifras = (c: ReturnType<typeof con>) => enFicha(c, x).numeros.map((n) => `${n.valor} ${n.nombre}`);
+    expect(cifras(con(0))[0]).toBe("$0 de comisión");
+    expect(cifras(con(null))).toHaveLength(1);
+    // Al ordenar por comisión, la de cero va con las demás y no con las que faltan.
+    expect([clavesDeOrden(con(0)).comision === null, clavesDeOrden(con(null)).comision]).toEqual([false, null]);
+    const [titulos, fila] = filas(casasParaExcel([con(0)], x));
+    expect(["Tu comisión", "Moneda del cierre"].map((t) => fila![titulos!.indexOf(t)])).toEqual(["0", "Dólares"]);
   });
 
   it("una vendida lleva su cierre, y las demás esas celdas vacías", () => {

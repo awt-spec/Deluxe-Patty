@@ -68,7 +68,7 @@ describe("volver a donde se estaba", () => {
     ["/panel/duenos/extension", "La extensión"],
     ["/panel/empezar/sola", "Contestar sola"],
     ["/panel/probar", "La prueba"],
-    ["/panel/patty", "La asistente"],
+    ["/panel/patty", "Tu asistente"],
   ])("«volver» dice a dónde lleva de verdad: %s", (ruta, nombre) => {
     expect(nombreParaVolver(ruta)).toBe(nombre);
   });

@@ -2,6 +2,8 @@
 // que está grabando. Las mismas reglas que `lib/panel/grabadora.ts` (la que pasa la voz a texto), con lo que pide WhatsApp.
 
 export const MAX_SEGUNDOS = 5 * 60;
+/** Mandar, el micrófono, parar y «mandar la nota» van en el mismo lugar: un toque que llega antes era para el botón anterior. */
+export const DOS_TOQUES_MS = 500;
 /** Ogg primero: así le llega como nota de voz sin pasarla a otro formato. */
 const FORMATOS = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4"];
 
@@ -40,6 +42,8 @@ export interface GrabadoraDeNota {
   terminar: () => void;
   /** Para y no queda nada; también al salir de la pantalla. */
   borrar: () => void;
+  /** El botón acaba de cambiar: lo que llegue ahora es el segundo de dos toques seguidos. */
+  recien: () => boolean;
 }
 
 export function crearGrabadora({
@@ -58,7 +62,10 @@ export function crearGrabadora({
   let viva: { rec: MediaRecorder; flujo: MediaStream; borrada: boolean } | null = null;
   /** Cambia cada vez que se empieza o se borra: así se reconoce un permiso que llegó tarde. */
   let intento = 0;
+  let cambio = Date.now();
+  const recien = () => Date.now() - cambio < DOS_TOQUES_MS;
   const poner = (g: Grabacion) => {
+    if (g.paso !== paso) cambio = Date.now();
     paso = g.paso;
     alCambiar(g);
   };
@@ -76,7 +83,7 @@ export function crearGrabadora({
   }
 
   async function empezar() {
-    if (paso !== "quieta") return;
+    if (paso !== "quieta" || recien()) return;
     const suyo = aparato();
     if (!suyo) return alFallar(NO_GRABA);
     const yo = ++intento;
@@ -105,6 +112,7 @@ export function crearGrabadora({
           return alFallar(MUY_CORTA);
         }
         paso = "quieta";
+        cambio = Date.now();
         alTerminar({ audio, segundos });
       };
       rec.start(250);
@@ -126,5 +134,5 @@ export function crearGrabadora({
     }
   }
 
-  return { empezar, terminar: () => parar(false), borrar: () => parar(true) };
+  return { empezar, terminar: () => void (recien() || parar(false)), borrar: () => parar(true), recien };
 }

@@ -99,6 +99,16 @@ describe("lo que lee la lista", () => {
     expect(robert.contacto).toMatchObject({ texto: "Te escribió", hace: "hace 2 h" });
   });
 
+  it("quien llegó por el sitio web dice «Tu sitio web», igual que en su ficha y en Resultados; «Recomendado» no se le cambia", async () => {
+    const t = conAjeno();
+    for (const c of t.contactos!) if (["Robert", "Marco", "Andrea"].includes(String(c.id))) c.origen = c.id === "Andrea" ? "referido" : "whatsapp";
+    for (const quien of ["Marco", "Andrea"]) t.actividades!.push(anoto(`s-${quien}`, quien, "otro", "Pidió la visita desde el sitio web.", "2026-12-01T18:00:00Z", { autor: "asistente" }));
+    t.mensajes!.push(mensaje("m0", "ch1", "2026-12-01T16:00:00Z", { contenido: "Hola, me interesa la propiedad DP-000001 (Casa) que vi en su sitio web." }));
+    entrar({}, t);
+    const lista = await filas();
+    expect(["Robert", "Marco", "Andrea"].map((id) => lista.find((f) => f.c.id === id)!.origen)).toEqual(["Tu sitio web", "Tu sitio web", "Recomendado"]);
+  });
+
   it("lo que la agenda anota sola, una nota o un cambio de etapa no son hablar con él", async () => {
     const marco = (await filas()).find((f) => f.c.id === "Marco")!;
     expect(marco.contacto).toMatchObject({ texto: "Llamaste", hace: "hace 3 días" });

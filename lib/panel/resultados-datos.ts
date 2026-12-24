@@ -1,10 +1,12 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { origenCon } from "../crm/perfil";
 import { armarResultados, type Tipo } from "../crm/resultados";
 import type { Corredor } from "../datos/tipos";
 import { todas } from "../datos/todas";
 import { enTandas } from "./bandeja";
 import { carteraDe } from "./cartera";
+import { delSitioWeb } from "./del-sitio";
 import type { Periodo, Tramo } from "./periodos";
 import { cuentasDeLaAsistente, delTipo, listasDeResultados, loMasViejo, porAnuncio, type Base, type CuentasAsistente, type FilaDeAnuncio, type ListaDe, type MensajeCorto, type OrigenAnuncio } from "./resultados-reglas";
 
@@ -21,21 +23,14 @@ export interface DatosResultados {
 
 export async function resultadosDe(supabase: SupabaseClient, corredor: Corredor, { periodo, tipo, ahora }: { periodo: Periodo; tipo: Tipo; ahora: Date }): Promise<DatosResultados> {
   const zona = corredor.zona_horaria;
-  const [cartera, ofertas, pidieron, escribieron, conAnuncio, anuncios] = await Promise.all([
+  const [cartera, ofertas, delSitio, conAnuncio, anuncios] = await Promise.all([
     // Sin `ahora`: así es la misma lectura que la del menú y la de las casas, y no se hace dos veces.
     carteraDe(supabase, corredor),
     // Quien ofreció cuenta como que negoció, aunque su oferta ya no esté anotada en la ficha.
     todas<{ contacto_id: string }>("resultados_ofertas", (desde, hasta) =>
       supabase.from("actividades").select("contacto_id").eq("corredor_id", corredor.id).eq("tipo", "oferta").order("id").range(desde, hasta),
     ),
-    // La base no guarda «vino del sitio web»: lo dicen la visita que pidió ahí (lib/sitio/publico.ts) y el mensaje que arma el
-    // botón de WhatsApp de cada casa del sitio.
-    todas<{ contacto_id: string }>("resultados_sitio_visitas", (desde, hasta) =>
-      supabase.from("actividades").select("contacto_id").eq("corredor_id", corredor.id).ilike("texto", "Pidió la visita desde el sitio web%").order("id").range(desde, hasta),
-    ),
-    todas<{ conversaciones: { contacto_id: string } }>("resultados_sitio_mensajes", (desde, hasta) =>
-      supabase.from("mensajes").select("conversaciones!inner(contacto_id)").eq("corredor_id", corredor.id).eq("direccion", "entrante").ilike("contenido", "%que vi en su sitio web%").order("id").range(desde, hasta),
-    ),
+    delSitioWeb(supabase, corredor.id),
     todas<{ id: string; anuncio_id: string }>("resultados_por_anuncio", (desde, hasta) =>
       supabase.from("contactos").select("id, anuncio_id").eq("corredor_id", corredor.id).not("anuncio_id", "is", null).order("id").range(desde, hasta),
     ),
@@ -44,9 +39,7 @@ export async function resultadosDe(supabase: SupabaseClient, corredor: Corredor,
     ),
   ]);
 
-  // Encuentra24 manda: ese origen lo pone el enlace del anuncio y es seguro.
-  const delSitio = new Set([...pidieron.map((a) => a.contacto_id), ...escribieron.map((m) => m.conversaciones.contacto_id)]);
-  const clientes = cartera.clientes.map((c) => (c.origen !== "anuncio" && delSitio.has(c.id) ? { ...c, origen: "sitio" } : c));
+  const clientes = cartera.clientes.map((c) => ({ ...c, origen: origenCon(c.origen, delSitio.has(c.id)) }));
 
   const r = armarResultados({ clientes, casas: cartera.casas, visitas: cartera.visitas, ofertas, periodo, tipo, ahora, zona });
   const base: Base = { r, clientes, casas: cartera.casas, visitas: cartera.visitas, tipo, ahora, zona, primero: loMasViejo(clientes) };

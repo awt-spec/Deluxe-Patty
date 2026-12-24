@@ -8,6 +8,7 @@ import { sinPartirHora } from "../crm/lista-clientes";
 import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import { puntajeEncaje, type CasaPropuesta } from "../crm/propuestas";
 import type { EstadoCita } from "../datos/tipos";
+import { acortar } from "../formato";
 import { precioEnTexto } from "../propiedades/datos-casa";
 import { sePuedeEscribir } from "./chat-reglas";
 import { ETIQUETA_ESTADO } from "./formularios";
@@ -65,7 +66,7 @@ export const sinPartir = (t: string): string => sinPartirHora(t).replace(/(\d) m
 export function primerNombre(c: { nombre: string | null; telefono: string }): string {
   const nombre = nombreParaSaludar(c.nombre) ?? c.nombre?.trim();
   if (!nombre) return telefonoBonito(c.telefono);
-  return nombre.length > 24 ? `${nombre.slice(0, 24).trimEnd()}…` : nombre;
+  return acortar(nombre, 24);
 }
 
 export const yaTermino = (e: Etapa): boolean => e === "cerrado" || e === "perdido";

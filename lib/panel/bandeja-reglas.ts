@@ -1,4 +1,5 @@
 import type { Etapa } from "../crm/perfil";
+import { inicioSinPartir } from "../whatsapp/formato";
 import { cuerpoDe, enUnaLinea, resumenCuerpo } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
 
@@ -41,23 +42,27 @@ export interface ChatEnLista {
 const DIA = 24 * 60 * 60_000;
 /** Lo que se tarda en contestar por su cuenta: antes de eso no está "sin contestar". */
 export const GRACIA_MS = 5 * 60_000;
+/** Quien escribió hace más que esto ya no «te espera»: es la misma cuenta de Inicio, la campana y el plan (lib/datos/sin-contestar.ts). */
+export const ESPERA_MS = 14 * DIA;
 
 /** Una sola línea, sin saltos, asteriscos de WhatsApp ni direcciones de internet: "Foto: la cocina". */
 export const vistaDe = (m: UltimoMensaje | null): string => (m ? resumenCuerpo(cuerpoDe(m)) : "Todavía no hay mensajes");
 
 /**
  * `sinContestar`: lo que calculó `sinContestarDe` con sus últimos mensajes; si no se da, se mira solo de quién es el último. Pedir
- * hablar con el corredor gana a la respuesta que haya dejado la asistente: esa solo le avisa que ya se lo pasó.
+ * hablar con el corredor gana a la respuesta que haya dejado la asistente: esa solo le avisa que ya se lo pasó. `escribio`: cuándo
+ * escribió el cliente por última vez, que es de donde se cuentan las dos semanas.
  */
 export function estadoDe(
-  c: { estado: string; control: string; conBorrador: boolean; ultimo: UltimoMensaje | null; sinContestar?: ChatEnLista["sinContestar"] },
+  c: { estado: string; control: string; conBorrador: boolean; ultimo: UltimoMensaje | null; sinContestar?: ChatEnLista["sinContestar"]; escribio?: string | null },
   ahora: Date,
 ): EstadoChat {
   if (c.estado === "cerrada") return "cerrado";
   if (c.estado === "escalada") return "hablar";
   if (c.conBorrador) return "respuesta";
   const espera = c.sinContestar === undefined ? c.ultimo?.direccion === "entrante" : c.sinContestar !== null;
-  if (espera && c.ultimo && ahora.getTime() - Date.parse(c.ultimo.created_at) > GRACIA_MS) return "sin_contestar";
+  const hace = (cuando: string) => ahora.getTime() - Date.parse(cuando);
+  if (espera && c.ultimo && hace(c.ultimo.created_at) > GRACIA_MS && hace(c.escribio ?? c.ultimo.created_at) <= ESPERA_MS) return "sin_contestar";
   return c.control === "corredor" ? "tuyo" : "asistente";
 }
 
@@ -152,6 +157,6 @@ export function trozoDe(texto: string, busqueda: string, alrededor = 40): Trozo 
     // Se corta en un espacio: media palabra al principio o al final no se entiende.
     antes: antes.length > alrededor ? `…${antes.slice(-alrededor).replace(/^\S*\s/, "")}` : antes,
     igual: letras.slice(desde, hasta).join(""),
-    despues: despues.length > alrededor * 2 ? `${despues.slice(0, alrededor * 2).replace(/\s\S*$/, "")}…` : despues,
+    despues: despues.length > alrededor * 2 ? `${inicioSinPartir(despues, alrededor * 2).replace(/\s\S*$/, "")}…` : despues,
   };
 }

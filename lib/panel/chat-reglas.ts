@@ -3,6 +3,7 @@ import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { nombreParaSaludar } from "../crm/como-saludar";
 import { telefonoBonito } from "../crm/perfil";
 import type { AccionPendiente } from "../datos/tipos";
+import { acortar } from "../formato";
 import { leerContenidoAdjunto, leerMedioCliente, leerNotaDeVoz } from "./adjuntos-chat";
 import { paraBuscar } from "./formato-panel";
 
@@ -310,7 +311,7 @@ export type Persona = { nombre: string | null; telefono: string };
 export function aQuien(c: Persona): string {
   const nombre = nombreParaSaludar(c.nombre) ?? c.nombre?.trim();
   if (!nombre) return telefonoBonito(c.telefono);
-  return nombre.length > 24 ? `${nombre.slice(0, 24).trimEnd()}…` : nombre;
+  return acortar(nombre, 24);
 }
 
 /** "Enviado a Laura." Sin saber a quién (no debería pasar), "Enviado." */

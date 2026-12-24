@@ -32,7 +32,7 @@ function ventanaAbierta(ultimo: string | null, ahora: Date): boolean {
 }
 
 const VENTANA_CERRADA =
-  "Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp no deja escribirle desde la asistente. " +
+  "Pasaron más de 24 horas desde el último mensaje del cliente: WhatsApp no deja escribirle desde aquí. " +
   "Escríbele desde tu WhatsApp.";
 
 /**

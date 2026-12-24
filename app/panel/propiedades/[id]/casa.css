@@ -474,12 +474,7 @@ a.u-casa-persona-nombre:hover {
   padding-top: 12px;
   border-top: 1px solid var(--u-borde);
 }
-/* Los enlaces a WhatsApp no son botones del kit: su tamaño y su color van aquí. */
-.u-casa-chico {
-  min-height: 32px;
-  padding-inline: 11px;
-  font-size: var(--u-letra-chica);
-}
+/* Los enlaces a WhatsApp no son botones del kit: su color va aquí. */
 .u-casa-principal {
   border-color: var(--u-verde);
   background: var(--u-verde);
@@ -1201,9 +1196,6 @@ a.u-casa-persona-nombre:hover {
   /* Se toca con holgura sin separar los renglones. */
   .u-casa .u-dato .u-enlace {
     margin-block: -12px;
-  }
-  .u-casa-chico {
-    min-height: 44px;
   }
   :is(.u-casa-tiempo, .u-casa-historia) a.u-tiempo-titulo {
     margin-block: -11px;

@@ -22,8 +22,8 @@ export function Dueno() {
                 <BotonEnlace href={`tel:${dueno.telefono}`} chico Icono={IconoTelefono} etiqueta="Llamar al dueño">
                   Llamar
                 </BotonEnlace>
-                <EnlaceWhatsApp telefono={dueno.telefono} texto="" className="u-boton u-casa-chico" title="Se abre tu WhatsApp">
-                  <IconoChats tamano={18} />
+                <EnlaceWhatsApp telefono={dueno.telefono} texto="" className="u-boton" chico title="Se abre tu WhatsApp">
+                  <IconoChats tamano={16} />
                   WhatsApp
                 </EnlaceWhatsApp>
               </div>

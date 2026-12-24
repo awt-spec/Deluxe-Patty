@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { acortar } from "@/lib/formato";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import {
   MOTIVO_DATO_DEL_DUENO,
@@ -40,8 +41,6 @@ async function intentar<T>(que: string, corredorId: string, hacer: () => Promise
   }
 }
 
-const corta = (t: string, n = 180) => (t.length > n ? `${t.slice(0, n).trimEnd()}…` : t);
-
 function contestar(r: Puesto, aviso: string): Resultado {
   switch (r.que) {
     case "no_esta":
@@ -51,7 +50,7 @@ function contestar(r: Puesto, aviso: string): Resultado {
     case "dato_del_dueno":
       return mal(MOTIVO_DATO_DEL_DUENO, "respuesta");
     case "ya_sabe":
-      return mal(`Ya le habías enseñado «${corta(r.tema, 90)}»: «${corta(r.respuesta)}» ¿La cambias por esta?`, undefined, { seguir: "Cambiarla" });
+      return mal(`Ya le habías enseñado «${acortar(r.tema, 90)}»: «${acortar(r.respuesta, 180)}» ¿La cambias por esta?`, undefined, { seguir: "Cambiarla" });
     case "igual":
       return bien("Ya lo sabía así.");
     case "guardado":

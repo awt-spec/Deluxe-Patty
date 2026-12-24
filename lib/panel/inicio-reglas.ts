@@ -53,6 +53,8 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
   // Si solo negocia alquileres, la cifra es la renta de un mes y la nota lo dice.
   const soloRentas = !hayMonto(negociando.ventas) && hayMonto(negociando.rentas);
   const enJuego = partesDinero(soloRentas ? negociando.rentas : negociando.ventas);
+  // Con ventas, la cifra es solo la de ellas: la nota dice cuántos quedan por fuera.
+  const deAlquiler = soloRentas ? 0 : clientes.filter((c) => c.etapa === "negociando" && c.operacion === "alquiler").length;
 
   // Ocho semanas para ver la tendencia de lo que se cuenta.
   const hoy = fechaLocal(ahora, zona);
@@ -80,7 +82,7 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
     negociando: {
       valor: enJuego.principal,
       nota: negociando.n
-        ? [enJuego.ademas && `y ${enJuego.ademas}`, soloRentas && "al mes", cuenta(negociando.n, "cliente", "clientes")].filter(Boolean).join(" · ")
+        ? [enJuego.ademas && `y ${enJuego.ademas}`, soloRentas && "al mes", `${cuenta(negociando.n, "cliente", "clientes")}${deAlquiler ? `, ${deAlquiler} de alquiler` : ""}`].filter(Boolean).join(" · ")
         : "Nadie está negociando",
       cambio: null,
       tendencia: undefined,
