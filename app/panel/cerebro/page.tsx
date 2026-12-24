@@ -1,83 +1,100 @@
-import { PREFIJO_UBICACION, leerTemaUbicacion } from "@/lib/sitio/ubicacion";
-import { sesionConCorredor } from "@/lib/panel/sesion";
 import type { Metadata } from "next";
+import { atencionDe } from "@/lib/panel/atencion";
+import { frasePeriodo, leerPeriodoCerebro } from "@/lib/panel/cerebro-cifras";
+import { comoSuena, cuentasCerebro, datosActividad, datosMapa, datosResumen, datosSaber, leerCorrecciones } from "@/lib/panel/cerebro-datos";
+import { leerVista, type CuentasCerebro, type PestanaCerebro, type VerCerebro } from "@/lib/panel/cerebro-vistas";
+import { veredictoSola } from "@/lib/panel/puesta";
+import { sesionConCorredor } from "@/lib/panel/sesion";
+import { Aviso } from "../aviso";
+import { Cabecera, Pagina } from "../ui/piezas";
+import { IrAlAncla } from "./ancla";
+import { CabeceraCerebro } from "./marco";
 import { NOMBRE_CEREBRO } from "./nombre";
-import { VistaCerebro, type PorUbicar } from "./vista";
-import type { Ubicada } from "./lo-que-sabe";
+import { SegmentoPeriodo } from "./periodo";
+import { VistaContesta } from "./vista-contesta";
+import { ListaHizo, ListaPreguntaron } from "./vista-lista";
+import { VistaMapa } from "./vista-mapa";
+import { VistaResumen } from "./vista-resumen";
+import { VistaSabe } from "./vista-sabe";
 import "./cerebro.css";
 
-// Cerebro de IA (NOMBRE_CEREBRO): lo que la asistente necesita del corredor, lo que sabe y cómo contesta. Cada duda
-// que el corredor responde pasa a ser algo que la asistente ya sabe y usa al contestar. Esta página solo lee con la
-// sesión (RLS) y pasa los datos a la vista (vista.tsx), que decide la sección por `?ver=` (resumen.ts, vistaCerebro).
+// Cerebro de IA: qué hizo la asistente (Resumen), lo que sabe (Enseñarle), cómo contesta y probarla (/panel/probar). Esta página
+// solo lee, con la sesión del corredor; `?ver=` elige la pestaña (lib/panel/cerebro-vistas.ts).
 
-export const metadata: Metadata = { title: NOMBRE_CEREBRO };
+type Pedido = { searchParams: Promise<{ ver?: string; aviso?: string; periodo?: string }> };
 
-type Item = { id: string; tema: string; respuesta: string | null; origen: string; veces: number; updated_at: string; estado: string };
-type Casa = { id: string; titulo: string; codigo: string | null; precio: number | null; fotos: unknown; estado: string };
+const TITULOS: Record<Exclude<VerCerebro, "resumen">, string> = {
+  hizo: "Lo que hizo",
+  preguntaron: "Lo que le preguntan",
+  sabe: "Enseñarle",
+  mapa: "Mapa",
+  contesta: "Cómo contesta",
+};
 
-export default async function Cerebro({ searchParams }: { searchParams: Promise<{ ver?: string; aviso?: string }> }) {
-  const { ver: pedido, aviso } = await searchParams;
+export async function generateMetadata({ searchParams }: Pedido): Promise<Metadata> {
+  const { ver } = leerVista((await searchParams).ver);
+  return { title: ver === "resumen" ? NOMBRE_CEREBRO : `${TITULOS[ver]} · ${NOMBRE_CEREBRO}` };
+}
+
+export default async function Cerebro({ searchParams }: Pedido) {
+  const { ver: pedido, aviso, periodo: pedidoPeriodo } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
-  const [{ data: items, error: errorCerebro }, { data: correcciones }, { data: casasData }, { data: franjasData }, { data: googleData }] = await Promise.all([
-    supabase
-      .from("conocimiento")
-      .select("id, tema, respuesta, origen, veces, updated_at, estado")
-      .eq("corredor_id", corredor.id)
-      .neq("estado", "archivado")
-      .order("updated_at", { ascending: false })
-      .limit(200),
-    supabase
-      .from("correcciones")
-      .select("id, original, corregido, created_at")
-      .eq("corredor_id", corredor.id)
-      .order("created_at", { ascending: false })
-      .limit(20),
-    // Todas las casas (no solo las activas): una pregunta de ubicación puede ser de una casa pausada.
-    supabase.from("propiedades").select("id, titulo, codigo, precio, fotos, estado").eq("corredor_id", corredor.id).limit(300),
-    supabase.from("horarios_visitas").select("dia_semana, hora_inicio, hora_fin").eq("corredor_id", corredor.id).order("dia_semana"),
-    supabase.from("google_conexiones").select("correo").eq("corredor_id", corredor.id).limit(1),
-  ]);
-  const todos = (items ?? []) as Item[];
-  const casasTodas = (casasData ?? []) as Casa[];
-  const porCodigo = new Map(casasTodas.filter((c) => c.codigo).map((c) => [c.codigo!.toUpperCase(), c]));
-  const esUbicacion = (i: Item) => i.tema.startsWith(PREFIJO_UBICACION);
+  const { ver, ancla } = leerVista(pedido);
+  const periodo = leerPeriodoCerebro(pedidoPeriodo);
+  const asistente = corredor.nombre_asistente || "Patty";
+  const sola = corredor.respuesta_automatica;
+  const ahora = new Date();
 
-  // Las preguntas de ubicación se contestan en la casa (elegir la zona), no con texto libre: van aparte.
-  const porUbicar: PorUbicar[] = [];
-  for (const i of todos.filter((x) => x.estado === "pendiente" && esUbicacion(x))) {
-    const p = leerTemaUbicacion(i.tema);
-    const casa = p && porCodigo.get(p.codigo);
-    if (p && casa && !porUbicar.some((u) => u.casaId === casa.id)) porUbicar.push({ id: i.id, casaId: casa.id, codigo: p.codigo, titulo: p.titulo, sitio: p.sitio });
-  }
-  const ubicadas: Ubicada[] = [];
-  for (const i of todos.filter((x) => x.estado === "activo" && esUbicacion(x))) {
-    const p = leerTemaUbicacion(i.tema);
-    if (!p) continue;
-    const casa = porCodigo.get(p.codigo);
-    ubicadas.push({ id: i.id, codigo: p.codigo, titulo: casa?.titulo ?? p.titulo, zona: i.respuesta ?? "", casaId: casa?.id ?? null, updated_at: i.updated_at });
+  const pantalla = (pestana: PestanaCerebro, cuentas: CuentasCerebro, contenido: React.ReactNode) => (
+    <Pagina className="u-cerebro">
+      <CabeceraCerebro pestana={pestana} asistente={asistente} sola={sola} cuentas={cuentas} />
+      <Aviso texto={aviso} />
+      {contenido}
+      {/* Con la vista en la llave: al pasar de una pestaña a otra vuelve a mirar a qué lugar hay que bajar. */}
+      <IrAlAncla key={ver} ancla={ancla} />
+    </Pagina>
+  );
+
+  if (ver === "sabe") {
+    const datos = await datosSaber(supabase, corredor.id);
+    return pantalla("ensenarle", { sabe: datos.sabe.length, preguntas: datos.preguntas.length }, <VistaSabe datos={datos} asistente={asistente} zona={corredor.zona_horaria || "America/Costa_Rica"} ahora={ahora} />);
   }
 
-  return (
-    <VistaCerebro
-      pedido={pedido}
-      ahora={new Date().toISOString()}
-      zona={corredor.zona_horaria}
-      automatica={corredor.respuesta_automatica}
-      aviso={aviso}
-      errorCodigo={errorCerebro ? (errorCerebro.code ?? "") : null}
-      nombre={corredor.nombre_asistente || "Patty"}
-      dudas={todos.filter((i) => i.estado === "pendiente" && !esUbicacion(i))}
-      porUbicar={porUbicar}
-      sabe={todos.filter((i) => i.estado === "activo" && !esUbicacion(i))}
-      ubicadas={ubicadas}
-      correcciones={(correcciones ?? []) as { id: string; original: string; corregido: string; created_at: string }[]}
-      casas={casasTodas
-        .filter((c) => c.estado === "activa")
-        .map((c) => ({ id: c.id, titulo: c.titulo, precio: c.precio, fotos: Array.isArray(c.fotos) ? c.fotos.length : 0 }))}
-      franjas={(franjasData ?? []) as { dia_semana: number; hora_inicio: string; hora_fin: string }[]}
-      tono={corredor.tono ?? ""}
-      temas={corredor.reglas_escalamiento ?? []}
-      google={((googleData ?? []) as unknown[]).length > 0}
-    />
+  if (ver === "contesta") {
+    const [cuentas, correcciones, veredicto, avisos, suena] = await Promise.all([
+      cuentasCerebro(supabase, corredor.id),
+      leerCorrecciones(supabase, corredor.id),
+      veredictoSola(supabase, corredor.id, asistente, ahora, corredor.zona_horaria || "America/Costa_Rica"),
+      atencionDe(supabase, corredor),
+      comoSuena(supabase, corredor.id, ahora),
+    ]);
+    const pendientes = avisos.filter((a) => a.tipo === "respuesta").length;
+    return pantalla("contesta", cuentas, <VistaContesta corredor={corredor} asistente={asistente} veredicto={veredicto} pendientes={pendientes} correcciones={correcciones} suena={suena} ahora={ahora} />);
+  }
+
+  if (ver === "mapa") return <VistaMapa datos={await datosMapa(supabase, corredor.id)} asistente={asistente} temas={corredor.reglas_escalamiento ?? []} />;
+
+  if (ver === "hizo" || ver === "preguntaron") {
+    const datos = await datosActividad(supabase, corredor, periodo, ahora);
+    const titulo = ver === "hizo" ? `Lo que hizo ${asistente}` : `Lo que le preguntan a ${asistente}`;
+    return (
+      <Pagina className="u-cerebro">
+        <Cabecera
+          titulo={titulo}
+          apoyo={ver === "hizo" ? `${datos.hechos.length} ${datos.hechos.length === 1 ? "cosa" : "cosas"} ${frasePeriodo(periodo)}` : `${datos.preguntaron.length} ${datos.preguntaron.length === 1 ? "mensaje de un cliente" : "mensajes de clientes"} ${frasePeriodo(periodo)}`}
+          migas={[{ texto: NOMBRE_CEREBRO, href: `/panel/cerebro?periodo=${periodo}` }, { texto: titulo }]}
+          acciones={<SegmentoPeriodo actual={periodo} />}
+        />
+        {ver === "hizo" ? <ListaHizo datos={datos} asistente={asistente} periodo={periodo} ahora={ahora} /> : <ListaPreguntaron datos={datos} periodo={periodo} ahora={ahora} />}
+      </Pagina>
+    );
+  }
+
+  const [datos, avisos] = await Promise.all([datosResumen(supabase, corredor, periodo, ahora), atencionDe(supabase, corredor)]);
+  const cuantos = (tipo: string) => avisos.filter((a) => a.tipo === tipo).length;
+  return pantalla(
+    "resumen",
+    { sabe: datos.sabe, preguntas: datos.preguntas.length },
+    <VistaResumen datos={datos} asistente={asistente} sola={sola} periodo={periodo} esperan={{ respuestas: cuantos("respuesta"), hablar: cuantos("hablar") }} ahora={ahora} />,
   );
 }

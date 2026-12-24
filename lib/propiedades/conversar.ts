@@ -77,8 +77,9 @@ export function fichaLimpia(x: unknown): FichaParcial {
   };
 }
 
-function tituloPorDefecto(f: FichaParcial): string {
-  const tipo = f.tipo ? ETIQUETA_TIPO[f.tipo] : "Propiedad";
+/** "Casa en Escazú". El tipo «otro» no se dice ("Otro en Escazú"): es una propiedad. */
+export function tituloPorDefecto(f: FichaParcial): string {
+  const tipo = f.tipo && f.tipo !== "otro" ? ETIQUETA_TIPO[f.tipo] : "Propiedad";
   const donde = f.zona ?? f.canton;
   return donde ? `${tipo} en ${donde}` : tipo;
 }

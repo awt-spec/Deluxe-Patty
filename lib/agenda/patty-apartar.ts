@@ -5,7 +5,7 @@ import { errorSeguro } from "../monitoreo/errores";
 import { choquesConVisitas, empacarPropuesta } from "./apartar-ia";
 import { AYUDA_BLOQUEO } from "./bloquear";
 import { entenderPedidoApartado } from "./entender-apartado";
-import { conPunto, horaCorta } from "./formato";
+import { conPunto, horaConArticulo } from "./formato";
 
 // "Apartar tiempo" desde el chat de Patty cuando el código no lo entiende solo: Haiku lo entiende, el código lo
 // revisa y Patty contesta con lo que entendió (texto armado aquí) y un botón a la pantalla Apartar tiempo con la
@@ -49,7 +49,7 @@ export async function apartarConPatty(
       const fin = apartados.reduce((m, a) => (a.fin > m ? a.fin : m), apartados[0].fin);
       const { citas } = await deps.repo.datosAgenda(corredor.id, new Date(apartados[0].inicio), new Date(fin));
       const c = choquesConVisitas(apartados, citas);
-      choques = apartados.filter((a) => c[a.clave]).flatMap((a) => c[a.clave].map((v) => conPunto(`${a.texto.split(" · ")[0]}: tienes una visita a las ${horaCorta(new Date(v.inicio), corredor.zona_horaria)}`)));
+      choques = apartados.filter((a) => c[a.clave]).flatMap((a) => c[a.clave].map((v) => conPunto(`${a.texto.split(" · ")[0]}: tienes una visita a ${horaConArticulo(new Date(v.inicio), corredor.zona_horaria)}`)));
     } catch (e) {
       console.error(JSON.stringify({ evento: "error_patty_apartar_choques", corredorId: corredor.id, error: errorSeguro(e) }));
     }
@@ -58,10 +58,12 @@ export async function apartarConPatty(
     aviso.trim() || null,
     apartados.length ? `Esto entendí:\n\n${apartados.map((a) => `- ${a.texto}`).join("\n")}` : null,
     quitar.length ? `Quitaría lo apartado:\n\n${quitar.map((q) => `- ${q.texto}`).join("\n")}` : null,
-    dudas.length ? `Antes de apartarlo: ${dudas.map((d) => d.pregunta).join(" ")}` : null,
+    dudas.length ? `Antes de seguir: ${dudas.map((d) => d.pregunta).join(" ")}` : null,
     choques.length ? `Ojo: ${choques.join(" ")} La visita sigue en pie.` : null,
     ...notas,
-    `Todavía no lo aparté. ${dudas.length ? "Contéstame la duda" : "Revísalo y confírmalo"} aquí:\n\n[Revisar y apartar](${enlace})`,
+    dudas.length
+      ? `Todavía no cambié nada. Contéstame aquí:\n\n[Contestar en Apartar tiempo](${enlace})`
+      : `Todavía no ${!quitar.length ? "lo aparté" : apartados.length ? "cambié nada" : "lo quité"}. Revísalo y confírmalo aquí:\n\n[Revisar y ${!quitar.length ? "apartar" : apartados.length ? "guardar" : "quitar"}](${enlace})`,
   ];
   return { ok: true, texto: partes.filter(Boolean).join("\n\n") };
 }

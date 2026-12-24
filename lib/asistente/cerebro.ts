@@ -20,6 +20,7 @@ import { consumo, sumar as sumarConsumo, type Consumo } from "./costo";
 import { lineasFuentes, textoYFuentes } from "./fuentes-web";
 import { instruccion } from "./instrucciones";
 import { quitarEtiquetas } from "./etiquetas";
+import { seDijo } from "./texto-seguro";
 
 export const MODELO_CLASIFICAR = "claude-haiku-5-5";
 export const MODELO_REDACTAR = "claude-sonnet-5-5";
@@ -466,7 +467,7 @@ function transcripcion(historial: Mensaje[], interlocutor: Interlocutor): string
   const etiqueta = (autor: Mensaje["autor"]) =>
     autor === "cliente" ? (interlocutor === "corredor" ? "Corredor" : "Cliente") : autor === "corredor" ? "Corredor" : "Asistente";
   return historial
-    .filter((m) => m.contenido && m.estado_borrador !== "pendiente" && m.estado_borrador !== "descartado")
+    .filter((m) => m.contenido && seDijo(m))
     .map((m) => `${etiqueta(m.autor)}: ${m.contenido}`)
     .join("\n");
 }

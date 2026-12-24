@@ -3,70 +3,89 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { precio } from "@/lib/formato";
-import type { CasaParaRevisar } from "@/lib/panel/herramientas-patty";
-import { duenosPatty, revisarCasasPatty, type DuenoReciente } from "./patty-herramientas-acciones";
-import "./patty-herramientas.css";
+import type { DuenosRecientes, RevisionCasas } from "@/lib/panel/herramientas-datos";
+import { porQueFallo } from "./patty-falla";
+import { duenosPatty, revisarCasasPatty } from "./patty-herramientas-acciones";
+import { MarcoTarjeta, SinCasas } from "./patty-tarjeta";
+import { BotonEnlace, Nota } from "./ui/piezas";
 
-// Tarjetas del chat de Patty que no necesitan elegir una casa: "Revisar mis casas" (qué le falta a cada una, lo
-// decide el código) y "Dueños directos" (los últimos que encontró la búsqueda y el botón para buscar más).
+// Las herramientas que no necesitan elegir una casa: «Revisar mis casas» (qué le falta a cada una, lo decide el código) y
+// «Dueños directos» (los últimos que encontró la búsqueda, y buscar más).
 
-export type FinPanel = { texto: string };
+type Props = {
+  alTerminar: (f: { texto: string }) => void;
+  noEraEso?: { nombre: string; alTocar: () => void };
+};
 
-export function TarjetaRevisar({ alTerminar }: { alTerminar: (f: FinPanel) => void }) {
-  const [datos, setDatos] = useState<{ pendientes: { casa: CasaParaRevisar; problemas: string[] }[]; completas: number; pausadas: number } | null>(null);
+/** Pide los datos al abrir la tarjeta; si falla, dice por qué y se puede repetir. */
+function usePedido<T extends { ok: true }>(pedir: () => Promise<T | { ok: false; motivo: string }>, sinRed: string) {
+  const [datos, setDatos] = useState<T | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-
+  const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
-    revisarCasasPatty()
-      .then((r) => {
+    pedir().then(
+      (r) => {
         if (!vivo) return;
         if (r.ok) setDatos(r);
         else setAviso(r.motivo);
-      })
-      .catch(() => vivo && setAviso("No pude revisar tus casas. Revisa la conexión."));
+      },
+      (e: unknown) => vivo && setAviso(porQueFallo(e, sinRed)),
+    );
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [pedir, sinRed, vuelta]);
+  const otraVez = () => {
+    setAviso(null);
+    setVuelta((v) => v + 1);
+  };
+  return { datos, aviso, otraVez };
+}
+
+function Falla({ texto, alRepetir }: { texto: string; alRepetir: () => void }) {
+  return (
+    <Nota tono="rojo" rol="alert">
+      {texto}{" "}
+      <button type="button" className="u-enlace" onClick={alRepetir}>
+        Intentar de nuevo
+      </button>
+    </Nota>
+  );
+}
+
+const cuantas = (n: number) => `${n} ${n === 1 ? "casa" : "casas"}`;
+
+export function TarjetaRevisar({ alTerminar, noEraEso }: Props) {
+  const { datos, aviso, otraVez } = usePedido<RevisionCasas>(revisarCasasPatty, "No pude revisar tus casas. Revisa la conexión.");
+  const faltan = datos?.pendientes.length ?? 0;
 
   function cerrar() {
     if (!datos) return alTerminar({ texto: "Listo. Cuando quieras, te reviso las casas otra vez." });
-    const n = datos.pendientes.length;
+    const pausadas = datos.pausadas ? ` (y tienes ${datos.pausadas} ${datos.pausadas === 1 ? "pausada" : "pausadas"})` : "";
+    if (faltan === 0)
+      return alTerminar({ texto: datos.completas ? `Revisé tus casas: todas están completas${pausadas}.` : `No tienes casas activas para revisar${pausadas}.` });
     alTerminar({
-      texto:
-        n === 0
-          ? `Revisé tus casas: todas están completas${datos.pausadas ? ` (y tienes ${datos.pausadas} pausadas)` : ""}.`
-          : `Revisé tus casas: ${n} ${n === 1 ? "tiene" : "tienen"} algo pendiente y ${datos.completas} ${datos.completas === 1 ? "está completa" : "están completas"}. Lo más común: ${masComun(datos.pendientes)}.`,
+      texto: `Revisé tus casas: ${faltan} ${faltan === 1 ? "tiene" : "tienen"} algo pendiente y ${datos.completas} ${datos.completas === 1 ? "está completa" : "están completas"}. Lo más común: ${masComun(datos.pendientes)}.`,
     });
   }
 
+  const alDia = datos ? [datos.completas ? `${cuantas(datos.completas)} al día` : null, datos.pausadas ? `${datos.pausadas} ${datos.pausadas === 1 ? "pausada" : "pausadas"}` : null].filter(Boolean).join(" · ") : "";
   return (
-    <section className="ph-tarjeta" aria-label="Revisar mis casas">
-      <header className="ph-cabeza">
-        <strong>Revisar mis casas</strong>
-        {datos && <span>{datos.pendientes.length ? `${datos.pendientes.length} con pendientes` : "todo al día"}</span>}
-        <button type="button" className="ph-cerrar" onClick={cerrar} aria-label="Cerrar">
-          ×
-        </button>
-      </header>
-      {!datos && !aviso && <p className="ph-suave">Revisando tus casas…</p>}
-      {datos && datos.pendientes.length === 0 && (
-        <p>
-          Todas tus casas activas tienen fotos, precio, zona y descripción. {datos.completas} {datos.completas === 1 ? "casa" : "casas"} al día.
-        </p>
-      )}
-      {datos && datos.pendientes.length > 0 && (
-        <ul className="ph-revisar">
+    <MarcoTarjeta titulo="Revisar mis casas" detalle={faltan ? `${faltan} con algo pendiente` : datos?.completas ? "Todo al día" : null} alCerrar={cerrar} noEraEso={noEraEso}>
+      {!datos && !aviso && <p className="u-suave">Revisando tus casas…</p>}
+      {datos && faltan === 0 && (datos.completas ? <p className="u-patty-pregunta">Todas tus casas activas tienen fotos, precio, zona y descripción.</p> : <SinCasas />)}
+      {datos && faltan > 0 && (
+        <ul className="u-patty-revisar">
           {datos.pendientes.map(({ casa, problemas }) => (
-            <li key={casa.id}>
-              <Link href={`/panel/propiedades/${casa.id}`}>
-                <strong>{casa.titulo}</strong>
-                <small>{casa.codigo}</small>
+            <li key={casa.id} className="u-patty-revisar-una">
+              <Link href={`/panel/propiedades/${casa.id}`} className="u-patty-revisar-casa">
+                <strong className="u-patty-revisar-titulo">{casa.titulo}</strong>
+                <span className="u-patty-revisar-codigo">{casa.codigo}</span>
               </Link>
-              <span className="ph-chips">
+              <span className="u-patty-revisar-falta">
                 {problemas.map((p) => (
-                  <span key={p} className="ph-chip">
+                  <span key={p} className="u-chip" data-tono={p === "Sin fotos" || p === "Sin precio" ? "rojo" : "ambar"}>
                     {p}
                   </span>
                 ))}
@@ -75,20 +94,19 @@ export function TarjetaRevisar({ alTerminar }: { alTerminar: (f: FinPanel) => vo
           ))}
         </ul>
       )}
-      {datos && (datos.completas > 0 || datos.pausadas > 0) && datos.pendientes.length > 0 && (
-        <p className="ph-suave">
-          {datos.completas} {datos.completas === 1 ? "casa completa" : "casas completas"}
-          {datos.pausadas ? ` · ${datos.pausadas} pausadas` : ""}.
-        </p>
-      )}
-      {aviso && <p className="ph-aviso">{aviso}</p>}
-    </section>
+      {alDia && <p className="u-suave">{alDia}.</p>}
+      {aviso && <Falla texto={aviso} alRepetir={otraVez} />}
+    </MarcoTarjeta>
   );
 }
 
 function masComun(pendientes: { problemas: string[] }[]): string {
   const cuenta = new Map<string, number>();
-  for (const { problemas } of pendientes) for (const p of problemas) cuenta.set(p.replace(/^Solo \d+ fotos? .*/, "Pocas fotos"), (cuenta.get(p) ?? 0) + 1);
+  for (const { problemas } of pendientes)
+    for (const p of problemas) {
+      const cual = p.replace(/^Solo \d+ fotos? .*/, "Pocas fotos");
+      cuenta.set(cual, (cuenta.get(cual) ?? 0) + 1);
+    }
   return [...cuenta.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 2)
@@ -96,81 +114,64 @@ function masComun(pendientes: { problemas: string[] }[]): string {
     .join(" y ");
 }
 
-export function TarjetaDuenos({ alTerminar }: { alTerminar: (f: FinPanel) => void }) {
-  const [datos, setDatos] = useState<{ recientes: DuenoReciente[]; sinEscribir: number; ultimaSemana: number } | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-
-  useEffect(() => {
-    let vivo = true;
-    duenosPatty()
-      .then((r) => {
-        if (!vivo) return;
-        if (r.ok) setDatos(r);
-        else setAviso(r.motivo);
-      })
-      .catch(() => vivo && setAviso("No pude leer los dueños. Revisa la conexión."));
-    return () => {
-      vivo = false;
-    };
-  }, []);
-
-  function cerrar() {
+export function TarjetaDuenos({ alTerminar, noEraEso }: Props) {
+  const { datos, aviso, otraVez } = usePedido<DuenosRecientes>(duenosPatty, "No pude leer los dueños. Revisa la conexión.");
+  const cerrar = () =>
     alTerminar({
-      texto: datos
-        ? `Tienes ${datos.sinEscribir} ${datos.sinEscribir === 1 ? "dueño" : "dueños"} directos sin escribirles. [Ver Dueños directos](/panel/duenos)`
-        : "Listo. [Ver Dueños directos](/panel/duenos)",
+      texto: `${datos ? (datos.sinEscribir ? `Tienes ${datos.sinEscribir} ${datos.sinEscribir === 1 ? "dueño directo" : "dueños directos"} sin escribirles.` : "No hay dueños directos esperando.") : "Listo."}\n\n[Ver Dueños directos](/panel/duenos)`,
     });
-  }
 
   return (
-    <section className="ph-tarjeta" aria-label="Dueños directos">
-      <header className="ph-cabeza">
-        <strong>Dueños directos</strong>
-        {datos && <span>{datos.ultimaSemana} nuevos esta semana</span>}
-        <button type="button" className="ph-cerrar" onClick={cerrar} aria-label="Cerrar">
-          ×
-        </button>
-      </header>
-      {!datos && !aviso && <p className="ph-suave">Buscando los dueños que encontré…</p>}
-      {datos && datos.recientes.length === 0 && <p className="ph-suave">No hay dueños nuevos esperando. Puedo buscar más en Encuentra24.</p>}
+    <MarcoTarjeta
+      titulo="Dueños directos"
+      detalle={datos ? (datos.ultimaSemana ? `${datos.ultimaSemana} ${datos.ultimaSemana === 1 ? "nuevo" : "nuevos"} esta semana` : "Ninguno nuevo esta semana") : null}
+      alCerrar={cerrar}
+      noEraEso={noEraEso}
+    >
+      {!datos && !aviso && <p className="u-suave">Buscando los dueños que encontré…</p>}
+      {datos && datos.recientes.length === 0 && <p className="u-patty-pregunta">No hay dueños nuevos esperando. Puedo buscar más en Encuentra24.</p>}
       {datos && datos.recientes.length > 0 && (
         <>
-          <p className="ph-suave">
-            {datos.sinEscribir} {datos.sinEscribir === 1 ? "espera" : "esperan"} que les escribas. Los últimos:
+          <p className="u-patty-pregunta">
+            {datos.sinEscribir === 1 ? "1 espera" : `${datos.sinEscribir} esperan`} que les escribas.{datos.sinEscribir > datos.recientes.length ? " Los últimos:" : ""}
           </p>
-          <ul className="ph-duenos">
+          <ul className="u-patty-casas">
             {datos.recientes.map((d) => (
-              <li key={d.id}>
-                {d.foto ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- foto del anuncio en Encuentra24
-                  <img src={d.foto} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                ) : (
-                  <span className="ph-sin-foto" aria-hidden />
-                )}
-                <span>
-                  <strong>{d.titulo ?? "Propiedad"}</strong>
-                  <small>
-                    {[d.zona, d.precio ? precio(d.precio, d.moneda ?? "USD") : null].filter(Boolean).join(" · ")}
-                  </small>
+              <li key={d.id} className="u-patty-casas-una">
+                <span className="u-fila">
+                  {d.foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- foto del anuncio en Encuentra24: no pasa por el optimizador ni por el servidor
+                    <img className="u-miniatura" src={d.foto} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="u-miniatura" aria-hidden />
+                  )}
+                  <span className="u-fila-texto">
+                    <span className="u-fila-titulo">{d.titulo ?? "Propiedad"}</span>
+                    <span className="u-fila-detalle">{[d.zona, d.precio ? precio(d.precio, d.moneda ?? "USD") : null].filter(Boolean).join(" · ") || "Sin zona ni precio"}</span>
+                  </span>
+                  {d.url && (
+                    <a href={d.url} target="_blank" rel="noreferrer" className="u-enlace" aria-label={`Ver en Encuentra24: ${d.titulo ?? "la casa"}`}>
+                      Ver
+                    </a>
+                  )}
                 </span>
-                {d.url && (
-                  <a href={d.url} target="_blank" rel="noreferrer">
-                    Ver
-                  </a>
-                )}
               </li>
             ))}
           </ul>
         </>
       )}
-      <div className="ph-botones">
-        <Link className="ph-principal" href="/panel/duenos?buscar=1">
-          Buscar dueños ahora
-        </Link>
-        <Link href="/panel/duenos">Escribirles y ver todos</Link>
-      </div>
-      <p className="ph-suave">La búsqueda corre en tu Chrome con la extensión, a ritmo de persona.</p>
-      {aviso && <p className="ph-aviso">{aviso}</p>}
-    </section>
+      {datos && (
+        <>
+          <div className="u-patty-tarjeta-botones">
+            <BotonEnlace href="/panel/duenos?buscar=1" tipo="primario">
+              Buscar dueños ahora
+            </BotonEnlace>
+            <BotonEnlace href="/panel/duenos">{datos.recientes.length ? "Escribirles y ver todos" : "Ver Dueños directos"}</BotonEnlace>
+          </div>
+          <p className="u-suave">La búsqueda corre en tu Chrome con la extensión, a ritmo de persona.</p>
+        </>
+      )}
+      {aviso && <Falla texto={aviso} alRepetir={otraVez} />}
+    </MarcoTarjeta>
   );
 }

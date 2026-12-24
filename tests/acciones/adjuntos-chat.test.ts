@@ -27,9 +27,10 @@ const caminoFoto = (conv = ID.conversacion, corredor = ID.deluxe) => `${corredor
 function preparar(activo = true) {
   const filas = () => ({
     conversaciones: [
-      { id: ID.conversacion, corredor_id: ID.deluxe },
-      { id: ID.conversacionAjena, corredor_id: ID.otro },
+      { id: ID.conversacion, corredor_id: ID.deluxe, estado: "abierta", control: "asistente", contactos: { id: ID.cliente, nombre: "Laura Soto", telefono: "+50688880001" } },
+      { id: ID.conversacionAjena, corredor_id: ID.otro, estado: "abierta", control: "asistente", contactos: { id: ID.clienteAjeno, nombre: null, telefono: "+50688880002" } },
     ],
+    mensajes: [],
   });
   estado.sesion = {
     corredor: { id: ID.deluxe, activo, whatsapp_phone_number_id: "PNID" },

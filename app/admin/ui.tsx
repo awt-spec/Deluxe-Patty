@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { estadoEnergia } from "@/lib/ia/energia";
 import { iniciales, nivelUso, type Tono } from "@/lib/admin/atencion";
+import { miles } from "@/lib/panel/formato-panel";
 import { AvisoResultado } from "./aviso";
 
-export const usd = (n: number) => `$${n.toLocaleString("es-CR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const usd = (n: number) => `$${miles(n, 2)}`;
 export const fechaEn = (zona: string, d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(d);
 
 /** Hace cuánto pasó algo, en palabras. */

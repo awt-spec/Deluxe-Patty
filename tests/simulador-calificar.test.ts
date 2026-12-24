@@ -58,10 +58,10 @@ describe("Qué se guarda al calificar una respuesta de prueba", () => {
     expect(queGuardar(pedido({ motivo: "otra" })).duda).toBeNull();
   });
 
-  it("debió pasármelo: nada, solo el aviso de Ajustes", () => {
+  it("debió pasármelo: nada, solo dónde se cambian los temas", () => {
     const plan = queGuardar(pedido({ motivo: "pasarmelo", texto: "Eso se lo paso a Patricia." }));
     expect(plan).toEqual({ correccion: null, conocimiento: null, duda: null, irAAjustes: true });
-    expect(fraseGuardado(plan)).toMatch(/Ajustes/);
+    expect(fraseGuardado(plan, "Lola")).toBe("Los temas que Lola te pasa se cambian en «Cómo contesta».");
   });
 
   it("sin la pregunta del cliente no hay tema: ni lo que sabe ni duda", () => {
@@ -100,14 +100,14 @@ describe("Resumen de la prueba", () => {
   it("cuenta bien, por mejorar y lo enseñado", () => {
     const r = resumenPrueba({ a: { valor: "bien" }, b: { valor: "bien" }, c: { valor: "mal", motivo: "dato", ensenadas: 2 }, d: undefined });
     expect(r).toEqual({ total: 3, bien: 2, mal: 1, ensenadas: 2 });
-    expect(fraseResumen(r)).toBe("Calificaste 3 respuestas: 2 bien, 1 por mejorar");
-    expect(fraseEnsenadas(1)).toBe("Le enseñaste 1 cosa en esta prueba");
-    expect(fraseEnsenadas(3)).toBe("Le enseñaste 3 cosas en esta prueba");
+    expect(fraseResumen(r)).toBe("2 bien, 1 por mejorar");
+    expect(fraseEnsenadas(1)).toBe("Le enseñaste 1 cosa");
+    expect(fraseEnsenadas(3)).toBe("Le enseñaste 3 cosas");
   });
 
-  it("sin calificaciones invita a calificar; singular con una", () => {
+  it("sin calificaciones invita a calificar", () => {
     expect(fraseResumen(resumenPrueba({}))).toMatch(/pulgar/);
-    expect(fraseResumen(resumenPrueba({ a: { valor: "mal" } }))).toBe("Calificaste 1 respuesta: 0 bien, 1 por mejorar");
+    expect(fraseResumen(resumenPrueba({ a: { valor: "mal" } }))).toBe("0 bien, 1 por mejorar");
   });
 
   it("la nota es de 1 a 5", () => {

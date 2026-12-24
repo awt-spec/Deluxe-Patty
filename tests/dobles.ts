@@ -84,6 +84,8 @@ export function repoEnMemoria(corredor: Corredor) {
     },
     conversacionActiva: async (corredorId, contactoId) => {
       let c = conversaciones.find((x) => x.contacto_id === contactoId && x.estado !== "cerrada");
+      const archivada = conversaciones.findLast((x) => x.contacto_id === contactoId);
+      if (!c && archivada) c = Object.assign(archivada, { estado: "abierta" as const, control: "asistente" as const });
       if (!c)
         conversaciones.push(
           (c = { id: `cv${++n}`, corredor_id: corredorId, contacto_id: contactoId, estado: "abierta", control: "asistente" }),
@@ -266,7 +268,7 @@ export function repoEnMemoria(corredor: Corredor) {
       seguimientos: [],
       seguimientosTotal: 0,
       sinRespuesta: [],
-      ofertas: [],
+      ofertas: { cuentan: 0, ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 } },
       cierres: [],
       duenosNuevos: 0,
       dudasPendientes: conocimiento.filter((k) => !k.respuesta).length,

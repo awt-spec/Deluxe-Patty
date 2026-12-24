@@ -1,0 +1,879 @@
+/* Revisar: quiénes esperan y las casas nuevas que le sirven a alguien. */
+@layer legado, u-base, u-kit;
+
+.u-revisar-vista {
+  /* Se llega por #casas-para-clientes: que se vean también el título y las pestañas. */
+  scroll-margin-top: 400px;
+}
+
+.u-revisar-pestanas {
+  min-width: 0;
+}
+.u-revisar-resumen > span + span::before {
+  content: " · ";
+}
+.u-revisar-resumen-enlace {
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+}
+.u-revisar-resumen-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Un nombre de 120 letras no se come la pantalla. */
+.u-revisar-dos-renglones {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---------- Por revisar: la fila a la izquierda y, al lado, la persona que se atiende ---------- */
+.u-revisar-respuestas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  align-items: start;
+}
+.u-revisar-detalle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+  container-type: inline-size;
+}
+.u-revisar-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  align-items: start;
+}
+
+/* La fila de los que esperan. */
+.u-revisar-cola-grupo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px var(--u-tarjeta-relleno) 6px;
+  font-size: var(--u-letra-chica);
+  font-weight: 650;
+  color: var(--u-tinta-2);
+}
+.u-revisar-cola-resto {
+  padding: 10px var(--u-tarjeta-relleno) 14px;
+  border-top: 1px solid var(--u-borde);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-revisar-espera {
+  align-items: flex-start;
+  padding-block: 11px;
+  text-align: left;
+}
+.u-revisar-espera[aria-current] {
+  background: var(--u-verde-suave);
+  box-shadow: inset 3px 0 0 var(--u-verde);
+}
+.u-revisar-espera-renglon {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.u-revisar-espera-cuando {
+  flex: none;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-revisar-espera-dijo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--u-letra-chica);
+  line-height: 1.4;
+  color: var(--u-tinta-2);
+}
+.u-revisar-espera-hecho {
+  overflow: hidden;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--u-tinta);
+}
+
+/* Mientras se atiende a alguien, el aviso de «Enviado» sale arriba: abajo taparía la caja y los botones de la persona que sigue. */
+.marco.tema:has(.u-revisar-vista:not([hidden]) .u-revisar-atender) > .u-flotante {
+  top: calc(var(--u-barra-alto) + 44px);
+  bottom: auto;
+}
+
+/* La persona: quién es, lo que dijo, la respuesta y qué hacer. */
+.u-revisar-persona {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px var(--u-tarjeta-relleno);
+}
+.u-revisar-persona-texto {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.u-revisar-persona-renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-width: 0;
+}
+.u-revisar-persona-cuando {
+  flex: none;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-revisar-persona-nombre {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.u-revisar-persona-nombre:focus {
+  outline: none;
+}
+.u-revisar-persona-nombre:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.u-revisar-persona-enlace,
+.u-revisar-cliente-nombre {
+  display: block;
+}
+.u-revisar-persona-enlace:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-revisar-persona-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--u-letra-chica);
+}
+.u-revisar-hechos {
+  display: grid;
+  gap: 1px;
+  font-weight: 600;
+}
+.u-revisar-dicho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px var(--u-tarjeta-relleno);
+  border-block: 1px solid var(--u-borde);
+  background: var(--u-fondo);
+}
+.u-revisar-antes {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 32px;
+}
+.u-revisar-antes[data-corta] {
+  display: none;
+}
+/* La caja y los botones, juntos y pegados abajo: se ven enteros por larga que sea la conversación, que pasa por detrás. */
+.u-revisar-pie {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--u-borde);
+  border-radius: 0 0 var(--u-radio) var(--u-radio);
+  background: var(--u-superficie);
+}
+.u-revisar-responder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px var(--u-tarjeta-relleno) 0;
+}
+/* Con un nombre larguísimo, la etiqueta de la caja sigue en un renglón. */
+.u-revisar-responder .u-campo-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-revisar-sugerida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.u-revisar-sugerida-texto {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--u-tinta-2);
+}
+.u-revisar-escribir {
+  position: relative;
+}
+.u-revisar-usar {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  min-height: 32px;
+}
+.u-revisar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--u-tarjeta-relleno);
+}
+/* Crece con lo escrito mientras deje leer lo que dijo el cliente; después se desplaza por dentro. */
+.u-revisar-pie textarea {
+  min-height: calc(var(--u-revisar-menos, 3) * 1.4em + 22px);
+  max-height: calc(var(--u-revisar-mas, 12) * 1.4em + 22px);
+  overflow-y: auto;
+  field-sizing: content;
+}
+.u-revisar-acciones:focus {
+  outline: none;
+}
+.u-revisar-acciones-pregunta {
+  margin-right: 4px;
+}
+.u-revisar-atendido {
+  display: grid;
+  gap: 16px;
+}
+/* El «¿Mandarla igual?» va en línea con lo de arriba. */
+.u-revisar-atender > .u-formulario-pie {
+  margin: 12px var(--u-tarjeta-relleno) 14px;
+}
+
+/* Lo que hay que saber de esa persona. */
+.u-revisar-sobre .u-tarjeta-tel-accion {
+  flex: none;
+  white-space: nowrap;
+}
+.u-revisar-sobre-menor {
+  display: block;
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-revisar-sobre-enlace,
+.u-revisar-sobre-casa {
+  display: flex;
+  border-radius: 6px;
+}
+.u-revisar-sobre-enlace {
+  flex-direction: column;
+}
+.u-revisar-sobre-casa {
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 4px;
+}
+.u-revisar-sobre-enlace:hover,
+.u-revisar-sobre-casa:hover {
+  color: var(--u-verde-fuerte);
+}
+.u-revisar-sobre-foto,
+.u-revisar-nada-foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-revisar-sobre-foto img,
+.u-revisar-nada-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-revisar-sobre-casa-texto {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.u-revisar-sobre-notas {
+  font-weight: 400;
+  white-space: pre-line;
+}
+.u-revisar-sobre-historia {
+  display: grid;
+  gap: 6px;
+  font-weight: 400;
+}
+.u-revisar-sobre-paso {
+  display: grid;
+}
+.u-revisar-sobre-dicho {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-revisar-sobre-cuando {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+
+@media (max-width: 899px) {
+  .u-revisar {
+    position: relative;
+  }
+  /* En el renglón del título: ahí no le quita alto a lo que hay que leer. */
+  .u-revisar-paso {
+    position: absolute;
+    top: 34px;
+    right: -8px;
+    display: flex;
+    align-items: center;
+  }
+  .u-revisar-paso-atras > svg {
+    transform: rotate(180deg);
+  }
+  .u-revisar-paso-cual {
+    font-weight: 600;
+  }
+  .u-revisar-pestanas .u-pestana {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .u-revisar-pestanas .u-pestana + .u-pestana {
+    margin-left: 6px;
+  }
+  /* Solo lo más importante; lo demás está abajo, en «Sobre…». */
+  .u-revisar-hecho + .u-revisar-hecho {
+    display: none;
+  }
+  .u-revisar-persona {
+    padding-block: 12px;
+  }
+  .u-revisar-dicho {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  /* El enlace va primero, lejos de «1 de 5», para que el dedo tenga sus 44 px. */
+  .u-revisar-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 4px;
+  }
+  .u-revisar-resumen > :has(> a) {
+    order: -1;
+  }
+  .u-revisar-resumen > span + span::before {
+    content: none;
+  }
+  .u-revisar-resumen > :has(> a):not(:only-child)::after {
+    content: " ·";
+  }
+  .u-revisar-resumen-enlace {
+    padding-block: 13px;
+  }
+  /* Lo de las casas ya lo dice su pestaña. */
+  .u-revisar-resumen > [data-casas] {
+    display: none;
+  }
+  .u-revisar-persona-renglon {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  /* El nombre se toca con el dedo sin que la tarjeta crezca. */
+  .u-revisar-persona-enlace,
+  .u-revisar-cliente-nombre {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  /* La flecha ya trae su aire: el texto llega hasta ella y «Curridabat» cabe a 360 px. */
+  .u-revisar-casa-texto {
+    margin-right: -10px;
+  }
+  /* Plegada, los datos de la casa van en un solo renglón; al abrirla se leen todos. */
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos {
+    display: block;
+    overflow: hidden;
+    margin-left: 0;
+    clip-path: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > * {
+    padding-left: 0;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > :first-child::before {
+    content: none;
+  }
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > *::before {
+    content: " · ";
+    position: static;
+  }
+  /* Plegada: el precio y la zona; lo demás, al abrirla. */
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-datos > :nth-child(n + 3),
+  .u-revisar-casa:not([data-abierta]) .u-revisar-casa-pie > :last-child {
+    display: none;
+  }
+  .u-revisar-antes {
+    min-height: 44px;
+    margin-block: -8px -6px;
+  }
+  /* Hasta el borde de la barra de abajo, para que nada asome entre las dos; el círculo del centro sobresale sobre este relleno. */
+  .u-revisar-pie {
+    z-index: 26;
+    bottom: var(--nav-alto);
+    box-shadow: 0 -8px 18px rgb(11 20 26 / 7%);
+  }
+  .u-revisar-responder {
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .u-revisar-responder .u-chat-caja {
+    gap: 8px;
+  }
+  .u-revisar-acciones {
+    position: static;
+    padding: 8px var(--u-tarjeta-relleno) calc(var(--nav-saliente) + 8px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .u-revisar-acciones[data-pregunta] {
+    flex-wrap: wrap;
+  }
+  .u-revisar-acciones-pregunta {
+    flex: 1 0 100%;
+    margin-right: 0;
+  }
+  /* «Abrir WhatsApp» es más largo que «Mandar»: a 360 px los demás le ceden. */
+  .u-revisar-acciones > .u-boton {
+    padding-inline: 8px;
+  }
+  .u-revisar-acciones > .u-revisar-boton-verde {
+    flex: none;
+    padding-inline: 10px;
+  }
+  /* El enlace dentro de una nota se toca bien sin separar los renglones. */
+  .u-revisar .u-nota .u-enlace {
+    margin-block: -12px;
+  }
+  .u-revisar-usar {
+    top: -13px;
+    min-height: 44px;
+  }
+  .u-revisar-responder .u-chat-caja-entendio {
+    display: none;
+  }
+  /* El menú de la barra de abajo abre hacia arriba. */
+  .u-revisar-acciones .u-menu-caja {
+    top: auto;
+    bottom: calc(100% + 12px);
+  }
+  .u-revisar-mas-boton {
+    width: 48px;
+    padding: 0;
+  }
+}
+
+/* Con poco sitio se empieza por lo que dijo el cliente: lo que se le había dicho antes, y de qué día es, está en «Ver lo anterior». */
+@media (max-width: 899px), (max-height: 800px) {
+  .u-revisar-hecho {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-revisar-antes {
+    order: 1;
+  }
+  .u-revisar-antes[data-corta] {
+    display: inline-flex;
+  }
+  .u-revisar-dicho[data-previo] .u-chat-dia:first-child:not(:has(.u-chat-mensaje + .u-chat-mensaje)),
+  .u-revisar-dicho[data-previo] .u-chat-dia:first-child:not(:has(.u-chat-mensaje + .u-chat-mensaje)) + .u-chat-dia > .u-chat-dia-nombre,
+  .u-revisar-dicho[data-previo] .u-chat-dia:first-child:has(.u-chat-mensaje + .u-chat-mensaje) :is(.u-chat-dia-nombre, .u-chat-mensaje:first-child) {
+    display: none;
+  }
+  .u-revisar-dicho .u-chat-dia:only-child > .u-chat-dia-nombre {
+    display: none;
+  }
+  .u-revisar-dicho[data-previo] .u-chat-mensaje:first-child + .u-chat-mensaje {
+    margin-top: 0;
+  }
+  .u-revisar-pie {
+    --u-revisar-mas: 8;
+  }
+  .u-revisar-pie[data-alto="mucho"] {
+    position: static;
+    --u-revisar-mas: 12;
+    box-shadow: none;
+  }
+}
+/* En un teléfono chico la caja solo se pega si es corta; si no, se desplaza con lo demás: primero se lee lo que dijo. */
+@media (max-width: 899px) and (max-height: 779px) {
+  .u-revisar-hechos {
+    display: none;
+  }
+  .u-revisar-pie {
+    --u-revisar-menos: 2;
+  }
+  .u-revisar-pie[data-alto] {
+    position: static;
+    --u-revisar-mas: 12;
+    box-shadow: none;
+  }
+}
+@media (max-width: 899px) and (max-height: 699px) {
+  .u-revisar-pie:not(:has([data-pregunta])) {
+    position: static;
+    --u-revisar-mas: 12;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 900px) {
+  /* El ⋯ es del teléfono. */
+  .u-revisar-acciones > .u-menu {
+    display: none;
+  }
+  .u-revisar-respuestas:not([data-sola]) {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .u-revisar-cola {
+    position: sticky;
+    top: calc(var(--u-barra-alto) + 16px);
+    display: block;
+    max-height: calc(100dvh - var(--u-barra-alto) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* Con sitio de sobra, lo que hay que saber va al lado y no se repite arriba. */
+@container (min-width: 760px) {
+  .u-revisar-dos {
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+  .u-revisar-acciones .u-boton {
+    padding-inline: 12px;
+  }
+  .u-revisar-hechos {
+    display: none;
+  }
+}
+@container (max-width: 759px) {
+  .u-revisar-sobre .u-datos {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+
+/* ---------- Casas para tus clientes: una tarjeta por casa, con su gente a la derecha ---------- */
+.u-revisar-casas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.u-revisar-casas:focus-visible,
+.u-revisar-nada:focus-visible,
+.u-revisar-cliente:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: -2px;
+}
+.u-revisar-casa {
+  overflow: clip;
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+.u-revisar-casa-cabeza {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 40px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 4px 12px 12px;
+}
+.u-revisar-casa-foto {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-revisar-casa-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-revisar-casa-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+.u-revisar-casa-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.u-revisar-casa-enlace {
+  border-radius: 4px;
+}
+.u-revisar-casa-enlace:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* "$520.000 · Escazú · 3 cuartos": un punto entre datos. El que cae al empezar un renglón queda en el margen, que no se ve. */
+.u-revisar-casa-datos,
+.u-revisar-casa-pie {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -13px;
+  clip-path: inset(0 0 0 13px);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+}
+.u-revisar-casa-datos > strong {
+  color: var(--u-tinta);
+}
+.u-revisar-casa-datos > *,
+.u-revisar-casa-pie > * {
+  position: relative;
+  padding-left: 13px;
+}
+.u-revisar-casa-datos > *::before,
+.u-revisar-casa-pie > *::before {
+  content: "·";
+  position: absolute;
+  left: 4px;
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-revisar-casa-cuantos {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--u-verde-fuerte);
+}
+.u-revisar-casa-flecha::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.u-revisar-casa-flecha > svg {
+  transition: transform 0.15s;
+}
+.u-revisar-casa[data-abierta] .u-revisar-casa-flecha > svg {
+  transform: rotate(180deg);
+}
+.u-revisar-casa-gente {
+  display: none;
+  border-top: 1px solid var(--u-borde);
+}
+.u-revisar-casa[data-abierta] > .u-revisar-casa-gente {
+  display: block;
+}
+.u-revisar-casa-mas {
+  padding: 8px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+
+.u-revisar-cliente {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: 14px var(--u-tarjeta-relleno);
+}
+.u-revisar-cliente + .u-revisar-cliente {
+  border-top: 1px solid var(--u-borde);
+}
+.u-revisar-cliente > .u-foto-redonda {
+  grid-row: 1 / span 3;
+}
+.u-revisar-cliente > :not(.u-foto-redonda) {
+  grid-column: 2;
+}
+.u-revisar-cliente-quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.u-revisar-cliente-nombre {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 4px;
+  font-weight: 650;
+}
+.u-revisar-cliente-nombre:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-revisar-cliente-telefono {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-revisar-cliente-repetido {
+  font-weight: 600;
+  color: var(--u-ambar-tinta);
+}
+.u-revisar-porque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+}
+.u-revisar-porque-razon {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+.u-revisar-porque-razon > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--u-verde);
+}
+.u-revisar-porque-razon[data-ojo],
+.u-revisar-porque-razon[data-ojo] > svg {
+  color: var(--u-ambar-tinta);
+}
+.u-revisar-cliente > .u-revisar-cliente-acciones {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.u-revisar-boton {
+  width: 100%;
+  padding-inline: 4px;
+  font-size: var(--u-letra-chica);
+}
+.u-revisar-boton-suave {
+  border-color: transparent;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+}
+.u-revisar-boton-suave:hover {
+  border-color: transparent;
+  background: #d2eee3;
+}
+.u-revisar-boton-verde {
+  border-color: var(--u-verde);
+  background: var(--u-verde);
+  color: #fff;
+}
+.u-revisar-boton-verde:hover {
+  border-color: var(--u-verde-fuerte);
+  background: var(--u-verde-fuerte);
+}
+.u-revisar-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-ambar-suave);
+  color: var(--u-tinta);
+}
+.u-revisar-mensaje {
+  margin-top: 6px;
+}
+.u-revisar-cliente > .u-revisar-pregunta,
+.u-revisar-cliente > .u-revisar-mensaje {
+  grid-column: 1 / -1;
+}
+.u-revisar-mensaje-caja {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .u-revisar-casa {
+    display: grid;
+    grid-template-columns: minmax(270px, 31%) minmax(0, 1fr);
+  }
+  .u-revisar-casa-cabeza {
+    grid-template-columns: 116px minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 14px;
+    padding: 16px;
+  }
+  .u-revisar-casa-texto {
+    gap: 4px;
+  }
+  .u-revisar-casa-titulo {
+    -webkit-line-clamp: 3;
+  }
+  .u-revisar-casa-pie {
+    flex-direction: column;
+  }
+  .u-revisar-casa-gente,
+  .u-revisar-casa[data-abierta] > .u-revisar-casa-gente {
+    display: block;
+    border-top: 0;
+    border-left: 1px solid var(--u-borde);
+  }
+  .u-revisar-cliente {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 3px 12px;
+    padding: 12px 16px;
+  }
+  .u-revisar-cliente > .u-revisar-porque,
+  .u-revisar-cliente > .u-revisar-cliente-telefono {
+    grid-column: 2 / -1;
+  }
+  .u-revisar-cliente > .u-revisar-cliente-acciones {
+    display: flex;
+    align-items: flex-start;
+    grid-row: 1;
+    grid-column: 3;
+    gap: 6px;
+    margin-top: 0;
+  }
+  .u-revisar-boton {
+    width: auto;
+    min-height: 32px;
+    padding-inline: 11px;
+    border-radius: 8px;
+  }
+  .u-revisar-cliente > .u-revisar-pregunta,
+  .u-revisar-cliente > .u-revisar-mensaje {
+    grid-column: 2 / -1;
+  }
+}

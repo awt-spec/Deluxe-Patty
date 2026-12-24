@@ -81,7 +81,8 @@ export function anchosColumnas(cabecera: string[], filas: string[][]): number[] 
     const textos = [sinMarcas(h), ...celdas];
     const largo = Math.max(...celdas.map((t) => t.length), 0);
     const promedio = celdas.length ? celdas.reduce((s, t) => s + t.length, 0) / celdas.length : 0;
-    const palabra = Math.max(...textos.flatMap((t) => t.split(/\s+/)).map((p) => p.length));
+    // Un enlace se parte (`partirPalabra`): si pidiera todo su largo, dejaría a los montos de al lado sin campo.
+    const palabra = Math.max(...textos.flatMap((t) => t.split(/\s+/)).map((p) => Math.min(20, p.length)));
     // La cabecera corta cabe en una línea; la larga puede partirse en palabras.
     const cabeceraEntera = sinMarcas(h).length <= 14 ? sinMarcas(h).length : 0;
     // + 4: el relleno de la celda es fijo, no depende del texto.
@@ -92,6 +93,15 @@ export function anchosColumnas(cabecera: string[], filas: string[][]): number[] 
   let anchos = pesos.map((p) => Math.max(piso, (p / total) * 100));
   const suma = anchos.reduce((s, a) => s + a, 0);
   anchos = anchos.map((a) => (a / suma) * 100);
+  // Un monto no se parte («₡» en un renglón y «198.500.000» en otro): su columna lleva lo que mide, y lo ponen las que más tienen.
+  const faltan = cabecera.map((_, j) => {
+    const monto = Math.max(0, ...filas.flatMap((f) => (f[j] ?? "").match(/[₡$][\d.,]+/g) ?? []).map((m) => m.length));
+    return monto ? Math.max(0, 3 + 1.1 * monto - anchos[j]) : 0;
+  });
+  const sobran = anchos.map((a, j) => (faltan[j] ? 0 : Math.max(0, a - piso)));
+  const [falta, sobra] = [faltan, sobran].map((lista) => lista.reduce((s, x) => s + x, 0));
+  const pasan = Math.min(falta, sobra);
+  if (pasan) anchos = anchos.map((a, j) => a + (faltan[j] / falta) * pasan - (sobran[j] / sobra) * pasan);
   // Redondeo a una décima con el resto en la columna más ancha, para que sumen exactamente 100.
   const redondos = anchos.map((a) => Math.round(a * 10) / 10);
   const mayor = redondos.indexOf(Math.max(...redondos));
@@ -162,6 +172,10 @@ export function tamanoTitulo(titulo: string): number {
   if (n <= 110) return 23;
   return 19;
 }
+
+/** Un enlace o un nombre pegado, sin espacios, taparía lo de al lado y se saldría de la hoja: solo una palabra así de larga se parte. */
+export const PALABRA_LARGA = /\S{20,}/;
+export const partirPalabra = (palabra: string): string[] => (PALABRA_LARGA.test(palabra) ? (palabra.match(/.{1,8}/gu) ?? [palabra]) : [palabra]);
 
 /** Páginas de un PDF ya armado (cuenta los objetos /Type /Page, no /Pages). */
 export function contarPaginas(pdf: Buffer): number {

@@ -55,6 +55,35 @@ function esDeEjemplo(url: string): boolean {
   }
 }
 
+const VERSION: Record<TipoOpcion, string> = { original: "Original", mejorada: "Mejorada", amueblada: "Amueblada", limpia: "Limpia" };
+const ORDEN: TipoOpcion[] = ["original", "mejorada", "amueblada", "limpia"];
+
+export interface GrupoFoto {
+  /** Dirección de la foto original. */
+  original: string;
+  /** "Foto 3". */
+  nombre: string;
+  /** La que se usa al tocarla: la mejorada si la hay; una ilustrativa solo si se pide. */
+  mejor: OpcionFoto;
+  /** La original primero, cada una con cómo se llama aquí («Mejorada», «Amueblada 2»). */
+  versiones: (OpcionFoto & { version: string })[];
+}
+
+/** Las opciones juntas por foto de la casa: así se elige primero la foto y después cuál versión. */
+export function gruposDeFoto(opciones: OpcionFoto[]): GrupoFoto[] {
+  const porOriginal = new Map<string, OpcionFoto[]>();
+  for (const o of opciones) porOriginal.set(o.original, [...(porOriginal.get(o.original) ?? []), o]);
+  return [...porOriginal].map(([original, suyas]) => {
+    const enOrden = [...suyas].sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
+    const versiones = enOrden.map((o) => {
+      const iguales = enOrden.filter((x) => x.tipo === o.tipo);
+      return { ...o, version: iguales.length > 1 ? `${VERSION[o.tipo]} ${iguales.indexOf(o) + 1}` : VERSION[o.tipo] };
+    });
+    const base = suyas.find((o) => o.tipo === "original") ?? suyas[0];
+    return { original, nombre: base.nombre, mejor: suyas.find((o) => o.tipo === "mejorada") ?? base, versiones };
+  });
+}
+
 /** Una foto por foto de la casa, la mejor versión real (mejorada si la hay): la que usa el video por defecto. */
 export function mejoresReales(opciones: OpcionFoto[]): OpcionFoto[] {
   const vistas = new Set<string>();

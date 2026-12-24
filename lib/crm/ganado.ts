@@ -22,11 +22,6 @@ export function delMes<T>(lista: T[], clave: string, zona: string, fecha: (x: T)
   return lista.filter((x) => mesLocal(fecha(x), zona) === clave);
 }
 
-/** Los que caen en ese año local. */
-export function delAnio<T>(lista: T[], anio: number, zona: string, fecha: (x: T) => string | null | undefined): T[] {
-  return lista.filter((x) => mesLocal(fecha(x), zona)?.slice(0, 4) === String(anio));
-}
-
 /** Comisiones sumadas por moneda (dólares y colones nunca se mezclan). */
 export const comisiones = (lista: Cierre[]): Montos =>
   sumar(lista.map((c) => ({ monto: Number(c.cierre_comision ?? 0), moneda: monedaDe(c.cierre_moneda) })));

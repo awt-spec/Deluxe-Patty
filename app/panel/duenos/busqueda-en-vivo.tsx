@@ -16,7 +16,7 @@ import {
 // con lo que la extensión dice en cada consulta). Habla con la extensión por el mismo canal de la instalación
 // (window.postMessage a esta misma ventana y origen; el content script extension/panel.js valida y pasa la orden). La
 // página solo puede pedir estado, pausar, seguir, detener o buscar, sin parámetros; lo que vuelve se valida en
-// leerMensajeDeExtension. La forma está en vistas.tsx (VistaEnVivo).
+// leerMensajeDeExtension. La forma está en buscador.tsx (EnVivo).
 
 const CADA_MS = 2500;
 /** Un resultado (terminada, detenida, error) se sigue mostrando un rato. */

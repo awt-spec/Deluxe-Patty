@@ -8,6 +8,8 @@ export const PALETA_ADMIN = {
   fondo: "#f0f2f5",
   tarjeta: "#ffffff",
   linea: "#e1e5e8",
+  /** Borde de los campos: el mismo del panel, para que se vea dónde se escribe (3:1). */
+  campo: "#87949c",
   texto: "#111b21",
   suave: "#54656f",
   hover: "#f5f6f6",

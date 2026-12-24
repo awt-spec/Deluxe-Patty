@@ -1,0 +1,606 @@
+/* Anuncios de Encuentra24: la lista, la página de cada uno y la guía para publicarlo. Sin capa: ganan a las piezas del kit. */
+@layer legado, u-base, u-kit;
+
+/* ---- La foto de la casa ---- */
+.u-anuncios-foto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-anuncios-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Textos de una fila ---- */
+.u-anuncios-nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-anuncios-motivo {
+  font-size: var(--u-letra-chica);
+  line-height: 1.4;
+  color: var(--u-tinta-3);
+  text-wrap: pretty;
+}
+.u-anuncios-motivo[data-tono="rojo"],
+.u-anuncios-vence[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+.u-anuncios-motivo[data-tono="ambar"],
+.u-anuncios-vence[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-anuncios-motivo[data-tono="verde"] {
+  color: var(--u-verde-fuerte);
+}
+.u-anuncios-vence[data-tono] {
+  font-weight: 600;
+}
+.u-anuncios-segunda,
+.u-anuncios-monto {
+  display: block;
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-anuncios-monto {
+  white-space: nowrap;
+}
+/* Una comisión en colones puede ser más larga que su columna: se estira hacia la de al lado, que tiene espacio, y nunca se parte. */
+.u-anuncios-tabla .u-anuncios-monto {
+  margin-left: -24px;
+}
+
+/* ---- Arriba: qué hacer hoy y las cifras del mes ---- */
+.u-anuncios-tarea {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-lista > .u-anuncios-tarea:first-child {
+  border-top: 0;
+}
+/* Las casas sin anuncio, al final de «Qué hacer hoy» y aparte de lo pendiente. */
+.u-anuncios-sin {
+  border-top: 1px solid var(--u-borde);
+}
+.u-anuncios-tarea > .u-fila-texto,
+.u-anuncios-tabla .u-fila-texto {
+  grid-template-columns: minmax(0, 1fr);
+}
+.u-anuncios-cifras {
+  display: grid;
+  gap: 10px;
+}
+.u-anuncios-aclara {
+  font-size: var(--u-letra-mini);
+  line-height: 1.45;
+  color: var(--u-tinta-3);
+}
+@media (min-width: 900px) {
+  .u-anuncios-arriba .u-cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-rejilla.u-anuncios-sola {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-anuncios-sola .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Sin ancho para las dos, las cifras van en una fila debajo de lo que hay que hacer. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-rejilla.u-anuncios-arriba {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-anuncios-arriba .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- La tabla ---- */
+.u-anuncios-tabla {
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+/* El «⋯» de una fila se abre por encima de las demás: la caja no puede cortarlo. */
+.u-anuncios-tabla .u-tabla-caja {
+  overflow: visible;
+}
+.u-anuncios-cuantos {
+  display: block;
+  font-weight: 600;
+  color: var(--u-tinta);
+}
+.u-anuncios-cuantos[data-cero] {
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-anuncios-casa,
+.u-anuncios-cuando {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.u-anuncios-menu {
+  display: inline-flex;
+}
+@media (min-width: 900px) {
+  .u-anuncios-tabla {
+    /* Se acomoda a su propio ancho, no al de la ventana: el menú de la izquierda se abre y se cierra. Eso le da su propia capa, y
+       va por encima de lo que sigue para que no tape el «⋯» abierto. */
+    container: anuncios / inline-size;
+    position: relative;
+    z-index: 1;
+  }
+  .u-anuncios-tabla > .u-tarjeta-cabeza > .u-segmento {
+    flex: none;
+  }
+  .u-anuncios-tabla .u-tabla {
+    table-layout: fixed;
+  }
+  .u-anuncios-tabla .u-tabla-celda {
+    height: 70px;
+    overflow-wrap: anywhere;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(2) {
+    width: 142px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
+    width: 104px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
+    width: 96px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(5) {
+    width: 108px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+    width: 104px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
+    width: 178px;
+  }
+  .u-anuncios-tabla .u-tabla-titulo:nth-child(8) {
+    width: 64px;
+  }
+}
+/* Con menos espacio se esconde, en este orden, lo que también está en la página del anuncio: negociando (lo dice el diagnóstico), la
+   casa, las visitas y los cierres. */
+@media (min-width: 900px) {
+  @container anuncios (max-width: 1079px) {
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      display: none;
+    }
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):not(:first-child) {
+      padding-left: 8px;
+    }
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):not(:last-child) {
+      padding-right: 8px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(2) {
+      width: 132px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(3) {
+      width: 100px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(4) {
+      width: 92px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(6) {
+      width: 104px;
+    }
+    .u-anuncios-tabla .u-tabla-titulo:nth-child(7) {
+      width: 168px;
+    }
+  }
+  @container anuncios (max-width: 909px) {
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):nth-child(2) {
+      display: none;
+    }
+    .u-anuncios-tabla > .u-tarjeta-cabeza {
+      flex-wrap: wrap;
+    }
+    .u-anuncios-tabla > .u-tarjeta-cabeza > .u-tarjeta-titulos {
+      flex-basis: 100%;
+    }
+  }
+  @container anuncios (max-width: 799px) {
+    .u-anuncios-tabla :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(4), :nth-child(6)) {
+      display: none;
+    }
+  }
+}
+
+/* ---- La página de un anuncio ---- */
+@media (min-width: 900px) {
+  .u-anuncios > .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* En una ventana angosta, con el menú abierto, la columna de los clientes quedaba de un dedo: todo va en una. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .u-anuncios .u-rejilla[data-columnas="lateral"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.u-anuncios-clientes {
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
+}
+/* Todo lo que se sabe del cliente, sin cortarlo: la comisión va de última. */
+.u-anuncios-personas .u-fila-detalle {
+  white-space: normal;
+}
+.u-anuncios-consejo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.u-anuncios-consejo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-anuncios-ficha {
+  display: flex;
+  gap: 14px;
+}
+.u-anuncios-ficha .u-anuncios-foto {
+  width: 104px;
+  height: 78px;
+}
+.u-anuncios-ficha-texto {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+.u-anuncios-ficha-texto > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.u-anuncios-pasos {
+  display: grid;
+  gap: 12px;
+  counter-reset: paso;
+}
+.u-anuncios-pasos > li {
+  position: relative;
+  min-height: 24px;
+  padding-left: 36px;
+  counter-increment: paso;
+}
+.u-anuncios-pasos > li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: 13px;
+  font-weight: 700;
+}
+.u-anuncios-sugerencias {
+  display: grid;
+  gap: 10px;
+}
+.u-anuncios-sugerencias > li {
+  position: relative;
+  padding-left: 16px;
+}
+.u-anuncios-sugerencias > li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.6em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--u-verde);
+}
+.u-anuncios-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 12px 8px;
+}
+.u-anuncios-foto-orden {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  font-size: var(--u-letra-chica);
+  line-height: 1.3;
+  color: var(--u-tinta-2);
+}
+.u-anuncios-foto-caja {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-anuncios-foto-caja img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-anuncios-numero {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--u-verde);
+  color: #fff;
+  font-size: var(--u-letra-mini);
+}
+
+/* Centradas en su columna aunque no quepan en ella. */
+.u-anuncios .u-columnas-nombre {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---- El texto para copiar ---- */
+.u-anuncios-textos {
+  container: anuncios-textos / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-anuncios-idioma {
+  justify-self: start;
+}
+.u-anuncios-parte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+/* En una tarjeta angosta el nombre y su botón no caben juntos: el botón va debajo. */
+@container anuncios-textos (max-width: 270px) {
+  .u-anuncios-parte {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+.u-anuncios-parte + .u-anuncios-parte {
+  padding-top: 16px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-anuncios-parte-nombre {
+  font-weight: 650;
+}
+.u-anuncios-texto {
+  grid-column: 1 / -1;
+  color: var(--u-tinta-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.u-anuncios-texto[data-corto] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.u-anuncios-mas {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* ---- Las ventanas ---- */
+.u-anuncios-ventana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.u-anuncios-hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  padding: 18px 20px 24px;
+}
+.u-anuncios-hoja > * {
+  width: 100%;
+}
+.u-anuncios-hoja > a.u-boton {
+  width: auto;
+}
+.u-anuncios-cual {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.u-anuncios-plazos {
+  display: grid;
+  gap: 8px;
+}
+.u-boton.u-anuncios-plazo {
+  justify-content: space-between;
+  min-height: 48px;
+}
+.u-anuncios-hasta {
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+
+/* ---- La guía ---- */
+/* Ocupa lo mismo que las demás pantallas; lo que se lee no pasa de un renglón cómodo. */
+.u-anuncios-guia .u-anuncios-texto {
+  max-width: 100ch;
+}
+@media (min-width: 900px) {
+  .u-anuncios-guia .u-anuncios-fotos {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+}
+.u-anuncios-comprobar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.u-anuncios-comprobar > p {
+  flex: 1 1 260px;
+}
+.u-anuncios-despues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+@media (max-width: 899px) {
+  /* Lo que hay que hacer, la lista y después las cifras. */
+  .u-rejilla.u-anuncios-arriba {
+    display: contents;
+  }
+  .u-anuncios-lista {
+    order: 1;
+  }
+  .u-anuncios-cifras {
+    order: 2;
+  }
+  .u-anuncios > .u-anuncios-quitados {
+    order: 3;
+  }
+
+  /* Seis fechas se tocan debajo de la gráfica: quedan tres, con la de esta semana. */
+  .u-anuncios .u-columnas-nombre:nth-child(4n + 2) {
+    visibility: hidden;
+  }
+
+  /* El nombre, a todo lo ancho; debajo, qué pasa y su botón. */
+  .u-anuncios-tarea {
+    display: grid;
+    grid-template: "foto nombre nombre" auto "foto motivo boton" minmax(44px, auto) / 56px minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-block: 10px;
+  }
+  .u-anuncios-tarea > .u-fila-texto {
+    display: contents;
+  }
+  .u-anuncios-tarea > .u-anuncios-foto {
+    grid-area: foto;
+  }
+  .u-anuncios-tarea .u-tabla-principal-enlace {
+    grid-area: nombre;
+  }
+  .u-anuncios-tarea .u-anuncios-motivo {
+    grid-area: motivo;
+  }
+  .u-anuncios-tarea > .u-boton {
+    grid-area: boton;
+  }
+
+  /* «Abrir en Encuentra24» no cabe en la mitad de un teléfono angosto: cada botón toma lo que pide su texto. */
+  .u-anuncios .u-acciones-fijas > .u-boton {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+
+  /* El nombre y la etapa, arriba; lo demás, debajo y a todo lo ancho. */
+  .u-anuncios-personas .u-fila {
+    display: grid;
+    grid-template: "foto nombre etapa" auto "foto detalle detalle" auto / 36px minmax(0, 1fr) auto;
+    gap: 3px 12px;
+  }
+  .u-anuncios-personas .u-fila > .u-foto-redonda {
+    grid-area: foto;
+  }
+  .u-anuncios-personas .u-fila-texto {
+    display: contents;
+  }
+  .u-anuncios-personas .u-fila-titulo {
+    grid-area: nombre;
+  }
+  .u-anuncios-personas .u-fila-derecha {
+    grid-area: etapa;
+  }
+  .u-anuncios-personas .u-fila-detalle {
+    grid-area: detalle;
+  }
+
+  /* Con pocos anuncios no hace falta buscar: la lista empieza más arriba. Si llegó con un filtro puesto, se ve para poder quitarlo. */
+  .u-anuncios-pocos .u-tabla-barra:not(:has([data-puesto="si"])) {
+    display: none;
+  }
+  .u-anuncios-tabla .u-tabla-principal-enlace {
+    min-width: 0;
+  }
+  .u-anuncios-tabla .u-anuncios-nombre {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding-block: 11px;
+  }
+  .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila:has(> [data-tel="arriba"]) > .u-tabla-celda:first-child {
+    grid-area: 1 / 1;
+    padding: 0;
+  }
+  .u-anuncios-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {
+    grid-area: 1 / 2;
+    margin-right: -10px;
+  }
+  .u-anuncios-menu .u-menu-opcion {
+    min-height: 44px;
+  }
+  /* El «⋯» de la página, arriba a la derecha, a la altura de «‹ Anuncios». */
+  .u-cabecera:has(> .u-anuncios-menu-arriba) {
+    position: relative;
+  }
+  .u-anuncios-menu-arriba {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+  }
+  .u-anuncios-mas {
+    margin-block: -8px;
+  }
+}
+/* A 320 px, con la foto, al motivo le quedaban 60 y se partían las palabras. */
+@media (max-width: 344px) {
+  .u-anuncios-tarea {
+    grid-template: "nombre nombre" auto "motivo boton" minmax(44px, auto) / minmax(0, 1fr) auto;
+  }
+  .u-anuncios-tarea > .u-anuncios-foto {
+    display: none;
+  }
+  /* La pregunta del final no cabe en un renglón. */
+  .u-anuncios-tabla .u-tarjeta-pie .u-boton {
+    white-space: normal;
+    text-align: left;
+  }
+}

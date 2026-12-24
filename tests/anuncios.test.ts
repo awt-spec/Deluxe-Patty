@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { enlaceWhatsApp, extraerReferencia } from "../lib/anuncios/atribucion";
-import { armarReporte } from "../lib/anuncios/reporte";
+import { armarReporte, type AnuncioReporte } from "../lib/anuncios/reporte";
 import { avisarVencimientos } from "../lib/anuncios/vencimientos";
 import type { Cerebro } from "../lib/asistente/cerebro";
 import { SIN_CONSUMO } from "../lib/asistente/costo";
@@ -41,6 +41,34 @@ describe("armarReporte", () => {
     expect(texto).toContain("*Sin contactos: conviene mejorar foto principal, título o precio*\n• Lote Belén");
     expect(texto).toContain("• Lote Belén: vence en 3 días");
     expect(texto).not.toContain("Borrador");
+  });
+
+  it("a los de menos de dos semanas no los regaña, y de una casa ya vendida pide quitar el anuncio", () => {
+    const uno = (id: string, x: Partial<AnuncioReporte> = {}): AnuncioReporte => ({ ...base, id, titulo: id, referencia: id, estado: "activo", contactos_periodo: 0, publicado_en: "2026-09-01", ...x });
+    const texto = armarReporte(
+      [
+        uno("De hoy", { publicado_en: "2026-10-20" }),
+        uno("De 13 días", { publicado_en: "2026-10-07" }),
+        uno("De 14 días", { publicado_en: "2026-10-06" }),
+        uno("Vendida", { casa_estado: "vendida", contactos_periodo: 2, vence_en: "2026-10-22" }),
+        uno("Alquilada", { casa_estado: "alquilada", estado: "vencido", vence_en: "2026-10-01" }),
+        uno("Reservada", { casa_estado: "reservada", vence_en: "2026-10-20" }),
+      ],
+      "2026-10-20",
+    );
+    expect(texto.split("\n\n").slice(1, -1)).toEqual([
+      "*Traen contactos*\n• Vendida: 2 contactos",
+      "*Sin contactos: conviene mejorar foto principal, título o precio*\n• De 14 días\n• Reservada",
+      "*Recién publicados, todavía sin contactos: dales dos semanas*\n• De hoy\n• De 13 días",
+      "*Por vencer: renuévalos*\n• Reservada: vence hoy",
+      "*La casa ya se vendió o se alquiló: quita el anuncio de Encuentra24*\n• Vendida\n• Alquilada",
+    ]);
+  });
+
+  it("el que ya pasó su fecha está vencido, aunque falte marcarlo: no «vence hoy»", () => {
+    const texto = armarReporte([{ ...base, id: "1", titulo: "Casa Escazú", referencia: "A", estado: "activo", contactos_periodo: 1, vence_en: "2026-10-19" }], "2026-10-20");
+    expect(texto).toContain("*Vencidos*\n• Casa Escazú");
+    expect(texto).not.toContain("vence hoy");
   });
 
   it("sin anuncios publicados lo dice", () => {

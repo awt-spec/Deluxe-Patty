@@ -1,0 +1,227 @@
+@layer legado, u-base, u-kit;
+
+/* Apartar tiempo (apartar.tsx) y lo apartado (lo-apartado.tsx). Lo de Mi horario en general, en horario/horario.css. */
+
+.u-horario-apartar,
+.u-horario-entendi,
+.u-horario-botones {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.u-horario-botones[hidden] {
+  display: none;
+}
+
+/* --- Con botones: cuántos caben en un renglón depende de la tarjeta, no de la pantalla --- */
+.u-horario-botones {
+  container: botones / inline-size;
+}
+.u-horario-tira {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+/* Con menos, «Mañana» no cabía en un renglón. */
+@container botones (min-width: 600px) {
+  .u-horario-tira {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+.u-horario-o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-horario-o::before,
+.u-horario-o::after {
+  flex: 1;
+  height: 1px;
+  background: var(--u-borde);
+  content: "";
+}
+.u-horario-grupo {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.u-horario-grupo > legend {
+  margin-bottom: 8px;
+}
+/* Si las cinco no caben en un renglón, «Todo el día» va arriba y ninguna queda suelta abajo. */
+.u-horario-partes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.u-horario-partes > :first-child {
+  grid-column: 1 / -1;
+}
+@container botones (min-width: 500px) {
+  .u-horario-partes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container botones (min-width: 600px) {
+  .u-horario-partes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .u-horario-partes > :first-child {
+    grid-column: auto;
+  }
+}
+.u-horario-fechas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.u-horario-fechas > .u-campo {
+  flex: 0 1 180px;
+}
+
+/* --- El único botón --- */
+.u-horario-enviar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.u-horario-enviar > .u-nota {
+  flex: 1 1 100%;
+}
+.u-horario-enviar > .u-boton {
+  padding-block: 8px;
+  white-space: normal;
+}
+/* Como la barra de Agendar: en una pantalla bajita quedaba bajo el borde, con el aviso de las visitas que ya hay. No mueve nada al salir. */
+@media (min-width: 900px) {
+  .u-horario-enviar[data-fijo] {
+    position: sticky;
+    z-index: 27;
+    bottom: 16px;
+    margin: -9px;
+    padding: 8px;
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra-alta);
+  }
+}
+
+/* --- Esto entendí --- */
+.u-horario-cita {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
+  overflow-wrap: anywhere;
+}
+.u-horario-renglones > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-horario-renglon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.u-horario-renglon > .u-boton-icono {
+  margin-right: -8px;
+}
+.u-horario-supuesta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--u-tinta-2);
+}
+.u-horario-choque {
+  color: var(--u-ambar-tinta);
+}
+.u-horario-duda {
+  flex-direction: column;
+}
+.u-horario-listo {
+  align-items: center;
+  margin-bottom: 16px;
+}
+.u-horario-listo > .u-boton {
+  margin-left: auto;
+}
+
+/* --- Lo apartado --- */
+.u-horario-apartado {
+  padding: 12px var(--u-tarjeta-relleno);
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-horario-apartado:last-child {
+  border-bottom: 0;
+}
+.u-horario-apartado-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.u-horario-apartado-fila > .u-boton {
+  margin-right: -11px;
+}
+.u-horario-apartado-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.u-horario-demas {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  .u-horario-fechas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .u-horario-fechas[data-de="horas"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-horario-fechas > .u-boton {
+    justify-self: start;
+    margin-left: -13px;
+  }
+  .u-horario-apartado-fila > .u-boton {
+    margin-right: -13px;
+  }
+  /* A mano apenas hay algo escrito o elegido: dice qué va a guardar y qué falta. Antes no tapa los días. */
+  .u-horario-enviar[data-fijo] {
+    position: sticky;
+    z-index: 27;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 6px);
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-horario-enviar {
+    justify-content: center;
+    margin-inline: calc(8px - var(--u-tarjeta-relleno));
+    padding: 8px;
+    border: 1px solid var(--u-borde);
+    border-radius: 16px;
+    background: var(--u-superficie);
+  }
+  .u-horario-enviar > .u-boton {
+    flex: 1 1 100%;
+  }
+  /* Con el teclado abierto tapaba lo que se escribe: espera en su sitio, justo debajo, y vuelve al cerrarlo. */
+  html[data-teclado="abierto"] .u-horario-enviar {
+    position: static;
+  }
+}

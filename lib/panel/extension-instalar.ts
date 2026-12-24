@@ -103,15 +103,15 @@ export type Deteccion =
   /** `semanal`: si la búsqueda sola de cada semana está encendida (desde la 1.5.2; null si la versión no lo dice). */
   | { estado: "si"; version: string; conectada: boolean; corredor: string; semanal?: boolean | null };
 
-/** Lo que sabe el servidor (extension_conexiones y la última búsqueda). */
+/** Lo que sabe el servidor (extension_conexiones y la última búsqueda). `undefined` es «no se pudo leer», que no es «no hay». */
 export interface DelServidor {
-  conectada: boolean;
-  ultimaBusquedaDias: number | null;
+  conectada: boolean | undefined;
+  ultimaBusquedaDias: number | null | undefined;
 }
 
 export type EstadoExtension =
   | { tipo: "buscando" }
-  | { tipo: "conectada"; corredor: string; ultimaBusquedaDias: number | null }
+  | { tipo: "conectada"; corredor: string; ultimaBusquedaDias: number | null | undefined }
   | { tipo: "sin_conectar" }
   | { tipo: "no_instalada" }
   /** Instalada con el canal, pero hay una versión más nueva en el panel. */
@@ -119,15 +119,19 @@ export type EstadoExtension =
   /** El servidor la tiene conectada pero este navegador no la ve: versión anterior (sin canal) u otra computadora. */
   | { tipo: "vieja" }
   /** Sin poder mirar el navegador y sin conexión en el servidor. */
-  | { tipo: "sin_conectar_servidor" };
+  | { tipo: "sin_conectar_servidor" }
+  /** La página no la ve y el servidor no pudo leer si está conectada: no se dice que falte instalarla. */
+  | { tipo: "sin_leer" };
 
 export function estadoExtension(d: Deteccion, s: DelServidor, versionActual: string): EstadoExtension {
   if (d.estado === "buscando") return { tipo: "buscando" };
+  if (d.estado !== "si" && s.conectada === undefined) return { tipo: "sin_leer" };
   if (d.estado === "no_se_sabe") {
     return s.conectada ? { tipo: "conectada", corredor: "", ultimaBusquedaDias: s.ultimaBusquedaDias } : { tipo: "sin_conectar_servidor" };
   }
   if (d.estado === "no") return s.conectada ? { tipo: "vieja" } : { tipo: "no_instalada" };
-  const conectada = d.conectada && s.conectada;
+  // Si el servidor no lo pudo leer, vale lo que dice la extensión.
+  const conectada = d.conectada && s.conectada !== false;
   if (compararVersiones(d.version, versionActual) < 0) return { tipo: "nueva_version", version: versionActual, conectada };
   return conectada ? { tipo: "conectada", corredor: d.corredor, ultimaBusquedaDias: s.ultimaBusquedaDias } : { tipo: "sin_conectar" };
 }
@@ -138,7 +142,8 @@ export const instalada = (e: EstadoExtension) => e.tipo === "conectada" || e.tip
 /** Hay que actualizarla: el asistente corto de "versión anterior". */
 export const pideActualizar = (e: EstadoExtension) => e.tipo === "vieja" || e.tipo === "nueva_version";
 
-export function haceDias(n: number | null): string {
+export function haceDias(n: number | null | undefined): string {
+  if (n === undefined) return "no se pudo leer cuándo buscó";
   if (n === null) return "todavía no ha buscado";
   if (n <= 0) return "última búsqueda hoy";
   if (n === 1) return "última búsqueda ayer";

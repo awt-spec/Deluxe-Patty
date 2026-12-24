@@ -1,0 +1,908 @@
+/* La ficha de un cliente (app/panel/clientes/[id]/page.tsx). */
+@layer legado, u-base, u-kit;
+
+/* En fila y no en rejilla: dentro de una celda, lo que se queda arriba al bajar (la cabecera, las pestañas) no se queda. */
+.u-cliente {
+  /* Lo que ocupa el nombre de cada dato, a la izquierda. */
+  --rotulo: 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* A donde llevan los enlaces con ancla, sin que lo tape lo que se queda arriba. */
+.u-cliente :is(#juego, #cierre, #busca, #notas, #recordatorio, #recordatorio-dia, #historia, #anotar, #casas) {
+  scroll-margin-top: calc(var(--u-barra-alto) + 112px);
+}
+
+/* Las ventanas de la ficha se escriben con la misma letra que la página (contexto.tsx las pone fuera de ella). */
+.u-cliente-ventanas {
+  display: contents;
+  font-size: var(--u-letra);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Cabecera ---- */
+.u-cliente-cabeza {
+  display: grid;
+  align-items: center;
+  gap: 6px 12px;
+}
+.u-cliente-titulo {
+  grid-area: nombre;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.u-cliente-nombre {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.u-cliente-chip {
+  border-radius: 999px;
+  cursor: pointer;
+}
+.u-cliente-chip > .u-chip {
+  gap: 5px;
+  padding-right: 6px;
+}
+.u-cliente-chip:hover > .u-chip {
+  box-shadow: inset 0 0 0 1px var(--tono);
+}
+.u-cliente-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.u-cliente-cabeza > .u-menu {
+  grid-area: etapa;
+}
+.u-cliente-cabeza > .u-cliente-chips {
+  grid-area: chips;
+  flex-wrap: nowrap;
+}
+.u-cliente-apoyo {
+  grid-area: contacto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.u-cliente-contacto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Si un correo largo baja de renglón, los enlaces no quedan pegados. */
+  row-gap: 6px;
+  min-width: 0;
+  margin-left: -14px;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  /* El punto de lo que cae al principio de un renglón no separa nada: queda en el margen, que no se ve. */
+  clip-path: inset(-6px -6px -6px 9px);
+}
+.u-cliente-contacto-dato {
+  position: relative;
+  margin-left: 14px;
+}
+.u-cliente-contacto-dato::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -8.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--u-gris);
+}
+a.u-cliente-contacto-dato:hover {
+  color: var(--u-verde-fuerte);
+}
+.u-cliente-acciones {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+/* Un enlace a WhatsApp no lleva `data-tipo`: así se ve como el botón principal que es. */
+.u-cliente-principal {
+  background: var(--u-verde);
+  border-color: var(--u-verde);
+  color: #fff;
+}
+.u-cliente-principal:hover {
+  background: var(--u-verde-fuerte);
+  border-color: var(--u-verde-fuerte);
+}
+.u-cliente-porque {
+  max-width: 280px;
+  padding: 2px 6px 8px;
+}
+.u-cliente-razones {
+  display: grid;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: var(--u-letra-chica);
+}
+.u-cliente-razon {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+}
+.u-cliente-razon::before {
+  content: "•";
+  color: var(--u-tinta-3);
+}
+
+@media (min-width: 900px) {
+  .u-cliente-migas {
+    flex-wrap: nowrap;
+    margin-bottom: -14px;
+  }
+  /* Un nombre sin fin se corta aquí en vez de ensanchar la pantalla: entero está en «Quién es». */
+  .u-cliente-migas > .u-miga:first-child {
+    flex: none;
+  }
+  .u-cliente-migas > .u-miga:last-child {
+    min-width: 0;
+  }
+  .u-cliente-cabeza {
+    position: sticky;
+    z-index: 20;
+    top: var(--u-barra-alto);
+    /* Con quién, entero; debajo, cómo hablarle y lo que se puede hacer. */
+    grid-template: "nombre etapa chips ." auto "contacto contacto contacto contacto" auto / minmax(0, max-content) auto auto 1fr;
+    padding-block: 10px 12px;
+    /* El fondo y la raya, de lado a lado de la pantalla: lo que pasa por debajo al bajar no se ve a los costados. */
+    border-image: linear-gradient(var(--u-fondo) calc(100% - 1px), var(--u-borde) 0) fill 0 / 0 / 0 100vw;
+  }
+}
+/* Lo justo para que quepa todo: los dibujos de los botones son lo primero que sobra. */
+@media (min-width: 900px) and (max-width: 1599px) {
+  .u-cliente-acciones > .u-boton > svg {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1359px) {
+  .u-cliente-contacto-correo {
+    display: none;
+  }
+}
+/* Con la ventana muy angosta el teléfono y las acciones no caben juntos: van uno debajo del otro. */
+@media (min-width: 900px) and (max-width: 959px) {
+  .u-cliente-apoyo {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---- Las partes ---- */
+.u-cliente-tarjetas,
+.u-cliente-ahora {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-cliente-seccion {
+  min-width: 0;
+}
+.u-cliente-pestanas-inicio {
+  display: block;
+  height: 0;
+}
+@media (min-width: 900px) {
+  .u-cliente-cuerpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+    align-items: start;
+  }
+  .u-cliente-medio,
+  .u-cliente-lado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+  }
+}
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-cliente-cuerpo {
+    grid-template-columns: minmax(0, 1fr) 284px;
+  }
+  /* Sale en «Quién es». */
+  .u-cliente-contacto-llego {
+    display: none;
+  }
+  .u-cliente-filtros > .u-segmento-opcion {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 1360px) {
+  .u-cliente-cuerpo {
+    grid-template-columns: 280px minmax(0, 1fr) 316px;
+  }
+  .u-cliente-lado {
+    display: contents;
+  }
+  .u-cliente-s-quien {
+    grid-area: 1 / 1;
+  }
+  .u-cliente-medio {
+    grid-area: 1 / 2;
+  }
+  .u-cliente-s-casas {
+    grid-area: 1 / 3;
+  }
+}
+@media (min-width: 1600px) {
+  .u-cliente-cuerpo {
+    grid-template-columns: 320px minmax(0, 1fr) 380px;
+  }
+}
+
+/* ---- Qué sigue ---- */
+.u-cliente-pasos {
+  display: grid;
+}
+.u-cliente-paso {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-pasos > .u-cliente-paso:first-child,
+.u-tarjeta-cuerpo > .u-cliente-paso:first-child {
+  padding-top: 10px;
+  border-top: 0;
+}
+.u-cliente-paso-texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.u-cliente-paso-que {
+  font-weight: 650;
+}
+.u-cliente-paso-detalle {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-cliente-paso-detalle > .u-cliente-tono + .u-cliente-paso-sobre::before {
+  content: " · ";
+}
+.u-cliente-tono {
+  font-weight: 600;
+}
+.u-cliente-tono[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+.u-cliente-tono[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-cliente-tono[data-tono="verde"] {
+  color: var(--u-verde-fuerte);
+}
+.u-cliente-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-cliente-paso-texto > .u-cliente-botones,
+.u-cliente-paso-texto > .u-cliente-recordar {
+  margin-top: 7px;
+}
+.u-cliente-ahora-que {
+  display: grid;
+  gap: 12px;
+  padding: 12px var(--u-tarjeta-relleno) 16px;
+  background: var(--u-verde-suave);
+}
+.u-cliente-ahora-que > .u-cliente-paso-que {
+  display: flex;
+  gap: 8px;
+  color: var(--u-verde-fuerte);
+}
+.u-cliente-ahora-que > .u-cliente-paso-que > svg {
+  flex: none;
+  margin-top: 1px;
+}
+.u-cliente-recordar {
+  display: grid;
+  gap: 10px;
+}
+.u-cliente-recordar-dia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+/* ---- Lo que está en juego y cómo cerró ---- */
+.u-cliente-juego-casa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.u-cliente-juego-foto,
+.u-cliente-casa-foto {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--u-gris);
+}
+.u-cliente-juego-foto {
+  width: 96px;
+  height: 72px;
+}
+.u-cliente-juego-foto > img,
+.u-cliente-casa-foto > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-cliente-juego-texto {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.u-cliente-casa-titulo {
+  font-weight: 600;
+}
+.u-cliente-casa-titulo:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Del precio que piden a lo que gana ella. */
+.u-cliente-ida-marco {
+  container: ida / inline-size;
+}
+.u-cliente-ida {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+}
+.u-cliente-punto {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.u-cliente-punto + .u-cliente-punto {
+  border-left: 1px solid var(--u-borde);
+}
+.u-cliente-punto-monto {
+  font-size: clamp(15px, 3.4cqi, 17px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.u-cliente-punto-detalle {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+}
+.u-cliente-punto-falta {
+  color: var(--u-tinta-3);
+}
+.u-cliente-punto[data-tuya] {
+  border-radius: 0 9px 9px 0;
+  background: var(--u-verde-suave);
+}
+.u-cliente-punto[data-tuya] > * {
+  color: var(--u-verde-fuerte);
+}
+/* Donde tres montos en colones no caben a lo ancho, uno por renglón: ningún monto se parte. */
+@container ida (max-width: 439px) {
+  .u-cliente-ida {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-cliente-punto {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1px 12px;
+  }
+  .u-cliente-punto + .u-cliente-punto {
+    border-top: 1px solid var(--u-borde);
+    border-left: 0;
+  }
+  .u-cliente-punto-monto {
+    font-size: 16px;
+  }
+  .u-cliente-punto-detalle {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  .u-cliente-punto[data-tuya] {
+    border-radius: 0 0 9px 9px;
+  }
+}
+.u-cliente-grupo {
+  display: grid;
+  gap: 2px;
+}
+.u-cliente-renglones {
+  display: grid;
+}
+.u-cliente-renglon {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 32px;
+  padding: 4px 0;
+}
+.u-cliente-renglon + .u-cliente-renglon {
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-renglon-medio,
+.u-cliente-renglon > .u-enlace {
+  flex: 1;
+  min-width: 0;
+}
+.u-cliente-renglon > .u-suave {
+  margin-left: auto;
+  font-size: var(--u-letra-chica);
+}
+
+/* ---- Lo que busca ---- */
+.u-cliente-dato {
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-dato:first-child {
+  border-top: 0;
+}
+.u-cliente-dato-cabeza {
+  display: grid;
+  grid-template-columns: var(--rotulo) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 7px var(--u-tarjeta-relleno);
+}
+.u-cliente-dato-cabeza:hover {
+  background: var(--u-pasar);
+}
+.u-cliente-dato-cabeza:focus-visible {
+  outline-offset: -3px;
+}
+.u-cliente-dato-cabeza > svg {
+  color: var(--u-gris);
+}
+.u-cliente-dato-valor {
+  font-weight: 600;
+}
+.u-cliente-dato-valor[data-falta] {
+  color: var(--u-tinta-3);
+  font-weight: 400;
+}
+.u-cliente-dato-cuerpo {
+  padding: 4px var(--u-tarjeta-relleno) 16px;
+}
+.u-cliente-dato:last-child > .u-cliente-dato-cabeza {
+  border-radius: 0 0 var(--u-radio) var(--u-radio);
+}
+.u-cliente-respuesta {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.u-cliente-respuesta > .u-campo {
+  width: 100%;
+}
+.u-cliente-preguntas {
+  display: grid;
+  gap: 16px;
+}
+.u-cliente-pregunta {
+  display: grid;
+  gap: 8px;
+}
+
+/* ---- Notas, recordatorio y quién es ---- */
+.u-cliente-notas {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.u-cliente-notas-caja {
+  width: 100%;
+}
+/* Lo que ella escribió se ve entero. */
+.u-cliente-notas-caja .u-entrada {
+  field-sizing: content;
+  max-height: 320px;
+}
+.u-cliente-recordatorio-que {
+  font-weight: 600;
+}
+.u-cliente-cambiar[open] > summary {
+  margin-bottom: 12px;
+}
+.u-cliente-quien-dato {
+  display: grid;
+  grid-template-columns: var(--rotulo) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-quien-dato:first-child {
+  border-top: 0;
+}
+.u-cliente-quien-dato:last-child {
+  padding-bottom: 14px;
+}
+.u-cliente-quien-que {
+  min-width: 0;
+  font-weight: 600;
+}
+.u-cliente-abajo {
+  display: block;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+}
+/* Dentro de un texto, un enlace es parte de él. */
+.u-cliente :is(.u-cliente-quien-que, .u-cliente-abajo, .u-dato-valor) > .u-enlace {
+  display: inline;
+  font-size: inherit;
+}
+.u-cliente-renglon > .u-enlace {
+  font-size: inherit;
+}
+
+/* ---- Historia ---- */
+.u-cliente-anotar-caja {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-cliente-anotar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 8px;
+}
+.u-cliente-anotar > * {
+  grid-column: 1 / -1;
+}
+.u-cliente-anotar-texto .u-entrada {
+  min-height: 40px;
+  padding-block: 9px;
+}
+.u-cliente-anotar-hoja {
+  gap: 18px;
+  padding: 18px 20px 24px;
+}
+.u-cliente-anotar-hoja .u-cliente-anotar-texto .u-entrada {
+  min-height: 96px;
+}
+/* En la ficha, el botón va junto a la caja; en la hoja del teléfono, abajo de todo y ancho. */
+.u-cliente-anotar:not(.u-cliente-anotar-hoja) > .u-cliente-anotar-texto {
+  grid-area: 1 / 1;
+}
+.u-cliente-anotar:not(.u-cliente-anotar-hoja) > .u-cliente-anotar-boton {
+  grid-area: 1 / 2;
+  min-height: 40px;
+}
+/* La fecha se queda a la derecha aunque lo que pasó ocupe dos renglones. */
+.u-cliente .u-tiempo-cabeza {
+  flex-wrap: nowrap;
+}
+.u-cliente a.u-tiempo-titulo:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-cliente-filtros {
+  justify-self: start;
+}
+.u-cliente-mas {
+  justify-self: start;
+}
+
+/* ---- Visitas y casas ---- */
+.u-cliente-visitas,
+.u-cliente-casas {
+  display: grid;
+}
+.u-cliente-visita {
+  display: grid;
+  gap: 3px;
+  padding: 11px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-visitas > .u-cliente-visita:first-child {
+  border-top: 0;
+}
+.u-cliente-visita > .u-cliente-botones {
+  margin-top: 6px;
+}
+.u-cliente-visita-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.u-cliente-visita-cuando {
+  font-weight: 650;
+}
+.u-cliente-visita-cuando:hover {
+  color: var(--u-verde-fuerte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-cliente-casa {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px 12px;
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-cliente-casas:first-child > .u-cliente-casa:first-child {
+  border-top: 0;
+}
+.u-cliente-casa-texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.u-cliente-casa-dijo {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-cliente-casa-botones {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u-cliente-casas-titulo {
+  padding: 14px var(--u-tarjeta-relleno) 10px;
+  border-top: 1px solid var(--u-borde);
+  font-weight: 600;
+}
+.u-cliente-casas-titulo > .u-suave {
+  font-weight: 400;
+}
+.u-cliente-ver {
+  margin: 4px var(--u-tarjeta-relleno) 14px;
+}
+.u-cliente-nada {
+  padding: 10px var(--u-tarjeta-relleno) 16px;
+}
+
+@media (max-width: 899px) {
+  .u-cliente {
+    --rotulo: 78px;
+    gap: var(--u-hueco);
+  }
+  .u-cliente-tarjetas,
+  .u-cliente-ahora {
+    gap: var(--u-hueco);
+  }
+  /* Cada renglón reparte su ancho: lo que ocupan los de abajo no le quita sitio al nombre. */
+  .u-cliente-cabeza {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 6px;
+    padding-left: 36px;
+  }
+  .u-cliente-titulo {
+    flex: 1 1 50%;
+  }
+  .u-cliente-apoyo {
+    order: 1;
+  }
+  .u-cliente-cabeza > .u-cliente-chips {
+    order: 2;
+  }
+  /* Aquí el nombre no se corta en el primer renglón: ocupa dos. */
+  .u-cliente-nombre {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 20px;
+    white-space: normal;
+  }
+  .u-cliente-volver {
+    position: absolute;
+    top: 0;
+    left: -14px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--u-verde-fuerte);
+  }
+  .u-cliente-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* Los chips están a la derecha: su lista se abre hacia adentro. */
+  .u-cliente-cabeza .u-menu-caja {
+    right: 0;
+    left: auto;
+  }
+  .u-cliente-contacto {
+    font-size: var(--u-letra);
+  }
+  .u-cliente-contacto > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (max-width: 379px) {
+    /* Teléfono, compra o alquila e interés, en un solo renglón también aquí. */
+    .u-cliente-contacto {
+      font-size: var(--u-letra-chica);
+    }
+    .u-cliente-chips {
+      gap: 4px;
+    }
+    .u-cliente-chips .u-chip {
+      padding-inline: 7px;
+    }
+  }
+
+  /* Todo en una sola columna, en el orden en que sirve; lo de cada pestaña, debajo de las pestañas. */
+  .u-cliente-cuerpo,
+  .u-cliente-medio,
+  .u-cliente-lado {
+    display: contents;
+  }
+  .u-cliente-ahora {
+    order: 1;
+  }
+  .u-cliente-pestanas-inicio,
+  .u-cliente-pestanas {
+    order: 2;
+  }
+  .u-cliente-s-juego {
+    order: 3;
+  }
+  .u-cliente-s-quien {
+    order: 4;
+  }
+  .u-cliente-s-historia,
+  .u-cliente-s-casas {
+    order: 5;
+  }
+  .u-cliente > .u-acciones-fijas {
+    order: 6;
+  }
+  .u-cliente-cuerpo[data-ver="resumen"] .u-cliente-seccion:not([data-tab="resumen"]),
+  .u-cliente-cuerpo[data-ver="historia"] .u-cliente-seccion:not([data-tab="historia"]),
+  .u-cliente-cuerpo[data-ver="casas"] .u-cliente-seccion:not([data-tab="casas"]) {
+    display: none;
+  }
+  .u-cliente-pestanas-inicio {
+    margin-bottom: calc(-1 * var(--u-hueco));
+    scroll-margin-top: var(--u-barra-alto);
+  }
+  .u-cliente-pestanas {
+    position: sticky;
+    z-index: 20;
+    top: var(--u-barra-alto);
+    margin: 0;
+    border-image: linear-gradient(var(--u-fondo) calc(100% - 1px), var(--u-borde) 0) fill 0 / 0 / 0 100vw;
+  }
+  .u-cliente-pestanas > .u-pestana {
+    flex: 1;
+    justify-content: center;
+  }
+  .u-cliente :is(#juego, #cierre, #busca, #notas, #recordatorio, #recordatorio-dia, #historia, #anotar, #casas) {
+    scroll-margin-top: calc(var(--u-barra-alto) + 60px);
+  }
+
+  .u-cliente-antes {
+    display: grid;
+    gap: 8px;
+  }
+  .u-cliente-antes-renglon {
+    display: grid;
+    grid-template-columns: var(--rotulo) minmax(0, 1fr);
+    gap: 10px;
+  }
+  /* Es un repaso: lo entero está en la Historia y en las notas. */
+  .u-cliente-antes-que {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  /* El menú de un paso se abre dentro de la tarjeta, no fuera de la pantalla. */
+  .u-cliente-paso-botones {
+    position: relative;
+  }
+  .u-cliente-paso-botones > .u-menu {
+    position: static;
+  }
+
+  .u-cliente-dato-cabeza {
+    min-height: 48px;
+  }
+  /* Se tocan sin apuntar: 44 px de alto, sin separar los renglones. */
+  .u-cliente-casa-titulo,
+  .u-cliente-visita-cuando {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin-block: -7px;
+    padding-block: 5px;
+  }
+  .u-cliente-quien-dato {
+    padding-block: 11px;
+  }
+  .u-cliente :is(.u-cliente-quien-que, .u-dato-valor) > .u-enlace {
+    display: block;
+    width: fit-content;
+    min-height: 0;
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+  /* Dos datos cortos: cada uno del ancho de su nombre. */
+  .u-cliente-cierre-datos > .u-datos {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  /* Los cinco filtros a la vista. */
+  .u-cliente-filtros {
+    display: flex;
+    justify-self: stretch;
+    gap: 0;
+  }
+  .u-cliente-filtros > .u-segmento-opcion {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+  }
+  /* Se toca con holgura sin separar los renglones. */
+  .u-cliente a.u-tiempo-titulo {
+    margin-block: -11px;
+    padding-block: 11px;
+  }
+  .u-cliente-visita-cuando {
+    min-width: 44px;
+  }
+  .u-cliente-casa {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .u-cliente-casa-foto {
+    width: 64px;
+    height: 48px;
+  }
+
+  /* Lo de abajo se abre hacia arriba. */
+  .u-cliente > .u-acciones-fijas .u-menu-caja {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+  .u-cliente > .u-acciones-fijas > * {
+    flex: 1 1 auto;
+  }
+  .u-cliente > .u-acciones-fijas > .u-menu {
+    flex: none;
+  }
+  .u-cliente > .u-acciones-fijas .u-boton {
+    gap: 5px;
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .u-cliente > .u-acciones-fijas > .u-boton > svg {
+    display: none;
+  }
+}

@@ -48,6 +48,44 @@ export function historialValido(h: unknown): TurnoChat[] {
     .map((t) => ({ autor: t.autor, texto: t.texto.slice(0, MAX_PEDIDO) }));
 }
 
+/** Lo que se luce de una casa, en el orden en que conviene nombrarlo. */
+const LUCES: [RegExp, string][] = [
+  [/piscina|alberca/i, "la piscina"],
+  [/vista/i, "la vista"],
+  [/terraza/i, "la terraza"],
+  [/jard[ií]n/i, "el jardín"],
+  [/rancho/i, "el rancho"],
+  [/balc[oó]n/i, "el balcón"],
+  [/cocina/i, "la cocina"],
+];
+
+/** Lo que se puede pedir en esa casa y en esa cuenta. */
+export interface AlcanceChat {
+  /** Fotos que se pueden usar: con una sola no hay otra que elegir. */
+  fotos?: number;
+  /** false: la cuenta no puede hacer imágenes con IA. */
+  imagenesConIA?: boolean;
+  /** En la demostración nadie mira las fotos: se piden por su número. */
+  demo?: boolean;
+}
+
+/** Ideas para tocar en el chat, con lo que esa casa tiene (a un lote no se le amuebla la sala) y lo que de verdad se puede hacer. */
+export function sugerenciasDe(pestana: PestanaChat, casa: { tipo: string; titulo: string; amenidades: string[] }, { fotos = 2, imagenesConIA = true, demo = false }: AlcanceChat = {}): string[] {
+  const dicho = [...casa.amenidades, casa.titulo].join(" · ");
+  const vivienda = casa.tipo === "casa" || casa.tipo === "apartamento";
+  const luce = LUCES.find(([re]) => re.test(dicho))?.[1] ?? (vivienda ? "la fachada" : "la ubicación");
+  const vista = luce === "la ubicación" ? "la entrada" : luce;
+  const hayOtra = fotos > 1;
+  if (pestana === "imagen") {
+    // Sin IA de imágenes solo queda elegir la foto: se ofrecen varias.
+    const cuales = imagenesConIA ? [vista] : [...new Set([vista, "la entrada", vivienda ? "la cocina" : "el frente"])];
+    const elegir = !hayOtra ? [] : demo ? ["Usa la foto 2"] : cuales.map((x) => `Usa la foto ${x.startsWith("el ") ? `del ${x.slice(3)}` : `de ${x}`}`);
+    return [...elegir, ...(imagenesConIA ? ["Quita el carro", ...(vivienda ? ["Amuebla la sala estilo moderno"] : []), "Mejora esta foto"] : [])];
+  }
+  if (pestana === "video") return ["Hazlo de 15 segundos", ...(hayOtra ? [`Pon ${demo ? "la foto 2" : vista} de primera`] : []), "Cámbialo a estilo Moderno", "Hazlo cuadrado"];
+  return ["Hazlo más corto", `Resalta ${luce}`, "Ponlo en inglés", ...(vivienda ? ["Agrégale que acepta mascotas"] : ["Quítale los hashtags"])];
+}
+
 // --- Fotos con id corto ----------------------------------------------------------------------------
 
 /** Foto de la casa con el id corto que ve el modelo ("F1", "F2"…). */
@@ -66,6 +104,18 @@ export const MAX_FOTOS_CHAT = 20;
 
 export function fotosParaChat(opciones: OpcionFoto[]): FotoChat[] {
   return opciones.slice(0, MAX_FOTOS_CHAT).map((o, i) => ({ id: `F${i + 1}`, url: o.url, nombre: o.nombre, ilustrativa: o.ilustrativa, tipo: o.tipo, original: o.original }));
+}
+
+/**
+ * La foto que se nombra por el número que se ve en pantalla («la foto 3», «la foto 2 amueblada»), que no es el del id corto cuando
+ * hay mejoradas o ilustrativas. Sin decir cuál versión, la misma que se elige al tocarla: la mejorada si la hay.
+ */
+function fotoNombrada(pedido: string, fotos: FotoChat[]): { dicha: string; foto: FotoChat | null; resto: string } | null {
+  const m = /\bfoto\s*(\d{1,2})\b(?:\s+(original|mejorada|amueblada|limpia)\b)?/.exec(pedido);
+  if (!m) return null;
+  const nombre = `Foto ${Number(m[1])}`;
+  const de = (tipo: string) => fotos.find((f) => f.tipo === tipo && (f.nombre === nombre || f.nombre.startsWith(`${nombre} `))) ?? null;
+  return { dicha: m[0].replace(/\s+/g, " "), foto: m[2] ? de(m[2]) : (de("mejorada") ?? de("original")), resto: pedido.replace(m[0], " ") };
 }
 
 const fotoPorId = (fotos: FotoChat[], id: unknown) => {
@@ -212,7 +262,9 @@ export function normalizarVideo(crudas: unknown, estado: EstadoVideo, fotos: Fot
         if (escena?.tipo === "foto") nueva = { op, escena: escena.id };
         else if (escena?.tipo === "datos") nueva = { op: "quitar_datos" };
         else if (foto) {
-          const conEsa = estado.escenas.find((e) => e.tipo === "foto" && e.foto?.url === foto.url);
+          const deFoto = estado.escenas.filter((e) => e.tipo === "foto");
+          // La misma foto puede estar en el video en otra versión (la mejorada, por ejemplo).
+          const conEsa = deFoto.find((e) => e.foto?.url === foto.url) ?? deFoto.find((e) => fotos.find((f) => f.url === e.foto?.url)?.original === foto.original);
           if (conEsa) nueva = { op, escena: conEsa.id };
         }
         break;
@@ -524,14 +576,21 @@ export function vetoImagen(texto: string): string | null {
  * En la demo no se gasta IA: el código entiende pedidos simples y devuelve las mismas operaciones que daría el
  * modelo (y pasan por la misma validación).
  */
-export function interpretarDemo(pestana: "video" | "imagen", pedido: string, estado: { escenas?: Escena[] }): { respuesta: string; operaciones: OperacionCruda[] } {
+export function interpretarDemo(
+  pestana: "video" | "imagen",
+  pedido: string,
+  estado: { escenas?: Escena[]; fotos?: FotoChat[] },
+): { respuesta: string; operaciones: OperacionCruda[] } {
   const t = sinTildes(pedido);
   const ops: OperacionCruda[] = [];
+  const nombrada = fotoNombrada(t, estado.fotos ?? []);
+  if (nombrada && !nombrada.foto) return { respuesta: `(Demostración) En esta casa no hay ${nombrada.dicha}.`, operaciones: [] };
   if (pestana === "imagen") {
-    const foto = /\bfoto\s*(\d{1,2})\b/.exec(t);
-    const ref = foto ? `F${foto[1]}` : null;
-    if (/\bmejora/.test(t)) ops.push({ op: "mejorar_foto", foto: ref });
-    else if (/\bamuebl|\bmuebles?\b|\bdecora/.test(t)) ops.push({ op: "amueblar", foto: ref, valor: ESTILOS_MUEBLES.find((e) => t.includes(e)) ?? "moderno" });
+    const ref = nombrada?.foto?.id ?? null;
+    // «Usa la foto 2 amueblada» es elegirla, no volver a amueblarla.
+    const que = nombrada?.resto ?? t;
+    if (/\bmejora/.test(que)) ops.push({ op: "mejorar_foto", foto: ref });
+    else if (/\bamuebl|\bmuebles?\b|\bdecora/.test(que)) ops.push({ op: "amueblar", foto: ref, valor: ESTILOS_MUEBLES.find((e) => t.includes(e)) ?? "moderno" });
     else if (/\b(quita|borra|elimina|saca)\w*\s+(.+)/.test(t)) ops.push({ op: "quitar_objetos", foto: ref, texto: /\b(?:quita|borra|elimina|saca)\w*\s+(.+)/.exec(t)![1] });
     else if (ref) ops.push({ op: "elegir_foto", foto: ref });
     return { respuesta: ops.length ? "(Demostración) Listo, eso haría." : "(Demostración) Aquí entiendo pedidos como «usa la foto 2», «mejora la foto», «quita el carro» o «amuebla la sala»." , operaciones: ops };
@@ -545,11 +604,18 @@ export function interpretarDemo(pestana: "video" | "imagen", pedido: string, est
   if (estilo) ops.push({ op: "estilo", valor: estilo });
   if (/cuadrad/.test(t)) ops.push({ op: "formato", valor: "cuadrado" });
   else if (/vertical|historia|reel/.test(t)) ops.push({ op: "formato", valor: "vertical" });
-  const quitar = /(?:quita|borra|elimina|saca)\w*\s+(?:la\s+)?(?:escena|foto)\s*(\d{1,2})/.exec(t);
+  const quitar = /(?:quita|borra|elimina|saca)\w*\s+(?:la\s+)?escena\s*(\d{1,2})/.exec(t);
   if (quitar) ops.push({ op: "quitar_escena", escena: `E${quitar[1]}` });
+  else if (nombrada?.foto) {
+    const foto = nombrada.foto.id;
+    if (/\b(quita|borra|elimina|saca)/.test(t)) ops.push({ op: "quitar_escena", foto });
+    else if (/\b(primer[ao]?|portada|inicio|principio)\b/.test(t)) ops.push({ op: "portada", foto });
+    else if (/\b(agrega|anad|pon|mete|suma)/.test(t)) ops.push({ op: "agregar_foto", foto });
+  }
   if (/sin (los )?datos|quita (los )?datos/.test(t)) ops.push({ op: "quitar_datos" });
   else if (/(pon|agrega)\w* (los )?datos/.test(t)) ops.push({ op: "poner_datos" });
-  if (/como estaba|de nuevo|desde cero|original/.test(t)) ops.push({ op: "restaurar" });
+  // «Quita la foto 2 original» habla de una versión de la foto, no de volver al video del principio.
+  if (/como estaba|de nuevo|desde cero|original/.test(nombrada?.resto ?? t)) ops.push({ op: "restaurar" });
   return {
     respuesta: ops.length
       ? "(Demostración) Listo."

@@ -1,384 +1,213 @@
-/* Dueños directos (app/panel/duenos): la tarjeta de la extensión, la búsqueda en vivo, el embudo y las tarjetas de
-   dueños. Mismo lenguaje que el panel lateral de la extensión 1.5 (aro, palabra de estado, anillo de avance, pasos con
-   hora) con la paleta clara de WhatsApp del panel. Contraste AA sobre blanco y sobre los fondos claros. */
+/* Dueños directos: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
 
-.marco.tema main .dd-pagina {
-  --dd-texto: #111b21;
-  --dd-suave: #4f5f68;
-  --dd-borde: #e2e8e5;
-  --dd-borde-fuerte: #cdd6d2;
-  --dd-tarjeta-2: #f7f9f8;
-  --dd-verde: #008069;
-  --dd-verde-texto: #00664f;
-  --dd-verde-claro: #e6f4ee;
-  --dd-verde-borde: #bfe3d4;
-  --dd-ambar: #c27c00;
-  --dd-ambar-texto: #8a5300;
-  --dd-ambar-claro: #fff5e0;
-  --dd-ambar-borde: #f0d39a;
-  --dd-azul-texto: #1d4f91;
-  --dd-azul-claro: #e8f0fb;
-  --dd-alerta-texto: #a8231a;
-  --dd-alerta-claro: #fdf0ee;
-  --dd-gris: #8696a0;
-  --dd-sombra: 0 1px 2px rgb(17 27 33 / 4%), 0 8px 24px -8px rgb(17 27 33 / 12%);
-  min-width: 0;
+.u-duenos-todo {
+  display: contents;
+}
+.u-duenos .u-cabecera-acciones {
+  flex: none;
+}
+/* Con una búsqueda corriendo no hay botón arriba: que no quede su hueco. */
+.u-duenos .u-cabecera-acciones > :empty {
+  display: none;
 }
 
-/* --- Palabra de estado (como en el panel lateral) --------------------------------------------------- */
-
-.marco.tema main .dd-palabra {
+/* ---- La búsqueda: una línea; si falta algo o está corriendo, una tarjeta ---- */
+.u-duenos-estado {
+  container-type: inline-size;
+}
+.u-duenos-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  padding: 9px var(--u-tarjeta-relleno);
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+}
+.u-duenos-linea-texto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.u-duenos-linea-texto > .u-chip {
+  flex: none;
+}
+.u-duenos-linea-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.u-duenos-energia {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 8px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 650;
-  line-height: 1.3;
-  background: #eef1f2;
-  color: #3b4a54;
-  width: fit-content;
 }
-.marco.tema main .dd-palabra i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dd-gris);
-}
-.marco.tema main .dd-palabra[data-tono="verde"] {
-  background: var(--dd-verde-claro);
-  color: var(--dd-verde-texto);
-}
-.marco.tema main .dd-palabra[data-tono="verde"] i {
-  background: var(--dd-verde);
-}
-.marco.tema main .dd-palabra[data-tono="ambar"] {
-  background: var(--dd-ambar-claro);
-  color: var(--dd-ambar-texto);
-}
-.marco.tema main .dd-palabra[data-tono="ambar"] i {
-  background: var(--dd-ambar);
-}
-.marco.tema main .dd-palabra[data-tono="azul"] {
-  background: var(--dd-azul-claro);
-  color: var(--dd-azul-texto);
-}
-.marco.tema main .dd-palabra[data-tono="azul"] i {
-  background: #2f6fc0;
-}
-
-/* --- La tarjeta de la extensión ---------------------------------------------------------------------- */
-
-.marco.tema main .dd-hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 4px 0 28px;
-  padding: 20px;
-  border-radius: 20px;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
-  box-shadow: var(--dd-sombra);
-  overflow: hidden;
-}
-.marco.tema main .dd-hero::before {
-  /* Una franja suave de color arriba, según el estado. */
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: var(--dd-gris);
-}
-.marco.tema main .dd-hero[data-tono="verde"]::before {
-  background: var(--dd-verde);
-}
-.marco.tema main .dd-hero[data-tono="ambar"]::before {
-  background: var(--dd-ambar);
-}
-.marco.tema main .dd-hero[data-tono="azul"]::before {
-  background: #2f6fc0;
-}
-.marco.tema main .dd-hero-cabeza {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.marco.tema main .dd-aro {
-  /* El aro del panel lateral: un hueco claro y el anillo de color por fuera. */
+.u-duenos-energia > svg {
   flex: none;
+  color: var(--u-verde);
+}
+.u-duenos-energia[data-nivel="poco"],
+.u-duenos-energia[data-nivel="poco"] > svg {
+  color: var(--u-ambar-tinta);
+}
+.u-duenos-energia[data-nivel="agotado"],
+.u-duenos-energia[data-nivel="agotado"] > svg {
+  color: var(--u-rojo-tinta);
+}
+.u-duenos-buscador-aviso {
+  flex-basis: 100%;
+}
+.u-duenos-pasos {
   display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--dd-suave);
-  background: #f0f2f5;
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 5px var(--dd-borde-fuerte);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 18px;
 }
-.marco.tema main .dd-hero[data-tono="verde"] .dd-aro {
-  color: var(--dd-verde-texto);
-  background: var(--dd-verde-claro);
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 5px var(--dd-verde);
-}
-.marco.tema main .dd-hero[data-tono="ambar"] .dd-aro {
-  color: var(--dd-ambar-texto);
-  background: var(--dd-ambar-claro);
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 5px var(--dd-ambar);
-}
-.marco.tema main .dd-hero-nombre {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.marco.tema main .dd-hero-nombre > span:first-child {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--dd-suave);
-  letter-spacing: 0.01em;
-}
-.marco.tema main .dd-hero h2 {
-  margin: 4px 0 0;
-  font-size: 1.35rem;
-  line-height: 1.25;
-  color: var(--dd-texto);
-}
-.marco.tema main .dd-hero-detalle {
-  margin: -4px 0 0;
-  color: var(--dd-suave);
-  font-size: 1rem;
-}
-
-.marco.tema main .dd-chequeo {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.marco.tema main .dd-chequeo li {
+.u-duenos-paso {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--dd-tarjeta-2);
-  border: 1px solid var(--dd-borde);
-  font-size: 0.93rem;
-  color: var(--dd-texto);
-  line-height: 1.3;
+  color: var(--u-tinta-2);
 }
-.marco.tema main .dd-chequeo-icono {
+.u-duenos-paso > svg {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 0.8rem;
-  font-weight: 800;
-  background: #e9edef;
-  color: #54656f;
+  color: var(--u-gris);
 }
-.marco.tema main .dd-chequeo li[data-marca="ok"] .dd-chequeo-icono {
-  background: var(--dd-verde);
-  color: #fff;
+.u-duenos-paso[data-marca="ok"] > svg {
+  color: var(--u-verde);
 }
-.marco.tema main .dd-chequeo li[data-marca="falta"] {
-  background: var(--dd-ambar-claro);
-  border-color: var(--dd-ambar-borde);
-}
-.marco.tema main .dd-chequeo li[data-marca="falta"] .dd-chequeo-icono {
-  background: var(--dd-ambar);
-  color: #fff;
+.u-duenos-paso[data-marca="falta"] > svg {
+  color: var(--u-ambar);
 }
 
-.marco.tema main .dd-hero-aviso {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--dd-verde-claro);
-  color: var(--dd-verde-texto);
-  font-weight: 550;
-}
-.marco.tema main .dd-hero-aviso.error {
-  background: var(--dd-alerta-claro);
-  color: var(--dd-alerta-texto);
-}
-
-.marco.tema main .dd-datos {
+.u-duenos-vivo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0;
-  border: 1px solid var(--dd-borde);
-  border-radius: 14px;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 24px;
+  padding: 18px var(--u-tarjeta-relleno);
 }
-.marco.tema main .dd-dato {
+.u-duenos-vivo-ahora {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  border-right: 1px solid var(--dd-borde);
-  border-bottom: 1px solid var(--dd-borde);
-  margin: 0 -1px -1px 0;
+  align-items: center;
+  gap: 18px;
   min-width: 0;
-  background: #fff;
+  min-height: 90px;
 }
-.marco.tema main .dd-dato-etiqueta {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--dd-suave);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.u-duenos-vivo-texto {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
 }
-.marco.tema main .dd-dato-valor {
-  font-size: 1.12rem;
+.u-duenos-vivo-titulo {
+  font-size: 17px;
   font-weight: 700;
-  color: var(--dd-texto);
+  line-height: 1.3;
 }
-.marco.tema main .dd-dato-sub {
-  font-size: 0.9rem;
-  color: var(--dd-suave);
-}
-.marco.tema main .dd-energia {
+.u-duenos-vivo-tiempo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
 }
-.marco.tema main .dd-dato.tk .tk-bateria {
-  color: var(--tk-color);
-}
-.marco.tema main .dd-dato.tk-poco .dd-dato-sub {
-  color: var(--t-texto-poco);
-}
-.marco.tema main .dd-dato.tk-agotado .dd-dato-sub {
-  color: var(--t-texto-agotado);
-}
-
-.marco.tema main .dd-hero-acciones {
+.u-duenos-vivo-botones {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  margin-top: 4px;
+  gap: 8px;
 }
-.marco.tema main .dd-hero-acciones > .boton,
-.marco.tema main .dd-hero-acciones > button {
-  width: auto;
-  min-height: 52px;
-  padding-inline: 28px;
-  font-size: 1.05rem;
+.u-duenos-vivo-pasos {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  min-height: 87px;
+  border-top: 1px solid var(--u-borde);
+  padding-top: 11px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
 }
-.marco.tema main .dd-hero-secundario {
+.u-duenos-vivo-pasos:empty {
+  border-color: transparent;
+}
+.u-duenos-vivo-paso {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
+  height: 25px;
+  line-height: 25px;
 }
-.marco.tema main .dd-hero-secundario form {
-  margin: 0;
-}
-.marco.tema main .dd-enlace,
-.marco.tema main button.dd-enlace {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: var(--dd-verde-texto);
-  font-weight: 600;
-  font-size: 0.98rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* --- La búsqueda en vivo ------------------------------------------------------------------------------ */
-
-.marco.tema main .dd-vivo {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--dd-verde-claro);
-  border: 1px solid var(--dd-verde-borde);
-}
-.marco.tema main .dd-vivo[data-fase="pausada"] {
-  background: #f0f2f5;
-  border-color: var(--dd-borde-fuerte);
-}
-.marco.tema main .dd-vivo[data-fase="verificacion"] {
-  background: var(--dd-ambar-claro);
-  border-color: var(--dd-ambar-borde);
-}
-.marco.tema main .dd-vivo-cabeza {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.marco.tema main .dd-anillo {
-  position: relative;
+.u-duenos-vivo-paso > .u-num {
   flex: none;
-  width: 84px;
-  height: 84px;
 }
-.marco.tema main .dd-anillo svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
+.u-duenos-vivo-paso:first-child {
+  color: var(--u-tinta-2);
 }
-.marco.tema main .dd-anillo circle {
-  fill: none;
-  stroke-width: 8;
+@container (min-width: 560px) {
+  .u-duenos-vivo {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
-.marco.tema main .dd-anillo-pista {
-  stroke: rgb(0 128 105 / 16%);
+@container (min-width: 820px) {
+  .u-duenos-vivo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .u-duenos-vivo-pasos {
+    grid-area: 1 / 2;
+    display: grid;
+    align-content: center;
+    min-height: 75px;
+    border-top: 0;
+    border-left: 1px solid var(--u-borde);
+    padding: 0 0 0 24px;
+  }
+  .u-duenos-vivo-botones {
+    grid-column: 3;
+  }
 }
-.marco.tema main .dd-anillo-valor {
-  stroke: var(--dd-verde);
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.6s ease;
-}
-.marco.tema main .dd-anillo[data-fase="pausada"] .dd-anillo-valor {
-  stroke: #667781;
-}
-.marco.tema main .dd-anillo[data-fase="pausada"] .dd-anillo-pista {
-  stroke: rgb(102 119 129 / 18%);
-}
-.marco.tema main .dd-anillo[data-fase="verificacion"] .dd-anillo-valor {
-  stroke: var(--dd-ambar);
-}
-.marco.tema main .dd-anillo[data-fase="verificacion"] .dd-anillo-pista {
-  stroke: rgb(194 124 0 / 18%);
-}
-.marco.tema main .dd-anillo[data-con-numero="no"] svg {
-  animation: dd-girar 2.4s linear infinite;
-}
-.marco.tema main .dd-anillo > span {
-  position: absolute;
-  inset: 0;
+.u-duenos-anillo {
+  position: relative;
   display: grid;
   place-items: center;
-  font-weight: 750;
-  font-size: 1.05rem;
-  color: var(--dd-texto);
+  flex: none;
+  width: 78px;
+  height: 78px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-@keyframes dd-girar {
+.u-duenos-anillo > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.u-duenos-anillo-pista,
+.u-duenos-anillo-valor {
+  fill: none;
+  stroke-width: 7;
+  stroke: var(--u-verde-suave);
+}
+.u-duenos-anillo-valor {
+  stroke: var(--u-verde);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s;
+}
+.u-duenos-anillo[data-fase="pausada"] .u-duenos-anillo-valor {
+  stroke: var(--u-gris);
+}
+.u-duenos-anillo[data-fase="verificacion"] .u-duenos-anillo-valor {
+  stroke: var(--u-ambar);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .u-duenos-anillo[data-gira="si"] > svg {
+    animation: u-duenos-gira 2.4s linear infinite;
+  }
+}
+@keyframes u-duenos-gira {
   from {
     transform: rotate(-90deg);
   }
@@ -386,1093 +215,1050 @@
     transform: rotate(270deg);
   }
 }
-.marco.tema main .dd-vivo-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.marco.tema main .dd-vivo-texto strong {
-  font-size: 1.12rem;
-  line-height: 1.3;
-  color: var(--dd-texto);
-}
-.marco.tema main .dd-vivo-detalle {
-  color: #3b4a54;
-}
-.marco.tema main .dd-vivo-tiempo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--dd-verde-texto);
-}
-.marco.tema main .dd-vivo-botones {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.marco.tema main .dd-vivo-botones button {
-  flex: 0 0 auto;
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 52px;
-  min-width: 140px;
-  font-size: 1.02rem;
-}
-.marco.tema main .dd-vivo-botones .dd-detener {
-  background: #fff;
-  color: var(--dd-alerta-texto);
-  border: 1px solid #f2c6c0;
-}
-.marco.tema main .dd-pasos {
-  list-style: none;
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 75%);
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.marco.tema main .dd-pasos li {
-  position: relative;
+
+/* ---- Fotos del anuncio ---- */
+.u-duenos-foto {
   display: grid;
-  grid-template-columns: 14px 1fr auto;
-  align-items: start;
-  gap: 10px;
-  padding: 6px 0;
-  color: var(--dd-suave);
-  font-size: 0.93rem;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
 }
-.marco.tema main .dd-pasos li::before {
-  /* La línea que une un paso con el siguiente. */
-  content: "";
-  position: absolute;
-  left: 6px;
-  top: 20px;
-  bottom: -8px;
-  width: 2px;
-  background: var(--dd-borde);
+.u-duenos-foto > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.marco.tema main .dd-pasos li:last-child::before {
+
+/* ---- A quién hablarle hoy ---- */
+.u-duenos-hoy {
+  container: duenos-hoy / inline-size;
+}
+.u-duenos-breve {
   display: none;
 }
-.marco.tema main .dd-pasos-punto {
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  border-radius: 50%;
-  background: #fff;
-  border: 2px solid var(--dd-borde-fuerte);
+@container duenos-hoy (max-width: 600px) {
+  .u-duenos-largo {
+    display: none;
+  }
+  .u-duenos-breve {
+    display: inline;
+  }
 }
-.marco.tema main .dd-pasos li[data-actual] {
-  color: var(--dd-texto);
-  font-weight: 600;
-}
-.marco.tema main .dd-pasos li[data-actual] .dd-pasos-punto {
-  background: var(--dd-verde);
-  border-color: var(--dd-verde);
-  box-shadow: 0 0 0 4px rgb(0 128 105 / 18%);
-}
-.marco.tema main .dd-pasos-hora {
-  font-size: 0.82rem;
-  color: var(--dd-suave);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-}
-
-/* --- El embudo ----------------------------------------------------------------------------------------- */
-
-.marco.tema main .dd-titulo {
-  margin: 0 0 12px;
-  font-size: 1.15rem;
-}
-.marco.tema main .dd-embudo ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-}
-.marco.tema main .dd-embudo a {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  height: 100%;
-  min-height: 108px;
-  padding: 12px 12px 10px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
-  color: var(--dd-texto);
-  text-decoration: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.marco.tema main .dd-embudo a:hover {
-  border-color: var(--dd-verde-borde);
-}
-.marco.tema main .dd-embudo a[aria-current="page"] {
-  border-color: var(--dd-verde);
-  background: var(--dd-verde-claro);
-  box-shadow: 0 0 0 1px var(--dd-verde) inset;
-}
-.marco.tema main .dd-embudo-num {
-  font-size: 1.7rem;
-  font-weight: 750;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.marco.tema main .dd-embudo-nombre {
-  font-weight: 600;
-  font-size: 0.95rem;
-  line-height: 1.25;
-}
-.marco.tema main .dd-embudo-conv {
-  font-size: 0.82rem;
-  color: var(--dd-suave);
-  margin-top: auto;
-}
-.marco.tema main .dd-embudo a[aria-current="page"] .dd-embudo-conv {
-  color: var(--dd-verde-texto);
-}
-.marco.tema main .dd-embudo-barra {
-  display: block;
-  height: 5px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: #e9edef;
-  overflow: hidden;
-}
-.marco.tema main .dd-embudo-barra i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--dd-verde);
-}
-.marco.tema main .dd-ayuda-etapa {
-  margin: 14px 0 14px;
-  color: var(--dd-suave);
-}
-.marco.tema main .dd-ayuda-etapa strong {
-  color: var(--dd-texto);
-}
-
-/* --- Tarjetas de dueños ---------------------------------------------------------------------------------- */
-
-.marco.tema main .dd-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
-  align-items: start;
-  gap: 14px;
-}
-.marco.tema main .dd-dueno {
-  display: flex;
-  flex-direction: column;
-  border-radius: 18px;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
-  box-shadow: 0 1px 2px rgb(17 27 33 / 4%);
-  overflow: hidden;
-  min-width: 0;
-}
-/* Las fotos del anuncio (directo de Encuentra24) o el dibujo de la casa. */
-.marco.tema main .dd-dueno-foto {
-  position: relative;
-  color: var(--dd-verde-texto);
-  background:
-    radial-gradient(circle at 30% 20%, rgb(255 255 255 / 70%), transparent 55%),
-    linear-gradient(145deg, #dff1e9, #c9e7da);
-}
-.marco.tema main .dd-dueno-foto[data-con-foto="si"] {
-  background: #e9edef;
-}
-.marco.tema main .dd-foto-principal {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-.marco.tema main .dd-foto-vacia {
+.u-duenos-hoy-fila {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 88px;
-  padding: 12px 16px;
-  text-align: center;
+  gap: 12px;
+  padding-right: var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
 }
-.marco.tema main .dd-foto-vacia span {
-  font-size: 0.86rem;
-  color: var(--dd-verde-texto);
-  font-weight: 600;
+.u-duenos-hoy-fila:first-child {
+  border-top: 0;
 }
-.marco.tema main .dd-fotos-tira {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
+.u-duenos-hoy-quien {
   display: flex;
-  gap: 6px;
-}
-.marco.tema main .dd-fotos-tira button {
-  display: block;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border-radius: 10px;
-  border: 2px solid rgb(255 255 255 / 85%);
-  overflow: hidden;
-  background: #e9edef;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
-  cursor: pointer;
-  min-height: 0;
-}
-.marco.tema main .dd-fotos-tira button[aria-pressed="true"] {
-  border-color: #fff;
-  outline: 3px solid var(--dd-verde);
-  outline-offset: -1px;
-}
-.marco.tema main .dd-fotos-tira button:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-.marco.tema main .dd-fotos-tira img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.marco.tema main .dd-dueno-cuerpo {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px 16px 12px;
-}
-.marco.tema main .dd-dueno-arriba {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.marco.tema main .dd-dueno-precio {
-  font-size: 1.3rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-.marco.tema main .dd-dueno-cuando {
-  font-size: 0.88rem;
-  color: var(--dd-suave);
-}
-.marco.tema main .dd-dueno h3 {
-  margin: 0;
-  font-size: 1.02rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--dd-texto);
-  overflow-wrap: anywhere;
-}
-.marco.tema main .dd-chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.marco.tema main .dd-chip {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.84rem;
-  line-height: 1.3;
-  background: #f0f2f5;
-  color: #3b4a54;
-}
-.marco.tema main .dd-chip.zona {
-  background: #fff;
-  border: 1px solid var(--dd-borde-fuerte);
-  color: var(--dd-texto);
-  font-weight: 600;
-}
-.marco.tema main .dd-chip[data-tono="verde"] {
-  background: var(--dd-verde-claro);
-  color: var(--dd-verde-texto);
-  font-weight: 600;
-}
-.marco.tema main .dd-chip[data-tono="azul"] {
-  background: var(--dd-azul-claro);
-  color: var(--dd-azul-texto);
-  font-weight: 600;
-}
-.marco.tema main .dd-quieto {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--dd-ambar-texto);
-}
-/* Por qué creemos que es el dueño: medidor y razones a favor / en contra. */
-.marco.tema main .dd-porque {
-  --dd-tono: var(--dd-verde);
-  --dd-tono-texto: var(--dd-verde-texto);
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--dd-tarjeta-2);
-  border: 1px solid var(--dd-borde);
-}
-.marco.tema main .dd-porque[data-tono="azul"] {
-  --dd-tono: #2f6fc4;
-  --dd-tono-texto: var(--dd-azul-texto);
-}
-.marco.tema main .dd-porque[data-tono="ambar"] {
-  --dd-tono: var(--dd-ambar);
-  --dd-tono-texto: var(--dd-ambar-texto);
-}
-.marco.tema main .dd-porque[data-tono="gris"] {
-  --dd-tono: var(--dd-gris);
-  --dd-tono-texto: var(--dd-suave);
-}
-.marco.tema main .dd-porque-cabeza {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-}
-.marco.tema main .dd-porque h4 {
-  margin: 0;
-  font-size: 0.92rem;
-  font-weight: 650;
-  color: var(--dd-texto);
-}
-.marco.tema main .dd-porque-etiqueta {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--dd-tono-texto);
-  white-space: nowrap;
-}
-.marco.tema main .dd-porque-etiqueta b {
-  font-variant-numeric: tabular-nums;
-}
-.marco.tema main .dd-medidor {
-  height: 8px;
-  margin: 8px 0 2px;
-  border-radius: 999px;
-  background: #e3e8e6;
-  overflow: hidden;
-}
-.marco.tema main .dd-medidor i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--dd-tono);
-}
-.marco.tema main .dd-razones {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: 8px 16px;
-  margin-top: 10px;
-}
-.marco.tema main .dd-razones-titulo {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--dd-suave);
-}
-.marco.tema main .dd-razones ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-.marco.tema main .dd-razones li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 8px;
-  align-items: start;
-  font-size: 0.9rem;
-  line-height: 1.35;
-  color: var(--dd-texto);
-  overflow-wrap: anywhere;
-}
-.marco.tema main .dd-razon-icono {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  margin-top: 1px;
-}
-.marco.tema main .dd-razones li[data-lado="pro"] .dd-razon-icono {
-  background: var(--dd-verde-claro);
-  color: var(--dd-verde-texto);
-}
-.marco.tema main .dd-razones li[data-lado="contra"] .dd-razon-icono {
-  background: var(--dd-ambar-claro);
-  color: var(--dd-ambar-texto);
-}
-
-/* Acciones: principal (Crear mensaje con Patty o el paso de la etapa), secundarias (Ver en Encuentra24, WhatsApp) y
-   terciarias chicas (Ya le escribí, No es para mí). */
-.marco.tema main .dd-dueno-acciones {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 2px;
-}
-.marco.tema main .dd-dueno-acciones form {
-  margin: 0;
-}
-.marco.tema main .dd-dueno-acciones .boton,
-.marco.tema main .dd-dueno-acciones button {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0 10px var(--u-tarjeta-relleno);
 }
-.marco.tema main .dd-dueno-acciones > .boton,
-.marco.tema main .dd-dueno-acciones > button,
-.marco.tema main .dd-dueno-acciones > form button {
-  width: 100%;
+.u-duenos-hoy-quien:hover .u-fila-titulo {
+  color: var(--u-verde-fuerte);
 }
-.marco.tema main .dd-dueno-secundarias {
+.u-duenos-hoy-quien:focus-visible {
+  outline-offset: -3px;
+}
+.u-duenos-motivo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+  text-wrap: pretty;
+}
+.u-duenos-hoy-botones {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.marco.tema main .dd-dueno-secundarias > * {
-  flex: 1 1 180px;
-}
-/* "Ver en Encuentra24" usa el botón secundario del panel (gris con letra verde) con la marca E24 al lado. */
-.marco.tema main .dd-e24-marca {
-  display: inline-grid;
-  place-items: center;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  /* El naranja de Encuentra24, oscurecido para que la letra blanca chica pase AA. */
-  background: #b9520a;
-  color: #fff;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-.marco.tema main .dd-patty-boton svg {
+  align-items: center;
+  gap: 4px;
   flex: none;
 }
-.marco.tema main .dd-dueno-pie {
+
+/* ---- Lo que piden y no tienes ---- */
+.u-duenos-piden {
+  container: duenos-piden / inline-size;
+}
+.u-duenos-aparte {
+  padding: 10px var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+.u-duenos-pedido {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 0 18px;
-  margin-top: -2px;
+  gap: 2px 12px;
+  padding: 11px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
 }
-.marco.tema main .dd-terciaria form {
-  margin: 0;
+.u-duenos-pedido:first-child {
+  border-top: 0;
 }
-.marco.tema main .dd-terciaria button,
-.marco.tema main .dd-mas summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  cursor: pointer;
-  color: var(--dd-suave);
-  font-size: 0.92rem;
+.u-duenos-pedido > .u-fila-texto {
+  flex: 1 1 200px;
+}
+.u-duenos-pedido-titulo {
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--dd-borde-fuerte);
 }
-.marco.tema main .dd-terciaria button:hover,
-.marco.tema main .dd-mas summary:hover {
-  color: var(--dd-texto);
+.u-duenos-pedido-detalle {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
 }
-.marco.tema main .dd-mas[open] {
-  flex-basis: 100%;
-}
-.marco.tema main .dd-mas-botones {
+.u-duenos-pedido-quien {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin: 6px 0 0;
+  align-items: center;
+  gap: 0 12px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
 }
-.marco.tema main .dd-mas-botones button {
-  min-height: 44px;
+.u-duenos-pedido-hay {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+/* En una tarjeta angosta, cuántos dueños hay va siempre debajo: así todos los renglones se leen igual. */
+@container duenos-piden (max-width: 400px) {
+  .u-duenos-pedido > .u-fila-texto,
+  .u-duenos-pedido-hay {
+    flex: 1 1 100%;
+    max-width: none;
+    text-align: left;
+  }
+}
+.u-duenos-ver-todos {
+  margin: 2px var(--u-tarjeta-relleno) 14px;
+  justify-self: start;
 }
 
-/* Los mensajes que prepara Patty (los manda el corredor). */
-.marco.tema main .dd-mensajes {
-  order: 3;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--dd-verde-claro);
-  border: 1px solid var(--dd-verde-borde);
+/* ---- Cifras: seis en fila si caben ---- */
+.u-duenos-cifras-caja {
+  container-type: inline-size;
 }
-.marco.tema main .dd-mensajes-cabeza {
+.u-duenos-cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@container (min-width: 620px) {
+  .u-duenos-cifras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+/* Al lado de «A quién hablarle hoy», cuando no hay nada que conseguir: llenan su alto. */
+@media (min-width: 900px) {
+  .u-duenos-lado {
+    grid-template-rows: 1fr auto;
+    align-content: stretch;
+  }
+  .u-duenos-lado .u-duenos-cifras {
+    height: 100%;
+  }
+  @container (max-width: 339px) {
+    /* Una por renglón, con su número a la derecha. */
+    .u-duenos-lado .u-duenos-cifras {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .u-duenos-lado .u-cifra {
+      grid-template-rows: auto;
+      align-content: center;
+    }
+    .u-duenos-lado .u-cifra-etiqueta {
+      grid-column: 1;
+    }
+    .u-duenos-lado .u-cifra-valor {
+      grid-area: 1 / 2 / span 2;
+      align-self: center;
+    }
+    .u-duenos-lado .u-cifra-pie {
+      grid-area: 2 / 1;
+    }
+  }
+}
+@container (min-width: 1040px) {
+  .u-duenos-cifras {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .u-duenos-cifras .u-cifra {
+    padding-inline: 14px;
+  }
+  .u-duenos-cifras .u-cifra-valor {
+    font-size: 21px;
+  }
+}
+
+/* ---- La lista: etapas y tabla ---- */
+.u-duenos-lista {
+  scroll-margin-top: calc(var(--u-barra-alto) + 14px);
+}
+.u-duenos-tira {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 8px;
+  border-block: 1px solid var(--u-borde);
+}
+.u-duenos-etapa {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 10px 14px;
+  border-left: 1px solid var(--u-borde);
+  box-shadow: inset 0 -3px transparent;
+}
+.u-duenos-etapa:first-child {
+  padding-left: var(--u-tarjeta-relleno);
+  border-left: 0;
+}
+.u-duenos-etapa:hover {
+  background: var(--u-pasar);
+}
+.u-duenos-etapa:focus-visible {
+  outline-offset: -3px;
+}
+.u-duenos-etapa[aria-current] {
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 -3px var(--u-verde);
+}
+.u-duenos-etapa-nombre {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-tinta-2);
+}
+.u-duenos-etapa-numero {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.u-duenos-etapa-nota {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-duenos-viendo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 10px var(--u-tarjeta-relleno);
+  border-bottom: 1px solid var(--u-borde);
+  background: var(--u-relleno);
+}
+.u-duenos-tabla .u-tabla-principal-enlace {
+  min-width: 0;
+}
+.u-duenos-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+}
+.u-duenos-celda {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.u-duenos-celda > .u-corto {
+  max-width: 100%;
+}
+.u-duenos-celda > strong {
+  font-weight: 600;
+  color: var(--u-tinta);
+}
+.u-duenos-abajo,
+.u-duenos-desde {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-duenos-celda > .u-duenos-abajo {
+  white-space: nowrap;
+}
+.u-duenos-desde[data-quieto="si"] {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+/* El menú «⋯» entero, sin deslizar y con cada explicación en un renglón. */
+.u-duenos-tabla .u-menu-caja,
+.u-duenos-tarjeta .u-menu-caja,
+.u-duenos-ficha-pie .u-menu-caja {
+  text-align: left;
+}
+.u-duenos-tabla .u-menu-caja:has(> .u-menu-raya),
+.u-duenos-tarjeta .u-menu-caja,
+.u-duenos-ficha-pie .u-menu-caja {
+  min-width: 276px;
+}
+.u-duenos-porque {
+  border-radius: 999px;
+}
+.u-duenos-porque:hover > .u-chip {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-duenos-porque-caja {
+  display: grid;
+  gap: 12px;
+  width: 296px;
+  padding: 8px 10px 10px;
+}
+.u-duenos-porque-titulo,
+.u-duenos-seguro-texto {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 650;
+}
+.u-duenos-porque-titulo > .u-suave,
+.u-duenos-seguro-texto > .u-suave {
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+}
+.u-duenos-razones-titulo {
+  margin-bottom: 5px;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-tinta-3);
+}
+.u-duenos-razones {
+  display: grid;
+  gap: 5px;
+}
+.u-duenos-razon {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.u-duenos-razon > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--u-verde);
+}
+.u-duenos-razones[data-lado="contra"] svg {
+  color: var(--u-ambar);
+}
+
+/* ---- Tablero ---- */
+.u-duenos-tablero {
+  display: grid;
+  gap: 12px;
+  padding: 10px var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+.u-duenos-columnas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.u-duenos-columna {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 220px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+.u-duenos-columna[data-encima="si"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+}
+.u-duenos-columna-titulo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-}
-.marco.tema main .dd-mensajes-cabeza .dd-enlace {
-  min-height: 44px;
-  width: auto;
-}
-.marco.tema main .dd-mensajes-ayuda,
-.marco.tema main .dd-msj-aviso,
-.marco.tema main .dd-msj-error,
-.marco.tema main .dd-msj-nota {
-  margin: 4px 0 10px;
-  font-size: 0.9rem;
-  color: var(--dd-suave);
-}
-.marco.tema main .dd-msj-aviso {
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--dd-ambar-claro);
-  color: var(--dd-ambar-texto);
-  font-weight: 600;
-}
-.marco.tema main .dd-msj-error {
-  color: var(--dd-alerta-texto);
-  font-weight: 600;
-}
-.marco.tema main .dd-msj-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-.marco.tema main .dd-msj {
-  display: grid;
   gap: 6px;
-  padding: 12px;
-  border-radius: 12px;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
+  padding: 0 2px;
+  font-size: var(--u-letra-chica);
+  font-weight: 650;
 }
-.marco.tema main .dd-msj label {
+.u-duenos-columna-valor {
+  /* Dos renglones siempre: con dólares y colones, las tarjetas de todas las columnas empiezan a la misma altura. */
+  min-height: 2.9em;
+  padding: 0 2px;
+  margin-bottom: 8px;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-duenos-columna-vacia {
+  padding: 18px 6px;
+  font-size: var(--u-letra-chica);
+  text-align: center;
+  color: var(--u-tinta-3);
+}
+.u-duenos-tarjetas {
   display: grid;
-  gap: 1px;
-}
-.marco.tema main .dd-msj label span {
-  font-size: 0.86rem;
-  color: var(--dd-suave);
-}
-.marco.tema main .dd-msj textarea {
-  width: 100%;
-  min-height: 168px;
-  resize: vertical;
-  font: inherit;
-  font-size: 1rem;
-  line-height: 1.45;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--dd-borde-fuerte);
-  color: var(--dd-texto);
-  background: #fff;
-}
-.marco.tema main .dd-msj-botones {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
-.marco.tema main .dd-msj-botones > * {
-  flex: 1 1 110px;
-  min-height: 44px;
+.u-duenos-tarjeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 6px 9px;
+  border: 1px solid var(--u-borde);
+  border-radius: 9px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+  font-size: var(--u-letra-chica);
+  cursor: grab;
+}
+.u-duenos-tarjeta:hover {
+  border-color: var(--u-borde-fuerte);
+}
+.u-duenos-tarjeta[data-lleva="si"] {
+  opacity: 0.45;
+}
+.u-duenos-tarjeta-arriba {
+  position: relative;
+  margin-bottom: 4px;
+}
+.u-duenos-tarjeta .u-duenos-foto {
+  width: 100%;
+  height: 76px;
+  border-radius: 6px;
+}
+.u-duenos-tarjeta-arriba > .u-menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.u-duenos-tarjeta-arriba .u-boton-icono {
+  width: 32px;
+  height: 32px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-duenos-tarjeta-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--u-tinta);
+}
+.u-duenos-tarjeta-titulo:hover {
+  color: var(--u-verde-fuerte);
 }
 
-/* Así se vería en Instagram (ilustrativo, armado con HTML encima de la foto). */
-.marco.tema main .dd-insta-plegado {
-  border-top: 1px solid var(--dd-borde);
-  margin: 2px -16px -12px;
-  padding: 0 16px;
+/* ---- La ficha ---- */
+.u-hoja:has(.u-duenos-ficha) {
+  width: min(600px, 100vw);
 }
-.marco.tema main .dd-insta-plegado summary {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--dd-texto);
+.u-duenos-ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
-.marco.tema main .dd-insta {
-  margin: 0 0 14px;
-  max-width: 360px;
+.u-duenos-fotos {
+  display: grid;
+  gap: 6px;
 }
-.marco.tema main .dd-insta-post {
-  border-radius: 12px;
+.u-duenos-foto-grande {
+  aspect-ratio: 16 / 9;
+  background: var(--u-relleno);
+}
+.u-duenos-foto-grande > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-duenos-fotos-tira {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 var(--u-tarjeta-relleno);
+}
+.u-duenos-foto-boton {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid var(--dd-borde);
-  background: #fff;
+  border-radius: 8px;
+  opacity: 0.75;
 }
-.marco.tema main .dd-insta-cabeza {
+.u-duenos-foto-boton:hover,
+.u-duenos-foto-boton[aria-pressed="true"] {
+  opacity: 1;
+}
+.u-duenos-foto-boton[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--u-superficie), 0 0 0 4px var(--u-verde);
+}
+.u-duenos-foto-boton > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-duenos-sin-fotos {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 30px var(--u-tarjeta-relleno);
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+  text-align: center;
+}
+.u-duenos-ficha-cabeza {
+  display: grid;
+  gap: 4px;
+  padding: 16px var(--u-tarjeta-relleno) 18px;
+}
+.u-duenos-ficha-titulo {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.u-duenos-ficha-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.u-duenos-ficha-precio > strong {
+  font-size: 21px;
+  font-weight: 700;
+}
+.u-duenos-ficha-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 6px;
+}
+.u-duenos-ficha-chips > .u-boton {
+  margin-left: auto;
+}
+.u-duenos-ficha-chips > .u-boton + .u-boton {
+  margin-left: 0;
+}
+.u-duenos-seccion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 18px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-duenos-seccion-titulo {
+  font-size: 15px;
+  font-weight: 650;
+}
+.u-duenos-seccion > .u-lista {
+  margin-inline: calc(-1 * var(--u-tarjeta-relleno));
+}
+.u-duenos-seccion .u-fila-detalle {
+  white-space: normal;
+}
+.u-duenos-mensajes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.u-duenos-mensajes > .u-segmento {
+  justify-self: start;
+}
+.u-duenos-mensajes-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+/* Si la asistente tiene un nombre largo, el botón baja a dos renglones. */
+.u-duenos-mensajes-pie > .u-boton {
+  max-width: 100%;
+  padding-block: 7px;
+  white-space: normal;
+}
+.u-duenos-seguro {
+  display: grid;
+  gap: 7px;
+}
+.u-duenos-anuncio {
+  white-space: pre-line;
+}
+.u-duenos-anuncio[data-corto="si"] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.u-duenos-seccion > .u-enlace {
+  justify-self: start;
+}
+.u-duenos-plegado {
+  border-top: 1px solid var(--u-borde);
+}
+.u-duenos-plegado-cabeza {
   display: flex;
   align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px var(--u-tarjeta-relleno);
+}
+.u-duenos-plegado-cabeza > .u-duenos-seccion-titulo {
+  flex: 1;
+  min-width: 0;
+}
+.u-duenos-plegado-cabeza::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid var(--u-tinta-3);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.u-duenos-plegado[open] > .u-duenos-plegado-cabeza::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.u-duenos-plegado-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 var(--u-tarjeta-relleno) 18px;
+}
+.u-duenos-insta {
+  display: grid;
   gap: 8px;
+  max-width: 340px;
+}
+.u-duenos-insta-post {
+  overflow: hidden;
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+}
+.u-duenos-insta-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   padding: 8px 10px;
 }
-.marco.tema main .dd-insta-avatar {
+.u-duenos-insta-logo {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  flex: none;
+  width: 32px;
+  height: 32px;
   overflow: hidden;
-  background: var(--ig-profundo);
-  color: #fff;
+  border-radius: 50%;
+  background: var(--marca-profundo);
+  color: var(--marca-base);
   font-weight: 700;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ig-principal);
 }
-.marco.tema main .dd-insta-avatar img {
+.u-duenos-insta-logo > img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.marco.tema main .dd-insta-nombre {
-  font-size: 0.88rem;
-  font-weight: 650;
-  color: var(--dd-texto);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.marco.tema main .dd-insta-foto {
+.u-duenos-insta-foto {
   position: relative;
   aspect-ratio: 1;
-  background: #e9edef;
+  background: var(--u-relleno);
 }
-.marco.tema main .dd-insta-foto img {
+.u-duenos-insta-foto > img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.marco.tema main .dd-insta-sello {
+.u-duenos-insta-sello {
   position: absolute;
   top: 10px;
   right: 10px;
   padding: 3px 8px;
-  border-radius: 999px;
-  background: rgb(17 27 33 / 72%);
+  border-radius: 6px;
+  background: rgb(17 27 33 / 78%);
   color: #fff;
-  font-size: 0.74rem;
-  font-weight: 650;
+  font-size: 13.5px;
 }
-.marco.tema main .dd-insta-banda {
+.u-duenos-insta-banda {
   position: absolute;
   inset: auto 0 0;
   display: grid;
   gap: 1px;
-  padding: 28px 14px 12px;
-  color: #fff;
-  background: linear-gradient(to top, color-mix(in srgb, var(--ig-profundo) 92%, transparent), transparent);
+  padding: 12px 14px;
+  border-top: 4px solid var(--marca);
+  background: var(--marca-profundo);
+  color: var(--marca-base);
+  font-size: 14px;
 }
-.marco.tema main .dd-insta-banda strong {
-  font-size: 1.35rem;
-  line-height: 1.1;
+.u-duenos-insta-banda > strong {
+  font-size: 19px;
 }
-.marco.tema main .dd-insta-banda span {
-  font-size: 0.86rem;
-}
-.marco.tema main .dd-insta-banda em {
-  margin-top: 4px;
+.u-duenos-insta-banda > em {
   font-style: normal;
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--ig-principal) 35%, #fff);
+  font-size: 13.5px;
 }
-.marco.tema main .dd-insta figcaption,
-.marco.tema main .dd-insta-nota {
-  margin: 6px 0 14px;
-  font-size: 0.84rem;
-  color: var(--dd-suave);
+.u-duenos-hace {
+  display: block;
+  font-weight: 400;
 }
-
-.marco.tema main .dd-como {
-  margin: 28px 0 8px;
-  padding: 4px 16px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
-}
-.marco.tema main .dd-como summary {
-  min-height: 48px;
+/* Las acciones de la etapa, siempre a la vista. */
+.u-duenos-ficha-pie {
+  position: sticky;
+  bottom: calc(-1 * env(safe-area-inset-bottom));
+  z-index: 2;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  font-weight: 600;
+  gap: 8px;
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom));
+  padding: 12px var(--u-tarjeta-relleno) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
 }
-.marco.tema main .dd-como p {
-  color: var(--dd-suave);
-  margin: 0 0 12px;
+.u-duenos-ficha-pie > .u-menu {
+  margin-left: auto;
+}
+.u-duenos-mas {
+  width: var(--u-control);
+  padding: 0;
+}
+/* El aviso de lo que se acaba de hacer no tapa esas acciones. */
+.u-hoja:has(.u-duenos-ficha) > .u-flotante {
+  bottom: calc(78px + env(safe-area-inset-bottom));
 }
 
-/* --- Teléfono --------------------------------------------------------------------------------------------- */
+.u-duenos-como-texto {
+  max-width: 78ch;
+  color: var(--u-tinta-2);
+}
+.u-duenos-como-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
 
-@media (max-width: 1100px) {
-  .marco.tema main .dd-embudo ol {
+@media (min-width: 900px) {
+  /* La tabla cabe entera: sin caja que deslice, sus menús no se cortan. */
+  .u-duenos-tabla .u-tabla-caja {
+    overflow: visible;
+  }
+  .u-duenos-tabla .u-tabla {
+    table-layout: fixed;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(2) {
+    width: 140px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(3) {
+    width: 156px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(4) {
+    width: 142px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(5) {
+    width: 142px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(6) {
+    width: 172px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(7) {
+    width: 70px;
+  }
+  .u-duenos-tabla .u-tabla-celda {
+    height: 72px;
+  }
+  .u-duenos-tabla .u-tabla-filtro {
+    max-width: 150px;
+  }
+}
+@media (min-width: 1280px) {
+  /* Los filtros, en un solo renglón: si aparece «Quitar filtros», se angostan y la tabla no se mueve. */
+  .u-duenos-tabla .u-tabla-barra {
+    flex-wrap: nowrap;
+  }
+  .u-duenos-tabla .u-tabla-buscar {
+    flex-basis: 140px;
+    min-width: 140px;
+  }
+  .u-duenos-tabla .u-tabla-filtro {
+    flex-shrink: 1;
+    min-width: 84px;
+    /* Del ancho de lo elegido, no de su opción más larga: lo que sobra es para buscar. */
+    field-sizing: content;
+  }
+  .u-duenos-tabla .u-tabla-barra > .u-enlace {
+    flex: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1399px) {
+  .u-duenos-tabla :is(.u-tabla-celda, .u-tabla-titulo):not(:first-child) {
+    padding-left: 7px;
+  }
+  .u-duenos-tabla :is(.u-tabla-celda, .u-tabla-titulo):not(:last-child) {
+    padding-right: 7px;
+  }
+  .u-duenos-tabla .u-tabla-principal {
+    gap: 10px;
+  }
+  /* Sin fondo ni relleno: ese ancho es para el título de la casa. */
+  .u-duenos-tabla .u-tabla-celda .u-chip {
+    padding-inline: 0;
+    background: none;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(2) {
+    width: 126px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(3) {
+    width: 122px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(4) {
+    width: 112px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(5) {
+    width: 118px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(6) {
+    width: 158px;
+  }
+  .u-duenos-tabla .u-tabla-titulo:nth-child(7) {
+    width: 60px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1279px) {
+  /* Buscar va en su renglón y los filtros, juntos, en el de abajo. */
+  .u-duenos-tabla .u-tabla-buscar {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .u-duenos-tabla .u-tabla-filtro {
+    field-sizing: content;
+  }
+  /* Más angosto: quién es y si es el dueño quedan en su ficha. */
+  .u-duenos-tabla :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(3), :nth-child(4)) {
+    display: none;
+  }
+  /* Cada etapa, del ancho de su nombre. */
+  .u-duenos-tira {
+    grid-template-columns: repeat(7, auto);
+  }
+  .u-duenos-etapa {
+    padding-inline: 7px;
+  }
+  .u-duenos-etapa-nombre {
+    font-size: var(--u-letra-mini);
+    white-space: nowrap;
+  }
+  .u-duenos-etapa-nota {
+    display: none;
+  }
+  .u-duenos-columnas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 560px) {
-  .marco.tema main .dd-hero {
-    padding: 18px 16px;
-    border-radius: 18px;
+/* Media pantalla de un monitor: ese ancho es para leer qué casa es. */
+@media (min-width: 900px) and (max-width: 999px) {
+  .u-duenos-tabla .u-duenos-foto {
+    display: none;
   }
-  .marco.tema main .dd-hero h2 {
-    font-size: 1.22rem;
+  .u-duenos-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .marco.tema main .dd-chequeo {
-    gap: 6px;
+}
+
+/* En el teléfono: a quién hablarle, la lista y, después, lo que se consulta de vez en cuando. */
+@media (max-width: 899px) {
+  .u-duenos-largo {
+    display: none;
   }
-  .marco.tema main .dd-chequeo li {
-    min-height: 44px;
-    padding: 6px 10px;
-    font-size: 0.86rem;
+  .u-duenos-breve {
+    display: inline;
   }
-  .marco.tema main .dd-datos {
-    grid-template-columns: 1fr 1fr;
-  }
-  .marco.tema main .dd-datos > :only-child,
-  .marco.tema main .dd-datos > :nth-child(3):last-child {
-    grid-column: 1 / -1;
-  }
-  .marco.tema main .dd-hero-acciones > .boton,
-  .marco.tema main .dd-hero-acciones > button {
-    width: 100%;
-  }
-  .marco.tema main .dd-vivo-cabeza {
+  .u-duenos .u-cabecera-fila {
+    flex-wrap: nowrap;
     align-items: flex-start;
   }
-  .marco.tema main .dd-anillo {
+  .u-duenos .u-cabecera-texto {
+    flex-basis: 0;
+  }
+  .u-duenos-arriba,
+  .u-duenos-lado {
+    display: contents;
+  }
+  .u-duenos-hoy {
+    order: 1;
+  }
+  .u-duenos-lista {
+    order: 2;
+  }
+  .u-duenos-piden {
+    order: 3;
+  }
+  .u-duenos-cifras-caja {
+    order: 4;
+  }
+  .u-duenos-estado {
+    order: 5;
+  }
+  .u-duenos-como {
+    order: 6;
+  }
+  .u-duenos-linea {
+    padding-block: 13px 9px;
+  }
+  .u-duenos-linea-texto {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  /* El nombre comparte renglón con sus botones; el motivo va debajo, a todo el ancho. */
+  .u-duenos-hoy-fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 8px var(--u-tarjeta-relleno) 12px;
+  }
+  .u-duenos-hoy-quien,
+  .u-duenos-hoy-quien > .u-fila-texto {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    padding: 0;
+    gap: 1px 0;
+  }
+  .u-duenos-hoy-quien {
+    grid-row: 1;
+  }
+  .u-duenos-hoy-quien > .u-duenos-foto {
+    display: none;
+  }
+  .u-duenos-hoy-quien .u-fila-titulo {
+    line-height: 44px;
+  }
+  .u-duenos-hoy-quien :is(.u-duenos-motivo, .u-fila-detalle) {
+    grid-column: 1 / -1;
+  }
+  .u-duenos-hoy-botones {
+    grid-area: 1 / 2;
+    align-self: start;
+  }
+  .u-duenos-pedido-quien > .u-enlace,
+  .u-duenos-pedido-hay > .u-enlace {
+    min-width: 44px;
+  }
+  .u-duenos-etapas-tel {
+    display: flex;
+    gap: 8px;
+    padding: 10px var(--u-tarjeta-relleno) 0;
+  }
+  .u-duenos-elegir {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .u-duenos-elegir > .u-boton {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .u-duenos-elegir > .u-boton > svg {
+    flex: none;
+    margin-left: auto;
+  }
+  .u-duenos-elegir[open] > .u-boton > svg {
+    transform: rotate(180deg);
+  }
+  .u-duenos-elegir-caja {
+    position: absolute;
+    z-index: 45;
+    inset: calc(100% + 6px) 0 auto;
+    display: grid;
+    padding: 6px;
+    border: 1px solid var(--u-borde);
+    border-radius: 12px;
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-duenos-elegir-caja > .u-menu-opcion {
+    justify-content: space-between;
+    min-height: 46px;
+  }
+  .u-duenos-elegir-caja > .u-menu-opcion[aria-current] {
+    background: var(--u-verde-suave);
+    font-weight: 650;
+  }
+  .u-duenos-viendo {
+    margin-top: 10px;
+    border-top: 1px solid var(--u-borde);
+    padding-block: 2px;
+  }
+  .u-duenos-tabla[data-filtros="no"] .u-tabla-filtro:not([data-puesto]) {
+    display: none;
+  }
+  .u-duenos-tabla .u-duenos-foto {
     width: 72px;
     height: 72px;
   }
-  .marco.tema main .dd-vivo-botones button {
-    flex: 1 1 0;
-    min-width: 0;
+  .u-duenos-tabla .u-fila-detalle > strong {
+    color: var(--u-tinta);
   }
-  .marco.tema main .dd-embudo a {
-    min-height: 96px;
-    padding: 10px;
+  .u-duenos-zona {
+    display: flex;
+    gap: 5px;
   }
-  .marco.tema main .dd-embudo-num {
-    font-size: 1.45rem;
+  .u-duenos-duda {
+    flex: none;
+    font-weight: 600;
+    color: var(--u-tinta-2);
   }
-  .marco.tema main .dd-embudo-nombre {
-    font-size: 0.88rem;
+  .u-duenos-duda[data-tono="verde"] {
+    color: var(--u-verde-fuerte);
   }
-  .marco.tema main .dd-dueno-cuerpo {
-    padding: 12px 14px 10px;
+  .u-duenos-duda[data-tono="azul"] {
+    color: var(--u-azul-tinta);
   }
-  .marco.tema main .dd-insta-plegado {
-    margin: 2px -14px -10px;
-    padding: 0 14px;
+  .u-duenos-duda[data-tono="ambar"] {
+    color: var(--u-ambar-tinta);
   }
-  .marco.tema main .dd-fotos-tira button {
-    width: 42px;
-    height: 42px;
-  }
-  .marco.tema main .dd-pasos li:nth-child(n + 4) {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .marco.tema main .dd-anillo svg {
-    animation: none !important;
-  }
-  .marco.tema main .dd-anillo-valor,
-  .marco.tema main .dd-embudo a {
-    transition: none;
-  }
-}
-
-/* --- Corredores conocidos ------------------------------------------------------------------------------- */
-
-.marco.tema main .cc-agregar {
-  margin: 0 0 20px;
-  padding: 4px 16px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
-}
-.marco.tema main .cc-agregar summary {
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: 650;
-  color: var(--dd-verde-texto);
-}
-.marco.tema main .cc-agregar form {
-  padding: 0 0 16px;
-}
-.marco.tema main .cc-cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 0 0 12px;
-}
-.marco.tema main .cc-cabeza h2 {
-  margin: 0;
-  font-size: 1.15rem;
-}
-.marco.tema main .cc-buscar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1 1 280px;
-  max-width: 420px;
-  color: var(--dd-suave);
-}
-.marco.tema main .cc-buscar svg {
-  position: absolute;
-  left: 14px;
-  pointer-events: none;
-}
-.marco.tema main .cc-buscar input {
-  width: 100%;
-  min-height: 48px;
-  padding-left: 44px;
-  border-radius: 999px;
-}
-.marco.tema main .cc-resultado {
-  margin: 0 0 10px;
-}
-.marco.tema main .cc-lista ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  background: #fff;
-  border: 1px solid var(--dd-borde);
-  border-radius: 16px;
-  overflow: hidden;
-}
-.marco.tema main .cc-fila {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  min-height: 68px;
-}
-.marco.tema main .cc-fila + .cc-fila {
-  border-top: 1px solid var(--dd-borde);
-}
-.marco.tema main .cc-avatar {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #e9edef;
-  color: #3b4a54;
-  font-weight: 700;
-}
-.marco.tema main .cc-texto {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.marco.tema main .cc-texto strong,
-.marco.tema main .cc-texto span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.marco.tema main .cc-origen {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: #f0f2f5;
-  color: #3b4a54;
-  white-space: nowrap;
-}
-.marco.tema main .cc-origen[data-origen="anuncio"] {
-  background: var(--dd-azul-claro);
-  color: var(--dd-azul-texto);
-}
-.marco.tema main .cc-quitar {
-  margin: 0;
-}
-.marco.tema main .cc-quitar button {
-  min-height: 44px;
-}
-@media (max-width: 560px) {
-  .marco.tema main .cc-fila {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    padding: 12px;
-  }
-  .marco.tema main .cc-avatar {
-    width: 40px;
-    height: 40px;
-  }
-  .marco.tema main .cc-origen {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-    margin-top: -6px;
-  }
-  .marco.tema main .cc-quitar {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-  .marco.tema main .cc-buscar {
-    max-width: none;
-  }
-}
-
-/* --- Teléfono (≤ 600 px): primero los dueños; la extensión es de la computadora, aquí solo una línea ---------- */
-
-.marco.tema main .dd-hero-linea {
-  display: none;
-}
-.marco.tema main .dd-plegable > summary {
-  list-style: none;
-  cursor: default;
-  pointer-events: none;
-  display: contents;
-}
-.marco.tema main .dd-plegable > summary::-webkit-details-marker {
-  display: none;
-}
-.marco.tema main .dd-plegable > summary > * {
-  display: none;
-}
-@media (max-width: 600px) {
-  .marco.tema main .dd-hero[data-vivo="no"],
-  .marco.tema main .dd-solo-compu,
-  .marco.tema main .dd-titulo,
-  .marco.tema main .dd-ayuda-etapa {
-    display: none;
-  }
-  .marco.tema main .dd-hero-linea {
+  .u-duenos-titulo {
     display: block;
-    margin-bottom: 12px;
-    border: 1px solid var(--dd-borde);
-    border-radius: 12px;
-    background: var(--dd-tarjeta-2);
-    font-size: 0.84rem;
-    color: var(--dd-suave);
-  }
-  .marco.tema main .dd-hero-linea > summary {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 6px 12px;
-    cursor: pointer;
-    list-style: none;
-  }
-  .marco.tema main .dd-hero-linea > summary::-webkit-details-marker {
-    display: none;
-  }
-  .marco.tema main .dd-hero-linea > summary b {
-    margin-left: auto;
-    color: var(--dd-verde-texto);
-    font-weight: 700;
-  }
-  .marco.tema main .dd-hero-linea-mas {
-    padding: 0 12px 12px;
-  }
-  .marco.tema main .dd-hero-linea-mas p {
-    margin: 0 0 8px;
-  }
-  /* Con una búsqueda viva, la línea sobra: la tarjeta en vivo ocupa su lugar. */
-  .marco.tema main .dd-hero[data-vivo="si"] ~ .dd-hero-linea,
-  .marco.tema main .dd-hero-linea:has(+ .dd-hero[data-vivo="si"]) {
-    display: none;
-  }
-  /* El embudo, en una tira de fichas con deslizamiento. */
-  .marco.tema main .dd-embudo ol {
-    display: flex;
-    overflow-x: auto;
-    gap: 6px;
-    padding-bottom: 4px;
-    scroll-snap-type: x proximity;
-  }
-  .marco.tema main .dd-embudo li {
-    flex: 0 0 auto;
-    scroll-snap-align: start;
-  }
-  .marco.tema main .dd-embudo a {
-    min-height: 48px;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 999px;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .marco.tema main .dd-embudo-conv,
-  .marco.tema main .dd-embudo-barra {
+  .u-duenos-tabla .u-tabla-principal-enlace {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+  /* Cuántos hay ya lo dice la etapa: aquí solo si se buscó o se filtró. */
+  .u-duenos-tabla .u-tabla-barra:not(:has(> .u-enlace)) > .u-tabla-cuantos {
     display: none;
   }
-  .marco.tema main .dd-embudo-num {
-    font-size: 1.1rem;
-  }
-  .marco.tema main .dd-embudo-nombre {
-    font-size: 0.9rem;
-  }
-  .marco.tema main .dd-lista {
-    margin-top: 12px;
-  }
-  /* Tarjeta de dueño más corta: foto baja y razones plegadas. */
-  .marco.tema main .dd-foto-principal {
-    aspect-ratio: 21 / 9;
-  }
-  .marco.tema main .dd-foto-vacia {
-    min-height: 56px;
-  }
-  .marco.tema main .dd-plegable > summary {
+  .u-duenos-tel {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 44px;
-    cursor: pointer;
-    pointer-events: auto;
-    font-weight: 600;
-    font-size: 0.9rem;
+    gap: 2px 8px;
+    margin-top: 3px;
   }
-  .marco.tema main .dd-plegable > summary > * {
-    display: inline;
+  .u-duenos-ficha-cabeza {
+    padding-top: 14px;
   }
-  .marco.tema main .dd-plegable > summary b {
-    color: var(--dd-verde-texto);
-    font-size: 0.82rem;
-    text-align: right;
+  .u-duenos-ficha-chips > .u-boton {
+    margin-left: 0;
   }
-  .marco.tema main .dd-porque {
-    padding: 4px 12px;
+  .u-duenos-ficha-pie > .u-boton {
+    flex: 1;
   }
-  .marco.tema main .dd-porque-cabeza {
-    display: none;
-  }
-  .marco.tema main .dd-plegable[open] .dd-porque-cabeza {
-    display: flex;
+  .u-duenos-ficha-pie > .u-menu {
+    margin-left: 0;
   }
 }

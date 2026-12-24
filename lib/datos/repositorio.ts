@@ -3,7 +3,7 @@ import { ocupadoEnGoogle } from "../google/calendario";
 import { errorSeguro } from "../monitoreo/errores";
 import { reportarFalla } from "../monitoreo/fallas";
 import { conexionDe } from "../google/conexion";
-import type { Busca, Etapa } from "../crm/perfil";
+import { telefonoBonito, type Busca, type Etapa } from "../crm/perfil";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PresupuestoIA,
   AnuncioPorVencer,
@@ -11,7 +11,6 @@ import type { PresupuestoIA,
   BorradorPendiente,
   ConversacionConContacto,
   Correccion,
-  AnuncioResumen,
   Cita,
   CitaCalendario,
   CitaParaRecordar,
@@ -33,6 +32,12 @@ import type { PresupuestoIA,
 } from "./tipos";
 import { ErrorDatos } from "../monitoreo/errores";
 import type { TipoActividad } from "../crm/actividades";
+import { comoSeCerro } from "../anuncios/casa-cerrada";
+import { ofertasEnPie, type ClienteQueOfrece } from "../panel/negocio-patty";
+import { llegadasPorEnlace, quienEscribio } from "../anuncios/llegadas";
+import type { AnuncioReporte } from "../anuncios/reporte";
+import { losSinContestar } from "./sin-contestar";
+import { todas } from "./todas";
 
 // Acceso a datos del backend. Corre con service_role (sin RLS): cada consulta filtra por corredor_id.
 export interface Repositorio {
@@ -134,8 +139,8 @@ export interface Repositorio {
     texto: Record<string, unknown>,
   ): Promise<string>;
   /** Anuncios no eliminados, con contactos atribuidos desde `desde` y en total. */
-  reporteAnuncios(corredorId: string, desde: Date): Promise<AnuncioResumen[]>;
-  /** Anuncios activos que vencen entre las dos fechas (YYYY-MM-DD) y aún no tienen aviso. */
+  reporteAnuncios(corredorId: string, desde: Date): Promise<AnuncioReporte[]>;
+  /** Anuncios activos que vencen entre las dos fechas (YYYY-MM-DD) y aún no tienen aviso, menos los de casas ya vendidas o alquiladas. */
   anunciosPorVencer(corredorId: string, desde: string, hasta: string): Promise<AnuncioPorVencer[]>;
   /** Marca el aviso de vencimiento; devuelve los ids que esta llamada marcó. */
   marcarAvisoVencimiento(corredorId: string, ids: string[]): Promise<string[]>;
@@ -172,7 +177,7 @@ export interface Repositorio {
   resolverBorrador(
     corredorId: string,
     mensajeId: string,
-    cambios: Partial<Pick<NuevoMensaje, "estado_borrador" | "contenido" | "wa_message_id" | "estado_entrega">>,
+    cambios: Partial<Pick<NuevoMensaje, "estado_borrador" | "contenido" | "wa_message_id" | "estado_entrega" | "accion">>,
     desde?: NonNullable<NuevoMensaje["estado_borrador"]>,
   ): Promise<boolean>;
   guardarCorreccion(corredorId: string, mensajeId: string, original: string, corregido: string): Promise<void>;
@@ -239,7 +244,7 @@ function verificar(error: { message: string; code?: string } | null, que: string
 }
 
 export const COLUMNAS_CORREDOR =
-  "id, nombre, nombre_contacto, whatsapp_numero, whatsapp_phone_number_id, whatsapp_corredor, zona_horaria, tono, reglas_escalamiento, tope_mensajes_mes, aviso_mensajes_mes, respuesta_automatica, duracion_visita_min, margen_visitas_min, anticipacion_min_horas, horizonte_agenda_dias, hora_plan_dia, marca, activo, zona_base, nombre_asistente, comision_pct, tope_ia_dia_usd, tope_ia_mes_usd, imagenes_activas";
+  "id, slug, nombre, nombre_contacto, whatsapp_numero, whatsapp_phone_number_id, whatsapp_corredor, zona_horaria, tono, reglas_escalamiento, tope_mensajes_mes, aviso_mensajes_mes, respuesta_automatica, duracion_visita_min, margen_visitas_min, anticipacion_min_horas, horizonte_agenda_dias, hora_plan_dia, marca, activo, zona_base, nombre_asistente, comision_pct, tope_ia_dia_usd, tope_ia_mes_usd, imagenes_activas";
 
 type EstadoEntrega = NonNullable<NuevoMensaje["estado_entrega"]>;
 
@@ -305,11 +310,21 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       };
       const existente = await buscar();
       if (existente) return existente;
-      const { data, error } = await db
+      // Archivado y volvió a escribir: se reabre su chat y lo atiende la asistente, como uno nuevo. Crear otro le partiría la historia en dos.
+      const { data: archivada, error: errorArchivada } = await db
         .from("conversaciones")
-        .insert({ corredor_id: corredorId, contacto_id: contactoId })
-        .select("id, corredor_id, contacto_id, estado, control")
-        .single();
+        .select("id")
+        .eq("corredor_id", corredorId)
+        .eq("contacto_id", contactoId)
+        .eq("estado", "cerrada")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      verificar(errorArchivada, "conversacionActiva (archivada)");
+      const abrir = archivada
+        ? db.from("conversaciones").update({ estado: "abierta", control: "asistente" }).eq("corredor_id", corredorId).eq("id", archivada.id)
+        : db.from("conversaciones").insert({ corredor_id: corredorId, contacto_id: contactoId });
+      const { data, error } = await abrir.select("id, corredor_id, contacto_id, estado, control").single();
       if (error?.code === UNICA_VIOLADA) {
         const otra = await buscar();
         if (otra) return otra;
@@ -784,7 +799,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
           .map((c) => nombre(uno(c.contactos)));
       };
 
-      const [citas, prospectos, escaladas, borradores, citasManana, ayerSinResultado, seguimientos, noContestan, ofertas, cierres, duenos, dudas] =
+      const [citas, prospectos, escaladas, borradores, sinContestar, citasManana, ayerSinResultado, seguimientos, noContestan, ofertas, cierres, duenos, dudas] =
         await Promise.all([
           db
             .from("citas")
@@ -804,15 +819,12 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
             .order("created_at"),
           db
             .from("conversaciones")
-            .select("contactos!inner(nombre, telefono, es_corredor)")
+            .select("id, contactos!inner(nombre, telefono, es_corredor)")
             .eq("corredor_id", corredorId)
             .eq("estado", "escalada")
             .eq("contactos.es_corredor", false),
-          db
-            .from("mensajes")
-            .select("id", { count: "exact", head: true })
-            .eq("corredor_id", corredorId)
-            .eq("estado_borrador", "pendiente"),
+          db.from("mensajes").select("conversacion_id").eq("corredor_id", corredorId).eq("estado_borrador", "pendiente"),
+          losSinContestar(db, corredorId, ahora),
           db
             .from("citas")
             .select("id", { count: "exact", head: true })
@@ -841,7 +853,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
           sinRespuesta(),
           db
             .from("contactos")
-            .select("oferta_monto, oferta_moneda")
+            .select("etapa, busca, propiedad_interes_id, oferta_monto, oferta_moneda, casa:propiedades!contactos_propiedad_interes_fk(id, estado, operacion)")
             .eq("corredor_id", corredorId)
             .eq("es_corredor", false)
             .eq("etapa", "negociando")
@@ -881,8 +893,11 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       verificar(duenos.error, "datosPlan (dueños)");
       verificar(dudas.error, "datosPlan (dudas)");
       function nombre(c: Persona | null) {
-        return c?.nombre ?? c?.telefono ?? "Cliente";
+        return c ? c.nombre?.trim() || telefonoBonito(c.telefono) : "Cliente";
       }
+      // Un cliente, una vez, igual que en Revisar: quien pidió hablar, quien tiene una respuesta lista o quien nadie ha contestado.
+      const quierenHablar = new Set((escaladas.data ?? []).map((c) => c.id as string));
+      const porAprobar = new Set((borradores.data ?? []).map((b) => b.conversacion_id as string).filter((id) => !quierenHablar.has(id)));
       return {
         citasHoy: (citas.data ?? []).map((c) => {
           const casa = uno(c.propiedades as Embebido<{ titulo: string; zona: string | null; canton: string | null }>);
@@ -897,7 +912,8 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         }),
         prospectosNuevos: (prospectos.data ?? []).map((c) => nombre(c as Persona)),
         conversacionesEscaladas: (escaladas.data ?? []).map((c) => nombre(uno(c.contactos as Embebido<Persona>))),
-        borradoresPendientes: borradores.count ?? 0,
+        borradoresPendientes: porAprobar.size,
+        sinContestar: sinContestar.filter((c) => !porAprobar.has(c.conversacionId)).map((c) => nombre(c.cliente)),
         citasManana: citasManana.count ?? 0,
         visitasSinResultado: (ayerSinResultado.data ?? []).map((c) => ({
           id: c.id as string,
@@ -911,10 +927,10 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         })),
         seguimientosTotal: seguimientos.count ?? (seguimientos.data ?? []).length,
         sinRespuesta: noContestan,
-        ofertas: ((ofertas.data ?? []) as { oferta_monto: number | string; oferta_moneda: string | null }[]).map((o) => ({
-          monto: Number(o.oferta_monto),
-          moneda: o.oferta_moneda === "CRC" ? ("CRC" as const) : ("USD" as const),
-        })),
+        ofertas: ofertasEnPie({
+          clientes: (ofertas.data ?? []) as ClienteQueOfrece[],
+          casas: (ofertas.data ?? []).flatMap((o) => uno(o.casa as Embebido<{ id: string; estado: string; operacion: string }>) ?? []),
+        }),
         cierres: ((cierres.data ?? []) as { cierre_at: string | null; etapa_at: string | null; cierre_comision: number | string | null; cierre_moneda: string | null }[]).map(
           (c) => ({
             cierre_at: c.cierre_at ?? c.etapa_at,
@@ -1038,40 +1054,33 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     },
 
     async reporteAnuncios(corredorId, desde) {
-      const [anuncios, contactos] = await Promise.all([
+      const [anuncios, contactos, llegadas] = await Promise.all([
         db
           .from("anuncios_e24")
-          .select("id, titulo, referencia, url, estado, vence_en, propiedades(titulo)")
+          .select("id, titulo, referencia, url, estado, vence_en, publicado_en, propiedades(titulo, estado)")
           .eq("corredor_id", corredorId)
           .neq("estado", "eliminado"),
-        db.from("contactos").select("anuncio_id, created_at").eq("corredor_id", corredorId).not("anuncio_id", "is", null),
+        todas<{ id: string; anuncio_id: string; created_at: string }>("reporteAnuncios (contactos)", (a, b) =>
+          db.from("contactos").select("id, anuncio_id, created_at").eq("corredor_id", corredorId).eq("es_corredor", false).not("anuncio_id", "is", null).order("id").range(a, b),
+        ),
+        llegadasPorEnlace(db, corredorId, desde),
       ]);
       verificar(anuncios.error, "reporteAnuncios (anuncios)");
-      verificar(contactos.error, "reporteAnuncios (contactos)");
-      const total = new Map<string, number>();
-      const periodo = new Map<string, number>();
-      for (const c of contactos.data ?? []) {
-        const id = c.anuncio_id as string;
-        total.set(id, (total.get(id) ?? 0) + 1);
-        if (new Date(c.created_at as string) >= desde) periodo.set(id, (periodo.get(id) ?? 0) + 1);
-      }
-      return (anuncios.data ?? []).map((a) => ({
-        id: a.id as string,
-        titulo: (a.titulo as string | null) ?? null,
-        referencia: a.referencia as string,
-        url: (a.url as string | null) ?? null,
-        estado: a.estado as AnuncioResumen["estado"],
-        vence_en: (a.vence_en as string | null) ?? null,
-        propiedad_titulo: uno(a.propiedades as Embebido<{ titulo: string }>)?.titulo ?? null,
-        contactos_periodo: periodo.get(a.id as string) ?? 0,
-        contactos_total: total.get(a.id as string) ?? 0,
-      }));
+      const filas = (anuncios.data ?? []) as (Pick<AnuncioReporte, "id" | "titulo" | "referencia" | "url" | "estado" | "vence_en" | "publicado_en"> & {
+        propiedades: Embebido<{ titulo: string; estado: string }>;
+      })[];
+      const escribieron = quienEscribio(filas, contactos, llegadas, desde);
+      return filas.map(({ propiedades, ...a }): AnuncioReporte => {
+        const casa = uno(propiedades);
+        const suyos = escribieron.get(a.id);
+        return { ...a, propiedad_titulo: casa?.titulo ?? null, casa_estado: casa?.estado ?? null, contactos_periodo: suyos?.ultimos.size ?? 0, contactos_total: suyos?.todos.size ?? 0 };
+      });
     },
 
     async anunciosPorVencer(corredorId, desde, hasta) {
       const { data, error } = await db
         .from("anuncios_e24")
-        .select("id, titulo, referencia, vence_en")
+        .select("id, titulo, referencia, vence_en, propiedades(estado)")
         .eq("corredor_id", corredorId)
         .eq("estado", "activo")
         .is("aviso_vencimiento_enviado_at", null)
@@ -1079,7 +1088,10 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         .lte("vence_en", hasta)
         .order("vence_en");
       verificar(error, "anunciosPorVencer");
-      return (data ?? []) as AnuncioPorVencer[];
+      const filas = (data ?? []) as (AnuncioPorVencer & { propiedades: Embebido<{ estado: string }> })[];
+      return filas
+        .filter((a) => !comoSeCerro(uno(a.propiedades)?.estado))
+        .map((a) => ({ id: a.id, titulo: a.titulo, referencia: a.referencia, vence_en: a.vence_en }));
     },
 
     async marcarAvisoVencimiento(corredorId, ids) {

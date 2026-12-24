@@ -1,8 +1,8 @@
 import { sinTildes } from "@/lib/agenda/zonas";
+import { acortar, enLista, plural } from "@/lib/formato";
 
-// Reglas puras del Cerebro de la asistente: de qué trata cada cosa que sabe, qué cambió en una corrección,
-// la frase de arriba y la lista de "Qué tan lista está". Todo lo arma el código con lo que la página ya leyó:
-// nada de porcentajes ni cifras inventadas.
+// Reglas puras del Cerebro de la asistente: de qué trata cada cosa que sabe, qué cambió en una corrección, la lista de
+// "Qué tan lista está" y el horario en una línea por día. Todo lo arma el código con lo que la página ya leyó.
 
 // --- Categoría de lo que sabe -------------------------------------------------------------------------
 
@@ -21,6 +21,8 @@ export const CATEGORIAS: { clave: Categoria; nombre: string }[] = [
 // apartamento?" es de mascotas, no de casas).
 const PALABRAS: [Categoria, string[]][] = [
   ["mascotas", ["mascota", "perro", "perrit", "gato", "animal", "pet"]],
+  // Quién puede comprar no es de zonas, aunque se explique con la zona marítima.
+  ["otros", ["extranjer"]],
   [
     "pagos",
     ["pago", "pagar", "paga", "financ", "credito", "banco", "bancari", "deposito", "efectivo", "transferencia", "sinpe", "colones", "dolares", "comision", "prima", "hipoteca", "tarjeta", "cuota", "reserva", "contado", "descuento", "precio"],
@@ -115,21 +117,6 @@ export function diferenciaPalabras(antes: string, despues: string): { antes: Par
   return { antes: marcar(a, igualA), despues: marcar(b, igualB) };
 }
 
-// --- La frase de arriba -------------------------------------------------------------------------------
-
-const cosas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
-
-/** "Patty sabe 4 cosas que le enseñaste, aprendió de 2 correcciones y tiene 1 pregunta para ti." */
-export function fraseEstado(nombre: string, n: { sabe: number; correcciones: number; preguntas: number }): string {
-  if (!n.sabe && !n.correcciones && !n.preguntas) {
-    return `${nombre} todavía no sabe nada tuyo: contesta con tus casas y tu horario. Enséñale lo que más te preguntan.`;
-  }
-  const sabe = n.sabe ? `sabe ${cosas(n.sabe, "cosa", "cosas")} que le enseñaste` : "todavía no sabe nada que le hayas enseñado";
-  const aprendio = n.correcciones ? `aprendió de ${cosas(n.correcciones, "corrección", "correcciones")}` : "todavía no tiene correcciones";
-  const preguntas = n.preguntas ? `tiene ${cosas(n.preguntas, "pregunta", "preguntas")} para ti` : "no tiene preguntas pendientes";
-  return `${nombre} ${sabe}, ${aprendio} y ${preguntas}.`;
-}
-
 // --- Qué tan lista está -------------------------------------------------------------------------------
 
 export type Renglon = { clave: string; listo: boolean; titulo: string; detalle: string; href: string; accion: string };
@@ -154,7 +141,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "casas",
       listo: d.casas.length > 0,
       titulo: "Casas en oferta",
-      detalle: d.casas.length ? `${cosas(d.casas.length, "casa", "casas")} para ofrecer` : "Todavía no tiene casas para ofrecer",
+      detalle: d.casas.length ? `${plural(d.casas.length, "casa", "casas")} para ofrecer` : "Todavía no tiene casas para ofrecer",
       href: "/panel/propiedades",
       accion: d.casas.length ? "Ver mis casas" : "Agregar una casa",
     },
@@ -165,7 +152,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       detalle: !d.casas.length
         ? "Cuando agregues casas, ponles precio y fotos"
         : incompletas
-          ? `${cosas(incompletas, "casa no tiene", "casas no tienen")} precio o fotos`
+          ? `${plural(incompletas, "casa no tiene", "casas no tienen")} precio o fotos`
           : "Todas tienen precio y fotos",
       href: "/panel/propiedades",
       accion: "Completar",
@@ -174,7 +161,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "horario",
       listo: d.franjas > 0,
       titulo: "Horario de visitas",
-      detalle: d.franjas ? `${cosas(d.franjas, "horario", "horarios")} para ofrecer citas` : "Sin horario no puede ofrecer citas",
+      detalle: d.franjas ? `${plural(d.franjas, "horario", "horarios")} para ofrecer visitas` : "Sin horario no puede ofrecer visitas",
       href: "/panel/agenda/horario",
       accion: d.franjas ? "Ver horario" : "Poner horario",
     },
@@ -182,23 +169,23 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "tono",
       listo: d.tono.trim().length > 0,
       titulo: "Cómo escribe",
-      detalle: d.tono.trim() ? `«${d.tono.trim().length > 60 ? `${d.tono.trim().slice(0, 59)}…` : d.tono.trim()}»` : "No le has dicho cómo quieres que escriba",
-      href: "/panel/ajustes",
-      accion: "Ajustes",
+      detalle: d.tono.trim() ? `«${acortar(d.tono.trim(), 60)}»` : "No le has dicho cómo quieres que escriba",
+      href: "/panel/cerebro?ver=contesta#tono",
+      accion: "Decirle cómo",
     },
     {
       clave: "temas",
       listo: d.temasCorredor > 0,
-      titulo: "Temas que van a ti",
-      detalle: d.temasCorredor ? `${cosas(d.temasCorredor, "tema", "temas")} que no contesta y te pasa` : "No sabe qué temas pasarte a ti",
-      href: "/panel/ajustes",
-      accion: "Ajustes",
+      titulo: "Temas que te pasa a ti",
+      detalle: d.temasCorredor ? `${plural(d.temasCorredor, "tema", "temas")} que no contesta y te pasa` : "No sabe qué temas pasarte a ti",
+      href: "/panel/cerebro?ver=contesta#reglas",
+      accion: "Elegirlos",
     },
     {
       clave: "ensenado",
       listo: d.sabe >= MINIMO_ENSENADO,
       titulo: `Al menos ${MINIMO_ENSENADO} cosas enseñadas`,
-      detalle: d.sabe ? `Lleva ${cosas(d.sabe, "cosa", "cosas")}` : "Todavía no le enseñaste nada",
+      detalle: d.sabe ? `Lleva ${plural(d.sabe, "cosa", "cosas")}` : "Todavía no le enseñaste nada",
       href: "/panel/cerebro?ver=sabe#ensenar",
       accion: "Enseñarle",
     },
@@ -206,44 +193,16 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "preguntas",
       listo: d.preguntas === 0,
       titulo: "Preguntas contestadas",
-      detalle: d.preguntas ? `${cosas(d.preguntas, "pregunta espera", "preguntas esperan")} tu respuesta` : "No te debe ninguna",
+      detalle: d.preguntas ? `${plural(d.preguntas, "pregunta espera", "preguntas esperan")} tu respuesta` : "No te debe ninguna",
       href: "/panel/cerebro?ver=necesita",
       accion: "Contestar",
     },
   ];
 }
 
-// --- Las tres secciones -------------------------------------------------------------------------------
-// El Cerebro responde tres preguntas: qué necesita de ti, qué sabe y cómo contesta. El mapa es otra forma de ver
-// "lo que sabe". Las direcciones viejas (?ver=dudas, errores, fuentes, inicio) siguen llevando a su lugar.
-
-export type Seccion = "necesita" | "sabe" | "contesta";
-export type VerCerebro = Seccion | "mapa";
-
-const VIEJAS: Record<string, { ver: VerCerebro; ancla?: string }> = {
-  necesita: { ver: "necesita" },
-  sabe: { ver: "sabe" },
-  contesta: { ver: "contesta" },
-  mapa: { ver: "mapa" },
-  dudas: { ver: "necesita" },
-  errores: { ver: "contesta", ancla: "correcciones" },
-  fuentes: { ver: "sabe" },
-};
-
-/**
- * Qué mostrar con el `?ver=` pedido. Sin `ver` (o uno que no existe, o el viejo "inicio") va a la portada, que es
- * "Lo que necesita de ti" si hay algo pendiente y "Lo que sabe" si no. `ancla` es dónde bajar al abrir.
- */
-export function vistaCerebro(pedido: string | undefined, pendientes: number): { ver: VerCerebro; ancla?: string; portada: boolean } {
-  const v = pedido && Object.hasOwn(VIEJAS, pedido) ? VIEJAS[pedido] : undefined;
-  if (v) return { ...v, portada: false };
-  return { ver: pendientes > 0 ? "necesita" : "sabe", portada: true };
-}
-
-/** Lo que falta de "Qué tan lista está", sin las preguntas (esas ya se cuentan aparte, una por una). */
 /**
  * Los renglones de la puesta en marcha (/panel/empezar): los mismos 6 pasos y el mismo conteo ("5 de 6"). Lo enseñado y
- * las preguntas no cuentan aquí: son pendientes propios del Cerebro (`preguntas` va aparte en `pendientesCerebro`).
+ * las preguntas no cuentan aquí: son pendientes propios del Cerebro.
  */
 export function listaPuesta(d: Omit<DatosLista, "sabe" | "preguntas"> & { google: boolean }): Renglon[] {
   const claves = ["casas", "fichas", "horario", "tono", "temas"];
@@ -255,84 +214,10 @@ export function listaPuesta(d: Omit<DatosLista, "sabe" | "preguntas"> & { google
       listo: d.google,
       titulo: "Google conectado",
       detalle: d.google ? "Tu calendario y tu correo están conectados" : "Opcional: conecta tu calendario y tu correo",
-      href: "/panel/ajustes",
+      href: "/panel/ajustes#google",
       accion: d.google ? "Ver" : "Conectar",
     },
   ];
-}
-
-export function faltaPreparacion(lista: Renglon[]): Renglon[] {
-  return lista.filter((r) => !r.listo && r.clave !== "preguntas");
-}
-
-export type Cuentas = {
-  preguntas: number;
-  porUbicar: number;
-  /** Renglones de la preparación que faltan (sin "preguntas"). */
-  falta: number;
-  ensenado: number;
-  ubicadas: number;
-  casas: number;
-  correcciones: number;
-  automatica: boolean;
-};
-
-/** Lo pendiente: preguntas, casas sin zona clara y lo que falta para que esté lista. */
-export const pendientesCerebro = (c: Pick<Cuentas, "preguntas" | "porUbicar" | "falta">) => c.preguntas + c.porUbicar + c.falta;
-
-export type InfoSeccion = {
-  clave: Seccion;
-  titulo: string;
-  corto: string;
-  numero: number | null;
-  linea: string;
-  urgente: boolean;
-};
-
-/** Las tres secciones como se ven en la navegación: título, nombre corto (teléfono), contador y una línea. */
-export function seccionesCerebro(c: Cuentas): InfoSeccion[] {
-  const pendientes = pendientesCerebro(c);
-  const partes = [
-    c.preguntas ? cosas(c.preguntas, "pregunta", "preguntas") : "",
-    c.porUbicar ? cosas(c.porUbicar, "casa sin zona", "casas sin zona") : "",
-    c.falta ? `${cosas(c.falta, "cosa", "cosas")} por preparar` : "",
-  ].filter(Boolean);
-  const sabe = c.ensenado + c.ubicadas;
-  return [
-    {
-      clave: "necesita",
-      titulo: "Lo que necesita de ti",
-      corto: "Te necesita",
-      numero: pendientes,
-      linea: partes.length ? partes.join(" · ") : "Todo al día",
-      urgente: pendientes > 0,
-    },
-    {
-      clave: "sabe",
-      titulo: "Lo que sabe",
-      corto: "Lo que sabe",
-      numero: sabe,
-      linea: `${cosas(c.casas, "casa", "casas")} · ${cosas(c.ensenado, "cosa enseñada", "cosas enseñadas")}`,
-      urgente: false,
-    },
-    {
-      clave: "contesta",
-      titulo: "Cómo contesta",
-      corto: "Cómo contesta",
-      numero: c.correcciones,
-      linea: `${c.automatica ? "Contesta sola" : "Espera tu visto bueno"} · ${cosas(c.correcciones, "corrección", "correcciones")}`,
-      urgente: false,
-    },
-  ];
-}
-
-/** Cuántas correcciones hizo en los últimos `dias` días (para "esta semana corregiste…"). */
-export function correccionesRecientes(fechas: string[], ahora: Date, dias = 7): number {
-  const desde = ahora.getTime() - dias * 86_400_000;
-  return fechas.filter((f) => {
-    const t = Date.parse(f);
-    return Number.isFinite(t) && t >= desde;
-  }).length;
 }
 
 // --- El horario en una línea por día ----------------------------------------------------------------
@@ -341,38 +226,34 @@ const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Vier
 /** Lunes primero, el domingo al final. */
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
-/** "08:00:00" → "8:00", "13:30" → "13:30": reloj de 24 horas sin el cero de adelante ni los segundos. */
+/** "08:00:00" → "8", "13:30" → "1:30": como se dice, sin segundos ni ceros de más. */
 function hora(h: string): string {
   const [hh = "0", mm = "00"] = h.split(":");
-  return `${Number(hh)}:${mm.padStart(2, "0").slice(0, 2)}`;
+  const doce = Number(hh) % 12 || 12;
+  return Number(mm) ? `${doce}:${mm.padStart(2, "0").slice(0, 2)}` : String(doce);
 }
 
 export type DiaHorario = { dia: string; texto: string };
 
-/** Una línea por día con horario: "Lunes: 8:00–12:00 y 13:00–17:00". Los días sin horario no salen. */
+/** Una línea por día con horario: "Lunes: 8 a 12 y 1 a 5"; si solo recibe después de mediodía, "1 a 5 p. m.". Los días sin horario no salen. */
 export function resumenHorario(franjas: { dia_semana: number; hora_inicio: string; hora_fin: string }[]): DiaHorario[] {
   const salida: DiaHorario[] = [];
   for (const d of ORDEN_DIAS) {
-    const del = franjas
-      .filter((f) => f.dia_semana === d)
-      .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
-      .map((f) => `${hora(f.hora_inicio)}–${hora(f.hora_fin)}`);
-    if (del.length)
-      salida.push({
-        dia: NOMBRES_DIA[d],
-        texto: del.length > 1 ? `${del.slice(0, -1).join(", ")} y ${del.at(-1)}` : del[0],
-      });
+    const del = franjas.filter((f) => f.dia_semana === d).sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio));
+    if (!del.length) continue;
+    const tarde = Number(del[0]!.hora_inicio.split(":")[0]) >= 12;
+    salida.push({ dia: NOMBRES_DIA[d], texto: `${enLista(del.map((f) => `${hora(f.hora_inicio)} a ${hora(f.hora_fin)}`))}${tarde ? " p. m." : ""}` });
   }
   return salida;
 }
 
 /** "Lunes a viernes", "Lunes, miércoles y sábado" o "Sin horario": la línea plegada del horario. */
 export function diasDelHorario(dias: DiaHorario[]): string {
-  if (!dias.length) return "Sin horario: no puede ofrecer citas";
+  if (!dias.length) return "Sin horario: no puede ofrecer visitas";
   const idx = dias.map((d) => ORDEN_DIAS.indexOf(NOMBRES_DIA.indexOf(d.dia)));
   const seguidos = idx.every((n, i) => i === 0 || n === idx[i - 1] + 1);
   const nombres = dias.map((d, i) => (i === 0 ? d.dia : d.dia.toLowerCase()));
   if (dias.length === 1) return nombres[0];
   if (seguidos && dias.length > 2) return `${nombres[0]} a ${nombres.at(-1)}`;
-  return `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
+  return enLista(nombres);
 }

@@ -1,0 +1,883 @@
+/* Resultados: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
+
+/* ---- Periodo y tipo ---- */
+.u-resultados-filtros {
+  /* Sin esto las tiras del teléfono ensanchan la cabecera en vez de deslizarse. */
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.u-resultados-tira {
+  max-width: 100%;
+}
+.u-resultados-tira > .u-segmento-opcion {
+  flex: none;
+}
+/* Al tocar otra opción queda elegida de una vez, y lo de abajo se atenúa hasta que lleguen sus números. */
+.u-resultados-tira > .u-segmento-opcion:has(> [data-ya]) {
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+  box-shadow: 0 1px 2px rgb(17 27 33 / 14%);
+}
+.u-resultados-tira:has([data-ya]) > .u-segmento-opcion[aria-current] {
+  background: none;
+  color: var(--u-tinta-2);
+  box-shadow: none;
+}
+.u-resultados:has(.u-resultados-tira [data-ya]) > :not(.u-cabecera) {
+  opacity: 0.5;
+  transition: opacity 0.15s 0.1s;
+}
+.u-resultados-descargas {
+  display: flex;
+  gap: 8px;
+}
+.u-resultados-mas {
+  width: 44px;
+  padding: 0;
+}
+
+/* ---- Cifras de arriba ---- */
+.u-resultados-arriba {
+  display: grid;
+  gap: 8px;
+}
+.u-resultados-aclara {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+/* Un renglón por moneda, y lo mismo para lo que explica la cifra. */
+.u-resultados-dinero,
+.u-resultados-notas {
+  display: grid;
+}
+.u-resultados-monto + .u-resultados-monto {
+  font-size: 0.78em;
+}
+.u-resultados-faltan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.u-resultados-faltan > .u-enlace {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Lo que dicen los números, en una frase ---- */
+.u-resultados-conclusion {
+  padding: 10px 12px;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
+}
+.u-resultados-con-margen {
+  padding: 0 var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+
+/* ---- Lo que puede entrar ---- */
+.u-resultados-trato {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-resultados-trato:first-child {
+  border-top: 0;
+}
+.u-resultados-trato:hover {
+  background: var(--u-pasar);
+}
+.u-resultados-trato-quien {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.u-resultados-trato-quien > .u-enlace {
+  min-height: 0;
+  color: var(--u-tinta);
+}
+/* Todo el renglón abre su ficha, menos el botón de llamar. */
+.u-resultados-trato-quien > .u-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.u-resultados-trato-quien > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-resultados-trato-comision {
+  text-align: right;
+}
+.u-resultados-trato-pie {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.u-resultados-trato-llamar {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+.u-resultados-tratos-mas {
+  padding: 10px var(--u-tarjeta-relleno) 12px;
+  border-top: 1px solid var(--u-borde);
+}
+
+/* Los que negocian una casa que ya no está. */
+.u-resultados-sin-casa {
+  padding: 0 var(--u-tarjeta-relleno) var(--u-tarjeta-relleno);
+}
+.u-resultados-tratos + .u-resultados-sin-casa {
+  padding-top: 14px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-resultados-sin-casa-quienes {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.u-resultados-sin-casa-quienes .u-enlace {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Este trimestre: una columna por moneda ---- */
+.u-resultados-cuenta-moneda {
+  padding: 0 0 6px 12px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  text-align: right;
+}
+.u-resultados-cuenta-moneda::first-letter {
+  text-transform: uppercase;
+}
+.u-resultados-cuenta-barra {
+  padding: 0 0 10px 12px;
+}
+.u-resultados-partida {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+.u-resultados-partida-parte {
+  flex: 0 1 0;
+  min-width: 4px;
+  border-radius: 2px;
+}
+.u-resultados-cuenta-que,
+.u-resultados-cuenta-monto {
+  padding: 8px 0;
+  border-top: 1px solid var(--u-borde);
+  font-weight: 400;
+  vertical-align: top;
+}
+.u-resultados-cuenta-que > .u-leyenda-serie::before {
+  flex: none;
+}
+.u-resultados-cuenta-que > small {
+  display: block;
+  padding-left: 16px;
+  font-size: var(--u-letra-mini);
+}
+.u-resultados-cuenta-monto {
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.u-resultados-cuenta-que[data-total],
+.u-resultados-cuenta-monto[data-total] {
+  border-top-color: var(--u-borde-fuerte);
+  font-weight: 700;
+}
+
+/* ---- Comisiones por mes ---- */
+.u-resultados-meses {
+  display: grid;
+  gap: 22px;
+}
+.u-resultados-moneda-una {
+  display: grid;
+  gap: 4px;
+}
+.u-resultados-moneda-titulo {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-tinta-2);
+}
+.u-resultados-columnas {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.u-resultados-mes {
+  position: relative;
+  /* Encima del fondo del mes elegido: si no, tapa el monto del vecino, que en el teléfono se sale de su columna. */
+  z-index: 1;
+  container-type: inline-size;
+}
+.u-resultados-mes[data-elegido] {
+  z-index: 0;
+}
+.u-resultados-mes:is(:hover, :focus-within) {
+  z-index: 2;
+}
+.u-resultados-mes-zona {
+  display: grid;
+  border-radius: var(--u-radio-chico) var(--u-radio-chico) 0 0;
+}
+.u-resultados-mes[data-elegido] > .u-resultados-mes-zona {
+  background: var(--u-relleno);
+}
+a.u-resultados-mes-zona:hover {
+  background: #e9efec;
+}
+.u-resultados-mes-dibujo {
+  --caben: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: calc(var(--caben) + 26px);
+  border-bottom: 1px solid var(--u-borde-fuerte);
+}
+.u-resultados-mes-barra {
+  width: 24px;
+  height: max(3px, calc(var(--alto) * var(--caben)));
+  border-radius: 4px 4px 0 0;
+  background: var(--u-serie-1);
+}
+.u-resultados-mes-monto {
+  padding-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--u-tinta);
+  white-space: nowrap;
+}
+/* El monto entero donde cabe; si no, corto ("₡4,8 M"). */
+.u-resultados-mes-exacto {
+  display: none;
+}
+@container (min-width: 84px) {
+  .u-resultados-mes-exacto {
+    display: inline;
+  }
+  .u-resultados-mes-corto {
+    display: none;
+  }
+}
+/* Aún más angosto, sin el signo: dos montos seguidos se tocaban. La moneda está escrita arriba. */
+@container (max-width: 60px) {
+  .u-resultados-mes-signo {
+    display: none;
+  }
+}
+.u-resultados-mes-otra {
+  padding-bottom: 4px;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+  white-space: nowrap;
+}
+.u-resultados-mes-nombre {
+  min-height: 40px;
+  padding: 5px 0 4px;
+  font-size: var(--u-letra-chica);
+  line-height: 1.25;
+  color: var(--u-tinta-2);
+  text-align: center;
+}
+.u-resultados-mes[data-actual] .u-resultados-mes-nombre {
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+.u-resultados-mes-nota {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-resultados-globo {
+  display: none;
+  top: 0;
+  left: 50%;
+  width: max-content;
+}
+.u-resultados-mes:first-child .u-resultados-globo {
+  left: 0;
+  transform: translate(0, -100%);
+}
+.u-resultados-mes:last-child .u-resultados-globo {
+  right: 0;
+  left: auto;
+  transform: translate(0, -100%);
+}
+@media (hover: hover) {
+  .u-resultados-mes-zona:hover > .u-resultados-globo {
+    display: block;
+  }
+}
+.u-resultados-mes-zona:focus-visible > .u-resultados-globo {
+  display: block;
+}
+
+/* La tabla exacta, para quien quiere los centavos. */
+.u-resultados-exacta-titulo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+  cursor: pointer;
+}
+.u-resultados-exacta-titulo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-resultados-exacta[open] > .u-resultados-exacta-titulo {
+  margin-bottom: 8px;
+}
+.u-resultados-tabla {
+  max-width: 640px;
+}
+.u-resultados-tabla-titulo {
+  padding: 8px 12px;
+  background: #f8faf9;
+  border-bottom: 1px solid var(--u-borde);
+  color: var(--u-tinta-3);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.u-resultados-tabla-titulo[data-lado],
+.u-resultados-tabla-celda[data-lado] {
+  text-align: right;
+  white-space: nowrap;
+}
+.u-resultados-tabla-celda {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--u-borde);
+  font-weight: 400;
+}
+.u-resultados-tabla-celda[data-total] {
+  border-top: 1px solid var(--u-borde-fuerte);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+/* ---- Tus cierres ---- */
+/* Sin buscador, el encabezado de la tabla quedaba pegado al texto de arriba. */
+@media (min-width: 900px) {
+  .u-resultados-cierres .u-tabla-caja:first-child,
+  .u-resultados-origenes {
+    margin-top: 10px;
+  }
+  .u-resultados-cierres .u-tabla-celda:not(:first-child),
+  .u-resultados .u-tarjeta-cabeza .u-enlace {
+    white-space: nowrap;
+  }
+}
+.u-resultados-doble {
+  display: grid;
+}
+.u-resultados-doble-abajo {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-resultados-doble-arriba {
+  color: var(--u-tinta);
+}
+.u-resultados-falta {
+  font-weight: 600;
+  color: var(--u-ambar-tinta);
+}
+.u-resultados-pie-cierres {
+  display: grid;
+  gap: 10px;
+}
+.u-resultados-totales {
+  width: auto;
+}
+.u-resultados-totales-moneda,
+.u-resultados-totales-dato {
+  padding: 3px 24px 3px 0;
+  vertical-align: top;
+}
+.u-resultados-totales-moneda {
+  font-weight: 600;
+  color: var(--u-tinta-2);
+  white-space: nowrap;
+}
+.u-resultados-totales strong {
+  font-size: var(--u-letra);
+  color: var(--u-tinta);
+}
+
+/* Son nombres nuestros, no los escribe nadie: bajan de línea entre palabras, nunca por la mitad de una. */
+.u-resultados-cuenta-que,
+.u-resultados-paso,
+.u-resultados-origen-nombre {
+  overflow-wrap: normal;
+}
+
+/* ---- Hasta dónde llegan ---- */
+.u-resultados-pasos {
+  display: grid;
+  grid-template-columns: max-content minmax(60px, 1fr) max-content minmax(min-content, max-content);
+  gap: 2px 14px;
+}
+.u-resultados-paso {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 36px;
+}
+.u-resultados-paso-nombre {
+  color: var(--u-tinta-2);
+}
+.u-resultados-paso-cuantos {
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+.u-resultados-paso-cuantos > .u-enlace {
+  color: var(--u-tinta);
+}
+.u-resultados-paso-quedaron {
+  font-size: var(--u-letra-chica);
+}
+
+.u-resultados-pendiente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+.u-resultados-pendiente > .u-suave {
+  flex: 1 1 240px;
+}
+
+/* ---- De dónde vienen ---- */
+.u-resultados-origen > * {
+  padding-block: 9px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-resultados-origen-nombre {
+  font-weight: 400;
+}
+/* «Encuentra24» y, debajo, «Ver por anuncio». */
+.u-resultados-origen-nombre > .u-enlace {
+  display: flex;
+  width: fit-content;
+}
+.u-resultados-origen-nombre > .u-enlace + .u-enlace {
+  font-size: var(--u-letra-mini);
+  font-weight: 500;
+}
+/* Uno sobre otro, cada uno con alto propio para no tocar el de al lado (en el teléfono ya miden 44 px). */
+@media (min-width: 900px) {
+  .u-resultados-origen-nombre > .u-enlace:not(:only-child) {
+    align-items: center;
+    min-height: 24px;
+  }
+}
+.u-resultados-origen-n,
+.u-resultados-origen-comision {
+  padding-inline: 12px;
+  text-align: right;
+}
+.u-resultados-origenes .u-resultados-tabla-titulo:first-child,
+.u-resultados-origen-nombre {
+  padding-left: var(--u-tarjeta-relleno);
+}
+.u-resultados-origenes .u-resultados-tabla-titulo:last-child,
+.u-resultados-origen-comision {
+  padding-right: var(--u-tarjeta-relleno);
+}
+.u-resultados-origenes + .u-resultados-con-margen {
+  padding-top: 14px;
+}
+
+/* ---- Por qué se pierden ---- */
+.u-resultados-motivos {
+  display: grid;
+  gap: 12px;
+}
+.u-resultados-motivo {
+  display: grid;
+  gap: 1px;
+}
+.u-resultados-motivo-que {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.u-resultados-motivo > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-resultados-explica {
+  display: block;
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+
+/* ---- Las casas ---- */
+.u-resultados-grupo-titulo {
+  padding: 10px var(--u-tarjeta-relleno) 4px;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-tinta-3);
+}
+.u-resultados-grupo + .u-resultados-grupo {
+  border-top: 1px solid var(--u-borde);
+}
+
+/* ---- La lista que abre cada cifra ---- */
+.u-resultados-hoja-apoyo {
+  padding: 14px var(--u-tarjeta-relleno) 4px;
+  color: var(--u-tinta-3);
+}
+/* Aquí hay alto de sobra: los nombres y los detalles se leen enteros. */
+.u-resultados-hoja .u-fila-titulo,
+.u-resultados-hoja .u-fila-detalle {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.u-resultados-hoja-derecha {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.u-resultados-hoja-derecha > strong {
+  font-size: var(--u-letra);
+  color: var(--u-tinta);
+}
+
+@media (min-width: 900px) {
+  .u-resultados-hoy > .u-resultados-trimestre {
+    align-self: start;
+  }
+
+  /* ---- Según el ancho que quede: una computadora chica, la letra agrandada, el menú abierto o recogido ---- */
+  .u-resultados {
+    container: resultados / inline-size;
+  }
+  @container resultados (max-width: 1039px) {
+    .u-resultados-origenes .u-resultados-tabla-titulo,
+    .u-resultados-origen-n,
+    .u-resultados-origen-comision {
+      padding-inline: 8px;
+    }
+    .u-resultados-origenes .u-resultados-tabla-titulo:first-child {
+      padding-left: var(--u-tarjeta-relleno);
+    }
+    .u-resultados-origenes .u-resultados-tabla-titulo:last-child,
+    .u-resultados-origen-comision {
+      padding-right: var(--u-tarjeta-relleno);
+    }
+  }
+  /* Lo que lleva montos o una tabla deja de caber al lado de otro. */
+  @container resultados (max-width: 939px) {
+    .u-resultados-hoy,
+    .u-resultados-anchos {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .u-resultados-porque[data-columnas="3"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .u-resultados-porque[data-columnas="3"] > :last-child {
+      grid-column: 1 / -1;
+    }
+    .u-resultados-porque[data-columnas="3"] > :last-child .u-datos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Se esconde, en este orden, lo que también está en la ficha: lo que pedían (queda cuánto menos fue), los días y de dónde vino. */
+  @container resultados (max-width: 859px) {
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    /* Dos y dos: con cuatro no caben los montos y con tres queda una sola abajo. */
+    .u-resultados-arriba > .u-cifras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container resultados (max-width: 699px) {
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(6),
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(7) {
+      display: none;
+    }
+    .u-resultados-cierres :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      padding-right: var(--u-tarjeta-relleno);
+    }
+    .u-resultados-porque:not([data-columnas="3"]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 899px) {
+  /* Primero lo que se mira a diario; el trimestre y lo demás, plegados debajo. */
+  .u-resultados > .u-resultados-hoy {
+    display: contents;
+  }
+  .u-resultados > .u-cabecera {
+    order: 1;
+  }
+  .u-resultados-arriba {
+    order: 2;
+  }
+  .u-resultados > .u-nota {
+    order: 3;
+  }
+  .u-resultados-tratos-tarjeta {
+    order: 4;
+  }
+  .u-resultados-por-mes {
+    order: 5;
+  }
+  .u-resultados-cierres {
+    order: 6;
+  }
+  .u-resultados-trimestre {
+    order: 7;
+  }
+  .u-resultados-porque {
+    order: 8;
+  }
+
+  /* Las tiras van de orilla a orilla y se deslizan. */
+  .u-resultados-filtros {
+    margin-inline: -16px;
+  }
+  .u-resultados-tira {
+    padding: 1px 16px;
+    border-radius: 0;
+    background: none;
+  }
+  /* La tira recorta lo que se sale: el aro de foco va por dentro. */
+  .u-resultados-tira > .u-segmento-opcion:focus-visible {
+    outline-offset: -2px;
+  }
+  .u-resultados-tira > .u-segmento-opcion {
+    border: 1px solid var(--u-borde);
+    border-radius: 999px;
+    background: var(--u-superficie);
+  }
+  .u-resultados-tira > .u-segmento-opcion[aria-current],
+  .u-resultados-tira > .u-segmento-opcion:has(> [data-ya]) {
+    border-color: var(--u-verde-fuerte);
+    background: var(--u-verde-suave);
+    color: var(--u-verde-fuerte);
+    box-shadow: none;
+  }
+  .u-resultados-tira:has([data-ya]) > .u-segmento-opcion[aria-current] {
+    border-color: var(--u-borde);
+    background: var(--u-superficie);
+    color: var(--u-tinta-2);
+  }
+
+  /* El dibujo del aviso, con el renglón: aquí el enlace mide 44. */
+  .u-resultados > .u-nota {
+    align-items: center;
+    padding-block: 4px;
+  }
+
+  /* El dinero, a todo el ancho: a la mitad no caben millones de colones. */
+  .u-resultados-arriba .u-cifra:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+  .u-resultados-arriba .u-cifra:nth-child(-n + 2) > .u-cifra-valor {
+    font-size: 24px;
+  }
+
+  /* El nombre y su comisión arriba; la casa y la oferta, a todo el ancho. */
+  .u-resultados-trato-quien {
+    display: contents;
+  }
+  .u-resultados-trato {
+    row-gap: 1px;
+  }
+  .u-resultados-trato-quien > .u-suave {
+    grid-column: 1 / -1;
+  }
+  .u-resultados-trato-comision {
+    grid-area: 1 / 2;
+  }
+  .u-resultados-trato-pie {
+    margin-top: 5px;
+  }
+  /* Los enlaces miden 44 sin separar los renglones. Con relleno y no con alto: un nombre de varios renglones no tapa al de abajo. */
+  .u-resultados-trato-quien > .u-enlace,
+  .u-resultados-paso .u-enlace,
+  .u-resultados-motivo-que > .u-enlace,
+  .u-resultados .u-dato .u-enlace {
+    min-width: 44px;
+    padding-block: 12px;
+    margin-block: -10px;
+  }
+  .u-resultados-paso-cuantos > .u-enlace {
+    justify-content: flex-end;
+  }
+
+  /* Con las dos monedas, el nombre de cada parte necesita el sitio. */
+  .u-resultados-cuenta-moneda,
+  .u-resultados-cuenta-monto {
+    padding-left: 8px;
+  }
+  .u-resultados-cuenta-monto {
+    font-size: 14px;
+  }
+
+  /* Los seis meses más nuevos, con su propia altura. */
+  .u-resultados-columnas {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .u-resultados-mes:nth-child(-n + 6) {
+    display: none;
+  }
+  .u-resultados-mes-barra {
+    height: max(3px, calc(var(--alto-tel) * var(--caben)));
+  }
+  .u-resultados-mes-monto,
+  .u-resultados-mes-nota {
+    font-size: 13.5px;
+    letter-spacing: -0.02em;
+  }
+  .u-resultados-moneda {
+    justify-self: start;
+  }
+  .u-resultados-exacta-titulo {
+    min-height: 44px;
+  }
+  .u-resultados-tabla-titulo {
+    font-size: 13.5px;
+  }
+  /* Los cierres de cada mes ya salen al tocarlo: aquí el sitio es de los montos. */
+  .u-resultados-tabla .u-resultados-tabla-titulo:last-child,
+  .u-resultados-tabla .u-resultados-tabla-celda:last-child {
+    display: none;
+  }
+  .u-resultados-tabla-titulo,
+  .u-resultados-tabla-celda {
+    padding-inline: 6px;
+  }
+  .u-resultados-tabla-celda {
+    font-size: 14px;
+  }
+  .u-resultados-tabla-celda > .u-suave {
+    display: block;
+  }
+
+  .u-resultados .u-tarjeta-tel-accion > .u-enlace {
+    white-space: nowrap;
+  }
+
+  /* La comisión, pegada a la orilla, toma lo que necesite («100,01 % de un mes») y el nombre se queda con el resto: en tercios se tocaban. */
+  .u-resultados-cierres .u-tabla-fila {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .u-resultados-cierres .u-tabla-celda {
+    flex: 1 1 calc(50% - 7px);
+  }
+  .u-resultados-cierres .u-tabla-celda:first-child {
+    padding-right: 0;
+  }
+  .u-resultados-cierres .u-tabla-celda[data-tel="arriba"] {
+    flex: none;
+    text-align: right;
+  }
+  /* Los tres últimos cierres; los demás, en «Ver los N». */
+  .u-resultados-cierres .u-tabla-fila:nth-child(n + 4),
+  .u-resultados-cierres .u-tabla-barra,
+  .u-resultados-cierres .u-tabla-pie {
+    display: none;
+  }
+  .u-resultados-ver-todos {
+    padding: 12px var(--u-tarjeta-relleno);
+  }
+  .u-resultados-totales tr {
+    display: grid;
+    padding-block: 4px;
+  }
+  .u-resultados-totales-moneda,
+  .u-resultados-totales-dato {
+    padding: 0;
+  }
+
+  /* El nombre y cuántos arriba, la barra debajo a todo el ancho. */
+  .u-resultados-pasos {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 16px 12px;
+  }
+  .u-resultados-paso {
+    row-gap: 6px;
+  }
+  .u-resultados-paso > .u-barra-pista {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .u-resultados-paso-quedaron {
+    grid-column: 1 / -1;
+  }
+
+  /* Cada origen, una ficha: su nombre y lo que dejó; debajo, cuántos. */
+  .u-resultados-origenes,
+  .u-resultados-origenes > tbody {
+    display: block;
+  }
+  .u-resultados-origenes-cabeza {
+    display: none;
+  }
+  .u-resultados-origen {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+    padding: 8px var(--u-tarjeta-relleno) 12px;
+    border-bottom: 1px solid var(--u-borde);
+  }
+  .u-resultados-origen > * {
+    padding: 0;
+    border: 0;
+  }
+  .u-resultados-origen-nombre {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+  }
+  .u-resultados-origen-comision {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    font-weight: 600;
+  }
+  .u-resultados-origen-n {
+    display: grid;
+    text-align: left;
+    font-weight: 600;
+  }
+  .u-resultados-origen-n::after {
+    content: attr(data-nombre);
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--u-tinta-3);
+  }
+}

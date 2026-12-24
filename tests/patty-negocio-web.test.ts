@@ -20,7 +20,7 @@ const base = (e: Partial<EntradaNegocio> = {}): EntradaNegocio => ({
   ...e,
 });
 
-const cierre = (at: string, comision: number, moneda: "USD" | "CRC") => ({
+const cierre = (at: string, comision: number | null, moneda: "USD" | "CRC") => ({
   etapa: "cerrado",
   oferta_monto: null,
   oferta_moneda: null,
@@ -51,6 +51,18 @@ describe("sección Negocio de Patty", () => {
     expect(texto).not.toMatch(/862\.500|863/);
   });
 
+  it("no cobrar comisión es $0; la que falta anotar se dice que falta", () => {
+    const de = (...comisiones: (number | null)[]) => seccionNegocio(resumirNegocio(base({ clientes: comisiones.map((c) => cierre("2026-11-05T16:00:00Z", c, "USD")) }), AHORA, CR));
+    expect(de(0)).toContain("- Ganado este mes (noviembre): $0 en comisiones, 1 cierre.");
+    expect(de(null)).toContain("- Ganado este mes (noviembre): 1 cierre, sin la comisión anotada.");
+    expect(de(5_000, 0, null)).toContain("- Ganado este mes (noviembre): $5.000 en comisiones, 3 cierres (1 sin la comisión anotada).");
+  });
+
+  it("una venta vieja sin la fecha del cierre cuenta en el mes en que pasó a Cerró, como en Resultados", () => {
+    const sinFecha = { ...cierre("", 6_500, "USD"), cierre_at: null, etapa_at: "2026-11-12T16:00:00Z" };
+    expect(seccionNegocio(resumirNegocio(base({ clientes: [sinFecha] }), AHORA, CR))).toContain("- Ganado este mes (noviembre): $6.500 en comisiones, 1 cierre.");
+  });
+
   it("embudo, ofertas, visitas, casas, dueños, mensajes y energía; lo que está en cero no se escribe", () => {
     const r = resumirNegocio(
       base({
@@ -73,11 +85,42 @@ describe("sección Negocio de Patty", () => {
     expect(texto).toContain("- Clientes por etapa: Nuevo 1, Negociando 3.");
     expect(texto).toContain("- Ofertas en negociación: 2, por $250.000 y ₡90.000.000 en total.");
     expect(texto).toContain("- Visitas: 3 en los próximos 7 días.");
-    expect(texto).toContain("- Casas: 2 activas, 1 pausadas, 1 vendidas.");
+    expect(texto).toContain("- Casas: 2 activas, 1 pausada, 1 vendida.");
     expect(texto).toContain("- Dueños directos nuevos en los últimos 7 días: 2.");
     expect(texto).toContain("- Mensajes de WhatsApp que llegaron este mes: 140.");
     expect(texto).toContain("le queda 62 %");
-    expect(texto).not.toMatch(/Interesado|reservadas|alquiladas|hechas/);
+    expect(texto).not.toMatch(/Interesado|reservada|alquilada|hecha/);
+  });
+
+  it("las ofertas: las rentas aparte, cada casa una vez y sin las casas que ya se vendieron; con centavos si los tiene", () => {
+    const ofrece = (oferta_monto: number, propiedad_interes_id: string | null, operacion?: "venta" | "alquiler") => ({
+      etapa: "negociando",
+      busca: operacion ? { operacion } : null,
+      propiedad_interes_id,
+      oferta_monto,
+      oferta_moneda: "USD",
+      cierre_at: null,
+      cierre_comision: null,
+      cierre_moneda: null,
+    });
+    const casas = [
+      { id: "escazu", estado: "activa", operacion: "venta" },
+      { id: "torre", estado: "activa", operacion: "alquiler" },
+      { id: "jaco", estado: "vendida", operacion: "venta" },
+    ];
+    const linea = (clientes: ReturnType<typeof ofrece>[]) => seccionNegocio(resumirNegocio(base({ clientes, casas }), AHORA, CR)).split("\n").find((l) => l.startsWith("- Ofertas"));
+    expect(linea([ofrece(348_750.5, "escazu"), ofrece(340_000, "escazu"), ofrece(2_500, "torre"), ofrece(255_000, "jaco")])).toBe(
+      "- Ofertas en negociación: 4, por $348.750,50 en ventas y $2.500 al mes en alquileres (cada casa una vez, sin las que ya se vendieron o se alquilaron).",
+    );
+    expect(linea([ofrece(2_500, null, "alquiler")])).toBe("- Ofertas en negociación: 1, por $2.500 al mes en alquileres.");
+    expect(linea([ofrece(255_000, "jaco")])).toBe("- Ofertas en negociación: 1, por casas que ya se vendieron o se alquilaron.");
+  });
+
+  it("de una sola cosa habla en singular", () => {
+    const una = seccionNegocio(resumirNegocio(base({ casas: ["activa", "reservada", "alquilada"].map((estado) => ({ estado })), visitasHechas: 1 }), AHORA, CR));
+    expect(una).toContain("- Casas: 1 activa, 1 reservada, 1 alquilada.");
+    expect(una).toContain("- Visitas: 1 hecha en los últimos 7 días.");
+    expect(seccionNegocio(resumirNegocio(base({ visitasHechas: 2 }), AHORA, CR))).toContain("2 hechas en los últimos 7 días");
   });
 
   it("sin datos: solo lo ganado (sin cierres) y la aclaración del cero", () => {

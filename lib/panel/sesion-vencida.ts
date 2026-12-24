@@ -70,9 +70,10 @@ export type RespuestaSinSesion =
  * `volver` es la pantalla en la que estaba (en una acción, la dirección del pedido es la de la página).
  */
 export function decidirSinSesion(pedido: { method: string; headers: Headers; pathname: string; search: string; cookies: string[] }): RespuestaSinSesion {
-  const vencida = hayCookieDeSesion(pedido.cookies);
-  const destino = destinoEntrar(rutaParaVolver(pedido.pathname, pedido.search), vencida);
-  if (esPedidoDeAccion(pedido.headers)) return { tipo: "accion", destino };
+  // Quien toca un botón del panel lo tenía abierto: si ya no hay cookie (salió en otra pestaña), también se le dice.
+  const accion = esPedidoDeAccion(pedido.headers);
+  const destino = destinoEntrar(rutaParaVolver(pedido.pathname, pedido.search), accion || hayCookieDeSesion(pedido.cookies));
+  if (accion) return { tipo: "accion", destino };
   return { tipo: "redirigir", destino, estado: pedido.method === "GET" || pedido.method === "HEAD" ? 307 : 303 };
 }
 

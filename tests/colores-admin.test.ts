@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { PALETA_ADMIN as P } from "../lib/admin/colores";
 import { contraste } from "../lib/panel/colores-menu";
 
+const css = readFileSync(join(__dirname, "../app/admin/admin.css"), "utf8");
+
 describe("paleta de /admin", () => {
   it("el texto del contenido pasa AA (4,5:1) sobre el fondo, las tarjetas y el hover", () => {
     for (const fondo of [P.fondo, P.tarjeta, P.hover]) {
@@ -35,8 +37,12 @@ describe("paleta de /admin", () => {
     for (const c of [P.bien, P.poco, P.mal]) expect(contraste(c, P.tarjeta)).toBeGreaterThanOrEqual(3);
   });
 
+  it("se ve dónde empieza cada campo (3:1 contra la tarjeta)", () => {
+    expect(contraste(P.campo, P.tarjeta)).toBeGreaterThanOrEqual(3);
+    for (const campo of [".adm select", ".ad-buscar"]) expect(css.split(`\n${campo} {`)[1]!.split("}")[0]).toContain("border: 1px solid var(--ad-campo);");
+  });
+
   it("admin.css usa exactamente esta paleta", () => {
-    const css = readFileSync(join(__dirname, "../app/admin/admin.css"), "utf8");
     for (const [nombre, valor] of Object.entries(P)) {
       const variable = `--ad-${nombre.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`)}`;
       expect(css).toContain(`${variable}: ${valor};`);

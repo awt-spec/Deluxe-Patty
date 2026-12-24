@@ -163,15 +163,36 @@ export function zonasEnTexto(textoLibre: string | null | undefined): Mencion[] {
   return salida;
 }
 
-/** Busca la zona conocida dentro del texto ("Condominio en Lindora, Santa Ana" → Lindora). */
-function punto(zona: string | null | undefined): Punto | null {
-  if (!zona) return null;
-  const exacta = zonaPorNombre(clave(zona)) ?? zonaPorNombre(zona);
-  if (exacta) return exacta.punto;
+/** La zona que nombra un texto ("Condominio en Lindora, Santa Ana" → Lindora); con `ambigua` si hay varias que se llaman igual. */
+export function zonaNombrada(texto: string | null | undefined): Mencion | null {
+  if (!texto) return null;
+  const exacta = zonaPorNombre(clave(texto)) ?? zonaPorNombre(texto);
+  if (exacta) return { zona: exacta, texto };
   const nivel = { barrio: 0, distrito: 1, canton: 2 };
   // La más específica que se nombra (un barrio antes que su cantón).
-  const menciones = zonasEnTexto(zona).sort((a, b) => nivel[a.zona.nivel] - nivel[b.zona.nivel]);
-  return menciones[0]?.zona.punto ?? null;
+  return zonasEnTexto(texto).sort((a, b) => nivel[a.zona.nivel] - nivel[b.zona.nivel])[0] ?? null;
+}
+
+const punto = (zona: string | null | undefined): Punto | null => zonaNombrada(zona)?.zona.punto ?? null;
+
+/** Letras que hay que cambiar, poner o quitar para pasar de una palabra a la otra. */
+function diferencias(a: string, b: string): number {
+  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    for (let j = 1; j <= b.length; j++) nueva.push(Math.min(nueva[j - 1] + 1, fila[j] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    fila = nueva;
+  }
+  return fila[b.length];
+}
+
+/** La zona de la lista que se escribe casi igual ("Escasu" → "Escazú"), para preguntar si era esa. null si ninguna se parece. */
+export function zonaParecida(texto: string): string | null {
+  const junta = (t: string) => sinTildes(t).replace(/[^a-z0-9]/g, "");
+  const escrita = junta(texto).slice(0, 40);
+  const [cerca] = ZONAS.map((zz) => ({ nombre: zz.nombre, n: diferencias(escrita, junta(zz.nombre)) })).sort((a, b) => a.n - b.n);
+  // Una letra cambiada por cada cuatro: con más, "Miami" terminaría pareciéndose a algo.
+  return cerca.n <= Math.floor(escrita.length / 4) ? cerca.nombre : null;
 }
 
 export function zonaConocida(zona: string | null | undefined): boolean {

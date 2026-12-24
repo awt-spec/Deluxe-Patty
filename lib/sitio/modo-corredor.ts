@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CODIGO_SITIO, fuentesSitio } from "./importar";
+import { CODIGO_SITIO, casaEnExportacion, fuentesSitio } from "./importar";
 
 // "Modo corredor": el enlace de una casa del sitio web SIN los datos de contacto del corredor, para pasárselo a otro
 // corredor. Es la página `/share/<slug>` del sitio (sin menú, sin WhatsApp ni teléfono, con fotos, precio y datos).
@@ -38,15 +38,8 @@ export function enlaceModoCorredor(i: { sitio: string | null | undefined; slugCa
 
 /** El slug que el sitio le puso a la casa (lo trae su exportación; el portal no lo guarda). null si no se pudo leer. */
 export async function slugDeCasaSitio(urlExportacion: string, codigo: string): Promise<string | null> {
-  try {
-    const r = await fetch(urlExportacion, { signal: AbortSignal.timeout(4_000), headers: { accept: "application/json" }, next: { revalidate: 300 } });
-    if (!r.ok) return null;
-    const json = (await r.json()) as { propiedades?: { codigo?: unknown; slug?: unknown }[] };
-    const casa = (json.propiedades ?? []).find((c) => typeof c?.codigo === "string" && c.codigo.toUpperCase() === codigo.toUpperCase());
-    return typeof casa?.slug === "string" && casa.slug.trim() ? casa.slug.trim() : null;
-  } catch {
-    return null;
-  }
+  const slug = (await casaEnExportacion(urlExportacion, codigo))?.slug;
+  return typeof slug === "string" && slug.trim() ? slug.trim() : null;
 }
 
 /** Para la ficha de la casa en el panel: el enlace, o null si no aplica (nunca falla). */

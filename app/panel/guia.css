@@ -1,0 +1,168 @@
+/*
+ * La asistente señala en la pantalla: el cursor con su nombre, el resalte de lo que señala, su nota y el globo con la respuesta. En
+ * computadora la nota va junto a lo señalado; en el teléfono, donde no cabe todo, nota y globo van juntos en la otra mitad.
+ */
+@layer legado, u-base, u-kit;
+
+.u-patty-guia {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  font-size: var(--u-letra);
+  line-height: 1.45;
+  pointer-events: none;
+}
+.u-patty-guia button {
+  pointer-events: auto;
+}
+.u-patty-guia-resalte {
+  position: fixed;
+  border: 2.5px solid var(--u-verde);
+  border-radius: 12px;
+  box-shadow: 0 0 0 5px rgb(0 128 105 / 20%);
+  transition:
+    top 0.2s,
+    left 0.2s,
+    width 0.2s,
+    height 0.2s;
+}
+.u-patty-guia-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transition: transform 0.65s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.u-patty-guia-cursor > svg {
+  display: block;
+  filter: drop-shadow(0 2px 3px rgb(17 27 33 / 35%));
+  transition: scale 0.15s;
+}
+.u-patty-guia-cursor[data-clic="si"] > svg {
+  scale: 0.78;
+}
+.u-patty-guia-nombre {
+  position: absolute;
+  top: 24px;
+  left: 18px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--u-tinta);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Cerca de la orilla, el nombre va del otro lado del cursor. */
+.u-patty-guia-cursor[data-orilla~="derecha"] .u-patty-guia-nombre {
+  right: 20px;
+  left: auto;
+}
+.u-patty-guia-cursor[data-orilla~="abajo"] .u-patty-guia-nombre {
+  top: auto;
+  bottom: 26px;
+}
+.u-patty-guia-dice {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(320px, 100vw - 24px);
+  padding: 10px 12px 10px 14px;
+  border-radius: 12px;
+  background: var(--u-tinta);
+  color: #fff;
+  box-shadow: var(--u-sombra-alta);
+}
+.u-patty-guia-dice-boton {
+  flex: none;
+  min-height: 30px;
+  margin-left: auto;
+  padding: 0 11px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-patty-guia-dice-boton:hover {
+  background: rgb(255 255 255 / 26%);
+}
+.u-patty-guia-dice-boton:focus-visible {
+  outline-color: #fff;
+}
+.u-patty-guia-parar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  translate: -50% 0;
+  box-shadow: var(--u-sombra-alta);
+}
+.u-patty-guia-lado {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: min(360px, 100vw - 24px);
+}
+.u-patty-guia-lado[data-lado="arriba"] {
+  top: calc(var(--u-barra-alto) + 12px);
+  bottom: auto;
+}
+.u-patty-guia-globo {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid var(--u-borde);
+  border-radius: 14px;
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+  box-shadow: var(--u-sombra-alta);
+  pointer-events: auto;
+}
+.u-patty-guia-globo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 899px) {
+  .u-patty-guia-lado {
+    right: 12px;
+    bottom: calc(var(--nav-alto) + var(--nav-saliente) + 12px);
+    left: 12px;
+    width: auto;
+  }
+  .u-patty-guia-lado[data-lado="arriba"] {
+    top: calc(10px + env(safe-area-inset-top));
+  }
+  .u-patty-guia-dice {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin-bottom: 8px;
+  }
+  .u-patty-guia-dice-boton {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .u-patty-guia-parar {
+    position: static;
+    display: flex;
+    margin: 0 auto 8px;
+    translate: none;
+  }
+  /* Entera está en el chat. */
+  .u-patty-guia-globo-texto {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-patty-guia-resalte,
+  .u-patty-guia-cursor,
+  .u-patty-guia-cursor > svg {
+    transition: none;
+  }
+}

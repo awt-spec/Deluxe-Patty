@@ -1,21 +1,24 @@
 import "server-only";
-import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
+import { Document, Image, Page, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
 import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas } from "../fichas/diseno";
-import { registrarFuentes } from "../fichas/ficha";
+import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
 import {
+  castigoAlGuion,
   EncabezadoDelgado,
   FilaCifras,
+  LETRA,
   MARGEN_PAGINA as M,
   mezclar,
   PieDePagina,
   Rombo,
   TarjetaCifra,
+  Text,
   tipografiaDe,
 } from "../fichas/piezas-pdf";
 import { rutaDeMarca } from "../marcas/archivo";
-import { bloques, trozos, type Bloque } from "./markdown";
+import { bloques, trozos, type Bloque, type Lista } from "./markdown";
 
 // Documento PDF con lo que preparó Patty (un informe, una comparación, un resumen para un cliente), con la marca
 // del corredor: portada ligera (o completa si pasa de 2 páginas), resumen destacado, cifras clave en tarjetas,
@@ -26,7 +29,8 @@ export interface DatosPdfPatty {
   titulo: string;
   texto: string;
   /** Diagramas como data:image/png;base64, en el orden en que aparecen. */
-  diagramas: string[];
+  /** Uno por cada diagrama del texto, en orden: null si no se pudo pasar a imagen (el PDF va sin ese, y los demás en su lugar). */
+  diagramas: (string | null)[];
   marca: Marca | null;
   corredor: string;
   fecha: string;
@@ -71,6 +75,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
   const lista = todos[0]?.tipo === "titulo" && todos[0].nivel === 1 ? todos.slice(1) : todos;
   const clave = cifrasClave(lista);
   let diagrama = 0;
+  let dibujados = 0;
 
   const logoDe = (tam: number) =>
     logo ? (
@@ -99,7 +104,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
         {b.filas.map((f, j) => (
           <View key={j} wrap={false} style={{ flexDirection: "row", backgroundColor: j % 2 ? suave : blanco, borderTopWidth: j === 0 ? 0 : 0.5, borderTopColor: linea }}>
             {f.map((valor, k) => (
-              <Text key={k} style={{ ...celda(k), fontSize: chica, color: tinta, fontWeight: k === 0 ? 500 : 400 }}>
+              <Text key={k} hyphenationPenalty={castigoAlGuion(valor)} style={{ ...celda(k), fontSize: chica, color: tinta, fontWeight: k === 0 ? 500 : 400 }}>
                 <Linea texto={valor} color={c.profundo} />
               </Text>
             ))}
@@ -125,6 +130,26 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
     if (lista[i + 1].tipo === "parrafo" && corto(lista[i + 2]) && lista[i + 2].tipo !== "parrafo" && !tocaCifras(i + 2)) return 3;
     return 2;
   };
+
+  // Lo de adentro va aparte de su punto: así una lista larga puede seguir en la página siguiente.
+  const puntos = ({ ordenada, desde, puntos: suyos }: Lista): ReactElement[] =>
+    suyos.map((p, j) => (
+      <View key={j}>
+        <View wrap={false} style={{ flexDirection: "row", marginBottom: 4, paddingRight: 8 }}>
+          {ordenada ? (
+            <Text style={{ width: 16, color: c.principal, fontWeight: 600, fontSize: 9.5 }}>{desde + j}.</Text>
+          ) : (
+            <View style={{ width: 14 }}>
+              <Rombo color={c.principal} arriba={5} />
+            </View>
+          )}
+          <Text hyphenationPenalty={castigoAlGuion(p.texto)} style={{ flex: 1, fontSize: 10.2, lineHeight: 1.45 }}>
+            <Linea texto={p.texto} color={c.profundo} />
+          </Text>
+        </View>
+        {p.dentro && <View style={{ marginLeft: ordenada ? 16 : 14 }}>{puntos(p.dentro)}</View>}
+      </View>
+    ));
 
   const elementos: ReactElement[] = [];
   for (let i = 0; i < lista.length; i++) {
@@ -167,38 +192,25 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           </View>
         );
       case "parrafo":
-        // El primer párrafo (la conclusión) va como resumen destacado.
-        if (i === 0)
+        // El primer párrafo va destacado si es la conclusión; «Esto es lo que tienes hoy:» solo presenta lo que sigue.
+        if (i === 0 && !b.texto.trimEnd().endsWith(":"))
           return (
             <View key={i} wrap={false} style={{ backgroundColor: suave, borderLeftWidth: 3, borderLeftColor: c.principal, borderRadius: 3, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 14 }}>
               <Text style={{ ...etiqueta, color: c.soporte, marginBottom: 5 }}>En resumen</Text>
-              <Text style={{ fontSize: 11.5, lineHeight: 1.5, color: c.profundo }}>
+              <Text hyphenationPenalty={castigoAlGuion(b.texto)} style={{ fontSize: 11.5, lineHeight: 1.5, color: c.profundo }}>
                 <Linea texto={b.texto} color={c.profundo} />
               </Text>
             </View>
           );
         return (
-          <Text key={i} orphans={3} widows={3} style={{ fontSize: 10.2, marginBottom: 8, lineHeight: 1.5 }}>
+          <Text key={i} hyphenationPenalty={castigoAlGuion(b.texto)} orphans={3} widows={3} style={{ fontSize: 10.2, marginBottom: 8, lineHeight: 1.5 }}>
             <Linea texto={b.texto} color={c.profundo} />
           </Text>
         );
       case "lista":
         return (
           <View key={i} style={{ marginBottom: 9, marginTop: 1 }}>
-            {b.items.map((it, j) => (
-              <View key={j} wrap={false} style={{ flexDirection: "row", marginBottom: 4, paddingRight: 8 }}>
-                {b.ordenada ? (
-                  <Text style={{ width: 16, color: c.principal, fontWeight: 600, fontSize: 9.5 }}>{j + 1}.</Text>
-                ) : (
-                  <View style={{ width: 14 }}>
-                    <Rombo color={c.principal} arriba={5} />
-                  </View>
-                )}
-                <Text style={{ flex: 1, fontSize: 10.2, lineHeight: 1.45 }}>
-                  <Linea texto={it} color={c.profundo} />
-                </Text>
-              </View>
-            ))}
+            {puntos(b)}
           </View>
         );
       case "tabla":
@@ -208,7 +220,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           <View key={i} wrap={false} style={{ flexDirection: "row", marginVertical: 8 }}>
             <View style={{ width: 3, backgroundColor: c.principal, borderRadius: 1 }} />
             <View style={{ flex: 1, backgroundColor: suave, paddingVertical: 10, paddingHorizontal: 14, borderTopRightRadius: 3, borderBottomRightRadius: 3 }}>
-              <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: t.serif ? 11.5 : 10.5, lineHeight: 1.5, color: c.profundo }}>
+              <Text hyphenationPenalty={castigoAlGuion(b.texto)} style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: t.serif ? 11.5 : 10.5, lineHeight: 1.5, color: c.profundo }}>
                 <Linea texto={b.texto} color={c.profundo} />
               </Text>
             </View>
@@ -216,16 +228,16 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
         );
       case "codigo": {
         if (b.lenguaje === "mermaid") {
-          const png = diagramas[diagrama];
+          const png = diagramas[diagrama++];
           if (!png) return null;
-          diagrama++;
+          dibujados++;
           return (
             <View key={i} wrap={false} style={{ marginVertical: 12, alignItems: "center" }}>
               <View style={{ borderWidth: 0.75, borderColor: linea, borderRadius: 4, padding: 12, backgroundColor: blanco, alignItems: "center", width: "100%" }}>
                 {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de react-pdf no lleva alt */}
                 <Image src={png} style={{ maxWidth: 480, maxHeight: 400, objectFit: "contain" }} />
               </View>
-              <Text style={{ fontSize: 7.5, color: c.soporte, marginTop: 5 }}>Diagrama {diagrama}</Text>
+              <Text style={{ fontSize: 7.5, color: c.soporte, marginTop: 5 }}>Diagrama {dibujados}</Text>
             </View>
           );
         }
@@ -240,12 +252,12 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
   }
 
   // Sin lineHeight en la página: con él, react-pdf deja de dibujar el pie fijo. Cada texto lleva el suyo.
-  const paginaContenido = { fontFamily: "Inter", fontSize: 10.2, color: tinta, paddingTop: 66, paddingBottom: 56, paddingHorizontal: M, backgroundColor: blanco };
+  const paginaContenido = { fontFamily: LETRA, fontSize: 10.2, color: tinta, paddingTop: 66, paddingBottom: 56, paddingHorizontal: M, backgroundColor: blanco };
 
   return (
     <Document title={titulo} author={marca.nombre} creator={marca.nombre} language="es">
       {portadaCompleta && (
-        <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: "Inter", color: c.base, paddingHorizontal: 56, paddingTop: 64, paddingBottom: 56 }}>
+        <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: LETRA, color: c.base, paddingHorizontal: 56, paddingTop: 64, paddingBottom: 56 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
             {logo ? logoDe(84) : <Text style={{ ...serif, fontSize: 16, color: blanco }}>{marca.nombre}</Text>}
             <Text style={{ ...etiqueta, color: mezclar(c.base, c.profundo, 0.35) }}>{fecha}</Text>
@@ -262,7 +274,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           <View style={{ position: "absolute", left: 56, right: 56, bottom: 52, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderTopWidth: 0.6, borderTopColor: mezclar(c.soporte, c.profundo, 0.4), paddingTop: 10 }}>
             <Text style={{ fontSize: 8.5, color: mezclar(c.base, c.profundo, 0.3) }}>{firma}</Text>
             {marca.eslogan && (
-              <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: 10, color: c.principal }}>{marca.eslogan}</Text>
+              <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: 10, color: c.principal }}>{marca.eslogan}</Text>
             )}
           </View>
         </Page>
@@ -299,7 +311,7 @@ function documento(datos: DatosPdfPatty, portadaCompleta: boolean) {
 }
 
 export async function generarPdfPatty(datos: DatosPdfPatty): Promise<Buffer> {
-  registrarFuentes();
+  await prepararLetras();
   // El logo: una URL https tal cual o un archivo de marcas/ (solo dentro de esa carpeta).
   const archivo = datos.marca?.logoSobreProfundo || null;
   const logo = datos.logo ?? (archivo ? (/^https:\/\//.test(archivo) ? archivo : rutaDeMarca(archivo)) : null);

@@ -1,6 +1,8 @@
-// Calificar las respuestas de "Probar la asistente". Lógica pura (sin servidor): la usan el navegador, para
+// Calificar las respuestas de Probarla. Lógica pura (sin servidor): la usan el navegador, para
 // mostrar qué se va a guardar, y la acción del servidor, que decide qué escribe. Todo lo que llega del
 // navegador es dato del corredor: se recorta y nunca se trata como instrucciones.
+
+import { enLista, plural } from "../formato";
 
 export const MAX_TEXTO_CALIFICACION = 1000;
 /** Igual que el tema de `conocimiento` (check de la tabla) y que registrarDuda. */
@@ -26,6 +28,9 @@ export function recortar(texto: unknown, max = MAX_TEXTO_CALIFICACION): string {
     .slice(0, max)
     .trim();
 }
+
+/** Las correcciones que salen de una prueba llevan un id propio (UUID v8, app/panel/probar/calificar.ts): no son de un mensaje. */
+export const esDePrueba = (mensajeId: string) => mensajeId.charAt(14) === "8";
 
 const comparable = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -69,7 +74,7 @@ export interface PlanGuardado {
   conocimiento: { tema: string; respuesta: string } | null;
   /** Duda pendiente en el Cerebro, para contestarla luego. */
   duda: string | null;
-  /** "Debió pasármelo": los temas que van al corredor se cambian en Ajustes; aquí no se guarda nada. */
+  /** "Debió pasármelo": los temas que van al corredor se cambian en Cómo contesta; aquí no se guarda nada. */
   irAAjustes: boolean;
 }
 
@@ -96,14 +101,13 @@ export const cosasEnsenadas = (plan: PlanGuardado) => [plan.correccion, plan.con
 
 /** Lo que el corredor ve después de "Enseñárselo". */
 export function fraseGuardado(plan: PlanGuardado, nombre = "la asistente"): string {
-  if (plan.irAAjustes) return `Los temas que ${nombre} te debe pasar se cambian en Ajustes.`;
+  if (plan.irAAjustes) return `Los temas que ${nombre} te pasa se cambian en «Cómo contesta».`;
   const partes: string[] = [];
   if (plan.correccion) partes.push("va a escribir como tú");
   if (plan.conocimiento) partes.push("ya sabe ese dato");
   if (plan.duda) partes.push("quedó la pregunta en su cerebro para que la contestes");
   if (!partes.length) return "Anotado en esta prueba. Si escribes cómo lo dirías tú, aprende de eso.";
-  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0];
-  return `Listo: ${lista}.`;
+  return `Listo: ${enLista(partes)}.`;
 }
 
 // Resumen de la prueba (solo en el navegador).
@@ -134,15 +138,10 @@ export function resumenPrueba(calificaciones: Record<string, CalificacionRespues
   };
 }
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+/** «2 bien, 1 por mejorar». */
+export const fraseResumen = (r: ResumenPrueba): string => (r.total ? `${r.bien} bien, ${r.mal} por mejorar` : "Toca el pulgar bajo cada respuesta para calificarla.");
 
-/** "Calificaste 3 respuestas: 2 bien, 1 por mejorar". */
-export function fraseResumen(r: ResumenPrueba): string {
-  if (!r.total) return "Toca el pulgar bajo cada respuesta para calificarla.";
-  return `Calificaste ${plural(r.total, "respuesta", "respuestas")}: ${r.bien} bien, ${r.mal} por mejorar`;
-}
-
-export const fraseEnsenadas = (n: number) => `Le enseñaste ${plural(n, "cosa", "cosas")} en esta prueba`;
+export const fraseEnsenadas = (n: number) => `Le enseñaste ${plural(n, "cosa", "cosas")}`;
 
 /** Nota de 1 a 5 estrellas para la conversación completa (o null). */
 export function notaValida(x: unknown): number | null {

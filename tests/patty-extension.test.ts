@@ -10,7 +10,7 @@ import type { Corredor } from "../lib/datos/tipos";
 import { huella, type DependenciasExtension } from "../lib/encuentra24/extension";
 import type { DependenciasPattyExtension } from "../lib/encuentra24/extension-servidor";
 import { leerPedidoPatty, textoParaExtension } from "../lib/encuentra24/patty-extension";
-import { hablarConPatty, PANTALLA_EXTENSION } from "../lib/panel/patty";
+import { contextoPatty, hablarConPatty, PANTALLA_EXTENSION } from "../lib/panel/patty";
 import { limpiarHistorial } from "../lib/panel/patty-preguntar";
 import manifiesto from "../extension/manifest.json";
 import { ARCHIVOS_EXTENSION, revisarCarpeta } from "../scripts/empacar-extension.mjs";
@@ -252,6 +252,13 @@ describe("el mismo corazón para el panel y la extensión", () => {
     });
     expect(r.ok).toBe(true);
     expect(conversar).not.toHaveBeenCalled();
+  });
+
+  it("con más de mil clientes los cuenta todos, y ninguno de otro corredor", async () => {
+    const c = corredor();
+    const cliente = (id: string, corredorId: string) => ({ id, corredor_id: corredorId, nombre: null, telefono: "+50688880000", etapa: "nuevo", busca: {}, es_corredor: false });
+    const db = supabaseFalso({ contactos: [...Array.from({ length: 1_050 }, (_, i) => cliente(`c${i}`, ID.deluxe)), cliente("ajeno", ID.otro)] });
+    expect(await contextoPatty({ repo: repoEnMemoria(c).repo } as never, db as never, c)).toContain("- Clientes por etapa: Nuevo 1050.");
   });
 
   it("leerPedidoPatty y textoParaExtension", () => {

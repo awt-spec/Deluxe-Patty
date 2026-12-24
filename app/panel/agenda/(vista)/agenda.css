@@ -1,0 +1,1467 @@
+/* Agenda: lo que no es pieza común. El color dice solo el estado de la visita; la zona va escrita. */
+@layer legado, u-base, u-kit;
+
+.u-agenda [data-tono="verde"] {
+  --tono: var(--u-verde);
+  --letra: var(--u-verde-fuerte);
+  --suave: var(--u-verde-suave);
+}
+.u-agenda [data-tono="ambar"] {
+  --tono: var(--u-ambar);
+  --letra: var(--u-ambar-tinta);
+  --suave: var(--u-ambar-suave);
+}
+.u-agenda [data-tono="rojo"] {
+  --tono: var(--u-rojo);
+  --letra: var(--u-rojo-tinta);
+  --suave: var(--u-rojo-suave);
+}
+.u-agenda [data-tono="morado"] {
+  --tono: var(--u-morado);
+  --letra: var(--u-morado-tinta);
+  --suave: var(--u-morado-suave);
+}
+.u-agenda [data-tono="gris"] {
+  --tono: var(--u-gris);
+  --letra: var(--u-gris-tinta);
+  --suave: var(--u-gris-suave);
+}
+
+/* ---- Las vistas y las flechas, siempre en el mismo sitio ---- */
+.u-agenda-mas {
+  width: var(--u-control);
+  padding: 0;
+}
+.u-agenda-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.u-agenda-moverse {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u-agenda-moverse > .u-boton-icono {
+  border: 1px solid var(--u-borde-fuerte);
+  background: var(--u-superficie);
+}
+.u-agenda-moverse > .u-boton {
+  min-height: var(--u-control);
+  margin-right: 4px;
+}
+.u-agenda-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-agenda-aviso {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.u-agenda-aviso > .u-nota-texto {
+  flex: 1 1 200px;
+}
+.u-agenda-ruta > .u-tarjeta-cuerpo > .u-agenda-aviso {
+  margin: 8px var(--u-tarjeta-relleno) 4px;
+}
+.u-agenda-nada {
+  padding: 0 var(--u-tarjeta-relleno) 16px;
+  color: var(--u-tinta-3);
+}
+.u-lista + .u-agenda-nada {
+  padding-top: 8px;
+}
+
+/* ---- Mi día: los siete días con cuántas visitas tiene cada uno ---- */
+.u-agenda-tira {
+  container: agenda-tira / inline-size;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+}
+.u-agenda-tira-dia {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 6px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: var(--u-radio-chico);
+  white-space: nowrap;
+}
+/* Una raya entre días: sin ella, el guion de un día sin visitas parecía del siguiente. Junto al elegido ya separa su borde. */
+.u-agenda-tira-dia:not([aria-current]) + .u-agenda-tira-dia:not([aria-current])::before {
+  content: "";
+  position: absolute;
+  inset: 10px auto 10px -2.5px;
+  width: 1px;
+  background: var(--u-borde);
+}
+.u-agenda-tira-dia:hover {
+  background: var(--u-pasar);
+}
+.u-agenda-tira-corto {
+  color: var(--u-tinta-3);
+}
+.u-agenda-tira-numero {
+  font-size: 16px;
+  font-weight: 700;
+}
+.u-agenda-tira-cuantas {
+  margin-left: 2px;
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+  color: var(--u-tinta-2);
+}
+.u-agenda-tira-cuantas[data-cero] {
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+@container agenda-tira (max-width: 1040px) {
+  .u-agenda-tira-cuantas > span {
+    display: none;
+  }
+}
+/* Donde no caben en un renglón (el teléfono, o una ventana angosta con el menú abierto), cada día en su columna: ahí no hace falta la raya. */
+@container agenda-tira (max-width: 699px) {
+  .u-agenda-tira-dia {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    min-height: 58px;
+    padding: 4px 0;
+    line-height: 1.3;
+  }
+  .u-agenda-tira-dia::before {
+    display: none;
+  }
+  .u-agenda-tira-corto {
+    font-size: var(--u-letra-mini);
+  }
+  .u-agenda-tira-cuantas {
+    margin-left: 0;
+  }
+}
+.u-agenda-tira-dia[data-paso] > .u-agenda-tira-numero {
+  color: var(--u-tinta-3);
+}
+.u-agenda-tira-dia[data-hoy] > .u-agenda-tira-corto,
+.u-agenda-tira-dia[data-hoy] > .u-agenda-tira-numero {
+  color: var(--u-verde-fuerte);
+}
+.u-agenda-tira-dia[aria-current] {
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 0 0 1.5px var(--u-verde);
+}
+
+/* ---- Mi día: la ruta ---- */
+.u-agenda-hechos {
+  font-weight: 500;
+  color: var(--u-tinta-2);
+}
+.u-agenda-hechos > span {
+  display: inline-block;
+}
+.u-agenda-hechos strong {
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+.u-agenda-visitas {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 8px;
+}
+.u-agenda-visita,
+.u-agenda-camino {
+  position: relative;
+  display: grid;
+  grid-template-columns: 78px 20px minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 12px var(--u-tarjeta-relleno);
+}
+/* La línea del día va de punta a punta; cada visita pone su punto y el camino, su carro. */
+.u-agenda-visita::before,
+.u-agenda-camino::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--u-tarjeta-relleno) + 78px + 8px + 9px);
+  width: 2px;
+  background: var(--u-borde);
+}
+.u-agenda-visitas > :first-child::before {
+  top: 22px;
+}
+.u-agenda-visitas > :last-child::before {
+  bottom: calc(100% - 24px);
+}
+.u-agenda-visitas > :only-child::before {
+  display: none;
+}
+.u-agenda-visita::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: calc(var(--u-tarjeta-relleno) + 78px + 8px + 4px);
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--u-superficie);
+  border-radius: 50%;
+  background: var(--tono);
+  box-shadow: 0 0 0 1px var(--tono);
+}
+.u-agenda-visita:hover {
+  background: var(--u-pasar);
+}
+.u-agenda-cuando {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+}
+.u-agenda-hora {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.u-agenda-dura {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+  white-space: nowrap;
+}
+.u-agenda-visita-cuerpo {
+  grid-column: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+}
+.u-agenda-quien,
+.u-agenda-como-va {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.u-agenda-nombre {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+/* Toda la visita se toca; lo que hace otra cosa (la casa, los botones) queda por encima. */
+.u-agenda-nombre::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.u-agenda-visita-cuerpo a:not(.u-agenda-nombre),
+.u-agenda-visita-cuerpo button {
+  position: relative;
+  z-index: 1;
+}
+.u-agenda-visita:has(> * > * > .u-agenda-nombre:focus-visible) {
+  outline: 2px solid var(--u-verde);
+  outline-offset: -2px;
+  border-radius: var(--u-radio-chico);
+}
+.u-agenda-abrir {
+  position: absolute;
+  top: 14px;
+  right: var(--u-tarjeta-relleno);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+  pointer-events: none;
+}
+.u-agenda-quien {
+  padding-right: 84px;
+}
+.u-agenda-casa {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.u-agenda-foto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-agenda-foto[data-grande] {
+  width: 112px;
+  height: 84px;
+}
+.u-agenda-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-agenda-casa-texto {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.u-agenda-casa-titulo {
+  justify-self: start;
+  font-weight: 600;
+}
+.u-agenda-casa-titulo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-agenda-casa-texto > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-agenda-dato {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+}
+.u-agenda-dato > b {
+  margin-right: 2px;
+  font-weight: 600;
+  color: var(--u-tinta-3);
+}
+.u-agenda-nota {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.u-agenda-ojo {
+  font-weight: 600;
+  color: var(--u-ambar-tinta);
+}
+.u-agenda-hacer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 1px;
+}
+.u-agenda-hacer:empty {
+  display: none;
+}
+.u-agenda-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.u-agenda-visita[data-paso] .u-agenda-hora,
+.u-agenda-visita[data-paso] .u-agenda-nombre,
+.u-agenda-visita[data-paso] .u-agenda-casa-titulo {
+  color: var(--u-tinta-3);
+}
+.u-agenda-visita[data-paso] .u-agenda-foto {
+  opacity: 0.6;
+}
+.u-agenda-visita[data-elegida] {
+  background: #f1f8f5;
+  box-shadow: inset 3px 0 0 var(--u-verde);
+}
+.u-agenda-visita[data-elegida]::after {
+  border-color: #f1f8f5;
+}
+.u-agenda-camino {
+  align-items: center;
+  padding-block: 2px;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+}
+.u-agenda-camino > svg {
+  position: relative;
+  grid-column: 2;
+  width: 20px;
+  height: 24px;
+  padding: 1px 0;
+  background: var(--u-superficie);
+}
+.u-agenda-camino > .u-enlace {
+  grid-column: 3;
+  justify-self: start;
+}
+.u-agenda-camino[data-mal] {
+  color: var(--u-rojo-tinta);
+}
+/* Lo ya manejado va más suave: resalta la próxima salida. */
+.u-agenda-camino[data-paso] {
+  font-weight: 500;
+  color: var(--u-tinta-3);
+}
+.u-agenda-mapa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 14px;
+}
+
+/* ---- Mi día: lo de la derecha ---- */
+.u-agenda-lados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+}
+/* Junto a un renglón largo el enlace se encogía hasta partirse en dos. */
+.u-agenda-lados .u-tarjeta-cabeza .u-enlace {
+  white-space: nowrap;
+}
+/* La hora en que termina, o la zona, es lo que se busca: baja de renglón en vez de cortarse. */
+.u-agenda-lados :is(.u-fila-titulo, .u-fila-detalle) {
+  white-space: normal;
+}
+.u-agenda-anotar {
+  gap: 2px;
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+}
+.u-agenda-motivo {
+  font-weight: 600;
+}
+.u-agenda-pregunta:empty {
+  display: none;
+}
+.u-agenda-pregunta > .u-pregunta {
+  border-top: 0;
+  border-radius: var(--u-radio);
+}
+@media (min-width: 900px) {
+  .u-agenda-pegada {
+    position: sticky;
+    top: calc(var(--u-barra-alto) + 16px);
+  }
+  .u-agenda-elegida {
+    max-height: calc(100dvh - var(--u-barra-alto) - 32px);
+  }
+  .u-agenda-elegida > .u-tarjeta-cuerpo {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.u-agenda-elegida-cuando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.u-agenda-elegida-pie,
+.u-agenda-contacto-hacer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-agenda-elegida-pie > .u-menu {
+  margin-left: auto;
+}
+.u-agenda-contacto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.u-agenda-contacto-hacer {
+  margin-left: auto;
+}
+.u-agenda-prepara {
+  display: grid;
+  gap: 12px;
+}
+.u-agenda-prepara-dato > dt {
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-agenda-prepara-dato > dd {
+  margin: 1px 0 0;
+}
+.u-agenda-prepara-dato > dd > .u-agenda-casa {
+  margin-top: 5px;
+}
+.u-agenda-vistas {
+  display: grid;
+  gap: 3px;
+}
+.u-agenda-hueso {
+  width: 70%;
+  height: 16px;
+  margin-top: 4px;
+}
+
+/* ---- Semana ---- */
+.u-agenda-semana {
+  container: agenda-semana / inline-size;
+}
+.u-agenda-cuadricula {
+  --hora: 72px;
+  display: none;
+  grid-template-columns: 58px repeat(7, minmax(0, 1fr));
+}
+.u-agenda-encabezado {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 10px 8px 9px;
+  border-left: 1px solid var(--u-borde);
+  border-bottom: 1px solid var(--u-borde);
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-agenda-esquina,
+.u-agenda-aparte-nombre {
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-agenda-encabezado:hover {
+  background: var(--u-pasar);
+}
+.u-agenda-encabezado:last-of-type {
+  border-top-right-radius: var(--u-radio);
+}
+.u-agenda-encabezado-dia {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+.u-agenda-encabezado[data-paso] > .u-agenda-encabezado-dia {
+  color: var(--u-tinta-3);
+}
+.u-agenda-encabezado[data-hoy] {
+  background: var(--u-verde-suave);
+}
+.u-agenda-encabezado[data-hoy] > .u-agenda-encabezado-dia {
+  color: var(--u-verde-fuerte);
+}
+.u-agenda-encabezado-carro,
+.u-agenda-encabezado-mal {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u-agenda-encabezado-carro > svg,
+.u-agenda-encabezado-mal > svg {
+  flex: none;
+}
+.u-agenda-encabezado-mal {
+  font-weight: 650;
+  color: var(--u-rojo-tinta);
+}
+.u-agenda-aparte-nombre {
+  padding: 6px 8px 6px 0;
+  font-size: var(--u-letra-mini);
+  line-height: 1.25;
+  text-align: right;
+  color: var(--u-tinta-3);
+}
+.u-agenda-aparte {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 3px;
+  border-left: 1px solid var(--u-borde);
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-agenda-horas,
+.u-agenda-columna {
+  position: relative;
+  height: calc((var(--hasta) - var(--desde)) * var(--hora) / 60);
+  min-width: 0;
+}
+.u-agenda-columna {
+  isolation: isolate;
+  border-left: 1px solid var(--u-borde);
+  background: var(--u-relleno);
+}
+.u-agenda-columna:last-child {
+  border-bottom-right-radius: var(--u-radio);
+}
+.u-agenda-marca,
+.u-agenda-linea,
+.u-agenda-recibe,
+.u-agenda-cerrado,
+.u-agenda-libre,
+.u-agenda-puesta,
+.u-agenda-ahora {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((var(--a) - var(--desde)) * var(--hora) / 60);
+}
+.u-agenda-recibe,
+.u-agenda-cerrado,
+.u-agenda-libre,
+.u-agenda-puesta {
+  height: calc((var(--b) - var(--a)) * var(--hora) / 60);
+}
+.u-agenda-marca {
+  padding: 2px 8px 0 0;
+  font-size: var(--u-letra-mini);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--u-tinta-3);
+}
+.u-agenda-linea {
+  border-top: 1px solid var(--u-borde);
+  pointer-events: none;
+}
+.u-agenda-linea:first-of-type {
+  border-top: 0;
+}
+.u-agenda-recibe {
+  background: var(--u-superficie);
+}
+.u-agenda-columna[data-paso] > .u-agenda-recibe {
+  background: #f8faf9;
+}
+.u-agenda-cerrado {
+  overflow: hidden;
+  padding: 5px 8px;
+  background: repeating-linear-gradient(-45deg, #e6ece9 0 6px, #eef2f0 6px 12px);
+  font-size: var(--u-letra-mini);
+  line-height: 1.3;
+  color: var(--u-tinta-2);
+}
+.u-agenda-cerrado[data-junto] {
+  padding-right: 32px;
+}
+.u-agenda-cerrado:hover {
+  text-decoration: underline;
+}
+.u-agenda-libre {
+  display: grid;
+  place-items: center;
+  color: var(--u-tinta-3);
+}
+.u-agenda-libre > svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+}
+.u-agenda-libre:hover {
+  background: var(--u-verde-suave);
+}
+.u-agenda-libre:hover > svg,
+.u-agenda-libre:focus-visible > svg {
+  background: var(--u-verde);
+  color: #fff;
+}
+.u-agenda-libre:focus-visible {
+  outline-offset: -2px;
+}
+/* Las que se cruzan se reparten el ancho; una cancelada que ya no ocupa su hora va en una tira a la derecha. */
+.u-agenda-puesta {
+  --ancho: calc((100% - var(--tiras) * 27px) / var(--carriles));
+  left: calc(var(--ancho) * var(--carril));
+  right: auto;
+  width: var(--ancho);
+  min-height: 24px;
+  padding: 1px 3px;
+}
+.u-agenda-puesta[data-tira] {
+  left: auto;
+  right: calc((var(--tiras) - 1 - var(--carril)) * 27px);
+  width: 27px;
+  padding-left: 0;
+}
+.u-agenda-puesta[data-junto] {
+  padding-right: 2px;
+}
+.u-agenda-puesta[data-junto] > .u-agenda-bloque {
+  padding-inline: 4px;
+}
+.u-agenda-libre[data-junto] {
+  right: 27px;
+}
+.u-agenda-trayecto {
+  position: absolute;
+  z-index: 2;
+  left: 4px;
+  bottom: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  border-radius: 5px 5px 0 0;
+  background: var(--u-superficie);
+  font-size: var(--u-letra-mini);
+  line-height: 17px;
+  white-space: nowrap;
+  color: var(--u-tinta-3);
+}
+.u-agenda-trayecto[data-mal] {
+  font-weight: 650;
+  color: var(--u-rojo-tinta);
+}
+.u-agenda-bloque {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: 2px 7px;
+  border: 1px solid var(--tono);
+  border-radius: 6px;
+  background: var(--suave);
+  font-size: var(--u-letra-mini);
+  line-height: 1.28;
+  color: var(--letra);
+}
+.u-agenda-bloque > span:not(.u-oculto) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-agenda-bloque:hover {
+  box-shadow: 0 0 0 1px var(--tono);
+}
+.u-agenda-bloque:focus-visible {
+  outline-offset: 0;
+}
+.u-agenda-bloque-nombre {
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+.u-agenda-bloque-dato {
+  color: var(--u-tinta-2);
+}
+.u-agenda-bloque-estado {
+  font-weight: 600;
+}
+.u-agenda-bloque-estado[data-mal] {
+  color: var(--u-rojo-tinta);
+}
+.u-agenda-bloque[data-alto="medio"] {
+  padding-block: 1px;
+  line-height: 1.2;
+}
+.u-agenda-bloque[data-alto="tira"] {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.u-agenda-bloque[data-alto="tira"] > .u-agenda-bloque-estado {
+  max-height: 100%;
+  font-weight: 500;
+  writing-mode: vertical-rl;
+}
+.u-agenda-bloque[data-alto="chico"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+}
+.u-agenda-bloque[data-alto="chico"] > .u-agenda-bloque-hora {
+  flex: none;
+}
+.u-agenda-bloque[data-paso] {
+  border-color: transparent;
+}
+.u-agenda-ahora {
+  z-index: 1;
+  border-top: 2px solid var(--u-tinta);
+  pointer-events: none;
+}
+.u-agenda-ahora::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--u-tinta);
+}
+.u-agenda-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+}
+.u-agenda-leyenda > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.u-agenda-leyenda > li::before,
+.u-agenda-punto {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tono);
+}
+
+/* La semana como lista: cada día con sus visitas, sus zonas y lo que le queda libre. */
+.u-agenda-del-dia {
+  border-top: 1px solid var(--u-borde);
+}
+.u-agenda-del-dia:first-child {
+  border-top: 0;
+}
+.u-agenda-del-dia-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: var(--u-tarjeta-relleno);
+  background: var(--u-pasar);
+}
+.u-agenda-del-dia:first-child > .u-agenda-del-dia-cabeza {
+  border-radius: var(--u-radio) var(--u-radio) 0 0;
+}
+.u-agenda-del-dia-nombre {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  align-content: center;
+  padding: 5px 0 5px var(--u-tarjeta-relleno);
+}
+.u-agenda-del-dia-nombre > .u-suave {
+  font-size: var(--u-letra-chica);
+}
+.u-agenda-del-dia-cabeza > .u-enlace {
+  flex: none;
+}
+.u-agenda-del-dia[data-paso] strong {
+  color: var(--u-tinta-3);
+}
+.u-agenda-del-dia-mal,
+.u-agenda-del-dia-apartado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+  font-size: var(--u-letra-chica);
+}
+.u-agenda-del-dia-mal {
+  font-weight: 600;
+  color: var(--u-rojo-tinta);
+}
+.u-agenda-del-dia-apartado {
+  color: var(--u-tinta-3);
+}
+.u-agenda-del-dia .u-agenda-renglon {
+  border-top: 1px solid var(--u-borde);
+}
+.u-agenda-renglon > .u-fila-hora {
+  min-width: 86px;
+}
+/* A 360 px la zona salía a la mitad («Currida…»): baja de renglón. */
+.u-agenda-renglon :is(.u-fila-titulo, .u-fila-detalle) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.u-agenda-renglon > svg {
+  flex: none;
+  color: var(--u-tinta-3);
+}
+.u-agenda-renglon[data-tono="gris"] .u-fila-hora,
+.u-agenda-renglon[data-tono="gris"] .u-fila-titulo {
+  color: var(--u-tinta-3);
+}
+.u-agenda-estado {
+  font-weight: 600;
+  color: var(--letra);
+}
+.u-agenda-estado::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--tono);
+}
+@container agenda-semana (min-width: 780px) {
+  .u-agenda-cuadricula {
+    display: grid;
+  }
+  .u-agenda-por-dia {
+    display: none;
+  }
+}
+
+/* ---- Mes ---- */
+.u-agenda-mes-dias,
+.u-agenda-mes-casillas {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.u-agenda-mes-dias {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--u-borde);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+  text-align: center;
+  color: var(--u-tinta-3);
+}
+.u-agenda-mes-casilla {
+  display: grid;
+  min-width: 0;
+  border-top: 1px solid var(--u-borde);
+  border-left: 1px solid var(--u-borde);
+}
+.u-agenda-mes-casilla:nth-child(7n + 1) {
+  border-left: 0;
+}
+.u-agenda-mes-casilla:nth-child(-n + 7) {
+  border-top: 0;
+}
+.u-agenda-mes-dia {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  min-height: 98px;
+  padding: 6px;
+}
+.u-agenda-mes-dia:hover {
+  background: var(--u-pasar);
+}
+.u-agenda-mes-dia:focus-visible {
+  outline-offset: -3px;
+}
+.u-agenda-mes-numero {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-weight: 650;
+}
+.u-agenda-mes-dia[data-otro] {
+  background: var(--u-pasar);
+}
+.u-agenda-mes-dia[data-otro] > .u-agenda-mes-numero {
+  font-weight: 500;
+  color: var(--u-tinta-3);
+}
+.u-agenda-mes-dia[data-hoy] > .u-agenda-mes-numero {
+  background: var(--u-verde);
+  color: #fff;
+}
+.u-agenda-mes-dia[aria-current] {
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 0 0 2px var(--u-verde);
+}
+.u-agenda-mes-cerrado {
+  position: absolute;
+  top: 12px;
+  right: 9px;
+  color: var(--u-tinta-3);
+}
+.u-agenda-mes-visitas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  font-size: var(--u-letra-mini);
+  line-height: 1.4;
+}
+.u-agenda-mes-visita {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--u-tinta-2);
+}
+.u-agenda-mes-visita::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tono);
+}
+.u-agenda-mes-visita[data-cancelada] {
+  text-decoration: line-through;
+  color: var(--u-tinta-3);
+}
+.u-agenda-mes-mas {
+  padding-left: 12px;
+  color: var(--u-tinta-3);
+}
+.u-agenda-mes-puntos {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  height: 7px;
+}
+.u-agenda-mes-puntos > .u-agenda-punto {
+  width: 7px;
+  height: 7px;
+}
+.u-agenda-calendario > .u-agenda-leyenda {
+  padding: 10px 14px;
+  border-top: 1px solid var(--u-borde);
+}
+/* Con casillas angostas el nombre salía cortado a dos letras: queda la hora entera, y quién es se lee en la lista de al lado. */
+.u-agenda-calendario {
+  container: agenda-mes / inline-size;
+}
+@container agenda-mes (max-width: 759px) {
+  .u-agenda-mes-dia {
+    padding-inline: 3px;
+  }
+  .u-agenda-mes-visita {
+    gap: 4px;
+  }
+}
+@container agenda-mes (max-width: 619px) {
+  .u-agenda-mes-de {
+    display: none;
+  }
+}
+.u-agenda-mes-lista .u-tarjeta-cabeza .u-enlace {
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .u-agenda-mes ~ .u-cifras {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+/* A media pantalla, la lista del día va debajo: al lado, el mes quedaba tan angosto que no cabían ni las horas. */
+@media (min-width: 900px) and (max-width: 1010px) {
+  .u-agenda-mes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Todas ---- */
+/* El menú de las casas se angosta, y si ni así cabe baja de renglón: tapaba las últimas pestañas. */
+.u-agenda-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 20px;
+}
+.u-agenda-pestanas > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.u-agenda-pestanas > span {
+  flex: 1 1 190px;
+  max-width: 280px;
+}
+.u-agenda-pestanas .u-agenda-casas {
+  width: 100%;
+  max-width: none;
+}
+/* Los menús de las filas salen de la tabla: con su propia barra de lado quedaban cortados. */
+/* Sin ninguna, no hay qué buscar. */
+.u-agenda-todas[data-ninguna] .u-tabla-barra {
+  display: none;
+}
+.u-agenda-todas .u-tabla-caja {
+  overflow: visible;
+}
+.u-agenda-todas .u-tabla {
+  table-layout: fixed;
+}
+.u-agenda-zona-aqui,
+.u-agenda-casa-aqui,
+.u-agenda-estado-aqui {
+  display: none;
+}
+@media (min-width: 900px) {
+  .u-agenda-todas {
+    container: agenda-todas / inline-size;
+  }
+  /* En orden: día y hora, cliente, casa (lo que sobre), zona, estado, qué falta o cómo salió, y los tres puntos. */
+  .u-agenda-todas .u-tabla-titulo:nth-child(1) {
+    width: 13%;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(2) {
+    width: 16%;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(4) {
+    width: 11%;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(5) {
+    width: 138px;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(6) {
+    width: 22%;
+  }
+  .u-agenda-todas[data-vienen] .u-tabla-titulo:nth-child(6) {
+    width: 178px;
+  }
+  .u-agenda-todas .u-tabla-titulo:nth-child(7) {
+    width: 64px;
+  }
+  /* Con menos espacio la zona va debajo de la casa: en su columna, «Guachipelín» se partía en dos. */
+  @container agenda-todas (max-width: 1079px) {
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    .u-agenda-zona-aqui {
+      display: inline;
+    }
+  }
+  @container agenda-todas (max-width: 859px) {
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):not(:first-child) {
+      padding-left: 8px;
+    }
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):not(:last-child) {
+      padding-right: 8px;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(1) {
+      width: 106px;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(2) {
+      width: 17%;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(5) {
+      width: 130px;
+    }
+    .u-agenda-todas[data-vienen] .u-tabla-titulo:nth-child(6) {
+      width: 168px;
+    }
+  }
+  /* A media pantalla no caben cinco columnas: la casa va debajo de quien la visita, y el estado, encima de lo que falta. */
+  @container agenda-todas (max-width: 709px) {
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(3), :nth-child(5)) {
+      display: none;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(1) {
+      width: 110px;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(2) {
+      width: auto;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(6) {
+      width: 36%;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(7) {
+      width: 58px;
+    }
+    .u-agenda-casa-aqui {
+      display: block;
+    }
+    .u-agenda-estado-aqui {
+      display: block;
+      margin-bottom: 4px;
+    }
+  }
+}
+.u-agenda-fila {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.u-agenda-fila > .u-fila-detalle {
+  white-space: normal;
+}
+.u-agenda-fila-enlace {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  border-radius: 4px;
+  color: var(--u-tinta);
+}
+.u-agenda-fila-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-agenda-como-fue {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-agenda-antes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-agenda-antes > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+/* ---- Teléfono ---- */
+@media (max-width: 899px) {
+  .u-agenda > .u-cabecera {
+    gap: 10px;
+  }
+  .u-agenda .u-cabecera-fila {
+    flex-wrap: nowrap;
+  }
+  .u-agenda .u-cabecera-texto {
+    flex: 1 1 auto;
+  }
+  .u-agenda .u-cabecera-acciones {
+    flex-wrap: nowrap;
+  }
+  /* Qué se está viendo ya lo dice la fila de las flechas. */
+  .u-agenda .u-cabecera-apoyo {
+    display: none;
+  }
+  .u-agenda-barra {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .u-agenda-barra > .u-segmento {
+    display: flex;
+  }
+  .u-agenda-barra .u-segmento-opcion {
+    flex: 1;
+  }
+  .u-agenda-cual {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .u-agenda-moverse > .u-boton-icono {
+    border-color: transparent;
+    background: transparent;
+  }
+  .u-agenda-moverse > .u-boton-icono:last-child {
+    margin: 0 -10px 0 -6px;
+  }
+  .u-agenda-pie {
+    gap: 4px 8px;
+  }
+  /* En un teléfono de 320 px la pregunta más larga no cabe en un renglón y ensanchaba la página. */
+  .u-agenda-pie > .u-boton {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .u-agenda-tira {
+    gap: 2px;
+  }
+
+  /* Una columna: la ruta, la pregunta de mañana, lo que falta anotar, los ratos libres y lo apartado. */
+  .u-agenda-dia,
+  .u-agenda-lado,
+  .u-agenda-lados {
+    display: contents;
+  }
+  .u-agenda-pregunta {
+    order: 1;
+  }
+  .u-agenda-por-anotar {
+    order: 2;
+  }
+  .u-agenda-libres {
+    order: 3;
+  }
+  .u-agenda-apartado {
+    order: 4;
+  }
+  .u-agenda-pie {
+    order: 5;
+  }
+  /* La hora y el estado en una línea; el nombre, entero, en la suya. */
+  .u-agenda-visita,
+  .u-agenda-camino {
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 3px 10px;
+  }
+  .u-agenda-visita {
+    padding-block: 10px 6px;
+  }
+  .u-agenda-visita::before,
+  .u-agenda-camino::before {
+    left: calc(var(--u-tarjeta-relleno) + 5px);
+  }
+  .u-agenda-visita::after {
+    top: 17px;
+    left: var(--u-tarjeta-relleno);
+  }
+  .u-agenda-camino > svg {
+    grid-column: 1;
+    width: 18px;
+    margin-left: -3px;
+  }
+  /* Y en la calle no ayuda. */
+  .u-agenda-camino[data-paso] {
+    display: none;
+  }
+  .u-agenda-cuando {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .u-agenda-cuando > .u-agenda-como-va {
+    margin-left: auto;
+  }
+  .u-agenda-visita-cuerpo {
+    grid-column: 2;
+    gap: 2px;
+  }
+  .u-agenda-quien {
+    padding-right: 0;
+  }
+  .u-agenda-nombre {
+    margin-block: -11px;
+    padding-block: 11px;
+    overflow-wrap: anywhere;
+  }
+  .u-agenda-donde {
+    overflow: hidden;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-agenda-nota {
+    -webkit-line-clamp: 2;
+  }
+  .u-agenda-hacer {
+    gap: 0 14px;
+    margin-top: 0;
+  }
+  .u-agenda-hacer > .u-boton {
+    margin-block: 4px;
+  }
+  .u-agenda-enlaces {
+    gap: 0 14px;
+  }
+  .u-agenda-enlaces .u-enlace {
+    min-width: 44px;
+  }
+
+  .u-agenda-mes-dia {
+    justify-items: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 5px 0;
+  }
+  .u-agenda-mes-numero {
+    justify-self: center;
+    min-width: 28px;
+    height: 28px;
+  }
+  .u-agenda-mes-cerrado {
+    top: 3px;
+    right: 3px;
+  }
+  .u-agenda-calendario > .u-agenda-leyenda {
+    gap: 2px 12px;
+    padding: 8px 12px;
+  }
+  .u-agenda-mes ~ .u-cifras > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .u-agenda-pestanas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-bottom: 0;
+  }
+  .u-agenda-pestanas .u-pestanas {
+    border-bottom: 1px solid var(--u-borde);
+  }
+  .u-agenda-de-casa {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+  }
+  /* El buscador y un filtro en un renglón: la lista empieza antes. La zona también se escribe en el buscador; con dos filtros cede su lugar. */
+  .u-agenda-todas .u-tabla-barra {
+    padding-block: 8px;
+  }
+  .u-agenda-todas .u-tabla-buscar {
+    flex: 1 1 150px;
+  }
+  .u-agenda-todas .u-tabla-buscar > .u-entrada {
+    text-overflow: ellipsis;
+  }
+  .u-agenda-todas .u-tabla-filtro {
+    flex: 0 1 auto;
+    max-width: 46%;
+  }
+  .u-agenda-todas .u-tabla-filtro:has(~ .u-tabla-filtro):not([data-puesto]) {
+    display: none;
+  }
+  /* Cuántas son ya lo dice la pestaña: aquí solo sale cuántas quedan al buscar. */
+  .u-agenda-todas .u-tabla-cuantos {
+    width: auto;
+    margin-left: auto;
+  }
+  .u-agenda-todas .u-tabla-barra:not(:has(> .u-enlace)) > .u-tabla-cuantos {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .u-agenda-todas[data-pocas] .u-tabla-barra:not(:has(> .u-enlace), :focus-within) {
+    display: none;
+  }
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    gap: 4px 14px;
+    padding-block: 10px;
+  }
+  /* El estado va al lado del nombre; lo de abajo usa todo el ancho. */
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-fila > .u-tabla-celda:first-child {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-right: 0;
+  }
+  .u-agenda-todas .u-tabla-principal-enlace {
+    margin-right: 128px;
+  }
+  .u-agenda-fila > .u-fila-detalle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]::before {
+    display: none;
+  }
+  /* Sin nada que decir en el teléfono, no ocupa su renglón. */
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]:not(:has(> :not(.u-solo-pc))) {
+    display: none;
+  }
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {
+    align-content: start;
+  }
+}
+
+/* Un teléfono de 320 (o con la letra agrandada): «Agenda» se partía en dos para dejarle sitio al botón, que se entiende sin su dibujo. */
+@media (max-width: 345px) {
+  .u-agenda .u-cabecera-fila {
+    column-gap: 8px;
+  }
+  .u-agenda .u-cabecera-titulo {
+    white-space: nowrap;
+  }
+  .u-agenda .u-cabecera-acciones > .u-boton[data-tipo="primario"] > svg {
+    display: none;
+  }
+}

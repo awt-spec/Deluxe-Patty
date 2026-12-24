@@ -1,245 +1,168 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { etiquetaComision, previaComision } from "@/lib/crm/cierre";
-import { type Moneda } from "@/lib/crm/dinero";
-import { cerrarDesdeTablero, moverEtapa } from "./acciones";
+import { useState } from "react";
+import { NIVEL_INTERES, porMoneda, sinPartirHora, totalesActivos, totalesCerrados, type Elegido, type FilaLista } from "@/lib/crm/lista-clientes";
+import { AYUDA_ETAPA, ETAPAS, NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
+import { IconoMas } from "../iconos";
+import { EnlaceRapido } from "../ui/enlace-rapido";
+import { Numero, TONO_ETAPA } from "../ui/piezas";
+import { useAcciones } from "./(lista)/acciones-cliente";
 
-// Tablero de clientes para la computadora: una columna por etapa y cada cliente se arrastra de una
-// columna a otra. El cambio se guarda en el momento y la página se actualiza. Al soltar en "Cerró" se
-// pide el precio (y la comisión, si no es la de siempre) para que lo ganado cuente desde ya.
+// El tablero de Clientes, para la computadora: una columna por etapa. Cada cliente se arrastra a cualquier altura de la columna o se
+// mueve con el botón de su tarjeta (con el teclado o el dedo). En Cerró y Perdido solo están los de este mes: el resto, en la tabla.
 
-export interface TarjetaTablero {
-  id: string;
-  nombre: string;
-  inicial: string;
-  color: string;
-  resumen: string;
-  dias: number;
-  estancado: boolean;
-  recordatorio: { texto: string; vence: boolean } | null;
-  casa: string | null;
-  /** Para proponer el cierre: la oferta o el precio de la casa que le interesa, y si es venta o alquiler. */
-  cierre: { precio: number | null; moneda: Moneda; operacion: string | null; casaId: string | null };
-}
+type HacerEnlace = (cambios: Partial<Elegido>, antes?: () => void) => { href: string; onClick: (ev: React.MouseEvent) => void };
 
-export interface ColumnaTablero {
-  etapa: string;
-  nombre: string;
-  ayuda: string;
-  valor: string | null;
-  tarjetas: TarjetaTablero[];
-}
+const TODOS = { cerrado: "cerrados", perdido: "perdidos" } as const;
 
-export function Tablero({ columnas, comisionPct }: { columnas: ColumnaTablero[]; comisionPct: number }) {
-  const router = useRouter();
-  const [cerrando, setCerrando] = useState<{ t: TarjetaTablero; desde: string } | null>(null);
-  const [arrastrando, setArrastrando] = useState<string | null>(null);
-  const [encima, setEncima] = useState<string | null>(null);
-  // Mientras se guarda, el cliente ya se ve en su nueva columna.
-  const [movidos, setMovidos] = useState<Record<string, string>>({});
-  const [error, setError] = useState(false);
-  const [, empezar] = useTransition();
+/** Quien no ha dicho su nombre sale con su teléfono: si no cabe, se parte después del «+506» y no en medio del número. */
+const sinPartirNumero = (nombre: string) => nombre.replace(/(\d{4}) (\d{4})$/, "$1\u00a0$2");
 
-  const soltar = (etapa: string, id: string) => {
+export function Tablero({ filas, cerrados, perdidos, enlace }: { /** Los que se ven: los activos del filtro y los que cerraron o se perdieron este mes. */ filas: FilaLista[]; /** Cuántos hay en total. */ cerrados: number; perdidos: number; enlace: HacerEnlace }) {
+  const { mover } = useAcciones();
+  const [lleva, setLleva] = useState<string | null>(null);
+  const [encima, setEncima] = useState<Etapa | null>(null);
+  const total: Partial<Record<Etapa, number>> = { cerrado: cerrados, perdido: perdidos };
+
+  const soltar = (ev: React.DragEvent, etapa: Etapa) => {
+    ev.preventDefault();
     setEncima(null);
-    setArrastrando(null);
-    const actual = columnas.find((c) => c.tarjetas.some((t) => t.id === id))?.etapa;
-    if (!id || (movidos[id] ?? actual) === etapa) return;
-    if (etapa === "cerrado") {
-      const t = columnas.flatMap((c) => c.tarjetas).find((x) => x.id === id);
-      if (t) return setCerrando({ t, desde: movidos[id] ?? actual ?? "" });
-    }
-    mover(id, etapa, actual);
+    setLleva(null);
+    const f = filas.find((x) => x.c.id === ev.dataTransfer.getData("text/plain"));
+    // Soltarlo donde estaba es arrepentirse: en Cerró abría la ventana de la venta.
+    if (f && f.c.etapa !== etapa) mover(f, etapa);
   };
-
-  const mover = (id: string, etapa: string, actual: string | undefined) => {
-    setMovidos((m) => ({ ...m, [id]: etapa }));
-    empezar(async () => {
-      const ok = await moverEtapa(id, etapa);
-      setError(!ok);
-      if (!ok) setMovidos((m) => ({ ...m, [id]: actual ?? etapa }));
-      router.refresh();
-    });
-  };
-
-  const todas = columnas.flatMap((c) => c.tarjetas.map((t) => ({ t, etapa: movidos[t.id] ?? c.etapa })));
 
   return (
-    <>
-      {error && <p className="aviso">No se pudo mover el cliente. Vuelve a intentarlo.</p>}
-      {cerrando && (
-        <VentanaCierre
-          tarjeta={cerrando.t}
-          comisionPct={comisionPct}
-          alCerrar={() => setCerrando(null)}
-          alGuardar={() => {
-            setMovidos((m) => ({ ...m, [cerrando.t.id]: "cerrado" }));
-            setCerrando(null);
-            router.refresh();
-          }}
-          sinPrecio={() => {
-            setCerrando(null);
-            mover(cerrando.t.id, "cerrado", cerrando.desde);
-          }}
-        />
-      )}
-      <p className="suave tablero-ayuda">Arrastra un cliente a otra columna para cambiar en qué va.</p>
-      <div className="tablero">
-        {columnas.map((col) => {
-          const tarjetas = todas.filter((x) => x.etapa === col.etapa).map((x) => x.t);
-          return (
-            <section
-              key={col.etapa}
-              className={`tablero-columna etapa-${col.etapa}${encima === col.etapa ? " encima" : ""}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                if (encima !== col.etapa) setEncima(col.etapa);
-              }}
-              onDragLeave={() => setEncima((x) => (x === col.etapa ? null : x))}
-              onDrop={(e) => {
-                e.preventDefault();
-                soltar(col.etapa, e.dataTransfer.getData("text/plain"));
-              }}
-            >
-              <h2>
-                {col.nombre} <span>{tarjetas.length}</span>
+    <ol className="u-clientes-tablero" aria-label="Clientes por etapa">
+      {ETAPAS.map((etapa) => {
+        const suyas = filas.filter((f) => f.c.etapa === etapa);
+        const deMes = etapa === "cerrado" || etapa === "perdido";
+        return (
+          <li
+            key={etapa}
+            className="u-clientes-columna"
+            data-etapa={etapa}
+            data-encima={encima === etapa ? "si" : undefined}
+            aria-label={`${NOMBRE_ETAPA[etapa]}${deMes ? " este mes" : ""}: ${suyas.length}`}
+            onDragOver={(ev) => {
+              if (!lleva) return;
+              ev.preventDefault();
+              ev.dataTransfer.dropEffect = "move";
+              if (encima !== etapa) setEncima(etapa);
+            }}
+            onDragLeave={(ev) => !ev.currentTarget.contains(ev.relatedTarget as Node | null) && setEncima(null)}
+            onDrop={(ev) => soltar(ev, etapa)}
+          >
+            <header className="u-clientes-columna-cabeza" title={AYUDA_ETAPA[etapa]}>
+              <h2 className="u-clientes-columna-titulo">
+                <span className="u-clientes-punto" data-tono={TONO_ETAPA[etapa]} aria-hidden />
+                {NOMBRE_ETAPA[etapa]}
+                <Numero>{suyas.length}</Numero>
               </h2>
-              <p className="suave">{col.ayuda}</p>
-              {col.valor && <p className="tablero-valor">{col.valor}</p>}
-              {tarjetas.length === 0 && <p className="tablero-vacia">Arrastra aquí un cliente</p>}
-              {tarjetas.map((t) => (
-                <Link
-                  key={t.id}
-                  href={`/panel/clientes/${t.id}`}
-                  className={`cliente-tarjeta${arrastrando === t.id ? " arrastrando" : ""}`}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData("text/plain", t.id);
-                    e.dataTransfer.effectAllowed = "move";
-                    setArrastrando(t.id);
-                  }}
-                  onDragEnd={() => {
-                    setArrastrando(null);
-                    setEncima(null);
-                  }}
-                >
-                  <span className="cliente-cabeza">
-                    <span className="avatar" style={{ background: t.color }} aria-hidden>
-                      {t.inicial}
-                    </span>
-                    <strong className="cliente-nombre">{t.nombre}</strong>
-                  </span>
-                  <span className="cliente-texto">
-                    <span className="suave">{t.resumen}</span>
-                    {t.casa && <span className="suave">Le interesa: {t.casa}</span>}
-                    {t.recordatorio && (
-                      <span className={`seguimiento${t.recordatorio.vence ? " vence" : ""}`}>{t.recordatorio.texto}</span>
-                    )}
-                    <span className={`dias-etapa${t.estancado ? " estancado" : ""}`}>
-                      {t.estancado ? `Sin movimiento hace ${t.dias} días` : t.dias === 0 ? "Llegó aquí hoy" : `Aquí hace ${t.dias} ${t.dias === 1 ? "día" : "días"}`}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </section>
-          );
-        })}
-      </div>
-    </>
+              <Suma etapa={etapa} filas={suyas} />
+            </header>
+            {suyas.length > 0 ? (
+              <ul className="u-clientes-columna-lista" aria-label={NOMBRE_ETAPA[etapa]}>
+                {suyas.map((f) => (
+                  <Tarjeta key={f.c.id} f={f} lleva={lleva === f.c.id} alTomar={setLleva} alSoltar={() => (setLleva(null), setEncima(null))} />
+                ))}
+              </ul>
+            ) : (
+              <p className="u-clientes-columna-nadie">{lleva ? "Suéltalo aquí" : deMes ? "Ninguno este mes" : "Nadie por ahora"}</p>
+            )}
+            {deMes && total[etapa]! > suyas.length && (
+              <a className="u-enlace u-clientes-columna-todos" {...enlace({ ver: TODOS[etapa], etapa: "", falta: "" })}>
+                Ver los {total[etapa]}
+                <span className="u-oculto"> de {NOMBRE_ETAPA[etapa]}</span>
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
-/** "¿En cuánto cerró?": precio, moneda y comisión (vacía: la de siempre). */
-function VentanaCierre({
-  tarjeta,
-  comisionPct,
-  alCerrar,
-  alGuardar,
-  sinPrecio,
-}: {
-  tarjeta: TarjetaTablero;
-  comisionPct: number;
-  alCerrar: () => void;
-  alGuardar: () => void;
-  sinPrecio: () => void;
-}) {
-  const ventana = useRef<HTMLDialogElement>(null);
-  const [precio, setPrecio] = useState(tarjeta.cierre.precio ? String(tarjeta.cierre.precio) : "");
-  const [moneda, setMoneda] = useState<Moneda>(tarjeta.cierre.moneda);
-  const [comision, setComision] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [guardando, empezar] = useTransition();
-  const alquiler = tarjeta.cierre.operacion === "alquiler";
-  // Lo que se va a guardar, con las mismas reglas que el servidor: "5" o "5 %" es un porcentaje del precio.
-  const previa = previaComision({ precio, comision, moneda, comisionPct, operacion: tarjeta.cierre.operacion });
-
-  useEffect(() => {
-    const d = ventana.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-
-  // Un segundo Enter o toque mientras guarda no manda el cierre otra vez.
-  const enCurso = useRef(false);
-  const guardar = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (enCurso.current) return;
-    enCurso.current = true;
-    setError(null);
-    empezar(async () => {
-      try {
-        const r = await cerrarDesdeTablero(tarjeta.id, { precio, moneda, comision, casa: tarjeta.cierre.casaId ?? "" });
-        if (r.ok) alGuardar();
-        else setError(r.motivo);
-      } catch {
-        setError("No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.");
-      } finally {
-        enCurso.current = false;
-      }
-    });
-  };
-
+/** Cuánto suma la columna: cada casa una vez, cada moneda en su renglón y la renta de un mes aparte. En Cerró, lo que ganó. */
+function Suma({ etapa, filas }: { etapa: Etapa; filas: FilaLista[] }) {
+  if (etapa === "perdido") return null;
+  const t = etapa === "cerrado" ? totalesCerrados(filas) : totalesActivos(filas);
+  const montos = etapa === "cerrado" ? porMoneda(t.comision).map((m) => `Ganaste ${m}`) : [...porMoneda(t.ventas), ...porMoneda(t.rentas).map((m) => `${m} al mes`)];
+  if (!montos.length) return null;
   return (
-    <dialog ref={ventana} className="ventana-cierre" onCancel={alCerrar} aria-labelledby="ventana-cierre-titulo">
-      <form onSubmit={guardar} className="pila">
-        <h2 id="ventana-cierre-titulo">¡{tarjeta.nombre} cerró!</h2>
-        <p className="suave">{tarjeta.casa ? `${tarjeta.casa}. ` : ""}Anota en cuánto, así lo ganado cuenta desde hoy.</p>
-        <label htmlFor="vc-precio">{alquiler ? "Renta mensual" : "Precio final"}</label>
-        <div className="monto-moneda">
-          <input id="vc-precio" type="text" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} required autoFocus />
-          <select aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value === "CRC" ? "CRC" : "USD")}>
-            <option value="USD">Dólares</option>
-            <option value="CRC">Colones</option>
-          </select>
-        </div>
-        <label htmlFor="vc-comision">{etiquetaComision(comisionPct, tarjeta.cierre.operacion)}</label>
-        <input
-          id="vc-comision"
-          type="text"
-          inputMode="decimal"
-          value={comision}
-          onChange={(e) => setComision(e.target.value)}
-          placeholder={alquiler ? "Un mes de renta" : `${comisionPct} % o el monto`}
-          aria-describedby="vc-comision-previa"
-        />
-        <small id="vc-comision-previa" className={`vc-comision-previa${previa?.error ? " error" : ""}`} aria-live="polite">
-          {previa?.texto ?? ""}
-        </small>
-        {error && <p className="aviso">{error}</p>}
-        <div className="botones">
-          <button type="submit" className="primario" disabled={guardando}>
-            {guardando ? "Guardando…" : "Guardar el cierre"}
-          </button>
-          <button type="button" onClick={sinPrecio} disabled={guardando}>
-            Lo anoto después
-          </button>
-          <button type="button" className="enlace" onClick={alCerrar} disabled={guardando}>
-            No cerró
-          </button>
-        </div>
-      </form>
-    </dialog>
+    <p className="u-clientes-columna-suma">
+      {montos.map((m) => (
+        <span key={m}>{m}</span>
+      ))}
+    </p>
+  );
+}
+
+function Tarjeta({ f, lleva, alTomar, alSoltar }: { f: FilaLista; lleva: boolean; alTomar: (id: string) => void; alSoltar: () => void }) {
+  const { menu } = useAcciones();
+  const router = useRouter();
+  const ficha = `/panel/clientes/${f.c.id}`;
+  const { cierre, perdida } = f;
+  const vale = cierre ? cierre.precio && { texto: cierre.precio, alMes: cierre.alMes, fuerte: true } : f.valor && !perdida && { ...f.valor, fuerte: f.valor.de === "oferta" };
+  const casa = cierre?.casa?.titulo ?? f.casa?.titulo ?? (f.pide && `Busca ${f.pide.que}`);
+  return (
+    <li
+      className="u-clientes-tarjeta"
+      draggable
+      data-lleva={lleva ? "si" : undefined}
+      onDragStart={(ev) => {
+        ev.dataTransfer.setData("text/plain", f.c.id);
+        ev.dataTransfer.effectAllowed = "move";
+        alTomar(f.c.id);
+      }}
+      onDragEnd={alSoltar}
+      onClick={(ev) => {
+        if ((ev.target as HTMLElement).closest("a, button") || window.getSelection()?.toString()) return;
+        if (ev.metaKey || ev.ctrlKey) window.open(ficha, "_blank", "noopener");
+        else router.push(ficha);
+      }}
+    >
+      <EnlaceRapido href={ficha} className="u-clientes-tarjeta-nombre" draggable={false} title={f.nombre}>
+        {sinPartirNumero(f.nombre)}
+      </EnlaceRapido>
+      {vale && (
+        <span className="u-clientes-monto" data-fuerte={vale.fuerte ? "si" : undefined}>
+          {vale.texto}
+          {vale.alMes && <small> al mes</small>}
+        </span>
+      )}
+      {perdida ? (
+        <span className="u-clientes-tarjeta-casa">{perdida.motivo ?? "Sin motivo anotado"}</span>
+      ) : (
+        casa && (
+          <span className="u-clientes-tarjeta-casa u-corto" title={casa}>
+            {casa}
+          </span>
+        )
+      )}
+      {f.casa?.aviso && <small className="u-clientes-ojo">{f.casa.aviso}</small>}
+      {cierre?.comision && <span className="u-clientes-tarjeta-casa">Ganaste {cierre.comision}</span>}
+      {!cierre && !perdida && f.paso && (
+        <span className="u-clientes-tarjeta-paso" data-tono={f.paso.tono}>
+          <span className="u-clientes-paso-texto" title={f.paso.texto}>
+            {sinPartirHora(f.paso.texto)}
+          </span>
+          {f.paso.detalle && <small>{f.paso.detalle}</small>}
+        </span>
+      )}
+      <span className="u-clientes-tarjeta-pie">
+        {f.c.interes && (
+          <span className="u-clientes-tarjeta-interes" title={f.c.interes.razones.join(", ")}>
+            <span className="u-clientes-punto" data-nivel={f.c.interes.nivel} aria-hidden />
+            {NIVEL_INTERES[f.c.interes.nivel]}
+          </span>
+        )}
+        <button type="button" className="u-boton-icono u-clientes-tarjeta-mover" aria-haspopup="dialog" aria-label={`Mover a ${f.nombre} a otra etapa`} title="Mover a…" onClick={(ev) => menu(f, ev.currentTarget, "etapa")}>
+          <IconoMas tamano={18} />
+        </button>
+      </span>
+    </li>
   );
 }

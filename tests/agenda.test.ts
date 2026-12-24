@@ -69,6 +69,17 @@ describe("agenda por WhatsApp", () => {
     expect(textoEnviado()).toContain("1. Lunes 19 de octubre, 2:00 p. m.\n2. Lunes 19 de octubre, 3:00 p. m.");
   });
 
+  it("una hora que escribió el modelo y nunca salió no respalda la frase de entrada: se usa la fija", async () => {
+    cerebro.clasificar.mockResolvedValueOnce({ intencion: "consulta_propiedad", tema: "visita", consumo: SIN_CONSUMO });
+    cerebro.responder.mockResolvedValueOnce({ texto: "Puede venir el viernes a las 10 am.", avisarCorredor: null, consumo: SIN_CONSUMO });
+    await procesarMensaje(deps, entrante("¿Cuándo se puede ver?"));
+    expect(db.mensajes.find((m) => m.direccion === "saliente")).toMatchObject({ estado_borrador: "pendiente" });
+    cerebro.agendar.mockResolvedValueOnce(decision({ mensaje: "Como le decía, el viernes a las 10 am:" }));
+    await procesarMensaje(deps, entrante("Quiero agendar"));
+    expect(textoEnviado()).toContain("Con gusto, tengo estos espacios:");
+    expect(textoEnviado()).not.toContain("viernes");
+  });
+
   it("confirma: crea la cita, avisa al cliente y a Patricia", async () => {
     cerebro.agendar.mockResolvedValueOnce(decision({ accion: "confirmar", horarios: ["H1"] }));
     const r = await procesarMensaje(deps, entrante("La primera"));

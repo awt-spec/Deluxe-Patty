@@ -6,9 +6,11 @@ import { fechaCorta } from "../formato";
 export const DURACION_ANUNCIO_DIAS = 30;
 /** Se avisa al corredor cuando faltan estos días o menos. */
 export const DIAS_AVISO_VENCIMIENTO = 3;
-/** Al cambiar la fecha a mano: hasta un año atrás y hasta 120 días adelante. */
+/** Lo que se puede pagar en Encuentra24 al renovar. */
+export const PLAZOS_RENOVAR = [30, 90, 180] as const;
+/** Al cambiar la fecha a mano: hasta un año atrás y hasta el plazo más largo adelante. */
 export const MAX_DIAS_ATRAS = 365;
-export const MAX_DIAS_ADELANTE = 120;
+export const MAX_DIAS_ADELANTE = 180;
 
 const ES_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -71,4 +73,27 @@ export function leerFechaVencimiento(valor: string, hoy: string): { ok: true; fe
   if (dias < -MAX_DIAS_ATRAS) return { ok: false, motivo: "Esa fecha ya pasó hace más de un año." };
   if (dias > MAX_DIAS_ADELANTE) return { ok: false, motivo: `Esa fecha queda muy lejos: elige una de los próximos ${MAX_DIAS_ADELANTE} días.` };
   return { ok: true, fecha: v };
+}
+
+/** El plazo elegido al renovar; vacío, el de siempre (30). null si no es uno de los que hay. */
+export function leerPlazo(valor: string): number | null {
+  if (!valor.trim()) return DURACION_ANUNCIO_DIAS;
+  return PLAZOS_RENOVAR.find((d) => String(d) === valor.trim()) ?? null;
+}
+
+/** Renovar por `dias` desde hoy. `acorta`: quedaría antes de la fecha que ya tiene, y eso se pregunta antes de guardarlo. */
+export function renovacion(vence: string | null, hoy: string, dias: number): { fecha: string; acorta: boolean } {
+  const fecha = sumarDiasIso(hoy, dias);
+  return { fecha, acorta: vence !== null && vence > fecha };
+}
+
+/** "25 de diciembre"; con el año si no es el de hoy, para que un "22 de enero" no se confunda con el que ya pasó. */
+export function diaEnPalabras(iso: string, hoy: string): string {
+  return iso.slice(0, 4) === hoy.slice(0, 4) ? fechaCorta(iso) : `${fechaCorta(iso)} de ${iso.slice(0, 4)}`;
+}
+
+/** El estado que corresponde a esa fecha. Uno pausado sigue pausado: su fecha puede pasar sin que nadie lo vea. */
+export function conSuFecha(estado: string, vence: string | null, hoy: string): "activo" | "vencido" | "pausado" {
+  if (estado === "pausado") return "pausado";
+  return vence !== null && vence < hoy ? "vencido" : "activo";
 }

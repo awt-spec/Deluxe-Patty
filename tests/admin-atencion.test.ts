@@ -4,7 +4,10 @@ import { estadoEnergia } from "../lib/ia/energia";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Barra, EnergiaMes } from "../app/admin/ui";
-import type { FilaAdmin } from "../lib/admin/datos";
+import { cargarCorredores, type FilaAdmin } from "../lib/admin/datos";
+import { usoDemo } from "../lib/panel/demo/negocio";
+import { ID_DEMO, reloj } from "../lib/panel/demo/tiempo";
+import { baseFalsa } from "./base-falsa";
 
 const fila = (c: Partial<FilaAdmin["c"]> = {}, f: Partial<FilaAdmin> = {}): FilaAdmin =>
   ({
@@ -86,5 +89,28 @@ describe("/admin: estados y alertas", () => {
     expect(iniciales("Deluxe Properties")).toBe("DP");
     expect(iniciales("patricia.mora@deluxe.cr")).toBe("PM");
     expect(iniciales("")).toBe("?");
+  });
+});
+
+describe("/admin: lo que se gastó de verdad", () => {
+  it("el uso inventado de la demo no suma: ni dinero, ni mensajes, ni imágenes", async () => {
+    const real = "00000000-0000-4000-8000-000000000001";
+    const uso = usoDemo(reloj(Date.now()));
+    const suyo = (x: Record<string, unknown>) => ({ ...x, corredor_id: real, costo_claude_usd: 2, costo_imagenes_usd: 1, costo_audio_usd: 0.5, imagenes: 3 });
+    const hoy = uso.diario.at(-1)!;
+    const mes = uso.mensual.find((m) => m.mes.slice(0, 7) === hoy.dia.slice(0, 7))!;
+    const corredor = (id: string, activo: boolean) => ({ ...fila().c, id, nombre: activo ? "Deluxe" : "Demo", activo });
+    const { supabase: db } = baseFalsa({
+      plataforma: [{ id: true, tope_ia_dia_usd: 10, tope_ia_mes_usd: 150, updated_at: null }],
+      corredores: [corredor(real, true), corredor(ID_DEMO, false)],
+      uso_diario: [...uso.diario, suyo(hoy)],
+      // `mensajes_total` lo calcula la base.
+      uso_mensual: [...uso.mensual.map((m) => ({ ...m, mensajes_total: 900 })), { ...suyo(mes), mensajes_total: 40 }],
+      mensajes: [],
+    });
+    const { filas } = await cargarCorredores(db);
+    const de = (id: string) => filas.find((f) => f.c.id === id)!;
+    expect(de(real)).toMatchObject({ gastoHoy: 3.5, gastoMes: 3.5, mensajesMes: 40 });
+    expect(de(ID_DEMO)).toMatchObject({ gastoHoy: 0, gastoMes: 0, mensajesMes: 0, mes: { imagenes: 0 } });
   });
 });

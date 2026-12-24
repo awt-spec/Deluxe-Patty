@@ -328,6 +328,6 @@ export async function prepararDesdeExtension(d: DependenciasPreparar, corredor: 
     }
     const causa = registrarFallaIA(d.deps.registrar, { corredorId: corredor.id, donde: "extension_anuncio" }, e);
     console.error(JSON.stringify({ evento: "error_preparar_extension", corredorId: corredor.id, causa, error: errorSeguro(e) }));
-    return { ok: false, motivo: "ia", mensaje: mensajeFallaIA(causa, corredor.nombre_asistente) };
+    return { ok: false, motivo: "ia", mensaje: mensajeFallaIA(causa, corredor.nombre_asistente, "preparar el anuncio") };
   }
 }

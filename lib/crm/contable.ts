@@ -3,7 +3,8 @@
 // Sin React ni base: las piezas del panel solo dibujan las filas. Dólares y colones nunca se suman ni se restan entre
 // sí: una cifra en otra moneda no entra en la cuenta (se omite la fila), nunca se convierte.
 
-import { comisionEstimada, monedaDe, type Moneda } from "./dinero";
+import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
+import { comisionEstimada, monedaDe, montoExacto, type Moneda } from "./dinero";
 
 const SIMBOLO: Record<Moneda, string> = { USD: "$", CRC: "₡" };
 /** Signo menos de verdad (U+2212), no el guion. */
@@ -30,6 +31,9 @@ export function montoContable(n: number, moneda: Moneda, opciones: { signo?: boo
   if (valor < 0) return `${MENOS}${ESPACIO}${cifra}`;
   return opciones.signo ? `+${ESPACIO}${cifra}` : cifra;
 }
+
+/** "$372.000", o "$372.000,50" si tiene centavos: para los avisos, donde un ",00" estorba. */
+export const montoClaro = (n: number, moneda: Moneda): string => (Number.isInteger(redondear(n)) ? montoExacto(n, moneda) : montoContable(n, moneda));
 
 /** "5 %", "4,17 %": porcentaje con hasta dos decimales, coma decimal. */
 export function porcentaje(n: number): string {
@@ -75,7 +79,12 @@ export interface Liquidacion {
   alquiler: boolean;
 }
 
-const comoMeses = (n: number) => (Math.abs(n - 1) < 0.005 ? "un mes de renta" : `${String(Math.round(n * 100) / 100).replace(".", ",")} meses de renta`);
+/** "un mes de renta", "medio mes de renta" y, lo demás que no llega a uno, "75 % de un mes de renta": «0,75 meses» no se dice. */
+const comoMeses = (n: number) => {
+  if (Math.abs(n - 1) < 0.005) return "un mes de renta";
+  if (Math.abs(n - 0.5) < 0.005) return "medio mes de renta";
+  return n < 1 ? `${porcentaje(n * 100)} de un mes de renta` : `${String(Math.round(n * 100) / 100).replace(".", ",")} meses de renta`;
+};
 
 /**
  * La liquidación del cierre, fila por fila: precio de lista y descuento (solo si la casa está en la misma moneda),
@@ -162,12 +171,15 @@ export function datosDelNegocio(e: {
   oferta: { monto: number | null; moneda: string | null } | null;
   precioFinal: number;
   moneda: Moneda;
+  /** La del corredor: los días se cuentan en su calendario, como en la lista de Clientes y en Resultados. */
+  zona: string;
 }): DatoNegocio[] {
   const datos: DatoNegocio[] = [];
   const llego = e.llegoAt ? Date.parse(e.llegoAt) : NaN;
   const cerro = e.cierreAt ? Date.parse(e.cierreAt) : NaN;
   if (Number.isFinite(llego) && Number.isFinite(cerro)) {
-    const dias = Math.max(0, Math.round((cerro - llego) / 86_400_000));
+    const dia = (t: number) => fechaIso(fechaLocal(new Date(t), e.zona));
+    const dias = Math.max(0, diasEntreFechas(dia(llego), dia(cerro)));
     datos.push({ k: "Desde que llegó hasta cerrar", v: dias === 0 ? "el mismo día" : `${dias} ${dias === 1 ? "día" : "días"}` });
   }
   datos.push({ k: "Visitas hechas", v: String(Math.max(0, e.visitasHechas)) });
@@ -184,46 +196,4 @@ export function datosDelNegocio(e: {
     }
   }
   return datos;
-}
-
-/**
- * "Lo que está en juego" como cuenta corta: precio de la casa y diferencia con la oferta (misma moneda), lo que vale
- * el negocio y la comisión estimada.
- */
-export function cuentaEnJuego(e: {
-  valor: number;
-  moneda: Moneda;
-  hayOferta: boolean;
-  alquiler: boolean;
-  comision: number;
-  regla: string;
-  casa?: { precio: number | null; moneda: string | null } | null;
-}): FilaContable[] {
-  const filas: FilaContable[] = [];
-  const al = e.alquiler ? " (al mes)" : "";
-  const precioCasa =
-    e.hayOferta && e.casa?.precio && e.casa.precio > 0 && e.casa.moneda !== null && monedaDe(e.casa.moneda) === e.moneda ? redondear(e.casa.precio) : null;
-  if (precioCasa !== null) {
-    filas.push({ concepto: `Precio de la casa${al}`, monto: precioCasa, signo: "", tipo: "base", grupo: "operacion" });
-    const dif = redondear(e.valor - precioCasa);
-    if (dif !== 0) {
-      filas.push({
-        concepto: dif < 0 ? "Pide de descuento" : "Ofrece de más",
-        detalle: porcentaje((Math.abs(dif) / precioCasa) * 100),
-        monto: dif,
-        signo: signoDe(dif),
-        tipo: dif < 0 ? "resta" : "suma",
-        grupo: "operacion",
-      });
-    }
-  }
-  filas.push({
-    concepto: `${e.hayOferta ? "Ofreció" : "Vale"}${al}`,
-    monto: redondear(e.valor),
-    signo: "",
-    tipo: precioCasa !== null ? "total" : "base",
-    grupo: "operacion",
-  });
-  filas.push({ concepto: "Tu comisión estimada", detalle: e.regla, monto: redondear(e.comision), signo: signoDe(e.comision), tipo: "suma", grupo: "comision" });
-  return filas;
 }

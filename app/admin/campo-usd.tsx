@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { MAXIMO_USD, ayudaMontoUsd, leerMontoUsd } from "@/lib/admin/montos";
+import { miles } from "@/lib/panel/formato-panel";
 
 // Campo de un tope en dólares con su equivalente en energía al lado, mientras se escribe: el monto es el 100 % de la
 // energía de la asistente (lib/ia/energia.ts). Se guarda en dólares, como siempre; la energía es lo que ve el corredor.
@@ -31,7 +32,7 @@ export function CampoUsd({
   const [valor, setValor] = useState(String(defaultValue ?? ""));
   const id = useId();
   const l = leerMontoUsd(valor);
-  const dolares = (n: number) => `$${n.toLocaleString("es-CR", { maximumFractionDigits: 2 })}`;
+  const dolares = (n: number) => `$${miles(n, Number.isInteger(n) ? 0 : 2)}`;
   let texto: string;
   if (l.tipo === "invalido") texto = "No se entiende el monto";
   else if (l.tipo === "fuera") texto = `Se lee como ${dolares(l.n)}: el máximo es ${dolares(MAXIMO_USD)}`;

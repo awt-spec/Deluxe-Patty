@@ -1,32 +1,37 @@
-import { notFound } from "next/navigation";
-import type { Propiedad } from "@/lib/datos/tipos";
-import { sesionConCorredor } from "@/lib/panel/sesion";
-import { textoPublicacion } from "@/lib/redes/texto";
-import { EncabezadoPagina } from "../../../../piezas";
-import { GuiaSubir } from "./guia";
+import type { Metadata } from "next";
+import { Pagina } from "@/app/panel/ui/piezas";
+import { enlaceWhatsAppConTexto } from "@/lib/anuncios/atribucion";
+import { fotosPropias } from "@/lib/fotos/origen";
+import { fotosParaRedes } from "@/lib/redes/fotos";
+import { CabeceraRedes, MasDeEstaCasa } from "../cabecera";
+import { casaParaRedes } from "../leer-casa";
+import { SubirVideo } from "./guia";
+import "../estudio.css";
 
-// "¿Cómo lo subo?": después de descargar el video de redes, la guía para subirlo a Instagram, WhatsApp o TikTok con
-// el mismo texto de la pestaña Texto (textoPublicacion, armado por código desde la ficha).
-export default async function SubirVideo({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase
-    .from("propiedades")
-    .select("id, codigo, titulo, operacion, tipo, precio, moneda, zona, canton, habitaciones, banos, m2_construccion, m2_terreno, amenidades")
-    .eq("corredor_id", corredor.id)
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) notFound();
-  const p = data as Propiedad;
-  const texto = textoPublicacion(p, { nombre: corredor.nombre_contacto, whatsapp: corredor.whatsapp_numero });
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return { title: `${(await casaParaRedes((await params).id)).casa.titulo} · Cómo subirlo` };
+}
+
+// Con el video hecho: mandarlo directo a Instagram, WhatsApp o TikTok con «Compartir» del teléfono, y si no, paso a paso. El texto
+// es el mismo de la pestaña Texto.
+export default async function Subir({ params }: { params: Promise<{ id: string }> }) {
+  const { corredor, casa, fotos, texto } = await casaParaRedes((await params).id);
   return (
-    <div className="pasos-pagina">
-      <EncabezadoPagina
-        titulo="Subir el video"
-        apoyo={`${p.titulo}: a Instagram, WhatsApp o TikTok desde tu teléfono.`}
-        atras={{ href: `/panel/propiedades/${p.id}/redes?ver=video`, texto: "Video para redes" }}
+    <Pagina>
+      <CabeceraRedes casa={casa} subir />
+      <SubirVideo
+        d={{
+          casa,
+          corredorId: corredor.id,
+          texto,
+          conFotos: fotosParaRedes(fotos, corredor, fotosPropias).length > 0,
+          // Con el código de la casa: el primer mensaje del cliente ya dice cuál le interesa.
+          enlace: corredor.whatsapp_numero ? enlaceWhatsAppConTexto(corredor.whatsapp_numero, `Hola, me interesa la propiedad ${casa.codigo} que vi en redes.`) : null,
+          asistente: corredor.nombre_asistente ?? "Patty",
+          contestaSola: corredor.respuesta_automatica,
+        }}
       />
-      <GuiaSubir propiedadId={p.id} texto={texto} />
-    </div>
+      <MasDeEstaCasa casa={casa} />
+    </Pagina>
   );
 }

@@ -30,6 +30,8 @@ export function TecladoMovil() {
     const raiz = document.documentElement;
     const telefono = window.matchMedia(TELEFONO);
     let reloj: ReturnType<typeof setTimeout> | undefined;
+    /** Hay un toque a medias: el dedo ya enfocó el campo y todavía no llega su «click». */
+    let tocando = false;
 
     const poner = (abierto: boolean) => {
       if (abierto && telefono.matches) raiz.dataset.teclado = "abierto";
@@ -37,7 +39,13 @@ export function TecladoMovil() {
     };
     const alEntrar = (ev: FocusEvent) => {
       clearTimeout(reloj);
-      if (escribeEnCampo(ev.target)) poner(true);
+      // Esconder las barras corre la página: en medio de un toque, su «click» caería en otro lado (y lo que se abre al tocar no abría).
+      if (escribeEnCampo(ev.target)) {
+        if (tocando) reloj = setTimeout(() => poner(true), 300);
+        else poner(true);
+      }
+      // `focusin` llega después de `focusout`: si solo borrara su turno, la barra no volvería al pasar de la caja a un botón.
+      else volverARevisar();
     };
     const alSalir = (ev: FocusEvent) => {
       clearTimeout(reloj);
@@ -55,6 +63,17 @@ export function TecladoMovil() {
       reloj = setTimeout(() => poner(escribeEnCampo(document.activeElement)), 450);
     };
     revisar.current = volverARevisar;
+    const alTocar = () => {
+      tocando = true;
+      volverARevisar();
+    };
+    const alSoltar = () => {
+      tocando = false;
+      if (!escribeEnCampo(document.activeElement)) return;
+      clearTimeout(reloj);
+      // Cuando el toque ya llegó a donde iba.
+      reloj = setTimeout(() => poner(escribeEnCampo(document.activeElement)));
+    };
     const alVolver = () => {
       if (document.visibilityState === "hidden") {
         clearTimeout(reloj);
@@ -67,7 +86,8 @@ export function TecladoMovil() {
     };
     document.addEventListener("focusin", alEntrar);
     // Un campo que se deshabilita o se quita con el foco puesto tampoco avisa: se vuelve a mirar tras cada toque.
-    document.addEventListener("pointerdown", volverARevisar, true);
+    document.addEventListener("pointerdown", alTocar, true);
+    document.addEventListener("click", alSoltar, true);
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("pagehide", alIrse);
     document.addEventListener("focusout", alSalir);
@@ -78,7 +98,8 @@ export function TecladoMovil() {
       clearTimeout(reloj);
       revisar.current = () => {};
       document.removeEventListener("focusin", alEntrar);
-      document.removeEventListener("pointerdown", volverARevisar, true);
+      document.removeEventListener("pointerdown", alTocar, true);
+      document.removeEventListener("click", alSoltar, true);
       document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener("pagehide", alIrse);
       document.removeEventListener("focusout", alSalir);

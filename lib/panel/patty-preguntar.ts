@@ -41,7 +41,7 @@ export function preguntarComoCorredor(
   pedido: PedidoPatty,
 ) {
   const desdeExtension = pedido.ruta === null;
-  const ruta = typeof pedido.ruta === "string" && pedido.ruta.startsWith("/panel") ? pedido.ruta.slice(0, 200) : "/panel";
+  const ruta = typeof pedido.ruta === "string" && pedido.ruta.startsWith("/panel") ? pedido.ruta.slice(0, 400) : "/panel";
   return hablarConPatty(
     deps,
     db,

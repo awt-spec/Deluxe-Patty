@@ -1,0 +1,889 @@
+/* Clientes: la cabecera con sus filtros, la tabla, el tablero, el menú de cada cliente y sus ventanas. */
+@layer legado, u-base, u-kit;
+
+/* ---- Cabecera: título, búsqueda y filtros ---- */
+.u-clientes-cabecera {
+  gap: 14px;
+}
+.u-clientes-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.u-clientes-buscar {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 360px;
+  min-width: 0;
+}
+.u-clientes-barra > .u-clientes-buscar {
+  margin-left: auto;
+}
+/* A la izquierda de la búsqueda, que no se mueve de su sitio cuando aparece. */
+.u-clientes-quitar {
+  margin-left: auto;
+}
+.u-clientes-barra > .u-clientes-quitar + .u-clientes-buscar {
+  margin-left: 0;
+}
+.u-clientes-buscar > svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--u-tinta-3);
+  pointer-events: none;
+}
+.u-clientes-buscar > .u-entrada {
+  padding-left: 36px;
+}
+/* Los filtros son la cabeza de la tabla; en el teléfono, una tira de botones encima de ella. */
+.u-clientes-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.u-clientes-filtros,
+.u-clientes-filtros-todos {
+  display: flex;
+}
+.u-clientes-filtros {
+  min-width: 0;
+}
+/* No se encoge: así el último filtro no queda pegado al borde. */
+.u-clientes-filtros-todos {
+  flex: none;
+}
+/* Lo que se desliza guarda también lo que es solo para quien oye la pantalla: si no, eso ensancha la página. */
+.u-clientes-filtros,
+.u-clientes-tablero,
+.u-clientes-columna-lista {
+  position: relative;
+}
+.u-clientes-filtro,
+.u-clientes-llamar {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  color: var(--u-tinta-3);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.u-clientes-filtro:hover {
+  color: var(--u-tinta);
+}
+.u-clientes-filtro[aria-current] {
+  color: var(--u-verde-fuerte);
+}
+.u-clientes-filtro-numero {
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) {
+  .u-clientes-filtros {
+    overflow-x: auto;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--u-borde);
+    scrollbar-width: none;
+  }
+  .u-clientes-filtro {
+    min-height: 44px;
+    padding: 2px 9px 0;
+    border-bottom: 2px solid transparent;
+  }
+  .u-clientes-filtro:hover {
+    border-bottom-color: var(--u-borde-fuerte);
+  }
+  .u-clientes-filtro[aria-current] {
+    border-bottom-color: var(--u-verde);
+  }
+  .u-clientes-filtro:focus-visible {
+    outline-offset: -3px;
+  }
+  .u-clientes-filtro-numero {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--u-gris-suave);
+    color: var(--u-gris-tinta);
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .u-clientes-filtro[aria-current] > .u-clientes-filtro-numero {
+    background: var(--u-verde-suave);
+    color: inherit;
+  }
+  /* En una laptop con el menú abierto caben los nueve sin deslizar. */
+  @media (max-width: 1359px) {
+    .u-clientes-filtro {
+      gap: 4px;
+      padding-inline: 5px;
+      font-size: 13px;
+    }
+    .u-clientes-filtro-numero {
+      min-width: 18px;
+      padding-inline: 5px;
+    }
+  }
+  .u-clientes-cuerpo[data-vista="tabla"] {
+    gap: 0;
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+  .u-clientes-cuerpo > .u-clientes-lista {
+    border: 0;
+    box-shadow: none;
+  }
+}
+.u-clientes-mas-flecha {
+  display: inline-grid;
+}
+.u-clientes-mas > .u-menu-caja {
+  min-width: 268px;
+}
+.u-clientes-mas-tel {
+  display: grid;
+  gap: 12px;
+  padding: 6px 4px 0;
+}
+@media (max-width: 899px) {
+  /* Los clientes empiezan cuanto antes: menos aire entre el título, los filtros y el primero. */
+  .u-clientes-cabecera {
+    gap: 10px;
+    margin-block: -7px -4px;
+  }
+  .u-clientes-cuerpo {
+    gap: 9px;
+  }
+  .u-clientes-arriba {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .u-clientes-arriba > .u-cabecera-texto {
+    flex: none;
+  }
+  .u-clientes-arriba > .u-cabecera-acciones {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .u-clientes-arriba > .u-clientes-buscar {
+    max-width: none;
+    flex: 1 1 0;
+  }
+  /* Al buscar, la caja ocupa el lugar del título. */
+  .u-clientes-arriba:has(.u-clientes-buscar > .u-entrada:is(:focus, :not(:placeholder-shown))) > .u-cabecera-texto {
+    width: 0;
+    margin-left: -8px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .u-clientes-agregar,
+  .u-clientes-mas > .u-boton {
+    width: 44px;
+    padding: 0;
+  }
+  .u-clientes-mas > .u-boton {
+    border-color: transparent;
+    background: transparent;
+  }
+  .u-clientes-agregar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .u-clientes-filtros {
+    gap: 8px;
+    margin-inline: calc(var(--u-hueco) * -1);
+    padding-inline: var(--u-hueco);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .u-clientes-filtros::-webkit-scrollbar {
+    display: none;
+  }
+  .u-clientes-filtros-todos {
+    gap: 8px;
+  }
+  .u-clientes-filtro,
+  .u-clientes-llamar {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--u-borde-fuerte);
+    border-radius: 999px;
+    background: var(--u-superficie);
+    color: var(--u-tinta-2);
+    font-size: var(--u-letra-chica);
+  }
+  .u-clientes-filtro[aria-current] {
+    border-color: var(--u-verde);
+    background: var(--u-verde-suave);
+  }
+  .u-clientes-llamar {
+    border-color: transparent;
+    background: var(--u-verde);
+    color: #fff;
+  }
+}
+
+/* ---- La tabla ---- */
+.u-clientes-tabla {
+  container: clientes / inline-size;
+}
+.u-clientes-linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.u-clientes-linea > .u-corto {
+  max-width: 100%;
+}
+.u-clientes-tabla [data-lado="derecha"] > .u-clientes-linea {
+  justify-items: end;
+}
+.u-clientes-tabla small,
+.u-clientes-tarjeta small {
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-clientes-dos {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/* Dos renglones: «Casa contemporánea…» sola no dice cuál es. */
+.u-clientes-casa {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  color: var(--u-tinta);
+  line-height: 1.35;
+}
+.u-clientes-casa:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-clientes-tabla .u-clientes-ojo,
+.u-clientes-tarjeta .u-clientes-ojo {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-clientes-monto {
+  white-space: nowrap;
+  color: var(--u-tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+.u-clientes-monto[data-fuerte="si"] {
+  font-weight: 650;
+  color: var(--u-tinta);
+}
+.u-clientes-punto {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--u-gris);
+}
+.u-clientes-punto[data-tono="verde"],
+.u-clientes-punto[data-nivel="caliente"] {
+  background: var(--u-verde);
+}
+.u-clientes-punto[data-tono="ambar"],
+.u-clientes-punto[data-nivel="tibio"] {
+  background: var(--u-ambar);
+}
+.u-clientes-punto[data-tono="azul"] {
+  background: var(--u-azul);
+}
+.u-clientes-punto[data-tono="morado"] {
+  background: var(--u-morado);
+}
+
+/* Interés: la palabra y, al pasar o tocar, por qué. */
+.u-clientes-interes {
+  position: relative;
+  display: inline-block;
+}
+.u-clientes-interes-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  margin: 0 -5px;
+  padding: 0 5px;
+  border-radius: 6px;
+}
+.u-clientes-interes-boton:hover {
+  background: #e9efec;
+}
+.u-clientes-globo {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  left: -5px;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: 240px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #1f2c33;
+  color: #fff;
+  font-size: var(--u-letra-chica);
+  box-shadow: var(--u-sombra-alta);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.12s 0.1s,
+    visibility 0s 0.22s;
+  pointer-events: none;
+}
+.u-clientes-interes:hover > .u-clientes-globo,
+.u-clientes-interes-boton:focus-visible + .u-clientes-globo,
+.u-clientes-interes[data-abierto="si"] > .u-clientes-globo {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 0.12s 0.1s,
+    visibility 0s 0.1s;
+}
+
+/* Lo que se resuelve en la fila: la etapa y el próximo paso. */
+.u-clientes-etapa,
+.u-clientes-paso {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 2px;
+  width: calc(100% + 12px);
+  min-width: 0;
+  margin: -5px -6px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+.u-clientes-etapa:hover,
+.u-clientes-paso:hover {
+  background: #e9efec;
+}
+.u-clientes-paso {
+  gap: 0;
+  color: var(--u-tinta);
+}
+.u-clientes-paso-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.u-clientes-paso[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+  font-weight: 600;
+}
+.u-clientes-paso[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-clientes-paso[data-tono="rojo"] > small {
+  color: inherit;
+}
+.u-clientes-paso[data-tono="gris"] {
+  color: var(--u-tinta-2);
+}
+
+@media (min-width: 900px) {
+  /* Los anchos fijos son de lo que no crece (una palabra, un monto, una fecha); lo que sobra es para los nombres y las casas. */
+  .u-clientes-tabla .u-tabla {
+    table-layout: fixed;
+  }
+  .u-clientes-tabla .u-tabla-caja {
+    overflow: visible;
+  }
+  .u-clientes-tabla .u-tabla-titulo {
+    position: sticky;
+    z-index: 4;
+    top: var(--u-barra-alto);
+    box-shadow: inset 0 -1px 0 var(--u-borde);
+  }
+  .u-clientes-tabla .u-tabla-titulo,
+  .u-clientes-tabla .u-tabla-celda {
+    padding-inline: 8px;
+  }
+  .u-clientes-tabla .u-tabla-titulo:first-child,
+  .u-clientes-tabla .u-tabla-celda:first-child {
+    padding-left: 16px;
+  }
+  .u-clientes-tabla .u-tabla-titulo:last-child,
+  .u-clientes-tabla .u-tabla-celda:last-child {
+    width: 52px;
+    padding-right: 10px;
+    padding-left: 0;
+    text-align: right;
+  }
+  /* Columnas de botones: su título es solo para quien oye la pantalla. */
+  .u-clientes-tabla .u-tabla-titulo:last-child,
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(6) {
+    font-size: 0;
+  }
+  /* Un nombre larguísimo se corta en su columna. */
+  .u-clientes-tabla .u-fila-texto {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-clientes-contacto-aqui,
+  .u-clientes-busca-aqui {
+    display: none;
+  }
+
+  [data-cuales="activos"] .u-tabla-titulo:nth-child(1) {
+    width: 19%;
+  }
+  [data-cuales="activos"] .u-tabla-titulo:nth-child(2) {
+    width: 90px;
+  }
+  [data-cuales="activos"] .u-tabla-titulo:nth-child(3) {
+    width: 122px;
+  }
+  [data-cuales="activos"] .u-tabla-titulo:nth-child(6) {
+    width: 142px;
+  }
+  [data-cuales="activos"] .u-tabla-titulo:nth-child(7) {
+    width: 132px;
+  }
+  /* El monto va a la derecha de su columna: que no quede pegado a lo que sigue. */
+  [data-cuales="activos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(6) {
+    padding-right: 16px;
+  }
+
+  /* Lo que sobre es para la casa. */
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(1) {
+    width: 25%;
+  }
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(3) {
+    width: 134px;
+  }
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(4) {
+    width: 126px;
+  }
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(5) {
+    width: 110px;
+  }
+  [data-cuales="cerrados"] .u-tabla-titulo:nth-child(6) {
+    width: 142px;
+  }
+  [data-cuales="cerrados"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+    padding-left: 26px;
+  }
+
+  /* Lo que sobre es para lo que buscaba: con eso se decide si vale la pena volver a llamarlo. */
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(1) {
+    width: 24%;
+  }
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(2) {
+    width: 15%;
+  }
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(3) {
+    width: 154px;
+  }
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(5) {
+    width: 116px;
+  }
+  [data-cuales="perdidos"] .u-tabla-titulo:nth-child(6) {
+    width: 90px;
+  }
+
+  /* «8800 0026 · Búsqueda de due…» o «Patty le escribió hace 5…» no dicen nada: que bajen de renglón. */
+  .u-clientes-tabla .u-fila-detalle {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  /* Con menos espacio las columnas se juntan en vez de apretarse: lo que busca va con su casa y el último contacto, debajo del nombre. */
+  @container clientes (max-width: 1239px) {
+    [data-cuales="activos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    [data-cuales="activos"] .u-tabla-titulo:nth-child(1) {
+      width: 21.5%;
+    }
+    .u-clientes-busca-aqui {
+      display: grid;
+    }
+    .u-clientes-ofrecio {
+      display: none;
+    }
+  }
+  @container clientes (max-width: 999px) {
+    [data-cuales="activos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(7) {
+      display: none;
+    }
+    [data-cuales="activos"] .u-tabla-titulo:nth-child(1) {
+      width: 23%;
+    }
+    .u-clientes-contacto-aqui {
+      display: inline;
+    }
+    .u-clientes-datos:not(:last-child) {
+      display: none;
+    }
+  }
+  @container clientes (max-width: 799px) {
+    [data-cuales="activos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(2),
+    [data-cuales="perdidos"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+  }
+}
+
+/* ---- En el teléfono: tres renglones y dos botones por cliente ---- */
+@media (max-width: 899px) {
+  .u-clientes-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    display: block;
+    padding: 9px 4px 9px var(--u-tarjeta-relleno);
+  }
+  .u-clientes-tel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    align-items: center;
+  }
+  .u-clientes-tel-texto {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding-right: 4px;
+  }
+  .u-clientes-tel-nombre {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+  .u-clientes-tel-nombre > .u-tabla-principal-enlace {
+    min-width: 0;
+  }
+  .u-clientes-tel-vale {
+    flex: none;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-2);
+    white-space: nowrap;
+  }
+  .u-clientes-tel-vale[data-fuerte="si"] {
+    font-weight: 650;
+    color: var(--u-tinta);
+  }
+  .u-clientes-tel-paso,
+  .u-clientes-tel-donde {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-2);
+  }
+  .u-clientes-tel-paso {
+    min-height: 1.45em;
+  }
+  .u-clientes-tel-paso[data-tono="rojo"] {
+    font-weight: 600;
+    color: var(--u-rojo-tinta);
+  }
+  .u-clientes-tel-paso[data-tono="ambar"] {
+    font-weight: 600;
+    color: var(--u-ambar-tinta);
+  }
+  .u-clientes-tel-donde {
+    color: var(--u-tinta-3);
+  }
+  .u-clientes-tel-donde > .u-clientes-punto {
+    margin-right: 6px;
+  }
+  .u-clientes-tel-boton {
+    color: var(--u-verde-fuerte);
+  }
+}
+/* En los teléfonos más angostos, un punto menos: así un nombre con apellido cabe entero al lado de sus colones. */
+@media (max-width: 374px) {
+  .u-clientes-tel-texto {
+    padding-right: 0;
+  }
+  .u-clientes-tel-nombre {
+    gap: 8px;
+  }
+  .u-clientes-tel-nombre > .u-tabla-principal-enlace {
+    margin-block: -12px;
+    padding-block: 12px;
+    font-size: 14.5px;
+  }
+  .u-clientes-tel-vale {
+    font-size: 13.5px;
+  }
+}
+
+/* ---- Totales y vacíos ---- */
+.u-clientes-lista > .u-vacio {
+  align-content: center;
+  min-height: 260px;
+}
+.u-clientes-totales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 32px;
+  padding: 13px 16px 14px;
+  border-top: 1px solid var(--u-borde-fuerte);
+}
+.u-clientes-totales-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 36px;
+}
+.u-clientes-total > dt {
+  margin-bottom: 1px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-clientes-total > dd {
+  margin: 0;
+  font-weight: 650;
+}
+.u-clientes-totales-nota {
+  max-width: 330px;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+
+/* ---- El tablero ---- */
+.u-clientes-tablero {
+  display: grid;
+  /* 154: lo que ocupa «Negociando» con su número. A 1280 todavía caben las seis; con menos, el tablero se desliza. */
+  grid-template-columns: repeat(5, minmax(154px, 1fr)) minmax(128px, 0.74fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  height: max(470px, calc(100dvh - var(--u-barra-alto) - 236px));
+  overflow-x: auto;
+}
+.u-clientes-columna {
+  display: grid;
+  grid-row: 1 / -1;
+  /* Cada columna comparte los tres renglones del tablero: las cabezas miden lo mismo aunque una sume más monedas. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: #eaf0ed;
+}
+.u-clientes-columna[data-encima="si"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 0 0 1px var(--u-verde);
+}
+.u-clientes-columna-cabeza {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 11px 10px 9px 12px;
+}
+.u-clientes-columna-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+.u-clientes-columna-suma {
+  display: grid;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+.u-clientes-columna-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  padding: 2px 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.u-clientes-columna-lista:last-child {
+  grid-row: 2 / -1;
+}
+.u-clientes-columna-nadie {
+  padding: 18px 12px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+  text-align: center;
+}
+.u-clientes-columna-todos {
+  justify-content: center;
+  min-height: 38px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-clientes-tarjeta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 10px 6px;
+  border: 1px solid var(--u-borde);
+  border-radius: 10px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra);
+  font-size: var(--u-letra-chica);
+  cursor: grab;
+}
+.u-clientes-tarjeta:hover {
+  border-color: var(--u-borde-fuerte);
+}
+.u-clientes-tarjeta[data-lleva="si"] {
+  opacity: 0.45;
+}
+/* El aviso y la asistente flotan sobre el tablero: mientras se lleva una tarjeta no la atajan, y cae en la columna que tapan. */
+body:has(.u-clientes-tarjeta[data-lleva="si"]) :is(.u-flotante-aviso, .u-mascota) {
+  opacity: 0.5;
+  pointer-events: none;
+}
+/* Dos renglones: con las columnas angostas, «+506 8800 00…» o «Diego Araya C…» no dicen quién es. */
+.u-clientes-tarjeta-nombre {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  font-size: var(--u-letra);
+  font-weight: 600;
+}
+.u-clientes-tarjeta-nombre:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-clientes-tarjeta-casa {
+  max-width: 100%;
+  color: var(--u-tinta-3);
+  overflow-wrap: anywhere;
+}
+.u-clientes-tarjeta-paso {
+  display: grid;
+  max-width: 100%;
+  margin-top: 3px;
+  color: var(--u-tinta-2);
+}
+.u-clientes-tarjeta-paso[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+  font-weight: 600;
+}
+.u-clientes-tarjeta-paso[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-clientes-tarjeta-paso[data-tono="rojo"] > small {
+  color: inherit;
+}
+.u-clientes-tarjeta-pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+}
+.u-clientes-tarjeta-interes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
+}
+.u-clientes-tarjeta-mover {
+  width: 28px;
+  height: 28px;
+  margin-right: -4px;
+}
+
+/* ---- El menú de cada cliente ---- */
+.u-clientes-menu-atras {
+  margin-bottom: 4px;
+  font-weight: 650;
+}
+
+/* ---- Ventanas ---- */
+.u-clientes-form {
+  display: grid;
+  gap: 16px;
+}
+.u-clientes-hoja {
+  padding: 18px 20px 24px;
+}
+
+/* ---- Datos por completar ---- */
+.u-clientes-falta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-clientes-falta-texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.u-clientes-falta-nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.u-clientes-pares {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.u-clientes-par {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+.u-clientes-par-quien {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.u-clientes-par-quien > small {
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}

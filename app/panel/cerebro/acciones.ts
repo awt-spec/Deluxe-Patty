@@ -1,59 +1,115 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { ensenarAlCerebro, textoParaCerebro } from "@/lib/panel/cerebro";
+import { acortar } from "@/lib/formato";
+import { errorSeguro } from "@/lib/monitoreo/errores";
+import {
+  MOTIVO_DATO_DEL_DUENO,
+  ensenarAlCerebro,
+  esIdDeSaber,
+  leerFilasDeshacer,
+  olvidar,
+  ponerRespuesta,
+  restaurar,
+  textoParaCerebro,
+  volverAUsar,
+  type FilaSaber,
+  type Puesto,
+} from "@/lib/panel/cerebro";
+import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 
-// El corredor alimenta el cerebro de su asistente con su sesión (RLS: solo lo suyo).
+// El corredor alimenta el cerebro de su asistente con su sesión (RLS: solo lo suyo). Las reglas están en lib/panel/cerebro.ts;
+// aquí se lee el formulario y se arma lo que ve. Nada se borra: cada cambio se puede deshacer.
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-// Lo que se le enseña se limpia y se topa en el servidor; si pasa del tope se le dice (no se corta a escondidas).
-const crudo = (f: FormData, k: string) => f.get(k);
-const idValido = (id: string) => /^[0-9a-f-]{36}$/.test(id);
+const NO_SE_GUARDO = "No se pudo guardar. Lo que escribiste sigue aquí: vuelve a intentarlo en un momento.";
+const NO_ESTA = "Eso ya no está. Vuelve a abrir la pantalla.";
+const LISTO = "Listo, ya lo sabe.";
 
-function volver(ver: string, aviso: string): never {
-  revalidatePath("/panel/cerebro");
-  redirect(`/panel/cerebro?ver=${ver}&aviso=${encodeURIComponent(aviso)}`);
+/** El menú, la campana y el Inicio también cuentan las preguntas: se pone al día todo el panel. */
+const alDia = () => revalidatePath("/panel", "layout");
+const paraDeshacer = (filas: FilaSaber[]) => ({ deshacer: { filas: JSON.stringify(filas) } });
+
+/** Corre algo contra la base; si falla lo anota sin nada de lo que se escribió y contesta null. */
+async function intentar<T>(que: string, corredorId: string, hacer: () => Promise<T>): Promise<{ r: T } | null> {
+  try {
+    return { r: await hacer() };
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "error_cerebro", que, corredorId, error: errorSeguro(e) }));
+    return null;
+  }
 }
 
-export async function ensenar(f: FormData) {
-  const limpio = textoParaCerebro(crudo(f, "tema"), crudo(f, "respuesta"));
-  if (!limpio.ok) volver("sabe", limpio.motivo);
-  if (!limpio.tema || !limpio.respuesta) volver("sabe", "Escribe el tema y la respuesta.");
+function contestar(r: Puesto, aviso: string): Resultado {
+  switch (r.que) {
+    case "no_esta":
+      return mal(NO_ESTA);
+    case "ubicacion":
+      return mal("La zona de una casa se elige en la casa.", undefined, { enlace: { href: "/panel/propiedades", texto: "Ir a Mis casas" } });
+    case "dato_del_dueno":
+      return mal(MOTIVO_DATO_DEL_DUENO, "respuesta");
+    case "ya_sabe":
+      return mal(`Ya le habías enseñado «${acortar(r.tema, 90)}»: «${acortar(r.respuesta, 180)}» ¿La cambias por esta?`, undefined, { seguir: "Cambiarla" });
+    case "igual":
+      return bien("Ya lo sabía así.");
+    case "guardado":
+      alDia();
+      return bien(aviso, paraDeshacer(r.deshacer));
+  }
+}
+
+/** Enseñarle un tema nuevo (`tema`, `respuesta`). Si ya sabía otra cosa, pregunta antes de cambiarla. */
+export async function ensenar(f: FormData): Promise<Resultado> {
+  const limpio = textoParaCerebro(f.get("tema"), f.get("respuesta"));
+  if (!limpio.ok) return mal(limpio.motivo, limpio.campo);
+  const { tema, respuesta } = limpio;
+  if (!tema || !respuesta) return mal("Escribe el tema y la respuesta.", tema ? "respuesta" : "tema");
   const { supabase, corredor } = await sesionConCorredor();
-  const ok = await ensenarAlCerebro(supabase, corredor.id, limpio.tema, limpio.respuesta).then(
-    () => true,
-    () => false,
-  );
-  volver("sabe", ok ? "Listo, ya lo sabe." : "No se pudo guardar.");
+  const hecho = await intentar("ensenar", corredor.id, () => ensenarAlCerebro(supabase, corredor.id, tema, respuesta, { cambiar: esSeguro(f) }));
+  return hecho ? contestar(hecho.r, LISTO) : mal(NO_SE_GUARDO);
 }
 
-/** Responder una duda (o cambiar algo que ya sabe): queda activo con la respuesta. */
-export async function responderDuda(f: FormData) {
+/** Contesta una pregunta o cambia algo que ya sabe (`id`, `respuesta` y, si se cambia, `tema`). */
+export async function responderDuda(f: FormData): Promise<Resultado> {
   const id = texto(f, "id");
-  const ver = texto(f, "ver") === "sabe" ? "sabe" : "dudas";
-  const limpio = textoParaCerebro(crudo(f, "tema"), crudo(f, "respuesta"));
-  if (!limpio.ok) volver(ver, limpio.motivo);
-  const { respuesta, tema } = limpio;
-  if (!idValido(id) || !respuesta) volver("dudas", "Escribe la respuesta.");
+  const limpio = textoParaCerebro(f.get("tema"), f.get("respuesta"));
+  if (!limpio.ok) return mal(limpio.motivo, limpio.campo);
+  const { tema, respuesta } = limpio;
+  if (!respuesta) return mal("Escribe la respuesta.", "respuesta");
+  if (!esIdDeSaber(id)) return mal(NO_ESTA);
   const { supabase, corredor } = await sesionConCorredor();
-  const { error } = await supabase
-    .from("conocimiento")
-    .update({ respuesta, estado: "activo", updated_at: new Date().toISOString(), ...(tema ? { tema } : {}) })
-    .eq("corredor_id", corredor.id)
-    .eq("id", id);
-  volver(ver, error ? "No se pudo guardar." : "Listo, ya lo sabe.");
+  const hecho = await intentar("responder", corredor.id, () => ponerRespuesta(supabase, corredor.id, { id, tema, respuesta, cambiar: esSeguro(f) }));
+  return hecho ? contestar(hecho.r, LISTO) : mal(NO_SE_GUARDO);
 }
 
-export async function archivar(f: FormData) {
+/** Olvidar algo que sabe o quitar una pregunta (`id`). */
+export async function archivar(f: FormData): Promise<Resultado> {
   const id = texto(f, "id");
-  if (!idValido(id)) volver("sabe", "No se encontró.");
+  if (!esIdDeSaber(id)) return mal(NO_ESTA);
   const { supabase, corredor } = await sesionConCorredor();
-  const { error } = await supabase
-    .from("conocimiento")
-    .update({ estado: "archivado", updated_at: new Date().toISOString() })
-    .eq("corredor_id", corredor.id)
-    .eq("id", id);
-  volver(texto(f, "ver") === "dudas" ? "dudas" : "sabe", error ? "No se pudo quitar." : "Quitado.");
+  const hecho = await intentar("olvidar", corredor.id, () => olvidar(supabase, corredor.id, id));
+  if (!hecho) return mal("No se pudo quitar. Vuelve a intentarlo en un momento.");
+  if (!hecho.r) return mal(NO_ESTA);
+  alDia();
+  return bien(hecho.r[0]!.estado === "pendiente" ? "Pregunta quitada." : "Listo, ya no lo usa.", paraDeshacer(hecho.r));
+}
+
+/** Volver a usar algo que se le pidió olvidar (`id`). */
+export async function volverAUsarlo(f: FormData): Promise<Resultado> {
+  const id = texto(f, "id");
+  if (!esIdDeSaber(id)) return mal(NO_ESTA);
+  const { supabase, corredor } = await sesionConCorredor();
+  const hecho = await intentar("volver_a_usar", corredor.id, () => volverAUsar(supabase, corredor.id, id, { cambiar: esSeguro(f) }));
+  return hecho ? contestar(hecho.r, "Listo, lo vuelve a usar.") : mal("No se pudo. Vuelve a intentarlo en un momento.");
+}
+
+/** Lo que manda «Deshacer»: las filas como estaban (`filas`, de la acción que las cambió). */
+export async function deshacerCambio(f: FormData): Promise<Resultado> {
+  const filas = leerFilasDeshacer(texto(f, "filas"));
+  if (!filas) return mal("No se pudo deshacer. Inténtalo de nuevo.");
+  const { supabase, corredor } = await sesionConCorredor();
+  if (!(await intentar("deshacer", corredor.id, () => restaurar(supabase, corredor.id, filas)))) return mal("No se pudo deshacer. Vuelve a intentarlo en un momento.");
+  alDia();
+  return bien("Quedó como estaba.");
 }

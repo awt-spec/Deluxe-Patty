@@ -1,7 +1,10 @@
+import { inflateSync } from "node:zlib";
+import { Font } from "@react-pdf/renderer";
 import QRCode from "qrcode";
-import { describe, expect, it } from "vitest";
-import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas, esCifra, MAX_FOTOS_GALERIA, reticulaGaleria, tamanoTitulo } from "@/lib/fichas/diseno";
-import { cifrasFicha, parrafosDescripcion, precioFicha } from "@/lib/fichas/ficha";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
+import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas, esCifra, MAX_FOTOS_GALERIA, partirPalabra, reticulaGaleria, tamanoTitulo } from "@/lib/fichas/diseno";
+import { cifrasFicha, parrafosDescripcion, precioFicha, registrarFuentes } from "@/lib/fichas/ficha";
 import { fotosDeFicha, generarFicha } from "@/lib/fichas/generar";
 import { MARCA_DELUXE, marcaNeutra } from "@/lib/fichas/marca";
 import { fichaDePropiedad } from "@/lib/fichas/comando";
@@ -73,6 +76,16 @@ describe("tablas del PDF", () => {
     expect(anchosColumnas([], [])).toEqual([]);
   });
 
+  it("un monto tiene el campo que mide, aunque las demás columnas traigan textos largos", () => {
+    const anchos = anchosColumnas(
+      ["Cliente", "Casa", "Zona", "Pide", "Ofrece", "Comisión", "Qué sigue"],
+      [["María de los Ángeles Rodríguez", "Casa contemporánea con vista al valle", "San Rafael de Escazú", "₡198.500.000", "₡185.000.000", "₡9.250.000", "Contestarle hoy y ofrecerle la visita del martes"]],
+    );
+    expect(anchos.reduce((s, a) => s + a, 0)).toBeCloseTo(100, 5);
+    expect(anchos.map(Math.round).slice(3, 6)).toEqual([16, 16, 14]);
+    expect(Math.min(...anchos)).toBeGreaterThanOrEqual(10);
+  });
+
   it("alinea a la derecha solo las columnas de cifras", () => {
     expect(columnasNumericas([["Escazú", "3", "$450.000", "—"], ["Belén", "4", "$615.000", "$1"]], 4)).toEqual([false, true, true, true]);
     expect(columnasNumericas([["", ""]], 2)).toEqual([false, false]);
@@ -116,7 +129,7 @@ describe("datos de la ficha", () => {
 
   it("precio en dólares, colones y alquiler al mes; sin precio no hay cifra", () => {
     expect(precioFicha(casa())).toBe("$450.000");
-    expect(precioFicha(casa({ moneda: "CRC", precio: 245000000 }))).toBe("CRC 245.000.000");
+    expect(precioFicha(casa({ moneda: "CRC", precio: 245000000 }))).toBe("₡245.000.000");
     expect(precioFicha(casa({ operacion: "alquiler", precio: 3200 }))).toBe("$3.200 al mes");
     expect(precioFicha(casa({ precio: null }))).toBeNull();
   });
@@ -135,7 +148,31 @@ describe("datos de la ficha", () => {
   });
 });
 
+/** Los mapas de letras que trae el PDF (van comprimidos): dicen qué caracteres puede mostrar de verdad. */
+function letrasDelPdf(pdf: Buffer): string {
+  return [...pdf.toString("latin1").matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+    .map((m) => {
+      try {
+        return inflateSync(Buffer.from(m[1], "latin1")).toString("latin1");
+      } catch {
+        return ""; // Una foto u otro trozo que no va comprimido así.
+      }
+    })
+    .join("\n");
+}
+
 describe("PDF armados (casos borde)", () => {
+  it("los colones se ven ₡ en la ficha y en el documento de Patty (sin la letra de respaldo salía «¡850.000»)", async () => {
+    for (const marca of [MARCA_DELUXE, marcaNeutra("Inmobiliaria Ejemplo")]) {
+      const ficha = await generarFicha({ marca, whatsappAsistente: null, propiedad: casa({ moneda: "CRC", precio: 850000 }) });
+      expect(letrasDelPdf(ficha)).toMatch(/<20a1>/i);
+      const patty = await generarPdfPatty({
+        titulo: "Informe", texto: "Comisión: ₡850.000", diagramas: [], marca, corredor: "Deluxe Properties", fecha: "13 de noviembre de 2026", asistente: "Patty",
+      });
+      expect(letrasDelPdf(patty)).toMatch(/<20a1>/i);
+    }
+  }, 30_000);
+
   it("con 0, 1 y 20 fotos y textos largos no revienta y tiene sus páginas", async () => {
     const foto = await QRCode.toDataURL("foto de prueba", { width: 200 });
     const fotos = (n: number) => Array.from({ length: n }, (_, i) => ({ url: foto, orden: i }));
@@ -154,6 +191,26 @@ describe("PDF armados (casos borde)", () => {
     expect(contarPaginas(una)).toBe(3);
     expect(contarPaginas(veinte)).toBeGreaterThanOrEqual(4); // + galería (la descripción larga sigue en otra página)
     expect(contarPaginas(veinte)).toBeLessThanOrEqual(6);
+  }, 60_000);
+
+  it("una foto WebP sale en la ficha y una que no se puede abrir se salta (la siguiente es la portada)", async () => {
+    const lisa = () => sharp({ create: { width: 320, height: 220, channels: 3, background: { r: 20, g: 60, b: 200 } } });
+    const webp = `data:image/webp;base64,${(await lisa().webp().toBuffer()).toString("base64")}`;
+    const noEsFoto = `data:image/jpeg;base64,${Buffer.from("esto no es una foto").toString("base64")}`;
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const conFotos = (urls: string[]) =>
+      generarFicha({ marca: MARCA_DELUXE, whatsappAsistente: null, propiedad: casa({ fotos: urls.map((url, orden) => ({ url, orden })) }) });
+    // Cada foto va una vez en el PDF como JPEG (el logo es otro formato).
+    const cuantas = (pdf: Buffer) => pdf.toString("latin1").split("/DCTDecode").length - 1;
+    const sinFotos = cuantas(await conFotos([]));
+    expect(cuantas(await conFotos([webp])) - sinFotos).toBe(1);
+    expect(registro).not.toHaveBeenCalled();
+    expect(cuantas(await conFotos([noEsFoto, webp])) - sinFotos).toBe(1);
+    // Al registro va el motivo, nunca la dirección de la foto.
+    expect(registro).toHaveBeenCalledTimes(1);
+    expect(String(registro.mock.calls[0][0])).toContain("no_es_foto");
+    expect(String(registro.mock.calls[0][0])).not.toContain("base64");
+    registro.mockRestore();
   }, 60_000);
 
   it("sin marca, el comando arma la ficha neutra con el nombre del corredor", async () => {
@@ -175,4 +232,15 @@ describe("PDF armados (casos borde)", () => {
     // Portada completa + al menos 3 páginas de tabla.
     expect(contarPaginas(largo)).toBeGreaterThanOrEqual(4);
   }, 60_000);
+});
+
+// Un enlace pegado en la descripción cruzaba el cuadro de «Ubicación» y se salía de la hoja, en la ficha que se le manda al cliente.
+it("un enlace baja de renglón en vez de salirse de la hoja; las palabras de siempre no se parten", () => {
+  for (const palabra of ["Multiplaza", "₡100.000.000.000", "contemporánea,", ""]) expect(partirPalabra(palabra)).toEqual([palabra]);
+  const enlace = "https://www.ejemplo.test/casa-con-vista-en-escazú?id=1234567890";
+  const partes = partirPalabra(enlace);
+  expect(partes.length).toBeGreaterThan(3);
+  expect(partes.join("")).toBe(enlace);
+  registrarFuentes();
+  expect(Font.getHyphenationCallback()?.(enlace)).toEqual(partes);
 });

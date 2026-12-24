@@ -1,159 +1,220 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { etiquetaHorario } from "@/lib/agenda/formato";
-import { fechaIso, fechaLocal, minutosLocales } from "@/lib/agenda/tiempo";
-import { telefonoBonito } from "@/lib/crm/perfil";
+import { Suspense } from "react";
+import { duracionTexto, horaConArticulo, horaCorta } from "@/lib/agenda/formato";
+import { destino } from "@/lib/agenda/mapas";
+import { sinPartirHora } from "@/lib/crm/lista-clientes";
+import { errorSeguro } from "@/lib/monitoreo/errores";
+import { reportarFalla } from "@/lib/monitoreo/fallas";
+import type { VisitaAgenda } from "@/lib/panel/agenda-datos";
+import { camino, diaDe, enlaceAgenda, estadoDeVisita, plantones, tituloDeDia } from "@/lib/panel/agenda-vista";
+import { porAnotar } from "@/lib/panel/como-te-fue";
+import { leerPreparacion } from "@/lib/panel/preparar-visita";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { nuevoEnvio } from "@/lib/panel/una-vez";
-import { Aviso } from "../../../aviso";
-import { BotonEnviar } from "../../../boton-enviar";
-import { PreguntarPatty } from "../../../preguntar-patty";
-import { ComoLlegar } from "../../../como-llegar";
-import { Volver } from "../../../volver";
-import { cambiarLaVisita, moverLaVisita } from "../../acciones";
+import { leerFichaDeVisita } from "@/lib/panel/visita-datos";
+import { avisarleDe, comoSeLlama, enTitulo, momentoDe, primerNombre, sinPartir } from "@/lib/panel/visita-reglas";
+import { IconoAlerta, IconoReloj } from "../../../iconos";
+import { AccionesFijas, BotonEnlace, Cabecera, Chip, Columna, Enlace, Pagina, Rejilla, Tarjeta } from "../../../ui/piezas";
+import { ComoTeFue } from "../../como-te-fue";
+import { ES_ID, pestanaDe, visitaDe } from "../leer";
+import { AnotarAlLlegar, CambiarCasa, ComoLlegar, ConfirmarVisita, MasDeLaVisita, NotaDeLaVisita, RecuperarVisita } from "../piezas";
+import { ComoSalio, ConQuien, Contactar, LoQueYaVio, LoUltimo, LoUltimoQuePaso, PlanB, QueCasa, quienLaVe } from "./partes";
+import "../visita.css";
 
-// Una visita: con quién, qué casa y dónde; confirmarla, moverla de hora, cancelarla o, después,
-// anotar si se hizo o si el cliente no llegó. Al cambiarla se le puede avisar al cliente por WhatsApp.
+// La hoja para prepararse antes de una visita, casi siempre desde el teléfono y en el carro: a qué hora salir, con quién, qué casa y qué
+// decir si esa no le gusta. Arriba, lo único que toca hacer ahora: confirmarla, ir, o contar cómo fue.
 
-const ESTADO: Record<string, string> = {
-  agendada: "Por confirmar",
-  confirmada: "Confirmada",
-  cancelada: "Cancelada",
-  realizada: "Hecha",
-  no_asistio: "No llegó",
-};
+interface Props {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ anotar?: string }>;
+}
 
-export default async function Visita({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string; fecha?: string; hora?: string; avisar?: string; confirmar?: string; cancelar?: string }> }) {
-  const { id } = await params;
-  const { aviso, fecha: fechaPedida, hora: horaPedida, avisar, confirmar, cancelar } = await searchParams;
-  // Moverla fuera del horario o a un rato apartado: el servidor pregunta y la confirmación vale para ese día y hora.
-  const porConfirmar = typeof confirmar === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(confirmar) ? confirmar : null;
-  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: await pestanaDe((await params).id, "Visita con") };
+}
+
+export default async function Visita({ params, searchParams }: Props) {
+  const [{ id }, { anotar }] = await Promise.all([params, searchParams]);
+  if (!ES_ID.test(id)) notFound();
   const { supabase, corredor } = await sesionConCorredor();
-  const zona = corredor.zona_horaria;
-  const { data: v } = await supabase
-    .from("citas")
-    .select("id, inicio, fin, estado, contacto_id, contactos(nombre, telefono), propiedades(id, titulo, zona, canton)")
-    .eq("corredor_id", corredor.id)
-    .eq("id", id)
-    .maybeSingle();
-  if (!v) notFound();
-  const contacto = (Array.isArray(v.contactos) ? v.contactos[0] : v.contactos) as { nombre: string | null; telefono: string } | null;
-  const casa = (Array.isArray(v.propiedades) ? v.propiedades[0] : v.propiedades) as { id: string; titulo: string; zona: string | null; canton: string | null } | null;
-  const inicio = new Date(v.inicio as string);
-  const activa = v.estado === "agendada" || v.estado === "confirmada";
-  const paso = inicio.getTime() < Date.now();
-  const min = minutosLocales(inicio, zona);
-  const hora = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-  const nombre = contacto?.nombre ?? (contacto ? telefonoBonito(contacto.telefono) : "Cliente");
-  const dia = fechaIso(fechaLocal(inicio, zona));
+  const [leida, ficha] = await Promise.all([visitaDe(id), leerFichaDeVisita(supabase, corredor, id)]);
+  if (!leida) notFound();
+  const { visita: v, parada, historia, ahora } = leida;
+  const preparacion = leerPreparacion(supabase, corredor, v, ahora).catch((e: unknown) => {
+    reportarFalla("error_preparar_visita", { corredorId: corredor.id, error: errorSeguro(e) });
+    return null;
+  });
 
-  // Cada botón se apaga mientras trabaja (un doble toque no le escribe dos veces al cliente) y el servidor no confirma
-  // ni avisa de nuevo una visita que ya está en ese estado (lib/panel/visitas.ts).
-  const boton = (estado: string, texto: string, clase = "", pendiente = "Un momento…") => (
-    <form action={cambiarLaVisita}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="estado" value={estado} />
-      {(estado === "confirmada" || estado === "cancelada") && <input type="hidden" name="avisar" value="1" />}
-      <BotonEnviar texto={texto} pendiente={pendiente} className={clase} />
-    </form>
+  const zona = corredor.zona_horaria;
+  const [inicio, fin] = [new Date(v.inicio), new Date(v.fin)];
+  const minutos = Math.round((fin.getTime() - inicio.getTime()) / 60_000);
+  const [dia, hoy] = [diaDe(inicio, zona), diaDe(ahora, zona)];
+  const quien = primerNombre(v.cliente);
+  const momento = momentoDe(v, ahora);
+  const porVenir = momento === "confirmar" || momento === "ir";
+  const esAhora = momento === "anotar" && fin > ahora;
+  const estado = estadoDeVisita(v, ahora);
+  const anotada = porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: comoSeLlama(v.cliente) } }, zona);
+
+  const lugar = v.casa && destino(v.casa);
+  const donde = v.casa?.zona ?? v.casa?.canton ?? "";
+  const comoLlegar = (tipo?: "primario") => (lugar && (porVenir || esAhora) ? <ComoLlegar lugar={lugar} donde={donde} tipo={tipo} /> : null);
+  // Sin casa, o sin saber dónde queda, no hay camino que dar: lo que toca es decirlo.
+  const tipoDeIr = momento === "ir" ? "primario" : undefined;
+  const elegirCasa = (tipo?: "primario", chico = false) => (
+    <CambiarCasa id={v.id} casa={null} cliente={quienLaVe(v, ficha)} quien={quien} tipo={tipo} chico={chico}>
+      Elegir la casa
+    </CambiarCasa>
   );
-  const pideCancelar = cancelar === "1";
+  const faltaLugar = !porVenir || lugar ? null : v.casa ? (
+    <BotonEnlace href={`/panel/propiedades/${v.casa.id}`} tipo={tipoDeIr}>
+      Poner la zona
+    </BotonEnlace>
+  ) : (
+    elegirCasa(tipoDeIr)
+  );
+  const comoTeFue = <ComoTeFue visita={anotada} tipo="primario" />;
+  // Con otra casa si esta ya la vio; con la misma si no llegó o se canceló, que es cuando toca buscarle otro día.
+  const seHizo = v.estado === "realizada";
+  // A quien ya cerró con esta casa (la entrega de llaves, por ejemplo) no se le busca otra.
+  const yaEsSuya = !!v.casa && ficha.cerro === v.casa.id;
+  const agendarOtra = (
+    <BotonEnlace href={`/panel/agenda/nueva?cliente=${v.cliente.id}${v.casa && !seHizo ? `&casa=${v.casa.id}` : ""}`} tipo={seHizo || momento === "cancelada" ? undefined : "primario"}>
+      Agendar otra
+    </BotonEnlace>
+  );
 
   return (
-    <>
-      <Volver href={`/panel/agenda?vista=dia&fecha=${dia}`} texto="Agenda" />
-      <header className="encabezado">
-        <div>
-          <h1>Visita con {nombre}</h1>
-          <p className="suave">{etiquetaHorario(inicio, zona)}</p>
-        </div>
-        <span className={`insignia${v.estado === "confirmada" ? " dorada" : ""}`}>{ESTADO[v.estado as string] ?? (v.estado as string)}</span>
-      </header>
-      <Aviso texto={aviso} />
-      <div className="preguntas-patty">
-        <PreguntarPatty nombre={corredor.nombre_asistente ?? "Patty"} pregunta="Prepárame para esta visita" />
-      </div>
-
-      <section className="tarjeta pila">
-        {casa ? (
-          <p>
-            <strong>
-              <Link href={`/panel/propiedades/${casa.id}`}>{casa.titulo}</Link>
-            </strong>
-            {casa.zona && <span className="suave"> · {casa.zona}</span>}
-            {casa.canton && casa.canton !== casa.zona && <span className="suave"> · {casa.canton}</span>}
-          </p>
-        ) : (
-          <p className="suave">Todavía no se sabe qué casa va a ver.</p>
-        )}
-        <div className="botones">
-          <Link href={`/panel/clientes/${v.contacto_id as string}`} className="boton">
-            Ver el cliente
-          </Link>
-        </div>
-        {casa && (
+    <Pagina className="u-visita">
+      <Cabecera
+        migas={[{ texto: "Agenda", href: enlaceAgenda({ vista: "dia", fecha: dia, visita: v.id }) }, { texto: "Visita" }]}
+        titulo={`Visita con ${enTitulo(v.cliente)}`}
+        junto={
+          <Chip tono={estado.tono} punto>
+            {estado.texto}
+          </Chip>
+        }
+        apoyo={`${tituloDeDia(dia, hoy, zona)}, ${sinPartirHora(`de ${horaCorta(inicio, zona)} a ${horaCorta(fin, zona)}`)} (${duracionTexto(minutos).replaceAll(" ", "\u00a0")})`}
+        acciones={
           <>
-            <p className="suave">Cómo llegar:</p>
-            <ComoLlegar casa={casa} />
+            <span className="u-visita-principal u-solo-pc">
+              {momento === "confirmar" && <ConfirmarVisita id={v.id} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />}
+              {momento === "anotar" && comoTeFue}
+              {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
+              {comoLlegar(tipoDeIr) ?? (momento === "ir" && faltaLugar)}
+              {!porVenir && momento !== "anotar" && agendarOtra}
+            </span>
+            {momento === "anotar" && <BotonEnlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla</BotonEnlace>}
+            {porVenir && <MasDeLaVisita id={v.id} minutos={minutos} cancelar={avisarleDe("cancelar", v, corredor, ahora)} />}
           </>
-        )}
-      </section>
+        }
+      />
 
-      {activa && !paso && (
-        <>
-          {pideCancelar ? (
-            // Cancelar le escribe al cliente: se pregunta antes, con un segundo toque a propósito.
-            <div className="tarjeta pila" role="alertdialog" aria-labelledby="cancelar-titulo">
-              <p id="cancelar-titulo">
-                <strong>¿Cancelar la visita con {nombre}?</strong> Le aviso por WhatsApp que queda cancelada.
-              </p>
-              <div className="botones visita-botones">
-                {boton("cancelada", "Sí, cancelar y avisarle", "peligro", "Cancelando…")}
-                <Link href={`/panel/agenda/visita/${id}`} className="boton" replace>
-                  No, dejarla
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="botones visita-botones">
-              {v.estado === "agendada" && boton("confirmada", "Confirmar y avisarle", "primario", "Confirmando…")}
-              <Link href={`/panel/agenda/visita/${id}?cancelar=1`} className="boton peligro" replace>
-                Cancelar y avisarle
-              </Link>
-            </div>
+      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={sinPartirHora(horaConArticulo(fin, zona))} elegirCasa={elegirCasa(undefined, true)}>
+        {momento === "confirmar" && <ConfirmarVisita id={v.id} avisarle={avisarleDe("confirmar", v, corredor, ahora)} ancho="todo" />}
+        {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
+      </Camino>
+
+      <Rejilla columnas="ancha" className="u-visita-hoja-dos">
+        <Columna>
+          {(momento === "lista" || momento === "cancelada") && (
+            <ComoSalio v={v}>
+              <ComoTeFue visita={anotada}>{v.comoFue ? "Cambiar el resultado" : seHizo ? "Anotar qué le pareció" : "Anotar qué pasó"}</ComoTeFue>
+            </ComoSalio>
           )}
-          <h2>Moverla a otra hora</h2>
-          <form action={moverLaVisita} className="tarjeta pila">
-            <input type="hidden" name="id" value={id} />
-            <input type="hidden" name="envio" value={nuevoEnvio()} />
-            <div className="fila campos">
-              <div className="pila" style={{ flex: 1 }}>
-                <label htmlFor="fecha">Día</label>
-                <input id="fecha" name="fecha" type="date" required defaultValue={porConfirmar ? (fechaPedida ?? dia) : dia} />
-              </div>
-              <div className="pila" style={{ flex: 1 }}>
-                <label htmlFor="hora">Hora</label>
-                <input id="hora" name="hora" type="time" required step={900} defaultValue={porConfirmar ? (horaPedida ?? hora) : hora} />
-              </div>
-            </div>
-            <label className="casilla">
-              <input type="checkbox" name="avisar" defaultChecked={avisar !== "0"} /> Avisarle al cliente por WhatsApp
-            </label>
-            {porConfirmar && <input type="hidden" name="confirmar" value={porConfirmar} />}
-            <BotonEnviar texto={porConfirmar ? "Sí, moverla igual" : "Mover la visita"} pendiente="Moviendo…" className="primario" />
-          </form>
-        </>
-      )}
-      {activa && paso && (
-        <>
-          <h2>¿Cómo salió?</h2>
-          <div className="botones visita-botones">
-            {boton("realizada", "Se hizo", "primario", "Guardando…")}
-            {boton("no_asistio", "No llegó")}
+          <ConQuien v={v} ficha={ficha} zona={zona} ahora={ahora} pregunta={porVenir ? "Prepárame para esta visita" : `¿Qué le escribo ahora a ${quien}?`}>
+            <Suspense fallback={<span className="u-hueso u-visita-hueso" />}>
+              <LoUltimo v={v} preparacion={preparacion} zona={zona} ahora={ahora} />
+            </Suspense>
+          </ConQuien>
+          <LoQueYaVio v={v} ficha={ficha} zona={zona} ahora={ahora} />
+          <LoUltimoQuePaso v={v} historia={historia} zona={zona} ahora={ahora} />
+        </Columna>
+        <Columna>
+          <QueCasa v={v} ficha={ficha} zona={zona} ahora={ahora} cambiable={momento !== "cancelada"} />
+          {porVenir && !yaEsSuya && (
+            <Suspense fallback={<span className="u-hueso u-visita-planb" style={{ height: 120 }} />}>
+              <PlanB v={v} preparacion={preparacion} />
+            </Suspense>
+          )}
+          {(porVenir || momento === "anotar" || v.notas) && (
+            <Tarjeta titulo="Para no olvidar" className="u-visita-olvidar">
+              <NotaDeLaVisita key={v.id} id={v.id} nota={v.notas ?? ""} />
+            </Tarjeta>
+          )}
+        </Columna>
+      </Rejilla>
+
+      {anotar === "si" && momento === "anotar" && <AnotarAlLlegar visita={anotada} />}
+
+      <AccionesFijas etiqueta={`Para la visita de ${quien}`}>
+        <Contactar v={v} />
+        {momento === "anotar" ? comoTeFue : (comoLlegar(tipoDeIr) ?? faltaLugar ?? agendarOtra)}
+      </AccionesFijas>
+    </Pagina>
+  );
+}
+
+/** A qué hora salir y desde dónde; o por qué no se sabe y dónde se arregla. En el teléfono, también lo que toca hacer. */
+function Camino({
+  v,
+  parada,
+  base,
+  donde,
+  ahora,
+  esAhora,
+  hasta,
+  elegirCasa,
+  children,
+}: {
+  v: VisitaAgenda;
+  parada: Parameters<typeof camino>[0] | null;
+  base: string | null;
+  donde: string;
+  ahora: Date;
+  esAhora: boolean;
+  /** "la 1:00 p. m." */
+  hasta: string;
+  /** Para la que no tiene: abre la lista ahí mismo. */
+  elegirCasa: React.ReactNode;
+  /** Solo en el teléfono. */
+  children: React.ReactNode;
+}) {
+  const momento = momentoDe(v, ahora);
+  // A la que ya pasó nadie va: el camino sobra.
+  const va = parada && (momento === "confirmar" || momento === "ir") ? camino(parada, base, ahora) : null;
+  // Cuánto se retrasa ya lo dice la hora de salida: aquí va por qué.
+  const tarde = va?.mal && parada?.traslado ? `No da tiempo entre ${parada.traslado.desde} y ${parada.zona}.` : null;
+  const faltas = plantones(v.antes);
+  const ojo = faltas > 0 && momento === "confirmar" ? (faltas === 1 ? "A la última visita no llegó: confírmala antes de salir." : `Las últimas ${faltas} veces no llegó: confírmala antes de salir.`) : null;
+  const deTelefono = [children].flat().some(Boolean);
+  const dice = !!va || !!ojo || esAhora;
+  if (!dice && !deTelefono) return null;
+  return (
+    <div className={dice ? "u-visita-camino" : "u-visita-camino u-solo-tel"} data-tono={tarde ? "rojo" : va && !va.arreglo ? "verde" : undefined}>
+      {dice && (
+        <div className="u-visita-camino-texto">
+          {tarde ? <IconoAlerta tamano={20} /> : <IconoReloj tamano={20} />}
+          <div>
+            {esAhora && <p className="u-visita-camino-hora">Es ahora: termina a {hasta}</p>}
+            {va && (
+              <p className={va.arreglo ? undefined : "u-visita-camino-hora"}>
+                {sinPartir(va.texto)} {va.arreglo && v.casa && <Enlace href={va.arreglo.href}>{va.arreglo.texto}</Enlace>}
+              </p>
+            )}
+            {/* En el teléfono ya está en la barra de abajo. */}
+            {va?.arreglo && !v.casa && <div className="u-visita-camino-elegir u-solo-pc">{elegirCasa}</div>}
+            {tarde && (
+              <p>
+                {sinPartir(tarde)} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla a otra hora</Enlace>
+              </p>
+            )}
+            {va && !va.arreglo && <p className="u-suave">El camino es al centro de {donde}, no a la casa.</p>}
+            {ojo && <p>{ojo}</p>}
           </div>
-        </>
+        </div>
       )}
-    </>
+      {deTelefono && <div className="u-solo-tel">{children}</div>}
+    </div>
   );
 }

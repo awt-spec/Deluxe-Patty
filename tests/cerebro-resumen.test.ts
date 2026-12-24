@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { categoriaDeTema, diferenciaPalabras, fraseEstado, listaPreparacion, MINIMO_ENSENADO } from "@/app/panel/cerebro/resumen";
+import { categoriaDeTema, diasDelHorario, diferenciaPalabras, listaPreparacion, listaPuesta, MINIMO_ENSENADO, resumenHorario } from "@/app/panel/cerebro/resumen";
+import { estadoPuesta } from "@/lib/panel/puesta";
 
 describe("categoriaDeTema", () => {
   it("reconoce cada categoría por sus palabras, sin tildes ni mayúsculas", () => {
@@ -18,6 +19,10 @@ describe("categoriaDeTema", () => {
 
   it("no confunde un pedazo de otra palabra (hora dentro de ahora)", () => {
     expect(categoriaDeTema("¿Y ahora qué sigue?")).toBe("otros");
+  });
+
+  it("comprar siendo extranjero no es de zonas, aunque la respuesta hable de la zona marítima", () => {
+    expect(categoriaDeTema("¿Un extranjero puede comprar?", "Sí. La excepción son los terrenos en zona marítima.")).toBe("otros");
   });
 
   it("si el tema no dice nada, mira la respuesta", () => {
@@ -59,21 +64,6 @@ describe("diferenciaPalabras", () => {
   });
 });
 
-describe("fraseEstado", () => {
-  it("resume con plurales y singulares", () => {
-    expect(fraseEstado("Patty", { sabe: 4, correcciones: 1, preguntas: 2 })).toBe(
-      "Patty sabe 4 cosas que le enseñaste, aprendió de 1 corrección y tiene 2 preguntas para ti.",
-    );
-    expect(fraseEstado("Patty", { sabe: 1, correcciones: 0, preguntas: 0 })).toBe(
-      "Patty sabe 1 cosa que le enseñaste, todavía no tiene correcciones y no tiene preguntas pendientes.",
-    );
-  });
-
-  it("sin nada todavía, anima a empezar", () => {
-    expect(fraseEstado("Ana", { sabe: 0, correcciones: 0, preguntas: 0 })).toMatch(/^Ana todavía no sabe nada tuyo/);
-  });
-});
-
 describe("listaPreparacion", () => {
   const base = { casas: [{ precio: 100, fotos: 3 }], franjas: 5, tono: "Cercana", temasCorredor: 3, sabe: MINIMO_ENSENADO, preguntas: 0 };
 
@@ -97,20 +87,46 @@ describe("listaPreparacion", () => {
     expect(r.ensenado).toMatchObject({ listo: false, detalle: "Lleva 2 cosas" });
   });
 
-  it("cada renglón lleva a una pantalla del panel", () => {
-    for (const r of listaPreparacion(base)) expect(r.href.startsWith("/panel/")).toBe(true);
+  it("cada renglón lleva a donde se arregla: cómo escribe y lo que te pasa, a «Cómo contesta»", () => {
+    const l = listaPreparacion(base);
+    for (const r of l) expect(r.href.startsWith("/panel/")).toBe(true);
+    const de = Object.fromEntries(l.map((r) => [r.clave, r.href]));
+    expect([de.tono, de.temas]).toEqual(["/panel/cerebro?ver=contesta#tono", "/panel/cerebro?ver=contesta#reglas"]);
   });
 });
 
 describe("listaPuesta (mismo conteo que la puesta en marcha)", () => {
-  it("tiene los 6 pasos y coincide con estadoPuesta", async () => {
-    const { listaPuesta } = await import("@/app/panel/cerebro/resumen");
-    const { estadoPuesta } = await import("@/lib/panel/puesta");
+  it("tiene los 6 pasos y coincide con estadoPuesta", () => {
     const datos = { casas: [{ id: "1", titulo: "a", codigo: "A", precio: 5, fotos: 1 }], franjas: 2, tono: "Cercana", temas: ["precio"], google: false };
     const lista = listaPuesta({ casas: datos.casas, franjas: datos.franjas, tono: datos.tono, temasCorredor: datos.temas.length, google: datos.google });
     const puesta = estadoPuesta(datos);
     expect(lista.map((r) => r.clave)).toEqual(["casas", "fichas", "horario", "tono", "temas", "google"]);
     expect(lista.filter((r) => r.listo).length).toBe(puesta.listos);
     expect(lista.length).toBe(puesta.total);
+  });
+});
+
+describe("resumenHorario", () => {
+  const f = (dia_semana: number, hora_inicio: string, hora_fin: string) => ({ dia_semana, hora_inicio, hora_fin });
+
+  it("una línea por día, lunes primero, en orden de hora y con las horas como se dicen", () => {
+    const dias = resumenHorario([f(0, "09:00:00", "12:00:00"), f(1, "13:00:00", "17:00:00"), f(1, "08:00:00", "12:00:00")]);
+    expect(dias).toEqual([
+      { dia: "Lunes", texto: "8 a 12 y 1 a 5" },
+      { dia: "Domingo", texto: "9 a 12" },
+    ]);
+    // Si solo recibe después de mediodía, lo dice.
+    expect(resumenHorario([f(3, "13:30", "17:00"), f(6, "18:00", "20:00")])).toEqual([
+      { dia: "Miércoles", texto: "1:30 a 5 p. m." },
+      { dia: "Sábado", texto: "6 a 8 p. m." },
+    ]);
+  });
+
+  it("la línea plegada dice los días en palabras", () => {
+    const semana = resumenHorario([1, 2, 3, 4, 5].map((d) => f(d, "08:00", "12:00")));
+    expect(diasDelHorario(semana)).toBe("Lunes a viernes");
+    expect(diasDelHorario(resumenHorario([f(1, "08:00", "12:00"), f(3, "08:00", "12:00"), f(6, "08:00", "12:00")]))).toBe("Lunes, miércoles y sábado");
+    expect(diasDelHorario(resumenHorario([f(2, "08:00", "12:00")]))).toBe("Martes");
+    expect(diasDelHorario([])).toBe("Sin horario: no puede ofrecer visitas");
   });
 });

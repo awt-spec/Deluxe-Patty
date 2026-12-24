@@ -111,3 +111,27 @@ export function instanteLocal(fecha: string, hora: string, zona: string): Date |
   if (!f || !esHora(hora)) return null;
   return aUtc(f, minutosDe(hora), zona);
 }
+
+/** Días de calendario de `a` a `b` (AAAA-MM-DD): negativo si `b` es antes. */
+export const diasEntreFechas = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+const lunesDe = (f: FechaLocal) => sumarDias(f, -((f.diaSemana + 6) % 7));
+
+function existe(fecha: string): FechaLocal {
+  const f = fechaDeIso(fecha);
+  if (!f) throw new Error("La fecha no existe");
+  return f;
+}
+
+/** Los siete días de la semana de esa fecha, de lunes a domingo (AAAA-MM-DD). */
+export function semanaDe(fecha: string): string[] {
+  const lunes = lunesDe(existe(fecha));
+  return Array.from({ length: 7 }, (_, i) => fechaIso(sumarDias(lunes, i)));
+}
+
+/** Las semanas que se ven en un mes ("2026-12"), de lunes a domingo: traen también días del mes de antes y del siguiente. */
+export function cuadriculaMes(mes: string): string[][] {
+  const semanas: string[][] = [];
+  for (let dia = lunesDe(existe(`${mes}-01`)); fechaIso(dia).slice(0, 7) <= mes; dia = sumarDias(dia, 7)) semanas.push(semanaDe(fechaIso(dia)));
+  return semanas;
+}

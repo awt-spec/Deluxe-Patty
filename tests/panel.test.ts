@@ -49,7 +49,7 @@ describe("panel: piloto en sombra y toma de control", () => {
     expect(await aprobarBorrador(deps, corredor, borrador().id)).toEqual({ ok: true, aviso: "Enviado." });
     expect(whatsapp.texto).toHaveBeenCalledTimes(1);
     // "No enviar" sobre uno ya enviado sí es un aviso: ya salió.
-    expect(await descartarBorrador(deps, corredor, borrador().id)).toEqual({ ok: false, motivo: "Este borrador ya se resolvió." });
+    expect(await descartarBorrador(deps, corredor, borrador().id)).toEqual({ ok: false, motivo: "Esa respuesta ya se envió." });
   });
 
   it("aprobar un borrador viejo con markdown lo manda en formato de WhatsApp y no cuenta como corrección", async () => {
@@ -69,12 +69,13 @@ describe("panel: piloto en sombra y toma de control", () => {
     expect(whatsapp.texto).not.toHaveBeenCalled();
   });
 
-  it("sin token de WhatsApp aprobar falla con su mensaje y el borrador sigue pendiente de envío", async () => {
+  // Antes quedaba aprobado y fallido: desaparecía de Revisar sin haberle llegado al cliente.
+  it("sin token de WhatsApp aprobar falla con su mensaje y la respuesta sigue por mandar", async () => {
     await llega("¿Sigue disponible?");
     const sinToken = { ...deps, whatsapp: enviadorSinConfigurar() };
     const r = await aprobarBorrador(sinToken, corredor, borrador().id);
     expect(r.ok).toBe(false);
-    expect(borrador()).toMatchObject({ estado_entrega: "fallido" });
+    expect(borrador()).toMatchObject({ estado_borrador: "pendiente" });
     // Un segundo toque no dice "Enviado." de un mensaje que no salió.
     expect(await aprobarBorrador(sinToken, corredor, borrador().id)).toMatchObject({ ok: false });
   });
@@ -130,7 +131,7 @@ describe("panel: piloto en sombra y toma de control", () => {
     // Doble toque en "No enviar": el segundo responde como hecho, no "ya se resolvió".
     expect(await descartarBorrador(deps, corredor, borrador().id)).toEqual({ ok: true, aviso: "Listo, no se envió." });
     // Y "Enviar" sobre uno ya descartado no lo manda.
-    expect(await aprobarBorrador(deps, corredor, borrador().id)).toEqual({ ok: false, motivo: "Este borrador ya se resolvió." });
+    expect(await aprobarBorrador(deps, corredor, borrador().id)).toEqual({ ok: false, motivo: "Esta respuesta ya no está por mandar." });
     expect(whatsapp.texto).not.toHaveBeenCalled();
   });
 

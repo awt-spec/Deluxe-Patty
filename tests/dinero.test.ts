@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { comisionAlCorregir, etiquetaComision, leerComision, precioIncreible, previaComision, validarCierre } from "../lib/crm/cierre";
-import { cifraAmbigua, comisionEstimada, leerCifra, leerPorcentaje, MONTO_MAXIMO, plata, validarOferta } from "../lib/crm/dinero";
-import { comisiones, delAnio, delMes, mesLocal, ultimosMeses } from "../lib/crm/ganado";
+import { comisionAlCorregir, comisionRara, etiquetaComision, leerComision, montoRaro, precioIncreible, previaComision, validarCierre } from "../lib/crm/cierre";
+import { cifraAmbigua, comisionEstimada, leerCifra, leerPorcentaje, MONTO_MAXIMO, montoExacto, plata, validarOferta } from "../lib/crm/dinero";
+import { comisiones, delMes, mesLocal, ultimosMeses } from "../lib/crm/ganado";
 import { leerNumero } from "../lib/panel/formularios";
 
 const CR = "America/Costa_Rica";
+
+describe("montoExacto", () => {
+  it("al centavo: con centavos solo si los tiene, y sin los restos de una suma", () => {
+    expect(montoExacto(1_250_000, "USD")).toBe("$1.250.000");
+    expect(montoExacto(17_437.525, "USD")).toBe("$17.437,53");
+    expect(montoExacto(348_750.5, "CRC")).toBe("₡348.750,50");
+    expect(montoExacto(0.1 + 0.2, "USD")).toBe("$0,30");
+    expect(montoExacto(999.999, "USD")).toBe("$1.000");
+    expect(montoExacto(0, "CRC")).toBe("₡0");
+  });
+});
 
 describe("leerCifra / leerNumero: dinero como se escribe en Costa Rica", () => {
   it("acepta miles con punto o coma, decimales con la otra marca, símbolos y espacios", () => {
@@ -109,12 +120,12 @@ describe("ganado del mes y del año en la zona del corredor", () => {
     expect(mesLocal("no-es-fecha", CR)).toBeNull();
   });
 
-  it("delMes y delAnio agrupan por mes y año locales, y dólares y colones no se mezclan", () => {
+  it("delMes agrupa por mes local, y dólares y colones no se mezclan", () => {
     const octubre = delMes(cierres, "2026-10", CR, (c) => c.cierre_at);
     expect(comisiones(octubre)).toEqual({ USD: 10_000, CRC: 0 });
     expect(comisiones(delMes(cierres, "2026-11", CR, (c) => c.cierre_at))).toEqual({ USD: 0, CRC: 500_000 });
-    expect(comisiones(delAnio(cierres, 2026, CR, (c) => c.cierre_at))).toEqual({ USD: 17_000, CRC: 500_000 });
-    expect(delAnio(cierres, 2027, CR, (c) => c.cierre_at)).toEqual([]);
+    expect(comisiones(delMes(cierres, "2026-12", CR, (c) => c.cierre_at))).toEqual({ USD: 7_000, CRC: 0 });
+    expect(delMes(cierres, "2027-01", CR, (c) => c.cierre_at)).toEqual([]);
   });
 
   it("ultimosMeses arma las claves locales hasta el mes de hoy, cruzando el año", () => {
@@ -150,6 +161,36 @@ describe("cierre: la comisión se escribe en % o en monto", () => {
     expect(leerComision("12,500", 300_000, "USD")).toMatchObject({ ok: false, motivo: expect.stringMatching(/12,5 o 12\.500/) });
     // $25 de comisión sobre $300.000 (0,01 %) es un porcentaje mal escrito.
     expect(leerComision("$25", 300_000, "USD")).toMatchObject({ ok: false, motivo: expect.stringMatching(/Entendí una comisión de \$25,00/) });
+    expect(leerComision("25", 1_250_000, "USD")).toMatchObject({ ok: false, motivo: expect.stringContaining("que es menos del 0,01\u00a0% del precio") });
+  });
+
+  it("en un alquiler, «50» puede ser la mitad de la renta o $50: se pregunta, no se guarda $50", () => {
+    const renta = (texto: string) => leerComision(texto, 2_800, "USD", "alquiler");
+    for (const escrita of ["25", "50", "100"]) {
+      const r = renta(escrita);
+      expect(r, escrita).toMatchObject({ ok: false });
+      expect((r as { motivo: string }).motivo.replace(/\u00a0/g, " ")).toBe(`Revisa la comisión: «${escrita}» puede ser $${escrita} o el ${escrita} % de la renta. Escribe $${escrita} o ${escrita} %.`);
+    }
+    expect(renta("50 %")).toEqual({ ok: true, comision: 1_400, porcentaje: 50 });
+    expect(renta("$50")).toEqual({ ok: true, comision: 50, porcentaje: null });
+    expect(renta("1.400")).toEqual({ ok: true, comision: 1_400, porcentaje: null });
+    expect(renta("600")).toEqual({ ok: true, comision: 600, porcentaje: null });
+    expect(renta("5.600")).toMatchObject({ ok: false, motivo: expect.stringMatching(/^La comisión no puede ser mayor que un mes de renta \(\$2\.800,00\)/) });
+    // En una venta, y con una renta en colones, «50» no llega ni a ser un monto creíble: eso se dice.
+    expect(leerComision("50", 300_000, "USD", "venta")).toMatchObject({ ok: false, motivo: expect.stringMatching(/Entendí una comisión de \$50,00/) });
+    expect(leerComision("50", 1_250_000, "CRC", "alquiler")).toMatchObject({ ok: false, motivo: expect.stringMatching(/Entendí una comisión de ₡50,00.* de un mes de renta/) });
+  });
+
+  it("una comisión fuera de lo normal se pregunta: en una venta, muy alta; en un alquiler, muy baja", () => {
+    const rara = (comision: number, precio: number, operacion: string) => comisionRara(comision, precio, "USD", operacion, 5)?.replace(/\u00a0/g, " ") ?? null;
+    expect(rara(45_000, 300_000, "venta")).toBe("Tu comisión quedaría en $45.000, el 15 % del precio.");
+    expect(rara(15_000, 300_000, "venta")).toBeNull();
+    // «1» por «un mes» es el 1 %.
+    expect(rara(28, 2_800, "alquiler")).toBe("Tu comisión quedaría en $28, el 1 % de un mes de renta.");
+    expect(rara(1_400, 2_800, "alquiler")).toBeNull();
+    expect(rara(2_800, 2_800, "alquiler")).toBeNull();
+    // Cero es cero: lo escribió así.
+    expect(rara(0, 2_800, "alquiler")).toBeNull();
   });
 
   it("la etiqueta dice que se acepta % o monto", () => {
@@ -168,6 +209,10 @@ describe("cierre: la comisión se escribe en % o en monto", () => {
     const actual = { precio: 1_180_000, moneda: "USD", comision: 50_000, operacion: "venta" };
     expect(nb(previaComision({ ...base, precio: "1180000", comision: "", actual })?.texto)).toBe("Se queda en $50.000,00");
     expect(nb(previaComision({ ...base, precio: "1200000", comision: "", actual })?.texto)).toBe("Se calcula: $60.000,00 (5 %)");
+    const renta = { ...base, operacion: "alquiler", precio: "2.800" };
+    expect(nb(previaComision({ ...renta, comision: "50 %" })?.texto)).toBe("= $1.400,00 (50 % de un mes de renta)");
+    expect(nb(previaComision({ ...renta, comision: "2.800" })?.texto)).toBe("= $2.800,00 (un mes de renta)");
+    expect(previaComision({ ...renta, comision: "50" })).toMatchObject({ error: true });
   });
 });
 
@@ -194,6 +239,15 @@ describe("cierre: precios absurdos no se guardan", () => {
     expect(precioIncreible(130_000_000, "CRC", casa)).toBeNull();
   });
 
+  it("en una moneda la casa y en la otra el monto: se pregunta con los dos a la vista, no se rechaza", () => {
+    expect(montoRaro(95_000_000, "CRC", casa)).toBe("La casa pide $1.250.000 y esto va en colones: ₡95.000.000.");
+    expect(montoRaro(360_000, "USD", { operacion: "venta", lista: { precio: 185_000_000, moneda: "CRC" } })).toBe("La casa pide ₡185.000.000 y esto va en dólares: $360.000.");
+    expect(montoRaro(1_450_000, "CRC", { operacion: "alquiler", lista: { precio: 2_800, moneda: "USD" } })).toBe("La casa pide $2.800 y esto va en colones: ₡1.450.000.");
+    // En la misma moneda, o con una casa sin precio, no hay nada que confirmar.
+    expect(montoRaro(1_180_000, "USD", casa)).toBeNull();
+    expect(montoRaro(95_000_000, "CRC", { operacion: "venta", lista: { precio: null, moneda: "USD" } })).toBeNull();
+  });
+
   it("venta por debajo de $1.000 o ₡500.000 sin lista se rechaza; en alquiler el mínimo es otro", () => {
     expect(validarCierre("999", "", "USD", { operacion: "venta" })).toMatchObject({ ok: false });
     expect(validarCierre("499.999", "", "CRC", { operacion: "venta" })).toMatchObject({ ok: false });
@@ -201,6 +255,12 @@ describe("cierre: precios absurdos no se guardan", () => {
     expect(validarCierre("1.000", "", "USD")).toMatchObject({ ok: true });
     expect(validarCierre("800", "", "USD", { operacion: "alquiler" })).toMatchObject({ ok: true });
     expect(validarCierre("1,5", "", "USD", { operacion: "alquiler" })).toMatchObject({ ok: false, motivo: expect.stringMatching(/Entendí \$1,50/) });
+    // En un alquiler el campo se llama «Renta de cada mes»: el motivo habla de lo mismo.
+    expect(validarCierre("", "", "USD", { operacion: "alquiler" })).toEqual({ ok: false, motivo: "Escribe la renta de cada mes." });
+    expect(validarCierre("0", "", "USD", { operacion: "alquiler" })).toEqual({ ok: false, motivo: "La renta tiene que ser mayor que cero." });
+    expect(validarCierre("2,800", "", "USD", { operacion: "alquiler" })).toMatchObject({ ok: false, motivo: expect.stringMatching(/^Revisa la renta: «2,800» puede ser 2,8 o 2\.800\. Escribe la renta sin la coma/) });
+    expect(validarCierre("dos mil", "", "USD", { operacion: "alquiler" })).toMatchObject({ ok: false, motivo: expect.stringMatching(/^Revisa la renta\. No entendí/) });
+    expect(validarCierre("280", "", "USD", { operacion: "alquiler", lista: { precio: 2_800, moneda: "USD" } })).toMatchObject({ ok: false, motivo: expect.stringMatching(/no parece la renta de cada mes/) });
     // Renta de lista $1.500: una de $250 no se cree.
     expect(validarCierre("250", "", "USD", { operacion: "alquiler", lista: { precio: 1_500, moneda: "USD" } })).toMatchObject({ ok: false });
   });

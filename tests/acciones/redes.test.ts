@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, supabaseFalso } from "./entorno";
+import { ID, estado, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 // Acciones del estudio de redes (app/panel/propiedades/[id]/redes/acciones.ts): mejorar una foto, el texto
 // con IA y el guion del video. Con la casa de otro corredor no hacen nada; lo inventado se descarta.
@@ -93,6 +93,15 @@ describe("Texto para redes con IA", () => {
     expect(modo).toBe("mejorar");
   });
 
+  it("si el texto trae un precio viejo, sale el de la ficha y no los dos", async () => {
+    // Antes la IA podía dejar el viejo (venía en el texto) y el código agregaba el de la ficha al final.
+    textoRedes.mockImplementationOnce((async (_c: unknown, _f: string, texto: string) => ({ texto, consumo: SIN })) as never);
+    const r = await acciones.mejorarTextoRedes(ID.casa, textoBase.replace("$1.250.000", "$1.400.000"), "mejorar");
+    if (!r.ok) throw new Error(r.motivo);
+    expect(r.texto).toBe(textoBase);
+    expect(r.aviso).toBe("Tu texto dice $1.400.000 y la ficha dice $1.250.000. Usé lo de la ficha.");
+  });
+
   it("un modo inventado, sin presupuesto o en la demo no gasta IA", async () => {
     expect((await acciones.mejorarTextoRedes(ID.casa, textoBase, "borrar-todo")).ok).toBe(false);
     presupuesto.gastoDia = 99;
@@ -104,6 +113,13 @@ describe("Texto para redes con IA", () => {
 });
 
 describe("Guion del video con IA", () => {
+  it("si la base no contesta falla, no dice que la casa no existe", async () => {
+    const lectura = { select: () => lectura, eq: () => lectura, in: () => lectura, maybeSingle: async () => ({ data: null, error: { code: "57014" } }) };
+    estado.sesion!.supabase.from = (() => lectura) as unknown as SupabaseFalso["from"];
+    await expect(acciones.proponerGuionVideo(ID.casa, [fotoPropia(1)])).rejects.toThrow();
+    expect(guionVideo).not.toHaveBeenCalled();
+  });
+
   it("con la casa de otro corredor no hace nada", async () => {
     expect((await acciones.proponerGuionVideo(ID.casaAjena, [ajena.fotos[0].url])).ok).toBe(false);
     expect(guionVideo).not.toHaveBeenCalled();

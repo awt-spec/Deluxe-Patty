@@ -5,6 +5,7 @@ import { estadoEnergia } from "@/lib/ia/energia";
 import { IconoAlerta, IconoInfo, IconoRayo, IconoReloj, IconoResumen } from "../../panel/iconos";
 import { guardarTopesPlataforma } from "../acciones";
 import { CampoUsd } from "../campo-usd";
+import { FormularioAdmin } from "../formulario";
 import { Avatar, Barra, EXPLICA_ENERGIA, Encabezado, EnergiaMes, Kpi, Nota, Pildora, Tarjeta, Vacio, usd } from "../ui";
 
 // IA y topes (vista pura): cifras del gasto, los topes de la plataforma con su equivalente en energía mientras se
@@ -65,7 +66,7 @@ export function VistaIA({ filas, plataforma }: DatosIA) {
         icono={<IconoRayo tamano={20} />}
         descripcion="Valen para todo corredor que no tenga uno propio. Al lado de cada monto ves cuánto es en energía."
       >
-        <form action={guardarTopesPlataforma} className="ad-subform sin-linea">
+        <FormularioAdmin key={`${plataforma.topeDia}|${plataforma.topeMes}`} accion={guardarTopesPlataforma} className="ad-subform sin-linea">
           <div className="ad-campos dos">
             <CampoUsd etiqueta="Por día (USD)" name="tope_dia" defaultValue={plataforma.topeDia} periodo="día" required />
             <CampoUsd etiqueta="Por mes (USD)" name="tope_mes" defaultValue={plataforma.topeMes} periodo="mes" required />
@@ -81,7 +82,7 @@ export function VistaIA({ filas, plataforma }: DatosIA) {
               Guardar topes
             </button>
           </div>
-        </form>
+        </FormularioAdmin>
       </Tarjeta>
 
       <Tarjeta titulo="Gasto y topes por corredor" icono={<IconoResumen tamano={20} />} descripcion="Los topes propios se cambian en la pantalla de cada corredor.">

@@ -1,9 +1,10 @@
 import type { EstadoMascota } from "@/lib/panel/mascota";
+import "./patty-dibujo.css";
 
 // Dibujo propio de Patty flotante: una asistente de caricatura (busto, proporciones algo chibi) con pelo largo
 // castaño claro con luces rubias, blusa blanca de lino, cadena fina con gota dorada y la insignia verde de la
-// marca con una casita. Es ilustración nuestra (SVG en línea, sin fotos); la cara cambia con el estado y las
-// animaciones son solo CSS (patty-mascota.css).
+// marca con una casita. Es ilustración nuestra (SVG en línea, sin fotos); la cara cambia con el estado (patty-dibujo.css) y
+// las animaciones son de la flotante (patty-mascota.css).
 
 const PIEL = "#E8B48F";
 const PIEL_SOMBRA = "#D39A75";

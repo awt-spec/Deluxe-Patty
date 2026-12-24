@@ -11,6 +11,8 @@ export interface ConexionGoogle {
   correo: string;
   calendario: string;
   correoLeidoHasta: number | null;
+  /** Lo último que falló y todavía no ha vuelto a funcionar. */
+  ultimoError?: string | null;
   acceso: () => Promise<string>;
 }
 
@@ -31,10 +33,6 @@ export async function guardarConexion(
   if (error) throw new Error(`guardar_conexion_${error.code}`);
 }
 
-export async function quitarConexion(db: SupabaseClient, corredorId: string) {
-  await db.from("google_conexiones").delete().eq("corredor_id", corredorId);
-}
-
 /** La conexión del corredor, o null si no conectó Google (o falta la configuración del servidor). */
 export async function conexionDe(db: SupabaseClient, corredorId: string): Promise<ConexionGoogle | null> {
   const clienteId = process.env.GOOGLE_CLIENT_ID;
@@ -42,7 +40,7 @@ export async function conexionDe(db: SupabaseClient, corredorId: string): Promis
   if (!clienteId || !secreto || !process.env.GOOGLE_TOKEN_KEY) return null;
   const { data } = await db
     .from("google_conexiones")
-    .select("correo, token_cifrado, calendario_id, correo_leido_hasta")
+    .select("correo, token_cifrado, calendario_id, correo_leido_hasta, ultimo_error")
     .eq("corredor_id", corredorId)
     .maybeSingle();
   if (!data) return null;
@@ -52,6 +50,7 @@ export async function conexionDe(db: SupabaseClient, corredorId: string): Promis
     correo: data.correo as string,
     calendario: data.calendario_id as string,
     correoLeidoHasta: (data.correo_leido_hasta as number | null) ?? null,
+    ultimoError: (data.ultimo_error as string | null) ?? null,
     acceso: async () => {
       if (cache && cache.vence > Date.now() + 60_000) return cache.token;
       try {
@@ -66,9 +65,11 @@ export async function conexionDe(db: SupabaseClient, corredorId: string): Promis
   };
 }
 
+/** Lo ve en Ajustes. Si no se puede anotar, lo que se estaba haciendo sigue: solo queda en el registro. */
 export async function anotarError(db: SupabaseClient, corredorId: string, error: string | null) {
-  await db
+  const { error: e } = await db
     .from("google_conexiones")
     .update({ ultimo_error: error ? error.slice(0, 200) : null, updated_at: new Date().toISOString() })
     .eq("corredor_id", corredorId);
+  if (e) console.error(JSON.stringify({ evento: "error_anotar_google", corredorId, codigo: e.code ?? null }));
 }

@@ -117,8 +117,8 @@ describe("Google: cada llamada lleva tiempo de espera", () => {
     await google.cambiarCodigo(c, "codigo", f);
     await google.renovarAcceso(c, "r", f);
     await google.correoDeLaCuenta("tok", f);
-    await google.crearEvento("tok", "primary", ev, f);
-    await google.actualizarEvento("tok", "primary", "e1", ev, f);
+    await google.guardarEvento("tok", "primary", "e1", ev, false, f);
+    await google.guardarEvento("tok", "primary", "e1", ev, true, f);
     await google.borrarEvento("tok", "primary", "e1", f);
     await google.ocupado("tok", "primary", new Date(0), new Date(1), f);
     await google.correosNuevos("tok", 0, f);

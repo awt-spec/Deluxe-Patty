@@ -6,6 +6,7 @@ import type { EstadoNumero, RespuestaMeta } from "@/lib/whatsapp/graph";
 import { IconoAlerta, IconoCheck, IconoInfo } from "../../panel/iconos";
 import { conectarWebhook, registrarNumeroWhatsApp, suscribirAppWhatsApp } from "../acciones";
 import { Copiar } from "../copiar";
+import { FormularioAdmin } from "../formulario";
 import { Encabezado, Nota, Pildora, hace } from "../ui";
 
 // WhatsApp (vista pura): la puesta en marcha con Meta como pasos en orden. Cada paso tiene su estado (verde listo,
@@ -260,7 +261,7 @@ export function VistaWhatsApp({ llaves, webhook, conectables, estados, wabaValid
                 <p className="ad-ayuda">
                   Meta pide un PIN de 6 números para la verificación en dos pasos. Lo inventas tú y lo guardas: se necesita si después hay que volver a registrarlo.
                 </p>
-                <form action={registrarNumeroWhatsApp} className="ad-form-linea">
+                <FormularioAdmin accion={registrarNumeroWhatsApp} className="ad-form-linea" vaciar>
                   <input type="hidden" name="id" value={f.c.id} />
                   <div className="ad-campo">
                     <label htmlFor={`pin-${f.c.id}`}>PIN de 6 números</label>
@@ -269,7 +270,7 @@ export function VistaWhatsApp({ llaves, webhook, conectables, estados, wabaValid
                   <button type="submit" className={`ad-boton${tonoRegistro === "mal" ? " primario" : ""}`}>
                     Registrar número
                   </button>
-                </form>
+                </FormularioAdmin>
               </details>
             ))}
             {conectables.length === 0 && <p className="ad-ayuda">Aparece aquí cuando un corredor activo tenga Phone number ID.</p>}
@@ -290,7 +291,7 @@ export function VistaWhatsApp({ llaves, webhook, conectables, estados, wabaValid
                 : `Apps suscritas: ${suscritas.map((a) => a.whatsapp_business_api_data?.name ?? a.whatsapp_business_api_data?.id).join(", ")}.`
           }
         >
-          <form action={suscribirAppWhatsApp} className="ad-form-linea">
+          <FormularioAdmin accion={suscribirAppWhatsApp} className="ad-form-linea">
             <div className="ad-campo crece">
               <label htmlFor="waba">WABA ID</label>
               <input id="waba" name="waba" inputMode="numeric" pattern="\d{5,25}" defaultValue={wabaValido ?? ""} placeholder="Solo números" required aria-describedby="waba-ayuda" />
@@ -299,7 +300,7 @@ export function VistaWhatsApp({ llaves, webhook, conectables, estados, wabaValid
             <button type="submit" className={`ad-boton${tonoSuscripcion === "mal" && llaves.token ? " primario" : ""}`} disabled={!llaves.token} aria-describedby={!llaves.token ? "waba-falta" : undefined}>
               Suscribir app
             </button>
-          </form>
+          </FormularioAdmin>
           {!llaves.token && (
             <p id="waba-falta" className="ad-ayuda">
               Primero pon WHATSAPP_ACCESS_TOKEN (paso 1).
@@ -324,7 +325,7 @@ export function VistaWhatsApp({ llaves, webhook, conectables, estados, wabaValid
             <code>{webhook}</code>
             <Copiar texto={webhook} />
           </div>
-          <form action={conectarWebhook} className="ad-form-linea">
+          <FormularioAdmin accion={conectarWebhook} className="ad-form-linea">
             <div className="ad-campo crece">
               <label htmlFor="app_id">App ID</label>
               <input id="app_id" name="app_id" inputMode="numeric" placeholder="Solo números" required aria-describedby="app_id-ayuda" />
@@ -333,7 +334,7 @@ export function VistaWhatsApp({ llaves, webhook, conectables, estados, wabaValid
             <button type="submit" className={`ad-boton${tonoWebhook !== "bien" ? " primario" : ""}`} disabled={!llaves.secreto || !llaves.verificacion}>
               Conectar webhook
             </button>
-          </form>
+          </FormularioAdmin>
         </Paso>
       </ol>
     </>

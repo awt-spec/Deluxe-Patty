@@ -18,7 +18,9 @@ if (!url || !llave || !correo) {
 }
 const db = createClient(url, llave, { auth: { persistSession: false } });
 
-await rehacerDemo(db, correo);
+const hecho = await rehacerDemo(db, correo);
 
-console.log(`Demo lista: 4 casas, 4 chats (uno espera respuesta y otro pide hablar con Patricia), 2 visitas y 2 dueños.`);
+console.log(
+  `Demo lista: ${hecho.casas} casas, ${hecho.clientes} clientes, ${hecho.chats} chats (${hecho.mensajes} mensajes), ${hecho.visitas} visitas y ${hecho.duenos} dueños.`,
+);
 console.log(`Para que aparezca "Ver la demo" en /entrar, pon DEMO_CORREO=${correo} en Vercel y vuelve a desplegar.`);

@@ -1,0 +1,920 @@
+/* Estudio de una casa para redes: la vista previa a la izquierda, siempre a la vista, y los ajustes a la derecha. En el teléfono, la
+   vista previa arriba y los ajustes debajo. */
+@layer legado, u-base, u-kit;
+
+.u-estudio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  align-items: start;
+}
+.u-estudio-todo {
+  grid-column: 1 / -1;
+}
+.u-estudio-espera {
+  height: 420px;
+}
+.u-estudio-vista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: var(--u-tarjeta-relleno);
+  /* Al tocar una escena en el teléfono, la página sube hasta aquí: que no quede debajo de la barra. */
+  scroll-margin-top: calc(var(--u-barra-alto) + 8px);
+}
+@media (min-width: 900px) {
+  .u-estudio,
+  .u-estudio[data-parte="imagen"] {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .u-estudio[data-parte="video"] {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  }
+  .u-estudio[data-parte="texto"] {
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  }
+  .u-estudio-vista {
+    position: sticky;
+    top: calc(var(--u-barra-alto) + 16px);
+  }
+}
+
+/* ---- El post y la historia ---- */
+.u-estudio-formatos {
+  justify-self: start;
+}
+.u-estudio-piezas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.u-estudio-pieza {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.u-estudio-pieza-caja {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  overflow: hidden;
+}
+.u-estudio-pieza-caja[data-formato="historia"] {
+  aspect-ratio: 9 / 16;
+}
+.u-estudio-pieza-imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-estudio-pieza-imagen[data-vieja="si"] {
+  opacity: 0.5;
+}
+.u-estudio-pieza-cargando {
+  position: absolute;
+  top: 50%;
+  /* De lado a lado y no desde el medio: ahí solo le tocaba la mitad del ancho, y en la imagen chica salía letra por letra. */
+  inset-inline: 8px;
+  width: fit-content;
+  margin-inline: auto;
+  transform: translateY(-50%);
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra-alta);
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  text-align: center;
+}
+.u-estudio-pieza-aviso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: var(--u-rojo-suave);
+  color: var(--u-rojo-tinta);
+  text-align: center;
+}
+.u-estudio-pieza-motivo {
+  max-width: 34ch;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-estudio-pieza-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.u-estudio-pieza-nombre {
+  display: grid;
+  font-weight: 650;
+}
+.u-estudio-pieza-medida {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+}
+.u-estudio-pieza-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 1179px) {
+  /* Una grande y la otra en su renglón, con su botón para bajarla. */
+  .u-estudio-pieza[data-otra="si"] {
+    order: 1;
+    padding-top: 12px;
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-estudio-pieza[data-otra="si"] > .u-estudio-pieza-caja {
+    display: none;
+  }
+  .u-estudio-pieza-caja {
+    max-width: 460px;
+  }
+  .u-estudio-pieza-caja[data-formato="historia"] {
+    max-width: min(300px, 28dvh);
+  }
+}
+@media (min-width: 1180px) {
+  .u-estudio-formatos {
+    display: none;
+  }
+  /* 16 a 9: con esas medidas las dos quedan de la misma altura. */
+  .u-estudio-piezas {
+    grid-template-columns: minmax(0, 16fr) minmax(0, 9fr);
+    gap: 18px;
+  }
+  .u-estudio-pieza-botones {
+    flex: 1 1 100%;
+  }
+  .u-estudio-pieza-botones > .u-boton {
+    flex: 1 1 auto;
+  }
+}
+.u-estudio-con-texto {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-estudio-con-texto-dicho {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--u-tinta-2);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.u-estudio-con-texto-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- Elegir la foto y comparar sus versiones ---- */
+.u-estudio-fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 9px;
+}
+.u-estudio-fotos-elegir {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.u-estudio-foto {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  overflow: hidden;
+}
+.u-estudio-foto[aria-pressed="true"] {
+  outline: 3px solid var(--u-verde);
+  outline-offset: 1px;
+}
+.u-estudio-foto:focus-visible {
+  outline: 3px solid var(--u-tinta);
+  outline-offset: 2px;
+}
+.u-estudio-foto-imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-estudio-foto-marca {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  max-width: calc(100% - 8px);
+  padding: 0 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--u-tinta) 82%, transparent);
+  color: var(--u-superficie);
+  font-size: var(--u-letra-mini);
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.u-estudio-versiones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u-estudio-comparar {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  overflow: hidden;
+}
+.u-estudio-comparar:has(.u-estudio-comparar-control:focus-visible) {
+  outline: 3px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-estudio-comparar-foto {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-estudio-comparar-foto[data-lado="antes"] {
+  clip-path: inset(0 calc(100% - var(--corte)) 0 0);
+}
+.u-estudio-comparar-raya {
+  position: absolute;
+  inset: 0 auto 0 var(--corte);
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra-alta);
+}
+.u-estudio-comparar-agarra {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--u-superficie);
+  box-shadow: var(--u-sombra-alta);
+  color: var(--u-tinta);
+  transform: translate(-50%, -50%);
+}
+.u-estudio-comparar-rotulo {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--u-tinta) 82%, transparent);
+  color: var(--u-superficie);
+  font-size: var(--u-letra-mini);
+  font-weight: 600;
+}
+.u-estudio-comparar-rotulo[data-lado="antes"] {
+  right: auto;
+  left: 8px;
+}
+.u-estudio-comparar-rotulo[data-tapado="si"] {
+  opacity: 0;
+}
+.u-estudio-comparar-control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  /* De arriba abajo se sigue moviendo la página. */
+  touch-action: pan-y;
+}
+.u-estudio-usar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+/* ---- Video ---- */
+.u-estudio-lienzo {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.u-estudio-cuadro {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(600px, calc(100dvh - 390px));
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+@media (max-width: 899px) {
+  .u-estudio-cuadro {
+    /* Que «Ver el video» quede a la vista al llegar. */
+    max-height: max(260px, 42dvh);
+  }
+}
+.u-estudio-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.u-estudio-barra {
+  flex: 1 1 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--u-verde);
+  cursor: pointer;
+}
+@media (max-width: 899px) {
+  .u-estudio-barra {
+    height: 44px;
+  }
+}
+.u-estudio-descarga,
+.u-estudio-grabando,
+.u-estudio-hecho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u-estudio-aspecto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+@media (min-width: 1180px) {
+  .u-estudio-aspecto {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+.u-estudio-estilos {
+  display: grid;
+  /* Siempre los tres en un renglón. */
+  grid-template-columns: repeat(3, minmax(0, 96px));
+  gap: 8px 12px;
+}
+.u-estudio-estilos > legend {
+  margin-bottom: 8px;
+}
+.u-estudio-estilo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  cursor: pointer;
+}
+.u-estudio-estilo-marca {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.u-estudio-estilo-cuadro {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 9px;
+  background: var(--u-relleno);
+}
+.u-estudio-estilo-nombre {
+  font-size: var(--u-letra-chica);
+  font-weight: 550;
+}
+.u-estudio-estilo-marca:checked ~ .u-estudio-estilo-cuadro {
+  outline: 3px solid var(--u-verde);
+  outline-offset: 1px;
+}
+.u-estudio-estilo-marca:focus-visible ~ .u-estudio-estilo-cuadro {
+  outline: 3px solid var(--u-tinta);
+  outline-offset: 2px;
+}
+.u-estudio-estilo-marca:checked ~ .u-estudio-estilo-nombre {
+  color: var(--u-verde-fuerte);
+  font-weight: 700;
+}
+.u-estudio-estilos:disabled {
+  opacity: 0.55;
+}
+.u-estudio-estilo-dicho {
+  grid-column: 1 / -1;
+}
+.u-estudio-corto {
+  justify-self: start;
+}
+.u-estudio-musica {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u-estudio-musica > svg {
+  flex: none;
+}
+.u-estudio-musica-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-estudio-archivo {
+  position: relative;
+  overflow: hidden;
+}
+.u-estudio-archivo:focus-within {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-estudio-archivo-entrada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.u-estudio-pelicula {
+  display: block;
+  width: 100%;
+  max-height: 64dvh;
+  border-radius: 10px;
+  background: var(--u-tinta);
+}
+
+/* ---- Las escenas del video ---- */
+.u-estudio-escenas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.u-estudio-escena {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px 64px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}
+.u-estudio-escena:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+.u-estudio-escenas[data-arrastrando="si"] {
+  user-select: none;
+}
+.u-estudio-escenas[data-arrastrando="si"] > .u-estudio-escena {
+  transition: transform 0.16s;
+}
+.u-estudio-escenas[data-arrastrando="si"] > .u-estudio-escena[data-agarrada="si"] {
+  z-index: 2;
+  border-radius: 10px;
+  box-shadow: var(--u-sombra-alta);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-estudio-escenas[data-arrastrando="si"] > .u-estudio-escena {
+    transition: none;
+  }
+}
+.u-estudio-escena-lugar {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 44px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-estudio-escena-agarra {
+  cursor: grab;
+  /* El dedo aquí arrastra la escena, no la página. */
+  touch-action: none;
+}
+.u-estudio-escenas[data-arrastrando="si"] .u-estudio-escena-agarra {
+  cursor: grabbing;
+}
+.u-estudio-escena-ver {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 48px;
+  border-radius: var(--u-radio-chico);
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+  overflow: hidden;
+}
+.u-estudio-escena-foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-estudio-escena-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.u-estudio-escena-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-estudio-escena-nombre > .u-suave {
+  font-weight: 400;
+}
+.u-estudio-escena-dura,
+.u-estudio-escena-mueve {
+  display: inline-flex;
+  align-items: center;
+}
+.u-estudio-escena-dura > .u-boton-icono {
+  font-size: 19px;
+  font-weight: 600;
+}
+.u-estudio-escena-dura > .u-num {
+  min-width: 32px;
+  text-align: center;
+}
+.u-estudio-escena .u-boton-icono:disabled {
+  color: var(--u-borde-fuerte);
+  cursor: not-allowed;
+}
+@media (min-width: 900px) {
+  .u-estudio-escena .u-boton-icono {
+    width: 32px;
+    height: 32px;
+  }
+  /* Las que no se mueven ocupan lo mismo: así los tiempos quedan en columna. */
+  .u-estudio-escena-mueve {
+    min-width: 96px;
+    justify-content: flex-end;
+  }
+}
+@media (min-width: 900px) and (max-width: 1179px), (max-width: 899px) {
+  .u-estudio-escena {
+    grid-template-columns: 26px 64px minmax(0, 1fr) auto;
+    grid-template-areas: "lugar ver nombre nombre" "texto texto texto texto" "error error error error" "dura dura dura mueve";
+    gap: 8px 10px;
+  }
+  .u-estudio-escena-texto {
+    display: contents;
+  }
+  .u-estudio-escena-lugar {
+    grid-area: lugar;
+  }
+  .u-estudio-escena-ver {
+    grid-area: ver;
+  }
+  .u-estudio-escena-nombre {
+    grid-area: nombre;
+  }
+  .u-estudio-escena-texto > .u-entrada {
+    grid-area: texto;
+  }
+  .u-estudio-escena-texto > .u-campo-error {
+    grid-area: error;
+  }
+  .u-estudio-escena-dura {
+    grid-area: dura;
+  }
+  .u-estudio-escena-mueve {
+    grid-area: mueve;
+  }
+}
+.u-estudio-escenas-falla {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- El texto: cómo se ve publicado y dónde se escribe ---- */
+.u-estudio-post {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+.u-estudio-post-quien {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+}
+.u-estudio-post-cara {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: var(--u-letra-chica);
+}
+.u-estudio-post-sin-foto {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  aspect-ratio: 1;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  text-align: center;
+}
+.u-estudio-post-texto {
+  color: var(--u-tinta-2);
+  white-space: pre-line;
+}
+.u-estudio-post-mas {
+  display: inline;
+  color: var(--u-tinta-3);
+  font-weight: 650;
+}
+.u-estudio-post-mas:hover {
+  text-decoration: underline;
+}
+@media (min-width: 900px) {
+  /* Con el texto entero, la tarjeta no crece más que la pantalla. */
+  .u-estudio-post {
+    max-height: calc(100dvh - var(--u-barra-alto) - 130px);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 899px) {
+  /* Con el tamaño de un botón, en medio de un párrafo separa los renglones: va en el suyo. */
+  .u-estudio .u-nota-texto > .u-enlace {
+    display: flex;
+    width: fit-content;
+  }
+  /* La imagen chica al lado: así el texto para cambiarlo queda cerca. */
+  .u-estudio-post {
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: start;
+  }
+  .u-estudio-post-quien {
+    grid-column: 1 / -1;
+  }
+  .u-estudio-post .u-estudio-pieza-cargando {
+    padding: 4px 8px;
+    border-radius: 10px;
+    font-size: var(--u-letra-mini);
+    line-height: 1.3;
+  }
+  /* Si la imagen no salió, el motivo y su botón no caben en la chica. */
+  .u-estudio-post:has(.u-estudio-pieza-aviso) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.u-estudio-escribir {
+  min-height: 250px;
+  max-height: 60dvh;
+  field-sizing: content;
+}
+.u-estudio-con-ia {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--u-borde);
+}
+
+/* ---- «Pídeselo a …» ---- */
+.u-estudio-chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.u-estudio-chat-turnos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.u-estudio-chat-turno {
+  justify-self: start;
+  max-width: 90%;
+  padding: 8px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--u-relleno);
+  white-space: pre-line;
+}
+.u-estudio-chat-turno[data-autor="corredor"] {
+  justify-self: end;
+  border-radius: 12px 12px 4px;
+  background: var(--u-verde-suave);
+}
+.u-estudio-chat-turno[data-error="si"] {
+  background: var(--u-rojo-suave);
+  color: var(--u-rojo-tinta);
+}
+.u-estudio-chat-cambios {
+  display: grid;
+  gap: 1px;
+  margin-top: 5px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-estudio-chat-cambio {
+  padding-left: 13px;
+  text-indent: -13px;
+}
+.u-estudio-chat-cambio::before {
+  content: "•\00a0\00a0";
+}
+.u-estudio-chat-pregunta,
+.u-estudio-chat-detalle {
+  display: block;
+}
+.u-estudio-chat-detalle {
+  margin: 2px 0 10px;
+}
+.u-estudio-chat-pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u-estudio-chat-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-estudio-chat-caja {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+textarea.u-estudio-chat-entrada {
+  flex: 1;
+  min-height: var(--u-control);
+  max-height: 140px;
+  padding: 8px 12px;
+  field-sizing: content;
+  resize: none;
+}
+.u-estudio-chat-enviar {
+  flex: none;
+  width: var(--u-control);
+  padding: 0;
+}
+.u-estudio-chat-parar {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--u-rojo);
+}
+.u-boton-icono[data-grabando="si"] {
+  background: var(--u-rojo-suave);
+}
+.u-hoja-cuerpo > .u-estudio-chat {
+  grid-template-rows: 1fr auto auto;
+  min-height: 100%;
+  padding: 14px 16px 0;
+}
+.u-hoja-cuerpo .u-estudio-chat-turnos {
+  max-height: none;
+  overflow: visible;
+}
+.u-hoja-cuerpo .u-estudio-chat-pie {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 14px;
+  background: var(--u-superficie);
+}
+
+/* ---- Cómo subirlo: el video y el texto que se llevan, y los pasos ---- */
+.u-estudio-llevar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px 36px;
+}
+@media (min-width: 900px) {
+  .u-estudio-llevar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.u-estudio-llevar-parte {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.u-estudio-llevar-dicho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.u-estudio-llevar-titulo {
+  font-size: var(--u-letra);
+  font-weight: 650;
+}
+.u-estudio-llevar-video {
+  display: block;
+  flex: none;
+  width: 92px;
+  max-height: 164px;
+  border-radius: 10px;
+  background: var(--u-tinta);
+}
+.u-estudio-llevar-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--u-tinta-2);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.u-estudio-destinos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+.u-estudio-destino {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 10px;
+  text-align: left;
+}
+.u-estudio-destino:hover {
+  background: var(--u-pasar);
+}
+.u-estudio-destino[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 0 0 1px var(--u-verde);
+}
+.u-estudio-destino-nombre {
+  font-weight: 650;
+}
+.u-estudio-destino-detalle {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-estudio-pasitos {
+  display: grid;
+  gap: 12px;
+  counter-reset: pasito;
+}
+.u-estudio-pasito {
+  position: relative;
+  min-height: 24px;
+  padding-left: 34px;
+  counter-increment: pasito;
+}
+.u-estudio-pasito::before {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: var(--u-letra-chica);
+  font-weight: 700;
+  content: counter(pasito);
+}

@@ -1,5 +1,7 @@
 // Formatos para lo que ve el corredor: fechas y precios como se escriben en Costa Rica.
 
+import { inicioSinPartir } from "./whatsapp/formato";
+
 /** "2026-10-19" → "19 de octubre". */
 export function fechaCorta(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -25,9 +27,10 @@ export function diaEn(zona = "America/Costa_Rica", dias = 0, ahora = new Date())
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: zona }).format(d);
 }
 
-/** 520000, "USD" → "$520.000"; otras monedas con su código. */
+/** 520000, "USD" → "$520.000"; 850000, "CRC" → "₡850.000" (como `montoExacto`); otras monedas con su código. */
 export function precio(valor: number, moneda: string | null): string {
   const cifra = Math.round(valor).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  if (moneda === "CRC") return `₡${cifra}`;
   return moneda === "USD" || moneda === null ? `$${cifra}` : `${moneda} ${cifra}`;
 }
 
@@ -52,3 +55,22 @@ export function textoBanos(n: number): string {
   const v = Math.round(n * 100) / 100;
   return `${numeroBanos(v)} ${v === 1 || v === 0.5 ? "baño" : "baños"}`;
 }
+
+/**
+ * Lo que cabe en `max` letras, con «…» si falta. Un emoji nunca queda a la mitad: media figura se ve como «�», y como el servidor y el
+ * navegador la escriben distinto, la página entera se volvía a dibujar.
+ */
+export const acortar = (texto: string, max: number): string => (texto.length > max ? `${inicioSinPartir(texto, max).trimEnd()}…` : texto);
+
+/** "1 día", "10 días". */
+export const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
+
+const LISTA = new Intl.ListFormat("es");
+/** "Ana", "Ana y Luis", "Ana, Luis e Inés". Si la penúltima ya trae su «y», con coma: "tus casas, precio y fotos, y tu horario". */
+export const enLista = (partes: string[]): string =>
+  LISTA.formatToParts(partes)
+    .map(({ value }, i, todas) => (i === todas.length - 2 && / [ye] /.test(todas[i - 1]?.value ?? "") ? `,${value}` : value))
+    .join("");
+
+/** "Ana, Luis y 3 más": en una frase no caben diez nombres. */
+export const algunos = (nombres: string[], tope = 3): string => enLista(nombres.length > tope ? [...nombres.slice(0, tope - 1), `${nombres.length - tope + 1} más`] : nombres);

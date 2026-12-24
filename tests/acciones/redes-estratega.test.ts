@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, estado, supabaseFalso } from "./entorno";
+import { ID, estado, supabaseFalso, type SupabaseFalso } from "./entorno";
 
 // Redes sociales (/panel/redes): con la casa de otro corredor no hace nada; sin energía o con ráfaga no llama a la
 // IA; la demo responde simulado sin gastar; lo que inventa el modelo se descarta; las fotos solo se bajan del bucket
@@ -30,6 +30,7 @@ const generarPdfPatty = vi.fn(async () => Buffer.from("%PDF-1.7"));
 vi.mock("@/lib/panel/pdf-patty", () => ({ generarPdfPatty }));
 
 const acciones = await import("@/app/panel/redes/acciones");
+const { RechazoModelo } = await import("@/lib/asistente/cerebro");
 
 const BUCKET = "https://sb.test/storage/v1/object/public/fotos";
 const fotoPropia = (n: number) => `${BUCKET}/${ID.deluxe}/${ID.casa}/originales/${n}.jpg`;
@@ -119,6 +120,22 @@ beforeEach(() => {
 
 const NO_ES_TUYA = { ok: false, motivo: "No encontré esa casa." };
 
+describe("Cuando la IA no contesta", () => {
+  it("lo rechazado se cobró: suma al gasto, y si no se pudo anotar queda en los registros (sin el texto)", async () => {
+    mejorarPostRedes.mockRejectedValue(new RechazoModelo(CONSUMO));
+    expect(await acciones.mejorarPost(ID.casa, "Hermosa casa con piscina")).toMatchObject({ ok: false, motivo: expect.stringContaining("no quiso contestar") });
+    expect(registrarUso).toHaveBeenCalledWith(ID.deluxe, expect.objectContaining({ costoClaudeUsd: 0.01 }));
+
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    registrarUso.mockRejectedValueOnce(new Error("conexión caída con Hermosa casa"));
+    expect(await acciones.mejorarPost(ID.casa, "Hermosa casa con piscina")).toMatchObject({ ok: false });
+    const dicho = errores.mock.calls.map((c) => String(c[0]));
+    expect(dicho.some((x) => x.includes("error_registrar_uso"))).toBe(true);
+    expect(dicho.join(" ")).not.toContain("Hermosa casa");
+    errores.mockRestore();
+  });
+});
+
 describe("Con datos de otro corredor no hace nada", () => {
   it("mejorarPost, recomendarPauta, armarEstrategia, analizarFotos y pdfEstrategia", async () => {
     expect(await acciones.mejorarPost(ID.casaAjena, "Hermosa casa")).toEqual(NO_ES_TUYA);
@@ -133,6 +150,13 @@ describe("Con datos de otro corredor no hace nada", () => {
 
   it("una casa vendida tampoco entra", async () => {
     expect(await acciones.armarEstrategia(vendida.id)).toEqual(NO_ES_TUYA);
+  });
+
+  it("si la base no contesta no dice que la casa no existe: falla, y la pantalla ofrece volver a intentar", async () => {
+    const lectura = { select: () => lectura, eq: () => lectura, in: () => lectura, maybeSingle: async () => ({ data: null, error: { code: "57014" } }) };
+    estado.sesion!.supabase.from = (() => lectura) as unknown as SupabaseFalso["from"];
+    await expect(acciones.recomendarPauta(ID.casa)).rejects.toThrow();
+    expect(pautaRedes).not.toHaveBeenCalled();
   });
 });
 
@@ -156,6 +180,23 @@ describe("Mejorar un post", () => {
     const r = await acciones.mejorarPost("", "Casa con 2 parqueos");
     expect(r).toMatchObject({ ok: true, post: { versiones: [{ nombre: "Directa" }], quitadas: 1 } });
     expect((mejorarPostRedes.mock.calls[0] as [unknown, { ficha: unknown }])[1].ficha).toBeNull();
+  });
+
+  it("si tu texto trae datos que no son los de la ficha, usa los de la ficha y lo dice", async () => {
+    const r = await acciones.mejorarPost(ID.casa, "Casa de 3 habitaciones en Escazú por $900.000, con 2 parqueos");
+    if (!r.ok) throw new Error(r.motivo);
+    const [, pedido] = mejorarPostRedes.mock.calls[0] as [unknown, { texto: string }];
+    expect(pedido.texto).toBe("Casa de 4 habitaciones en Escazú por $1.250.000, con 2 parqueos");
+    expect(r.corregido).toEqual(["Tu texto dice $900.000 y la ficha dice $1.250.000.", "Tu texto dice 3 habitaciones y la ficha dice 4 habitaciones."]);
+  });
+
+  it("una versión que contradice la ficha no sale, aunque ese número esté en el texto por otra cosa", async () => {
+    mejorarPostRedes.mockResolvedValueOnce({
+      post: { fuerte: [], mejorar: [], versiones: [{ ...versionBuena, cuerpo: "Con 2 habitaciones y piscina." }, { ...versionBuena, nombre: "Directa", cuerpo: "Con 2 parqueos." }] },
+      consumo: CONSUMO,
+    });
+    const r = await acciones.mejorarPost(ID.casa, "Casa con 2 parqueos");
+    expect(r).toMatchObject({ ok: true, corregido: [], post: { versiones: [{ nombre: "Directa" }], quitadas: 1 } });
   });
 
   it("texto vacío o más largo que Instagram no llega a la IA", async () => {
@@ -193,8 +234,8 @@ describe("Mejorar un post", () => {
 
   it("en la demo responde simulado, sin IA ni gasto", async () => {
     estado.sesion!.corredor.activo = false;
-    const r = await acciones.mejorarPost(ID.casa, "Hermosa casa");
-    expect(r).toMatchObject({ ok: true, demo: true, aviso: expect.stringContaining("Demostración") });
+    const r = await acciones.mejorarPost(ID.casa, "Hermosa casa por $900.000");
+    expect(r).toMatchObject({ ok: true, demo: true, aviso: expect.stringContaining("Demostración"), corregido: ["Tu texto dice $900.000 y la ficha dice $1.250.000."] });
     expect(mejorarPostRedes).not.toHaveBeenCalled();
     expect(registrarUso).not.toHaveBeenCalled();
   });
@@ -210,9 +251,9 @@ describe("Pautas y estrategia", () => {
   it("estrategia: el documento lleva el presupuesto y las métricas del código", async () => {
     const r = await acciones.armarEstrategia(ID.casa);
     if (!r.ok) throw new Error(r.motivo);
-    expect(r.markdown).toContain("## Posicionamiento");
+    expect(r.markdown).toContain("## La idea principal");
     expect(r.markdown).toContain("Presupuesto sugerido: USD $18 al día por 14 días");
-    expect(r.markdown).toContain("## Métricas a mirar");
+    expect(r.markdown).toContain("## Qué mirar cada semana");
   });
 
   it("demo: pauta y estrategia sin IA", async () => {
@@ -225,9 +266,12 @@ describe("Pautas y estrategia", () => {
   });
 
   it("PDF de la estrategia con la marca del corredor, sin IA", async () => {
-    const r = await acciones.pdfEstrategia(ID.casa, "## Posicionamiento\n\nHola");
+    const r = await acciones.pdfEstrategia(ID.casa, "## La idea principal\n\nHola");
     expect(r).toMatchObject({ ok: true, nombre: expect.stringMatching(/\.pdf$/) });
-    expect(generarPdfPatty).toHaveBeenCalledWith(expect.objectContaining({ titulo: "Estrategia de redes · Casa con piscina en Escazú", corredor: "Deluxe" }));
+    // La fecha lleva el año: el PDF se guarda y se vuelve a abrir meses después.
+    expect(generarPdfPatty).toHaveBeenCalledWith(
+      expect.objectContaining({ titulo: "Estrategia de redes · Casa con piscina en Escazú", corredor: "Deluxe", fecha: expect.stringMatching(/^\p{L}+ \d+ de \p{L}+ de \d{4}$/u) }),
+    );
     expect(await acciones.pdfEstrategia(ID.casa, "  ")).toMatchObject({ ok: false });
   });
 });
@@ -246,6 +290,15 @@ describe("Analizar fotos", () => {
     expect(pedido.fotos[0].datos).toBe(Buffer.from(JPEG).toString("base64"));
     expect(r.analisis[0]).toMatchObject({ id: "F1", url: fotoPropia(1), ancho: 1080, alto: 1350, puntaje: 75 });
     expect(registrarUso).toHaveBeenCalledTimes(1);
+  });
+
+  it("el comentario de la galería tampoco trae datos que no están en la ficha", async () => {
+    analizarFotosRedes.mockResolvedValueOnce({
+      fotos: [{ foto: "F1", espacio: "sala", muestra: "Sala", luz: 4, encuadre: 4, orden: 4, nitidez: 4, mejorar: false, consejo: "" }],
+      comentario: "La galería se ve pareja. La casa tiene 7 baños y 900 metros de jardín.",
+      consumo: CONSUMO,
+    });
+    expect(await acciones.analizarFotos(ID.casa)).toMatchObject({ ok: true, comentario: "La galería se ve pareja." });
   });
 
   it("una foto muy pesada o que no es imagen se salta y se avisa", async () => {

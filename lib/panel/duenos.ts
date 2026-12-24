@@ -1,48 +1,135 @@
-// Dueños directos (app/panel/duenos): el embudo de captación, la tarjeta de cada dueño y el primer mensaje que el
+import { diasEntreFechas } from "../agenda/tiempo";
+import { nombreParaSaludar } from "../crm/como-saludar";
+import { sumar, type Montos } from "../crm/dinero";
+import { mesLocal } from "../crm/ganado";
+import { acortar, diaEn, fechaCorta } from "../formato";
+import { datosParaMensaje, mensajesDeCodigo, suAnuncio } from "./mensaje-dueno";
+
+// Dueños directos (app/panel/duenos): el embudo de captación, la tarjeta de cada dueño y los mensajes que el
 // corredor le manda él mismo por WhatsApp. Reglas puras, sin base ni navegador, para poder probarlas.
 // La asistente nunca escribe en frío: el enlace wa.me solo abre WhatsApp con el texto listo; lo envía el corredor.
 
 export const ETAPAS_DUENO = [
-  { clave: "nuevo", nombre: "Encontrados", ayuda: "Todavía no les escribes. Escríbeles tú por WhatsApp.", paso: "Ya le escribí", siguiente: "contactado" },
+  { clave: "nuevo", nombre: "Encontrados", ayuda: "Todavía no les escribes. Escríbeles tú: por WhatsApp si hay número o desde su anuncio.", paso: "Ya le escribí", siguiente: "contactado" },
   { clave: "contactado", nombre: "Les escribí", ayuda: "Esperando que respondan. Si pasan unos días, escríbeles otra vez.", paso: "Respondió", siguiente: "respondio" },
   { clave: "respondio", nombre: "Respondieron", ayuda: "Coordina ir a ver la casa.", paso: "Ya vi la casa", siguiente: "visitada" },
   { clave: "visitada", nombre: "Visité la casa", ayuda: "Propón vender la casa con ellos.", paso: "Firmó conmigo", siguiente: "captado" },
   { clave: "captado", nombre: "Firmaron", ayuda: "Pásala a Mis casas para publicarla.", paso: null, siguiente: null },
-  { clave: "publicada", nombre: "Publicadas", ayuda: "Ya están en Mis casas.", paso: null, siguiente: null },
+  { clave: "publicada", nombre: "Publicadas", ayuda: "Ya están en Mis casas. Si alguna sigue pausada, complétala y publícala.", paso: null, siguiente: null },
 ] as const;
 
 export type EtapaDueno = (typeof ETAPAS_DUENO)[number]["clave"];
 
 export const esEtapaDueno = (v: unknown): v is EtapaDueno => ETAPAS_DUENO.some((e) => e.clave === v);
 
+/** "Respondieron"; un descartado dice "Descartados". */
+export const nombreEtapa = (estado: string) => ETAPAS_DUENO.find((e) => e.clave === estado)?.nombre ?? "Descartados";
+
 export interface PasoEmbudo {
   clave: EtapaDueno;
   nombre: string;
   /** Los que están ahora en esta etapa. */
   ahora: number;
-  /** Los que llegaron a esta etapa (están en ella o más adelante). */
+  /** Los que llegaron a esta etapa: están en ella, más adelante o se cayeron después de llegar. */
   llegaron: number;
+  /** Los que se cayeron estando en esta etapa. */
+  cayeron: number;
   /** De los que llegaron a la etapa anterior, qué parte llegó a esta (0–100, entero). Null en la primera o sin base. */
   conversion: number | null;
 }
 
-/** El embudo desde la etapa de cada dueño (lo descartado no entra). */
-export function embudoDuenos(estados: readonly string[]): PasoEmbudo[] {
+/**
+ * El embudo desde la etapa de cada dueño. `caidos`: la etapa en que se cayó cada descartado que sí era dueño (`etapaDeCaida`; null si
+ * es de antes de guardarse). Sin ellos, descartar a los que no contestan haría subir la conversión.
+ */
+export function embudoDuenos(estados: readonly string[], caidos: readonly (EtapaDueno | null)[] = []): PasoEmbudo[] {
   const ahora = ETAPAS_DUENO.map((e) => estados.filter((s) => s === e.clave).length);
-  const llegaron = ahora.map((_, i) => ahora.slice(i).reduce((a, b) => a + b, 0));
+  const cayeron = ETAPAS_DUENO.map((e) => caidos.filter((c) => (c ?? "nuevo") === e.clave).length);
+  const llegaron = ahora.map((_, i) => [...ahora.slice(i), ...cayeron.slice(i)].reduce((a, b) => a + b, 0));
   return ETAPAS_DUENO.map((e, i) => ({
     clave: e.clave,
     nombre: e.nombre,
     ahora: ahora[i],
     llegaron: llegaron[i],
+    cayeron: cayeron[i],
     conversion: i === 0 || llegaron[i - 1] === 0 ? null : Math.round((llegaron[i] / llegaron[i - 1]) * 100),
   }));
 }
 
-/** La etapa que se abre: la pedida o, si no, la primera con dueños (lo que más pide atención). */
-export function etapaElegida(pedida: string | undefined, embudo: PasoEmbudo[]): EtapaDueno {
-  if (esEtapaDueno(pedida)) return pedida;
-  return embudo.find((p) => p.ahora > 0)?.clave ?? "nuevo";
+// Hasta dónde llegó un descartado se guarda con sus señales (leads_duenos.senales, jsonb) como { tipo: "caida", etapa }: no hay
+// columna para eso y quien lee las señales ignora lo que no conoce.
+const esCaida = (s: unknown): s is { tipo: "caida"; etapa: unknown } => !!s && typeof s === "object" && (s as { tipo?: unknown }).tipo === "caida";
+
+export function etapaDeCaida(senales: unknown): EtapaDueno | null {
+  const caida = Array.isArray(senales) ? senales.find(esCaida) : undefined;
+  return esEtapaDueno(caida?.etapa) ? caida.etapa : null;
+}
+export const sinCaida = (senales: unknown): unknown[] => (Array.isArray(senales) ? senales.filter((s) => !esCaida(s)) : []);
+export const conCaida = (senales: unknown, etapa: EtapaDueno): unknown[] => [...sinCaida(senales), { tipo: "caida", etapa }];
+
+export interface CifrasDuenos {
+  /** Todos los que eran dueños, también los que se cayeron. */
+  total: number;
+  /** Encontrados en el mes que corre. */
+  encontradosMes: number;
+  porEscribir: number;
+  /** Les escribió, contestaron o ya vio la casa. */
+  conversando: number;
+  /** Firmadas y publicadas. */
+  firmadas: number;
+  /** Aproximado: por la última vez que cambió de etapa (no se guarda cuándo firmó). */
+  firmadasMes: number;
+  cayeron: number;
+  /** Lo que piden los que están conversando, cada moneda por su lado. */
+  valor: Montos;
+  /** De esos, los que no dicen precio o moneda: el valor no los cuenta. */
+  sinPrecio: number;
+}
+
+export function cifrasDuenos(
+  leads: readonly { estado_contacto: string; es_dueno: boolean; created_at: string; estado_at: string; precio: number | string | null; moneda: string | null }[],
+  ahora: Date,
+  zona = "America/Costa_Rica",
+): CifrasDuenos {
+  const duenos = leads.filter((l) => l.es_dueno);
+  const en = (...etapas: string[]) => duenos.filter((l) => etapas.includes(l.estado_contacto));
+  const mes = mesLocal(ahora.toISOString(), zona);
+  const firmadas = en("captado", "publicada");
+  const conversando = en("contactado", "respondio", "visitada");
+  const conPrecio = conversando.flatMap((l) => (Number(l.precio) > 0 && (l.moneda === "USD" || l.moneda === "CRC") ? [{ monto: Number(l.precio), moneda: l.moneda as "USD" | "CRC" }] : []));
+  return {
+    total: duenos.length,
+    encontradosMes: duenos.filter((l) => mesLocal(l.created_at, zona) === mes).length,
+    porEscribir: en("nuevo").length,
+    conversando: conversando.length,
+    firmadas: firmadas.length,
+    firmadasMes: firmadas.filter((l) => mesLocal(l.estado_at, zona) === mes).length,
+    cayeron: en("descartado").length,
+    valor: sumar(conPrecio),
+    sinPrecio: conversando.length - conPrecio.length,
+  };
+}
+
+// --- Notas ------------------------------------------------------------------------------------------------------
+
+/** Lo que cabe en `leads_duenos.notas`. */
+export const MAX_NOTAS_DUENO = 2000;
+
+export const notaDeDescarte = (motivo: string, ahora: Date, zona?: string) => `Descartado el ${fechaCorta(diaEn(zona, 0, ahora))}: ${motivo}`;
+
+/** Las notas con una línea más; null si no cabe (no se recorta lo que escribió el corredor). */
+export function sumarNota(notas: string | null, linea: string): string | null {
+  const todo = notas?.trim() ? `${notas.trimEnd()}\n${linea}` : linea;
+  return todo.length <= MAX_NOTAS_DUENO ? todo : null;
+}
+
+/** Quita esa línea y deja lo demás, también lo que se escribió después. */
+export function quitarNota(notas: string | null, linea: string): string | null {
+  const lineas = (notas ?? "").split("\n");
+  const donde = lineas.lastIndexOf(linea);
+  if (donde < 0) return notas;
+  lineas.splice(donde, 1);
+  return lineas.join("\n") || null;
 }
 
 /** "Casi seguro que es el dueño" según el puntaje de la revisión (0–100). */
@@ -91,21 +178,23 @@ export function razonesDueno(razones: readonly { texto: string; lado: "pro" | "c
   const aFavor: string[] = [];
   const enContra: string[] = [];
   for (const r of razones) {
-    const texto = r.texto.length > 90 ? `${r.texto.slice(0, 88).trimEnd()}…` : r.texto;
+    const texto = acortar(r.texto, 90);
     const corto = texto.charAt(0).toUpperCase() + texto.slice(1);
     ((r.lado ?? ladoDeSenal(r.texto)) === "pro" ? aFavor : enContra).push(corto);
   }
   return { aFavor: aFavor.slice(0, 3), enContra: enContra.slice(0, 3) };
 }
 
-const DIA = 86_400_000;
+/** Días sin moverse de etapa (para "Sin movimiento hace N días"), o null. Por calendario, en la zona del corredor. */
+export function diasQuieto(iso: string | null, ahora: number, zona = "America/Costa_Rica"): number | null {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return null;
+  return Math.max(0, diasEntreFechas(diaEn(zona, 0, new Date(iso)), diaEn(zona, 0, new Date(ahora))));
+}
 
 /** "hoy", "ayer", "hace 3 días", "hace 2 semanas", "hace 3 meses". */
-export function haceCuanto(iso: string | null, ahora: number): string | null {
-  if (!iso) return null;
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return null;
-  const dias = Math.max(0, Math.floor((ahora - t) / DIA));
+export function haceCuanto(iso: string | null, ahora: number, zona?: string): string | null {
+  const dias = diasQuieto(iso, ahora, zona);
+  if (dias === null) return null;
   if (dias === 0) return "hoy";
   if (dias === 1) return "ayer";
   if (dias < 14) return `hace ${dias} días`;
@@ -113,21 +202,27 @@ export function haceCuanto(iso: string | null, ahora: number): string | null {
   return `hace ${Math.floor(dias / 30)} meses`;
 }
 
-/** Días sin moverse de etapa (para "Sin movimiento hace N días"), o null. */
-export function diasQuieto(iso: string | null, ahora: number): number | null {
-  if (!iso) return null;
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? Math.max(0, Math.floor((ahora - t) / DIA)) : null;
-}
-
 /** El primer mensaje, amable y corto, que el corredor le manda él mismo al dueño. Sin cifras ni promesas. */
 export function mensajeParaDueno({ nombre, titulo, zona, corredor }: { nombre?: string | null; titulo?: string | null; zona?: string | null; corredor?: string | null }): string {
-  const primerNombre = (nombre ?? "").trim().split(/\s+/)[0]?.replace(/[^\p{L}'-]/gu, "") ?? "";
-  const saludo = primerNombre && primerNombre.length > 1 ? `Hola, ${primerNombre}, buenas.` : "Hola, buenas.";
-  const quien = (corredor ?? "").trim() ? ` Le escribo de ${(corredor ?? "").trim()}, corredores de bienes raíces.` : " Soy corredora de bienes raíces.";
-  const casa = (titulo ?? "").trim() ? `su anuncio «${(titulo ?? "").trim().slice(0, 80)}»` : "su anuncio";
-  const donde = (zona ?? "").trim() ? ` en ${(zona ?? "").trim()}` : "";
-  return `${saludo}${quien} Vi ${casa}${donde} en Encuentra24. ¿Le puedo contar cómo le ayudaríamos a venderla? Si no le interesa, con gusto no le vuelvo a escribir. ¡Gracias!`;
+  const conQue = nombreParaSaludar(nombre);
+  const saludo = conQue ? `Hola, ${conQue}, buenas.` : "Hola, buenas.";
+  const quien = (corredor ?? "").trim() ? ` Le escribo de ${(corredor ?? "").trim()}, corredores de bienes raíces.` : " Trabajo en bienes raíces.";
+  return `${saludo}${quien} Vi en Encuentra24 ${suAnuncio(titulo?.trim().slice(0, 80), zona)}. ¿Le puedo contar cómo le ayudaríamos a venderla? Si no le interesa, con gusto no le vuelvo a escribir. ¡Gracias!`;
+}
+
+/** El mensaje que toca según en qué va: a quien ya contestó no se le vuelve a hablar como si fuera la primera vez. Sin cifras. */
+export function mensajeSegunEtapa(
+  etapa: EtapaDueno,
+  dueno: { nombre_anunciante: string | null; titulo: string | null; zona: string | null },
+  corredor: { nombre: string; nombre_contacto: string | null },
+): string {
+  const d = datosParaMensaje({ ...dueno, precio: null }, corredor);
+  if (etapa === "nuevo") return mensajeParaDueno({ nombre: d.nombreDueno, titulo: d.titulo, zona: d.zona, corredor: corredor.nombre });
+  if (etapa === "contactado") return mensajesDeCodigo(d).find((m) => m.canal === "seguimiento")!.texto;
+  const inicio = `${d.nombreDueno ? `Hola, ${d.nombreDueno}, buenas.` : "Hola, buenas."} Le escribe ${d.corredor}${d.empresa ? `, de ${d.empresa}` : ""}.`;
+  if (etapa === "respondio") return `${inicio} Gracias por contestarme. ¿Qué día le queda bien para que pase a ver su propiedad?`;
+  if (etapa === "visitada") return `${inicio} Gracias por enseñarme su propiedad. ¿Le parece si conversamos cómo sería venderla juntos? Le explico todo, sin compromiso.`;
+  return `${inicio} Es por su propiedad. ¿Tiene un momento para conversar?`;
 }
 
 /** Enlace wa.me con el mensaje listo (lo abre y lo envía el corredor). Null si el teléfono no sirve. */
@@ -168,19 +263,4 @@ export function accionesDueno(
   if (etapa === "captado") return { principal: { tipo: "mis_casas", texto: "Pasarla a Mis casas" }, segunda: null };
   if (etapa === "publicada") return { principal: d.propiedadId ? { tipo: "ver_casa", texto: "Ver en Mis casas", propiedadId: d.propiedadId } : null, segunda: null };
   return { principal: avanzar, segunda: null };
-}
-
-// --- Corredores conocidos -------------------------------------------------------------------------------------
-
-const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-/** Busca por nombre, empresa o teléfono (sin tildes ni mayúsculas; en el teléfono solo cuentan los dígitos). */
-export function filtrarConocidos<T extends { nombre: string | null; telefono: string | null; empresa: string | null }>(lista: T[], consulta: string): T[] {
-  const q = sinTildes(consulta.trim()).slice(0, 80);
-  if (!q) return lista;
-  const digitos = q.replace(/\D/g, "");
-  return lista.filter((c) => {
-    if (sinTildes(`${c.nombre ?? ""} ${c.empresa ?? ""}`).includes(q)) return true;
-    return digitos.length >= 3 && (c.telefono ?? "").replace(/\D/g, "").includes(digitos);
-  });
 }

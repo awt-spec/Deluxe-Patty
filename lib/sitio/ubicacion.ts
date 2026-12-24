@@ -56,11 +56,14 @@ function cantonDe(canton: string | null): { clave: string | null; zona: Zona | n
   return { clave: comoCanton ? k : exacta ? sinTildes(exacta.canton) : k, zona: cabecera };
 }
 
+/** El distrito sin lo que el sitio le agrega: "San Antonio (Bello Horizonte)" → "San Antonio"; "Santa Ana Centro" → "Santa Ana". */
+const soloDistrito = (d: string) => d.replace(/\([^)]*\)/g, "").replace(/\bcentro\b/i, "").replace(/\s+/g, " ").trim();
+
 /** "San Antonio (Bello Horizonte)" en Escazú → Bello Horizonte; "San Rafael" en Escazú → San Rafael de Escazú. */
 function distritoDe(distrito: string | null, canton: string | null): { zona: Zona | null; nombre: string | null; debil: boolean } {
   if (!distrito) return { zona: null, nombre: null, debil: true };
   const parentesis = distrito.match(/\(([^)]+)\)/)?.[1]?.trim() ?? null;
-  const base = distrito.replace(/\([^)]*\)/g, "").replace(/\bcentro\b/i, "").replace(/\s+/g, " ").trim();
+  const base = soloDistrito(distrito);
   const centro = /\bcentro\b/i.test(distrito);
   const debil = !!canton && !centro && !parentesis && sinTildes(base) === sinTildes(canton);
   const candidatos = [parentesis, base, canton ? `${base} de ${canton}` : null].filter((c): c is string => !!c);
@@ -195,6 +198,23 @@ export function zonaDeRespuesta(respuesta: string | null | undefined): string | 
   if (exacta) return exacta.nombre;
   const menciones = zonasEnTexto(r).sort((a, b) => NIVEL[a.zona.nivel] - NIVEL[b.zona.nivel]);
   return menciones[0]?.zona.nombre ?? normalizarZona(r).slice(0, 80);
+}
+
+export type Lugar = { provincia: string | null; canton: string | null; distrito: string | null };
+
+/**
+ * Provincia, cantón y distrito de acuerdo con la zona que confirmó el corredor. Con solo la zona, la casa quedaba
+ * "Santa Ana, Escazú, San José" en la ficha, en el PDF y en los mapas. El distrito de antes se queda si es de esa zona; si
+ * no, el de la zona cuando solo puede ser uno, y si no se sabe, vacío. Una zona que no está en la lista no cambia nada: no
+ * se sabe de qué cantón es.
+ */
+export function lugarDeZona(zona: string, antes: Lugar): Lugar {
+  const z = zonaPorNombre(zona);
+  if (!z) return antes;
+  const base = sinTildes(soloDistrito(antes.distrito ?? ""));
+  const cuadra = sinTildes(antes.canton ?? "") === sinTildes(z.canton) && (z.nivel === "canton" || z.distritos.some((d) => sinTildes(d) === base));
+  const unico = z.nivel !== "canton" && z.distritos.length === 1 ? z.distritos[0] : null;
+  return { provincia: z.provincia, canton: z.canton, distrito: cuadra ? antes.distrito : unico };
 }
 
 /** Lo que dice el sitio de la ubicación, para mostrarlo en la pregunta. */

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Tono } from "@/lib/admin/atencion";
+import { coincide, miles, paraBuscar } from "@/lib/panel/formato-panel";
 import { IconoBuscar, IconoFlecha, IconoPersonas } from "../../panel/iconos";
 import { Avatar, EnergiaMes, Pildora, Vacio } from "../ui";
 
@@ -28,8 +29,7 @@ const FILTROS = ["Todos", "Activo", "Demo", "Pausado"] as const;
 export function ListaCorredores({ filas }: { filas: FilaLista[] }) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]>("Todos");
-  const q = busca.trim().toLowerCase();
-  const vistas = filas.filter((f) => (filtro === "Todos" || f.estado.texto === filtro) && (!q || `${f.nombre} ${f.contacto}`.toLowerCase().includes(q)));
+  const vistas = filas.filter((f) => (filtro === "Todos" || f.estado.texto === filtro) && coincide(paraBuscar(`${f.nombre} ${f.contacto}`), busca));
 
   return (
     <>
@@ -105,7 +105,7 @@ export function ListaCorredores({ filas }: { filas: FilaLista[] }) {
                   </td>
                   <td data-etiqueta="Mensajes">
                     <span className="ad-num">
-                      {f.mensajesMes.toLocaleString("es-CR")} <span className="ad-suave">de {f.topeMensajes.toLocaleString("es-CR")}</span>
+                      {miles(f.mensajesMes)} <span className="ad-suave">de {miles(f.topeMensajes)}</span>
                     </span>
                   </td>
                   <td className="ad-celda-ver">

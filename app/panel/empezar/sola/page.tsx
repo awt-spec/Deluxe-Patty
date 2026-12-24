@@ -1,158 +1,130 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { respuestasPorAprobar } from "@/lib/panel/ajustes-espera";
+import { nombreDeTema, TONO_VEREDICTO } from "@/lib/panel/ajustes-reglas";
+import { rutaAjustes } from "@/lib/panel/ajustes-secciones";
+import { datosSola, rutaPuesta, veredictoSola } from "@/lib/panel/puesta";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { clavePasos } from "@/lib/panel/pasos";
-import { comoLeHaIdo, revisadas } from "@/lib/panel/puesta";
-import { guardarAjustes } from "../../acciones";
-import { Aviso } from "../../aviso";
-import { BotonEnviar } from "../../boton-enviar";
-import { EncabezadoPagina } from "../../piezas";
-import { AsistentePasos, type PasoGuia } from "../../pasos/asistente-pasos";
-import { IlusEncender, IlusTemas } from "../../pasos/ilustraciones";
+import { InterruptorSola } from "../../ajustes/asistente-campos";
+import { AvisoDeUnaVez } from "../../aviso-de-una-vez";
+import { IconoProbar } from "../../iconos";
+import { Barras, BotonEnlace, Cabecera, Chip, Columna, Enlace, Nota, Pagina, Tarjeta } from "../../ui/piezas";
+import "../../ajustes/ajustes.css";
+import "../empezar.css";
 
-// "¿Lista para contestar sola?": antes de apagar el piloto en sombra (corredores.respuesta_automatica), cómo le ha
-// ido en 30 días (cifras contadas por código), qué temas le siguen tocando al corredor y el interruptor, con la
-// misma acción de Ajustes (guardarAjustes con solo=respuesta_automatica). El corredor puede cambiar esa columna
-// (permiso por columna de la migración inicial); si ya está encendida, la guía abre en el final.
+// «¿Lista para contestar sola?»: cómo le ha ido en 30 días (contado por el código), lo último que se le corrigió, lo que le
+// sigue pasando al corredor y el interruptor, que es el mismo de Ajustes y del Cerebro.
+
+export const metadata: Metadata = { title: "Contestar sola" };
 
 export default async function ContestarSola({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
   const { aviso } = await searchParams;
   const { supabase, corredor } = await sesionConCorredor();
   const asistente = corredor.nombre_asistente ?? "Patty";
-  const r = await revisadas(supabase, corredor.id);
-  const v = comoLeHaIdo(r, asistente);
-  const encendida = corredor.respuesta_automatica === true;
+  const sola = corredor.respuesta_automatica;
   const temas = corredor.reglas_escalamiento ?? [];
-  const pct = (n: number) => (v.total ? `${(n / v.total) * 100}%` : "0%");
-
-  const interruptor = (encender: boolean, texto: string, clase: string) => (
-    <form action={guardarAjustes} data-patty={encender ? "sola-encender" : "sola-apagar"}>
-      <input type="hidden" name="solo" value="respuesta_automatica" />
-      <input type="hidden" name="volver" value="/panel/empezar/sola" />
-      {encender && <input type="hidden" name="respuesta_automatica" value="on" />}
-      <BotonEnviar texto={texto} pendiente="Guardando…" className={clase} />
-    </form>
-  );
-
-  const pasos: PasoGuia[] = [
-    {
-      id: "como",
-      nombre: "Cómo le ha ido",
-      titulo: "Cómo le ha ido",
-      contenido: (
-        <>
-          <p className="pap-instruccion">Las respuestas que revisaste en los últimos 30 días:</p>
-          <div className="pap-cifras" data-patty="sola-cifras">
-            <div className="pap-cifra" data-tono="verde">
-              <strong>{r.aprobadas}</strong>
-              <span>aprobaste sin cambios</span>
-            </div>
-            <div className="pap-cifra">
-              <strong>{r.corregidas}</strong>
-              <span>corregiste antes de mandar</span>
-            </div>
-            <div className="pap-cifra">
-              <strong>{r.descartadas}</strong>
-              <span>no mandaste</span>
-            </div>
-          </div>
-          {v.total > 0 && (
-            <div className="pap-barra" aria-hidden>
-              <i className="b-bien" style={{ width: pct(r.aprobadas) }} />
-              <i className="b-corr" style={{ width: pct(r.corregidas) }} />
-              <i className="b-desc" style={{ width: pct(r.descartadas) }} />
-            </div>
-          )}
-          <p className={`pap-nota${v.tono === "lista" ? " pap-nota-verde" : v.tono === "todavia" ? " pap-nota-ambar" : ""}`} role="status">
-            <strong>{v.titulo}.</strong> {v.detalle}
-          </p>
-          <div className="pap-acciones">
-            <Link href="/panel/probar" className="boton" data-patty="sola-probar">
-              Probarla yo
-            </Link>
-            {r.corregidas > 0 && (
-              <Link href="/panel/cerebro?ver=errores" className="boton">
-                Ver lo que corregí
-              </Link>
-            )}
-          </div>
-        </>
-      ),
-      ayuda: [
-        {
-          p: "¿De dónde salen estas cifras?",
-          r: <>Se cuentan las respuestas propuestas que aprobaste tal cual, las que cambiaste y las que no mandaste en Revisar. Nada es estimado.</>,
-        },
-      ],
-    },
-    {
-      id: "temas",
-      nombre: "Lo que te pasa",
-      titulo: "Esto te lo sigue pasando a ti",
-      ilustracion: <IlusTemas asistente={asistente} corredor={corredor.nombre_contacto ?? ""} />,
-      contenido: (
-        <>
-          <p className="pap-instruccion">Aunque conteste sola, cuando un cliente toque uno de estos temas no contesta: te avisa.</p>
-          {temas.length ? (
-            <ul className="pap-lista" data-patty="sola-temas">
-              {temas.map((t) => (
-                <li key={t}>
-                  <span style={{ display: "flex", minHeight: 52, alignItems: "center", padding: "8px 14px" }}>{t}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="pap-nota pap-nota-ambar">Todavía no tienes temas: todo lo contestaría ella. Elígelos antes de encenderla.</p>
-          )}
-          <Link href={temas.length ? "/panel/ajustes#reglas" : "/panel/empezar"} className="boton pap-accion" data-patty="sola-editar-temas">
-            {temas.length ? "Cambiar mis temas" : "Elegir mis temas"}
-          </Link>
-          <p className="pap-nota">Audios, fotos y lo que no sepa también te llegan siempre.</p>
-        </>
-      ),
-    },
-    {
-      id: "encender",
-      nombre: "Enciéndela",
-      titulo: `Enciende "${asistente} contesta sola"`,
-      ilustracion: <IlusEncender asistente={asistente} />,
-      siguiente: null,
-      contenido: (
-        <>
-          <p className="pap-instruccion">
-            Desde ahora contesta <strong>sin esperarte</strong>. Lo que esté en tus temas te lo sigue pasando, y ves cada conversación en Inicio.
-          </p>
-          {interruptor(true, "Que conteste sola", "primario pap-accion")}
-          <p className="pap-nota">Para apagarla: en Ajustes, «La asistente contesta sola», o aquí mismo. Vuelve a dejarte cada respuesta para revisar.</p>
-        </>
-      ),
-    },
+  const ahora = new Date();
+  const [v, d, pendientes] = await Promise.all([
+    veredictoSola(supabase, corredor.id, asistente, ahora, corredor.zona_horaria),
+    datosSola(supabase, corredor.id, ahora, corredor.zona_horaria),
+    respuestasPorAprobar(supabase, corredor),
+  ]);
+  const barras = v && [
+    ...(sola || d.solas ? [{ clave: "sola", nombre: "Contestó sola", valor: d.solas, color: "var(--u-azul)" }] : []),
+    { clave: "bien", nombre: "Aprobaste", valor: v.aprobadas },
+    { clave: "corregidas", nombre: "Corregiste", valor: v.corregidas, color: "var(--u-ambar)" },
+    { clave: "no", nombre: "No mandaste", valor: v.descartadas, color: "var(--u-tinta-3)" },
   ];
-
+  const respuestas = barras?.reduce((n, b) => n + b.valor, 0) ?? 0;
   return (
-    <div className="pasos-pagina">
-      <EncabezadoPagina
-        titulo="¿Lista para contestar sola?"
-        apoyo={`Hoy ${encendida ? `${asistente} contesta sola` : `revisas cada respuesta de ${asistente} antes de que salga`}.`}
-        atras={{ href: "/panel/ajustes", texto: "Ajustes" }}
+    <Pagina className="u-ajustes">
+      <Cabecera
+        titulo={sola ? `${asistente} contesta sola` : "¿Lista para contestar sola?"}
+        apoyo={sola ? "Sus respuestas salen al momento" : `Hoy cada respuesta de ${asistente} espera tu visto bueno`}
+        migas={[{ texto: "Puesta en marcha", href: rutaPuesta() }, { texto: "Contestar sola" }]}
+        acciones={
+          <BotonEnlace href="/panel/probar" Icono={IconoProbar} dataPatty="sola-probar">
+            Probarla
+          </BotonEnlace>
+        }
       />
-      <Aviso texto={aviso} />
-      <AsistentePasos
-        id="sola"
-        etiqueta="Pasos para que conteste sola"
-        pasos={pasos}
-        cumplidos={encendida ? pasos.map((p) => p.id) : []}
-        clave={clavePasos("sola", corredor.id)}
-        final={{
-          titulo: `${asistente} ya contesta sola`,
-          ilustracion: <IlusEncender asistente={asistente} />,
-          contenido: (
-            <>
-              <p>Sigue pasándote tus temas, audios y lo que no sepa. Si algo no te gusta, apágala y vuelve a revisar cada respuesta.</p>
-              {encendida && interruptor(false, "Apagarla: revisar cada respuesta", "")}
-            </>
-          ),
-        }}
-      />
-    </div>
+      {aviso && (
+        <Nota rol="status">
+          {aviso}
+          <AvisoDeUnaVez />
+        </Nota>
+      )}
+      <div className="u-ajustes-contenido" data-patty="sola-guia">
+        <div className="u-ajustes-columnas">
+          <Columna>
+            <Tarjeta titulo="Cómo le ha ido" apoyo="Sus respuestas de los últimos 30 días" dataPatty="sola-paso-como">
+              {!barras && <Nota tono="ambar">No se pudo leer cómo le ha ido. Vuelve a abrir esta pantalla en un momento.</Nota>}
+              {barras && respuestas > 0 && (
+                <div data-patty="sola-cifras">
+                  <Barras etiqueta="Respuestas de los últimos 30 días" filas={barras} />
+                </div>
+              )}
+              {/* Con la respuesta automática casi no hay respuestas revisadas: el veredicto diría «son pocas» sin serlo. */}
+              {v && !sola && (
+                <div className="u-nota" data-tono={TONO_VEREDICTO[v.tono]}>
+                  <p className="u-ajustes-parrafo">
+                    <strong>{v.titulo}.</strong> {v.detalle}
+                  </p>
+                </div>
+              )}
+              <details data-patty="sola-ayuda">
+                <summary className="u-enlace">¿De dónde salen estas cifras?</summary>
+                <p className="u-suave u-empezar-ayuda">
+                  «Aprobaste» son las que mandaste tal cual desde Revisar; «Corregiste», las que cambiaste antes de mandar. No cuentan las que no le
+                  llegaron al cliente ni las que {asistente} cambió por otra porque el cliente volvió a escribir.
+                </p>
+              </details>
+            </Tarjeta>
+            <Tarjeta
+              titulo="Lo que te sigue pasando a ti"
+              accion={
+                <BotonEnlace href={`${rutaAjustes("asistente")}#reglas`} chico etiqueta={temas.length ? "Cambiar tus temas" : "Elegir tus temas"} dataPatty="sola-editar-temas">
+                  {temas.length ? "Cambiar" : "Elegir"}
+                </BotonEnlace>
+              }
+              dataPatty="sola-paso-temas"
+            >
+              {temas.length ? (
+                <ul className="u-empezar-temas" data-patty="sola-temas">
+                  {temas.map((t) => (
+                    <li key={t}>
+                      <Chip>{nombreDeTema(t)}</Chip>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Nota tono="ambar">Todavía no tienes temas: {sola ? "contesta" : "contestaría"} hasta las ofertas y las quejas.</Nota>
+              )}
+              <p className="u-suave u-chico">También lo que no sabe, los videos y los archivos que no puede leer.</p>
+            </Tarjeta>
+          </Columna>
+          <Columna>
+            <Tarjeta titulo="Quién manda las respuestas" dataPatty="sola-paso-encender">
+              <InterruptorSola lugar="sola" activa={sola} asistente={asistente} temas={temas} veredicto={v} pendientes={pendientes} />
+            </Tarjeta>
+            {d.correcciones.length > 0 && (
+              <Tarjeta titulo="Lo último que le corregiste" accion={<Enlace href="/panel/cerebro?ver=contesta#correcciones">Verlas todas</Enlace>} sinRelleno>
+                <ul className="u-empezar-correcciones">
+                  {d.correcciones.map((c) => (
+                    <li key={c.id}>
+                      <dl>
+                        <dt>Escribió</dt>
+                        <dd>{c.original}</dd>
+                        <dt>Mandaste</dt>
+                        <dd>{c.corregido}</dd>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+              </Tarjeta>
+            )}
+          </Columna>
+        </div>
+      </div>
+    </Pagina>
   );
 }

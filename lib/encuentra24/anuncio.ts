@@ -8,7 +8,7 @@ import type { Corredor, Foto } from "../datos/tipos";
 import { quitarEtiquetas } from "../asistente/etiquetas";
 import { copiarFotoExterna } from "../fotos/copiar";
 import { ErrorDatos } from "../monitoreo/errores";
-import { venceEn } from "../anuncios/vigencia";
+import { diasParaVencer, venceEn } from "../anuncios/vigencia";
 import { borrarClavesViejas } from "./datos";
 import { siguienteCodigo } from "../panel/formularios";
 import { conversarFicha, datosParaGuardar, faltantes } from "../propiedades/conversar";
@@ -241,16 +241,19 @@ async function marcarPublicado(d: DependenciasAnuncio, corredor: Corredor, p: Pa
   const cambios: Record<string, unknown> = { estado: "activo", url: p.url, e24_id: p.e24Id, ultima_lectura_at: ahora.toISOString() };
   const hoy = fechaIso(fechaLocal(ahora, corredor.zona_horaria));
   if (!anuncio.publicado_en) cambios.publicado_en = hoy;
-  if (anuncio.estado === "vencido") {
-    // Lo leyó otra vez en Encuentra24: lo renovó. Vuelve a durar 30 días y a avisar.
+  // Sin fecha anotada, 30 días desde que se publicó.
+  const vence = anuncio.vence_en ?? venceEn(anuncio.publicado_en ?? hoy);
+  if (anuncio.estado === "vencido" || (diasParaVencer(vence, hoy) ?? 0) < 0) {
+    // Se ve publicado en Encuentra24 y aquí su fecha ya pasó (también si estaba en pausa o quitado): lo renovó. Vuelve a durar
+    // 30 días y a avisar.
     cambios.vence_en = venceEn(hoy);
     cambios.aviso_vencimiento_enviado_at = null;
   } else if (!anuncio.vence_en) {
-    cambios.vence_en = venceEn((cambios.publicado_en as string | undefined) ?? anuncio.publicado_en ?? hoy);
+    cambios.vence_en = vence;
   }
   const r = await d.db.from("anuncios_e24").update(cambios).eq("corredor_id", corredor.id).eq("id", anuncio.id);
   if (r.error?.code === "23505") {
-    return { ok: false, motivo: "ocupado", mensaje: "Ese anuncio de Encuentra24 ya está enlazado a otro de tus anuncios. Revísalo en el panel, en Más y luego Anuncios." };
+    return { ok: false, motivo: "ocupado", mensaje: "Ese anuncio de Encuentra24 ya está enlazado a otro de tus anuncios. Revísalo en el panel, en Anuncios." };
   }
   verificar(r.error, "marcarPublicado (actualizar)");
 

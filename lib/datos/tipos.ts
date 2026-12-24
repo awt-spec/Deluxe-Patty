@@ -1,9 +1,12 @@
 // Filas de la base que usa el backend. Reflejan supabase/migrations.
+import type { Montos } from "../crm/dinero";
 import type { Busca, Etapa } from "../crm/perfil";
 import type { Marca } from "../fichas/marca";
 
 export interface Corredor {
   id: string;
+  /** Su nombre en las direcciones: el logo (/marca/<slug>/logo) y su sitio web. */
+  slug?: string;
   nombre: string;
   nombre_contacto: string;
   /** Número de la asistente (E.164): va en los enlaces wa.me de los anuncios. */
@@ -226,7 +229,10 @@ export interface DatosPlan {
   citasHoy: { inicio: Date; fin?: Date; estado: EstadoCita; cliente: string; propiedad: string | null; zona?: string | null }[];
   prospectosNuevos: string[];
   conversacionesEscaladas: string[];
+  /** Clientes con una respuesta de la asistente por aprobar (los que además pidieron hablar van en `conversacionesEscaladas`). */
   borradoresPendientes: number;
+  /** Los que escribieron y nadie ha contestado: la misma cuenta de Chats e Inicio (`lib/datos/sin-contestar.ts`). */
+  sinContestar?: string[];
   citasManana: number;
   /** Visitas de ayer que ya terminaron y siguen agendadas o confirmadas: no dicen cómo salieron. */
   /** `id`: al salir el plan, cuentan como preguntadas en el seguimiento de visitas (su respuesta se anota). */
@@ -236,8 +242,8 @@ export interface DatosPlan {
   seguimientosTotal: number;
   /** Clientes activos cuyo último mensaje real fue nuestro hace más de 3 días (misma regla que Inicio). */
   sinRespuesta: string[];
-  /** Ofertas de clientes en negociación, cada una en su moneda (nunca se suman dólares con colones). */
-  ofertas: { monto: number; moneda: "USD" | "CRC" }[];
+  /** Las ofertas en pie, como las cuentan Inicio, Clientes y la asistente: cada casa una vez, sin las ya vendidas, y las rentas (de un mes) aparte. */
+  ofertas: { cuentan: number; ventas: Montos; rentas: Montos };
   /** Cierres recientes (cierre_at o, si falta, cuando pasó a cerrado); el plan se queda con los del mes local. */
   cierres: { cierre_at: string | null; cierre_comision: number | null; cierre_moneda: string | null }[];
   /** Dueños directos encontrados en los últimos 7 días que todavía no se contactan. */

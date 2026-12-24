@@ -2,75 +2,46 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { BotonCopiar } from "../../../pasos/asistente-pasos";
 
-// Piezas con estado del asistente "Publicar en Encuentra24": copiar cada parte en español o inglés y vigilar si el
-// anuncio ya pasó a activo (consulta ligera cada 15 s mientras la pestaña está a la vista).
-
-export interface Partes {
-  titulo: string;
-  descripcion: string;
+/**
+ * Mientras el anuncio siga por publicar, en cualquier paso: al volver a esta pestaña (de publicarlo o leerlo en Encuentra24) lee la
+ * página otra vez. Si la extensión ya lo leyó, llega publicado y la guía pasa sola al final.
+ */
+export function AlVolver() {
+  const router = useRouter();
+  const [leyendo, leer] = useTransition();
+  useEffect(() => {
+    if (leyendo) return;
+    const mirar = () => {
+      if (document.visibilityState === "visible") leer(() => router.refresh());
+    };
+    document.addEventListener("visibilitychange", mirar);
+    return () => document.removeEventListener("visibilitychange", mirar);
+  }, [leyendo, router]);
+  return null;
 }
 
-export function CopiarAnuncio({ es, en, fotos }: { es: Partes; en: Partes | null; fotos: string }) {
-  const [idioma, setIdioma] = useState<"es" | "en">("es");
-  const t = idioma === "en" && en ? en : es;
-  return (
-    <>
-      {en && (
-        <div className="pap-idioma" role="group" aria-label="Idioma del anuncio">
-          <button type="button" aria-pressed={idioma === "es"} onClick={() => setIdioma("es")} data-patty="anuncio-espanol">
-            Español
-          </button>
-          <button type="button" aria-pressed={idioma === "en"} onClick={() => setIdioma("en")} data-patty="anuncio-ingles">
-            Inglés
-          </button>
-        </div>
-      )}
-      <div className="pap-copiable">
-        <div className="pap-copiable-cabeza">
-          <strong>Título</strong>
-          <BotonCopiar texto={t.titulo} etiqueta="Copiar el título" patty="anuncio-copiar-titulo" principal />
-        </div>
-        <pre>{t.titulo}</pre>
-      </div>
-      <div className="pap-copiable">
-        <div className="pap-copiable-cabeza">
-          <strong>Descripción</strong>
-          <BotonCopiar texto={t.descripcion} etiqueta="Copiar la descripción" patty="anuncio-copiar-descripcion" principal />
-        </div>
-        <pre>{t.descripcion}</pre>
-      </div>
-      {fotos && (
-        <div className="pap-copiable">
-          <div className="pap-copiable-cabeza">
-            <strong>Orden de fotos</strong>
-            <BotonCopiar texto={fotos} etiqueta="Copiar el orden" patty="anuncio-copiar-fotos" />
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Mientras el anuncio no esté activo: vuelve a leer la página cada 15 s con la pestaña a la vista, y un botón. */
-export function Comprobar({ activo }: { activo: boolean }) {
+/** En el último paso: revisa sola cada 15 segundos con la pestaña a la vista, y un botón para no esperar. */
+export function Comprobar() {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
+  // Aparte de la del botón, que solo dice «Comprobando…» si lo tocaron.
+  const [revisando, revisar] = useTransition();
   const [revisado, setRevisado] = useState(false);
   useEffect(() => {
-    if (activo) return;
+    // Hasta que llegue la anterior no sale otra: con mala señal se irían pisando y ninguna terminaría.
+    if (pendiente || revisando) return;
     const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible") revisar(() => router.refresh());
     }, 15_000);
     return () => window.clearInterval(id);
-  }, [activo, router]);
-  if (activo) return null;
+  }, [pendiente, revisando, router]);
   return (
-    <div className="pap-acciones">
+    <div className="u-anuncios-comprobar">
       <button
         type="button"
-        className="primario pap-accion"
+        className="u-boton"
+        data-tipo="primario"
         disabled={pendiente}
         aria-busy={pendiente}
         onClick={() =>
@@ -83,15 +54,11 @@ export function Comprobar({ activo }: { activo: boolean }) {
       >
         {pendiente ? "Comprobando…" : "Ya lo leí, comprobar"}
       </button>
-      <span className="solo-lector" aria-live="polite">
-        {revisado && !pendiente ? "Todavía no llega. Revisa que tocaste Leer este anuncio en tu anuncio publicado." : ""}
-      </span>
-      {revisado && !pendiente && (
-        <p className="pap-nota" style={{ margin: 0, flexBasis: "100%" }}>
-          Todavía no llega. Revisa que abriste <strong>tu anuncio ya publicado</strong> y tocaste <strong>Leer este anuncio</strong>. Esta página revisa
-          sola cada 15 segundos.
-        </p>
-      )}
+      <p className="u-suave" aria-live="polite">
+        {revisado && !pendiente
+          ? "Todavía no llega. Revisa que abriste tu anuncio ya publicado y tocaste «Leer este anuncio». Esta página revisa sola cada 15 segundos."
+          : "Cuando lo leas, esta página se da cuenta sola y sigue."}
+      </p>
     </div>
   );
 }

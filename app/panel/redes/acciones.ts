@@ -1,6 +1,6 @@
 "use server";
 
-import { diaLargo } from "@/lib/agenda/formato";
+import { diaConAnio } from "@/lib/agenda/formato";
 import { RechazoModelo, fichaPropiedades } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
@@ -8,7 +8,8 @@ import { dentroDelTope, motivoSinPresupuesto } from "@/lib/asistente/limites";
 import type { Consumo } from "@/lib/asistente/costo";
 import type { Corredor, Foto, Propiedad } from "@/lib/datos/tipos";
 import { esFotoPropia, fotosPropias } from "@/lib/fotos/origen";
-import { errorSeguro } from "@/lib/monitoreo/errores";
+import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
+import { miles } from "@/lib/panel/formato-panel";
 import { nombreArchivo } from "@/lib/panel/nombre-archivo";
 import { generarPdfPatty } from "@/lib/panel/pdf-patty";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -24,25 +25,26 @@ import {
   type FotoAnalizada,
   type FotoParaAnalisis,
 } from "@/lib/redes/analisis-fotos";
+import { corregirConFicha, fraseDiferencia } from "@/lib/redes/comparar-ficha";
 import {
   MAX_POST,
   PEDIDOS_POR_MINUTO,
   cifrasDeLaCasa,
-  estrategiaDemo,
   estrategiaMarkdown,
   limpiarCaption,
-  pautaDemo,
-  postDemo,
   presupuestoSugerido,
   revisarEstrategia,
   revisarPauta,
   revisarPost,
+  sinCifrasAjenas,
   type Contacto,
   type Pauta,
   type Presupuesto,
   type ResultadoPost,
 } from "@/lib/redes/estratega";
+import { estrategiaDemo, pautaDemo, postDemo } from "@/lib/redes/estratega-demo";
 import { fotosParaRedes, mejoresReales, opcionesDeFoto } from "@/lib/redes/fotos";
+import { textoCorto } from "@/lib/redes/video";
 
 // Redes sociales (/panel/redes): la estratega comercial del corredor. Cada acción comprueba con la sesión que la casa
 // es suya (corredor_id), frena ráfagas (6 pedidos por minuto), respeta los topes de gasto de IA (Energía) y suma el
@@ -65,7 +67,9 @@ type CasaConFotos = Propiedad & { fotos: Foto[] };
 
 async function casaPropia(s: Sesion, id: unknown): Promise<CasaConFotos | null> {
   if (typeof id !== "string" || !id || id.length > 64) return null;
-  const { data } = await s.supabase.from("propiedades").select(COLUMNAS).eq("corredor_id", s.corredor.id).eq("id", id).in("estado", ESTADOS).maybeSingle();
+  const { data, error } = await s.supabase.from("propiedades").select(COLUMNAS).eq("corredor_id", s.corredor.id).eq("id", id).in("estado", ESTADOS).maybeSingle();
+  // Una falla no es «no encontré esa casa»: la pantalla dice que no se pudo y deja intentarlo otra vez.
+  if (error) throw new ErrorDatos("leer casa para redes", error.code, "");
   return (data as CasaConFotos | null) ?? null;
 }
 
@@ -84,15 +88,20 @@ async function sumarConsumo(deps: ReturnType<typeof dependenciasPara>, corredorI
   await deps.repo.registrarUso(corredorId, { llamadasClaude: 1, tokensEntrada: c.tokensEntrada, tokensSalida: c.tokensSalida, costoClaudeUsd: c.costoUsd });
 }
 
+/** Lo que estaba haciendo, para decir qué no salió. */
+const HACIENDO = { redes_post: "mejorar el post", redes_pauta: "armar la pauta", redes_estrategia: "armar la estrategia", redes_fotos: "analizar las fotos" } as const;
+
 /** Falla de la IA: lo que ya se pagó suma, la causa va a los registros (sin contenido) y el corredor lee qué pasó. */
-async function falla(deps: ReturnType<typeof dependenciasPara>, corredor: Corredor, donde: string, e: unknown): Promise<{ ok: false; motivo: string }> {
+async function falla(deps: ReturnType<typeof dependenciasPara>, corredor: Corredor, donde: keyof typeof HACIENDO, e: unknown): Promise<{ ok: false; motivo: string }> {
   if (e instanceof RechazoModelo) {
-    await sumarConsumo(deps, corredor.id, e.consumo).catch(() => {});
+    await sumarConsumo(deps, corredor.id, e.consumo).catch((err: unknown) =>
+      console.error(JSON.stringify({ evento: "error_registrar_uso", donde, corredorId: corredor.id, error: errorSeguro(err) })),
+    );
     return { ok: false, motivo: "La IA no quiso contestar eso. Revisa el texto y vuelve a intentarlo." };
   }
   const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde }, e);
   console.error(JSON.stringify({ evento: `error_${donde}`, corredorId: corredor.id, causa, error: errorSeguro(e) }));
-  return { ok: false, motivo: mensajeFallaIA(causa, corredor.nombre_asistente) };
+  return { ok: false, motivo: mensajeFallaIA(causa, corredor.nombre_asistente, HACIENDO[donde]) };
 }
 
 const quitadasAviso = (n: number, que: string) =>
@@ -100,20 +109,26 @@ const quitadasAviso = (n: number, que: string) =>
 
 // ---------------------------------------------------------------- Mejorar un post
 
-/** "Mejorar un post": el texto que pegó (y, si eligió, la casa) → crítica y 2 o 3 versiones con WhatsApp y hashtags. */
-export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promise<Resultado<{ post: ResultadoPost }>> {
+/**
+ * "Mejorar un post": el texto que pegó (y, si eligió, la casa) → crítica y 2 o 3 versiones con WhatsApp y hashtags. Si el texto
+ * trae un precio, cuartos o metros que no son los de la ficha, se trabaja con los de la ficha y `corregido` dice cuáles.
+ */
+export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promise<Resultado<{ post: ResultadoPost; corregido: string[] }>> {
   const s = await sesionConCorredor();
-  const caption = limpiarCaption(captionCrudo);
-  if (!caption) return { ok: false, motivo: "Pega el texto de tu publicación para revisarlo." };
-  if (caption.length > MAX_POST) return { ok: false, motivo: `El texto es muy largo: déjalo en menos de ${MAX_POST.toLocaleString("es-CR")} letras (el límite de Instagram).` };
+  const pegado = limpiarCaption(captionCrudo);
+  if (!pegado) return { ok: false, motivo: "Pega el texto de tu publicación para revisarlo." };
+  if (pegado.length > MAX_POST) return { ok: false, motivo: `El texto es muy largo: déjalo en menos de ${miles(MAX_POST)} letras (el límite de Instagram).` };
   const conCasa = typeof casaId === "string" && casaId !== "";
   const casa = conCasa ? await casaPropia(s, casaId) : null;
   if (conCasa && !casa) return { ok: false, motivo: NO_ES_TUYA };
   const corredor = s.corredor as Corredor;
   if (!(await turno(corredor.id))) return { ok: false, motivo: MUCHOS_PEDIDOS };
   const contacto = contactoDe(corredor);
+  const conFicha = casa ? corregirConFicha(pegado, casa) : { texto: pegado, corregidas: [], quedan: [] };
+  const caption = conFicha.texto;
+  const corregido = [...conFicha.corregidas, ...conFicha.quedan].map(fraseDiferencia);
 
-  if (corredor.activo === false) return { ok: true, demo: true, aviso: AVISO_DEMO, post: postDemo(caption, casa, contacto) };
+  if (corredor.activo === false) return { ok: true, demo: true, aviso: AVISO_DEMO, corregido, post: postDemo(caption, casa, contacto, pegado) };
   const e = await conEnergia(corredor);
   if (!e.ok) return e;
   if (!e.deps.cerebro.mejorarPostRedes) return { ok: false, motivo: NO_DISPONIBLE };
@@ -123,7 +138,7 @@ export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promi
     await sumarConsumo(e.deps, corredor.id, r.consumo);
     const revisado = revisarPost(r.post, { casa, contacto, permitidas: cifrasDeLaCasa(ficha, casa, contacto, caption) });
     if (!revisado.ok) return revisado;
-    return { ok: true, demo: false, aviso: quitadasAviso(revisado.post.quitadas, "una versión o comentario"), post: revisado.post };
+    return { ok: true, demo: false, aviso: quitadasAviso(revisado.post.quitadas, "una versión o comentario"), corregido, post: revisado.post };
   } catch (err) {
     return falla(e.deps, corredor, "redes_post", err);
   }
@@ -192,7 +207,7 @@ export async function pdfEstrategia(casaId: unknown, markdown: unknown): Promise
   if (!casa) return { ok: false, motivo: NO_ES_TUYA };
   const cuerpo = String(markdown ?? "").slice(0, 40_000);
   if (!cuerpo.trim()) return { ok: false, motivo: "Primero arma la estrategia." };
-  const titulo = `Estrategia de redes · ${casa.titulo}`.slice(0, 120);
+  const titulo = textoCorto(`Estrategia de redes · ${casa.titulo}`, 120);
   try {
     const pdf = await generarPdfPatty({
       titulo,
@@ -200,7 +215,7 @@ export async function pdfEstrategia(casaId: unknown, markdown: unknown): Promise
       diagramas: [],
       marca: s.corredor.marca ?? null,
       corredor: s.corredor.nombre,
-      fecha: diaLargo(new Date(), s.corredor.zona_horaria),
+      fecha: diaConAnio(new Date(), s.corredor.zona_horaria),
       asistente: s.corredor.nombre_asistente || "Patty",
     });
     return { ok: true, datos: pdf.toString("base64"), nombre: nombreArchivo(`Estrategia ${casa.codigo}`, "pdf") };
@@ -275,7 +290,8 @@ export async function analizarFotos(casaId: unknown): Promise<Resultado<{ analis
       demo: true,
       aviso: AVISO_DEMO,
       analisis: revisarAnalisis(analisisDemo(fotos), fotos),
-      comentario: "En la demostración las notas son de ejemplo: con tu cuenta, la IA mira cada foto de verdad.",
+      // Que son de ejemplo ya lo dice la pantalla.
+      comentario: "",
       total: fotos.length,
     };
   }
@@ -291,10 +307,11 @@ export async function analizarFotos(casaId: unknown): Promise<Resultado<{ analis
       fotos: bajadas.map((b) => ({ id: b.foto.id, mediaType: b.mediaType, datos: b.datos })),
     });
     await sumarConsumo(e.deps, corredor.id, r.consumo);
+    const permitidas = cifrasDeLaCasa(ficha, casa, contactoDe(corredor));
     const analisis = revisarAnalisis(
       r.fotos,
       bajadas.map((b) => b.foto),
-      cifrasDeLaCasa(ficha, casa, contactoDe(corredor)),
+      permitidas,
     );
     if (analisis.length === 0) return { ok: false, motivo: "La IA no devolvió notas para las fotos. Inténtalo de nuevo." };
     const sinAnalizar = fuera + (bajadas.length - analisis.length);
@@ -303,7 +320,7 @@ export async function analizarFotos(casaId: unknown): Promise<Resultado<{ analis
       demo: false,
       aviso: sinAnalizar ? `${sinAnalizar === 1 ? "Una foto no se pudo" : `${sinAnalizar} fotos no se pudieron`} analizar (muy pesada o no abrió).` : null,
       analisis,
-      comentario: r.comentario,
+      comentario: sinCifrasAjenas(r.comentario, permitidas).texto,
       total: fotos.length,
     };
   } catch (err) {

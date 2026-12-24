@@ -1,3 +1,5 @@
+@layer legado, u-base, u-kit;
+@layer legado {
 /* ================================================================================================
    Administración (/admin): consola del superadministrador. Mismo lenguaje que el panel del corredor (WhatsApp Web
    claro, letra del sistema) con el menú lateral oscuro y la insignia "Administración". La paleta son las variables
@@ -9,6 +11,7 @@
   --ad-fondo: #f0f2f5;
   --ad-tarjeta: #ffffff;
   --ad-linea: #e1e5e8;
+  --ad-campo: #87949c;
   --ad-texto: #111b21;
   --ad-suave: #54656f;
   --ad-hover: #f5f6f6;
@@ -42,6 +45,8 @@
   --ad-foco: 0 0 0 3px var(--ad-tarjeta), 0 0 0 5px var(--ad-verde);
   --ad-lado-ancho: 264px;
   --ad-abajo-alto: 64px;
+  --ad-chica: 13px;
+  --ad-mini: 12.5px;
 
   min-height: 100vh;
   min-height: 100dvh;
@@ -79,7 +84,7 @@
   color: var(--ad-gris-texto);
   border-radius: 6px;
   padding: 1px 6px;
-  font-size: 0.86em;
+  font-size: 0.92em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   overflow-wrap: anywhere;
 }
@@ -179,7 +184,7 @@
   border-radius: 999px;
   background: var(--ad-insignia);
   color: var(--ad-sobre-insignia);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -248,7 +253,7 @@
 }
 .ad-pie-usuario small {
   color: var(--ad-lado-suave);
-  font-size: 12px;
+  font-size: var(--ad-mini);
 }
 .ad-cuenta-boton {
   display: flex;
@@ -382,6 +387,7 @@
   box-shadow: var(--ad-sombra);
   padding: 20px 24px 24px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
   scroll-margin-top: 16px;
@@ -486,7 +492,7 @@
 }
 .ad-kpi-detalle {
   grid-column: 1 / -1;
-  font-size: 13px;
+  font-size: var(--ad-chica);
   color: var(--ad-suave);
 }
 
@@ -498,7 +504,7 @@
   min-height: 26px;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--ad-chica);
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
@@ -590,7 +596,7 @@
   white-space: nowrap;
 }
 .ad-energia-usd {
-  font-size: 13px;
+  font-size: var(--ad-chica);
   font-variant-numeric: tabular-nums;
 }
 .ad-energia.compacta {
@@ -598,7 +604,7 @@
   min-width: 150px;
 }
 .ad-energia.compacta .ad-energia-texto {
-  font-size: 13px;
+  font-size: var(--ad-chica);
 }
 
 /* Avatar */
@@ -666,6 +672,21 @@
   min-height: 40px;
   padding: 0 14px;
   font-size: 14px;
+}
+/* Mientras se guarda: el botón se apaga a la vista (el segundo toque no manda nada, app/admin/formulario.tsx). */
+form[aria-busy="true"] .ad-boton[type="submit"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* «¿Quitar?» en el mismo lugar del botón */
+.ad-confirmar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ad-texto);
+  font-size: 14px;
+  font-weight: 600;
 }
 .ad-boton:disabled {
   cursor: not-allowed;
@@ -879,7 +900,7 @@
   color: var(--ad-poco-texto);
 }
 .ad-atencion-tono {
-  font-size: 12px;
+  font-size: var(--ad-mini);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -943,7 +964,7 @@
   font-size: 14px;
 }
 .ad-linea-tiempo .ad-suave {
-  font-size: 13px;
+  font-size: var(--ad-chica);
 }
 
 .ad-mini-corredores {
@@ -973,7 +994,7 @@
   min-width: 0;
 }
 .ad-mini-nombre .ad-suave {
-  font-size: 13px;
+  font-size: var(--ad-chica);
 }
 .ad-mini-pildoras {
   display: flex;
@@ -997,7 +1018,7 @@
   padding: 0 14px;
   border-radius: 10px;
   background: var(--ad-fondo);
-  border: 1px solid transparent;
+  border: 1px solid var(--ad-campo);
   color: var(--ad-suave);
 }
 .ad-buscar:focus-within {
@@ -1048,7 +1069,7 @@
   border-radius: 999px;
   background: var(--ad-gris-fondo);
   color: var(--ad-gris-texto);
-  font-size: 12px;
+  font-size: var(--ad-mini);
   text-align: center;
 }
 .ad-tabla-marco {
@@ -1063,7 +1084,7 @@
 }
 .ad-tabla th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--ad-mini);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1099,7 +1120,7 @@
   overflow-wrap: anywhere;
 }
 .ad-celda-nombre .ad-suave {
-  font-size: 13px;
+  font-size: var(--ad-chica);
 }
 .ad-enlace-fila {
   font-weight: 650;
@@ -1189,7 +1210,7 @@
 }
 .ad-campo > small,
 .ad-energia-ayuda {
-  font-size: 13px;
+  font-size: var(--ad-chica);
   color: var(--ad-suave);
   line-height: 1.4;
 }
@@ -1208,7 +1229,7 @@
   width: 100%;
   min-height: 46px;
   padding: 0 14px;
-  border: 1px solid #c4ccd2;
+  border: 1px solid var(--ad-campo);
   border-radius: 10px;
   background: var(--ad-tarjeta);
   color: var(--ad-texto);
@@ -1222,7 +1243,8 @@
   background: none;
 }
 .adm input::placeholder {
-  color: #7b8a94;
+  color: var(--ad-suave);
+  opacity: 1;
 }
 .adm input:not([type="checkbox"]):focus-visible,
 .adm select:focus-visible {
@@ -1352,7 +1374,7 @@
   font-size: 15px;
 }
 .ad-interruptor-texto small {
-  font-size: 13px;
+  font-size: var(--ad-chica);
   color: var(--ad-suave);
 }
 .ad-barra-guardar {
@@ -1370,6 +1392,9 @@
   box-shadow: 0 6px 20px rgb(11 20 26 / 0.12);
   font-size: 14px;
 }
+.adm form:has(.ad-barra-guardar) :where(input, select, textarea) {
+  scroll-margin-bottom: 110px;
+}
 .ad-usos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1385,7 +1410,7 @@
   min-width: 0;
 }
 .ad-uso-titulo {
-  font-size: 13px;
+  font-size: var(--ad-chica);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1396,7 +1421,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ad-uso > small {
-  font-size: 12px;
+  font-size: var(--ad-mini);
   color: var(--ad-suave);
   line-height: 1.45;
 }
@@ -1527,7 +1552,7 @@
   overflow-wrap: anywhere;
 }
 .ad-fila-texto span {
-  font-size: 13px;
+  font-size: var(--ad-chica);
   color: var(--ad-suave);
 }
 .ad-estado-icono {
@@ -1564,7 +1589,7 @@
   padding: 4px 12px;
 }
 .ad-datos-numero dt {
-  font-size: 12px;
+  font-size: var(--ad-mini);
   font-weight: 600;
   color: var(--ad-suave);
 }
@@ -1619,7 +1644,7 @@
 }
 .ad-direccion > .ad-suave {
   flex: 1 1 100%;
-  font-size: 13px;
+  font-size: var(--ad-chica);
 }
 .ad-direccion code {
   flex: 1 1 280px;
@@ -1659,7 +1684,7 @@
   overflow-wrap: anywhere;
 }
 .ad-usuario-nombre .ad-suave {
-  font-size: 13px;
+  font-size: var(--ad-chica);
 }
 .ad-roles {
   display: flex;
@@ -1739,7 +1764,19 @@
 /* ---------- Teléfono ---------- */
 @media (max-width: 899px) {
   .adm {
+    --ad-chica: 13.5px;
+    --ad-mini: 13.5px;
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Lo enfocado (con Tab o al señalar un dato malo) no queda detrás de la barra de arriba, del aviso ni de las de abajo. */
+  .adm :where(a, button, summary, input, select, textarea) {
+    scroll-margin-block: 72px calc(var(--ad-abajo-alto) + 12px + env(safe-area-inset-bottom));
+  }
+  .adm .ad-cuerpo form :where(input, select, textarea) {
+    scroll-margin-top: 250px;
+  }
+  .adm form:has(.ad-barra-guardar) :where(input, select, textarea) {
+    scroll-margin-bottom: calc(var(--ad-abajo-alto) + 150px + env(safe-area-inset-bottom));
   }
   .ad-arriba {
     position: sticky;
@@ -1768,32 +1805,30 @@
     font-size: 17px;
   }
   .ad-menu-cuenta {
-    position: relative;
-  }
-  .ad-menu-cuenta > summary {
-    list-style: none;
-    cursor: pointer;
-    border-radius: 50%;
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
-  }
-  .ad-menu-cuenta > summary::-webkit-details-marker {
-    display: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
   }
   .ad-menu-cuenta-caja {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 8px);
+    inset: 60px 16px auto auto;
     width: min(300px, calc(100vw - 32px));
-    display: grid;
+    margin: 0;
     gap: 2px;
     padding: 14px 8px 8px;
     border-radius: 14px;
     background: var(--ad-lado);
     border: 1px solid var(--ad-lado-linea);
+    color: var(--ad-lado-texto);
     box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  }
+  .ad-menu-cuenta-caja:popover-open {
+    display: grid;
   }
   .ad-menu-cuenta-caja > strong {
     padding: 0 14px;
@@ -1803,7 +1838,7 @@
   .ad-menu-cuenta-caja > small {
     padding: 0 14px 8px;
     color: var(--ad-lado-suave);
-    font-size: 12px;
+    font-size: var(--ad-chica);
   }
 
   /* El menú lateral pasa a barra de abajo con las cinco secciones. */
@@ -1987,9 +2022,10 @@
   .ad-fila-accion .ad-boton {
     width: 100%;
   }
-  .ad-roles,
-  .ad-usuario .ad-detalle {
+  .ad-roles {
     padding-left: 0;
+  }
+  .ad-usuario .ad-detalle {
     margin-left: 0;
   }
   .ad-super .ad-boton {
@@ -2003,18 +2039,20 @@
     width: auto;
   }
   .ad-segmentos {
-    width: 100%;
-  }
-  .ad-segmentos {
-    flex-wrap: nowrap;
+    display: flex;
   }
   .ad-segmentos button {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
     justify-content: center;
     gap: 4px;
     padding: 0 4px;
-    font-size: 13px;
+    font-size: var(--ad-chica);
+  }
+  /* Sin su píldora, los cuatro filtros caben en un renglón. */
+  .ad-segmento-n {
+    min-width: 0;
+    padding: 0;
+    background: none;
   }
 
   /* Tablas como tarjetas */
@@ -2055,7 +2093,7 @@
     content: attr(data-etiqueta);
     display: block;
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: var(--ad-mini);
     font-weight: 600;
     color: var(--ad-suave);
   }
@@ -2117,6 +2155,24 @@
   content: none;
 }
 @media (max-width: 899px) {
+  /* Con el dedo: nada de menos de 44 px. */
+  .ad-boton.chico,
+  .ad-indice a,
+  .ad-segmentos button,
+  .ad-usuario .ad-detalle:not([open]) > summary {
+    min-height: 44px;
+  }
+  .ad-enlace-fila {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -10px 0;
+  }
+  .ad-x {
+    width: 44px;
+    height: 44px;
+    margin: -10px -12px -10px 0;
+  }
   .ad-personas li {
     flex-wrap: wrap;
   }
@@ -2148,4 +2204,5 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 4px;
   }
+}
 }

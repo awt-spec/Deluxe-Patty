@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   DIAS_AVISO_VENCIMIENTO,
   DURACION_ANUNCIO_DIAS,
+  PLAZOS_RENOVAR,
+  conSuFecha,
+  diaEnPalabras,
   diasParaVencer,
   leerFechaVencimiento,
+  leerPlazo,
+  renovacion,
   sumarDiasIso,
   venceEn,
   vigencia,
@@ -41,15 +46,45 @@ describe("vigencia de un anuncio de Encuentra24", () => {
     expect(vigencia(null, hoy)).toEqual({ tipo: "sin_fecha", dias: null, texto: "" });
   });
 
-  it("al cambiar la fecha a mano acepta de 1 año atrás a 120 días adelante", () => {
+  // Antes el tope era 120 y no dejaba poner la fecha del plan de 180 días de Encuentra24.
+  it("al cambiar la fecha a mano acepta de 1 año atrás a 180 días adelante", () => {
     const hoy = "2026-12-10";
     expect(leerFechaVencimiento("2026-12-25", hoy)).toEqual({ ok: true, fecha: "2026-12-25" });
     expect(leerFechaVencimiento("2025-12-10", hoy)).toEqual({ ok: true, fecha: "2025-12-10" });
     expect(leerFechaVencimiento("2025-12-09", hoy).ok).toBe(false);
-    expect(leerFechaVencimiento(sumarDiasIso(hoy, 120), hoy).ok).toBe(true);
-    expect(leerFechaVencimiento(sumarDiasIso(hoy, 121), hoy).ok).toBe(false);
+    expect(leerFechaVencimiento(sumarDiasIso(hoy, 180), hoy).ok).toBe(true);
+    expect(leerFechaVencimiento(sumarDiasIso(hoy, 181), hoy)).toEqual({ ok: false, motivo: "Esa fecha queda muy lejos: elige una de los próximos 180 días." });
     expect(leerFechaVencimiento("", hoy).ok).toBe(false);
     expect(leerFechaVencimiento("2026-02-30", hoy).ok).toBe(false);
     expect(leerFechaVencimiento("mañana", hoy).ok).toBe(false);
+  });
+
+  it("se renueva por 30, 90 o 180 días; sin decir cuántos, 30", () => {
+    expect(PLAZOS_RENOVAR).toEqual([30, 90, 180]);
+    expect(leerPlazo("180")).toBe(180);
+    expect(leerPlazo("")).toBe(30);
+    expect([leerPlazo("45"), leerPlazo("-30"), leerPlazo("3e1"), leerPlazo("todos")]).toEqual([null, null, null, null]);
+  });
+
+  it("al renovar cuenta desde hoy y avisa si quedaría antes de la fecha que ya tiene", () => {
+    const hoy = "2026-12-23";
+    expect(renovacion("2027-04-15", hoy, 30)).toEqual({ fecha: "2027-01-22", acorta: true });
+    expect(renovacion("2027-04-15", hoy, 180)).toEqual({ fecha: "2027-06-21", acorta: false });
+    expect(renovacion("2026-12-08", hoy, 30)).toEqual({ fecha: "2027-01-22", acorta: false });
+    expect(renovacion("2027-01-22", hoy, 30).acorta).toBe(false);
+    expect(renovacion(null, hoy, 30).acorta).toBe(false);
+  });
+
+  it("dice el año solo cuando no es el de hoy: así se nota que enero es el que viene", () => {
+    expect(diaEnPalabras("2027-01-22", "2026-12-23")).toBe("22 de enero de 2027");
+    expect(diaEnPalabras("2026-12-25", "2026-12-23")).toBe("25 de diciembre");
+  });
+
+  it("la fecha decide si queda publicado o vencido; uno pausado sigue pausado", () => {
+    const hoy = "2026-12-23";
+    expect(conSuFecha("vencido", "2026-12-23", hoy)).toBe("activo");
+    expect(conSuFecha("activo", "2026-12-22", hoy)).toBe("vencido");
+    expect(conSuFecha("activo", null, hoy)).toBe("activo");
+    expect(conSuFecha("pausado", "2026-12-22", hoy)).toBe("pausado");
   });
 });

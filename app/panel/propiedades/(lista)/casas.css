@@ -1,0 +1,1141 @@
+/* Mis casas: lo que pide atención, las pestañas con sus filtros, la tabla, las fichas, el menú de cada casa y los filtros del teléfono. */
+@layer legado, u-base, u-kit;
+
+/* ---- Cabecera ---- */
+.u-casas-buscar {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 300px;
+  min-width: 0;
+}
+.u-casas-buscar > svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--u-tinta-3);
+  pointer-events: none;
+}
+.u-casas-buscar > .u-entrada {
+  padding-left: 36px;
+  text-overflow: ellipsis;
+}
+.u-casas-mas > .u-menu-caja {
+  min-width: 262px;
+}
+
+/* ---- Lo que pide atención: una franja con cuántas y de qué se trata ---- */
+/* El fondo se asoma entre una y otra: esas son las líneas, vayan en un renglón o en dos. */
+.u-casas-atender {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-borde);
+  box-shadow: var(--u-sombra);
+}
+.u-casas-atender-una {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 14px 12px;
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+}
+/* Cinco o seis a la par partirían las palabras: de tres en tres. */
+@media (max-width: 1239px) {
+  .u-casas-atender:has(> :nth-child(5)) > .u-casas-atender-una {
+    flex-basis: 30%;
+  }
+}
+.u-casas-atender-una:hover {
+  background: var(--u-pasar);
+}
+.u-casas-atender-una:focus-visible {
+  outline-offset: -3px;
+}
+.u-casas-atender-una[aria-current] {
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 -3px 0 var(--u-verde);
+}
+.u-casas-atender-numero {
+  flex: none;
+  min-width: 1ch;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.u-casas-atender-una[data-tono="verde"] > .u-casas-atender-numero {
+  color: var(--u-verde-fuerte);
+}
+.u-casas-atender-una[data-tono="rojo"] > .u-casas-atender-numero {
+  color: var(--u-rojo-tinta);
+}
+.u-casas-atender-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  padding-top: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.u-casas-atender-texto > small {
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-casas-atender-quitar {
+  display: grid;
+  flex: none;
+  padding-top: 2px;
+  color: var(--u-verde-fuerte);
+}
+
+/* ---- Las pestañas, los filtros y la lista: una sola caja en la computadora ---- */
+.u-casas-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .u-casas-cuerpo {
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+}
+.u-casas-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-width: 0;
+  padding: 0 12px 0 6px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-casas-pestanas {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  margin-bottom: -1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.u-casas-pestanas > .u-pestana {
+  min-height: 46px;
+  padding: 2px 11px 0;
+}
+.u-casas-pestana-numero {
+  min-width: 21px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--u-gris-suave);
+  color: var(--u-gris-tinta);
+  font-size: 12.5px;
+  text-align: center;
+}
+.u-pestana[aria-current] > .u-casas-pestana-numero {
+  background: var(--u-verde-suave);
+  color: inherit;
+}
+/* Si no caben a la par, esto baja: las cuatro pestañas siempre están a la vista. */
+.u-casas-como {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding-block: 6px;
+}
+.u-casas-como > .u-casas-orden {
+  width: auto;
+  min-height: 34px;
+  padding-block: 4px;
+}
+.u-casas-cabeza .u-segmento-opcion {
+  min-height: 28px;
+}
+/* Todo en un renglón: al elegir algo aparece «Quitar filtros» y la lista no baja; los demás se angostan, primero el buscador. */
+.u-casas-filtros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-casas-filtros > .u-casas-buscar {
+  flex: 1 60 260px;
+  min-width: 170px;
+}
+.u-casas-filtros > .u-tabla-filtro {
+  flex: 0 1 auto;
+  min-width: 92px;
+  max-width: 178px;
+}
+/* Sin elegir nada, del ancho de su nombre y no del de su opción más larga. */
+.u-casas-filtros > .u-casas-breve:not([data-puesto="si"]) {
+  width: 92px;
+}
+.u-casas-filtros > .u-casas-cuartos:not([data-puesto="si"]) {
+  width: 108px;
+}
+.u-casas-filtros > .u-enlace {
+  flex: none;
+}
+@media (max-width: 1099px) {
+  .u-casas-filtros {
+    flex-wrap: wrap;
+  }
+}
+.u-casas-filtros > .u-casas-precio {
+  flex: 0 1 auto;
+  min-width: 92px;
+}
+.u-casas-precio > .u-casas-precio-boton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding-right: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.u-casas-precio-boton::-webkit-details-marker {
+  display: none;
+}
+/* La misma flechita que traen las listas de al lado. */
+.u-casas-precio-boton > svg {
+  flex: none;
+  color: #54656f;
+  stroke-width: 2.2;
+}
+.u-casas-precio > .u-menu-caja {
+  right: auto;
+  left: 0;
+  width: 296px;
+  padding: 14px;
+}
+.u-casas-precio[data-lado="derecha"] > .u-menu-caja {
+  right: 0;
+  left: auto;
+}
+.u-casas-precio-campos {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.u-casas-precio > .u-menu-caja > .u-casas-precio-campos > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.u-casas-precio-campos > .u-segmento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+/* Los dos nombres arriba, las dos cajas abajo y, si algo no se entiende, el porqué a todo lo ancho. */
+.u-casas-precio-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.u-casas-precio-campo {
+  display: contents;
+}
+.u-casas-precio-campo > .u-campo-nombre {
+  grid-row: 1;
+}
+.u-casas-precio-campo > .u-casas-precio-caja {
+  grid-row: 2;
+}
+.u-casas-precio-campo > .u-campo-error {
+  grid-column: 1 / -1;
+}
+.u-casas-precio-caja {
+  position: relative;
+  display: block;
+}
+.u-casas-precio-caja > .u-entrada {
+  padding-left: 25px;
+}
+.u-casas-precio-moneda {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  color: var(--u-tinta-3);
+  pointer-events: none;
+}
+
+/* ---- La foto ---- */
+.u-casas-foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--u-relleno);
+}
+.u-casas-foto[data-sin="si"] {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+
+/* ---- La tabla ---- */
+.u-casas-tabla {
+  container: casas / inline-size;
+}
+.u-casas-tabla .u-casas-foto {
+  flex: none;
+  width: 64px;
+  height: 50px;
+  border-radius: 8px;
+}
+.u-casas-tabla .u-casas-foto-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.u-casas-linea,
+.u-casas-celda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.u-casas-tabla [data-lado="derecha"] > .u-casas-linea {
+  justify-items: end;
+}
+.u-casas-linea > .u-corto,
+.u-casas-celda > .u-corto {
+  max-width: 100%;
+}
+/* «Escazú · DEMO-01»: lo que no cabe baja entero, y el punto que le tocaría abrir renglón queda fuera de la vista. */
+.u-casas-partes {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -13px;
+  overflow: visible;
+  clip-path: inset(0 0 0 13px);
+}
+.u-casas-partes > span {
+  position: relative;
+  max-width: 100%;
+  padding-left: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-casas-partes > span::before {
+  content: "·";
+  position: absolute;
+  left: 5px;
+}
+.u-casas-tabla small,
+.u-casas-ficha small {
+  font-size: var(--u-letra-mini);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-casas-celda + .u-casas-celda {
+  margin-top: 3px;
+  font-size: var(--u-letra-chica);
+}
+/* Lo que se toca dentro de una fila: se nota al pasar, sin subrayarlo todo. */
+.u-casas-celda {
+  width: calc(100% + 12px);
+  margin: -5px -6px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  color: var(--u-tinta-2);
+  text-align: left;
+}
+.u-casas-celda:hover {
+  background: #e9efec;
+}
+.u-casas-celda[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-casas-celda[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+  font-weight: 600;
+}
+.u-casas-celda[data-tono="morado"] {
+  color: var(--u-morado-tinta);
+  font-weight: 600;
+}
+.u-casas-dos {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.u-casas-enlace {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  color: var(--u-tinta);
+}
+.u-casas-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-casas-tabla .u-casas-ojo {
+  color: var(--u-ambar-tinta);
+  font-weight: 600;
+}
+.u-casas-tabla .u-casas-verde {
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+}
+.u-casas-monto {
+  white-space: nowrap;
+  color: var(--u-tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+.u-casas-monto[data-fuerte="si"] {
+  font-weight: 650;
+  color: var(--u-tinta);
+}
+.u-casas-situacion[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-casas-situacion[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+.u-casas-situacion[data-tono="morado"] {
+  color: var(--u-morado-tinta);
+}
+
+@media (min-width: 900px) {
+  .u-casas-tabla .u-tabla {
+    table-layout: fixed;
+  }
+  .u-casas-tabla .u-tabla-caja {
+    overflow: visible;
+  }
+  .u-casas-tabla .u-tabla-titulo {
+    position: sticky;
+    z-index: 4;
+    top: var(--u-barra-alto);
+    box-shadow: inset 0 -1px 0 var(--u-borde);
+  }
+  .u-casas-tabla :is(.u-tabla-titulo, .u-tabla-celda) {
+    padding-inline: 8px;
+  }
+  .u-casas-tabla .u-tabla-celda {
+    height: 68px;
+  }
+  .u-casas-tabla :is(.u-tabla-titulo, .u-tabla-celda):first-child {
+    padding-left: 14px;
+  }
+  .u-casas-tabla :is(.u-tabla-titulo, .u-tabla-celda):last-child {
+    width: 48px;
+    padding-right: 8px;
+    padding-left: 0;
+    text-align: right;
+  }
+  /* Columnas de botones: su título es solo para quien oye la pantalla. */
+  .u-casas-tabla .u-tabla-titulo:last-child,
+  [data-cuales="pausadas"] .u-tabla-titulo:nth-child(7) {
+    font-size: 0;
+  }
+  /* El monto va a la derecha de su columna: que no quede pegado a lo que sigue. La flecha del orden ocupa ese aire, no empuja el título. */
+  .u-casas-tabla :is(.u-tabla-titulo, .u-tabla-celda)[data-lado="derecha"] {
+    padding-right: 20px;
+  }
+  .u-casas-tabla [data-lado="derecha"] > .u-tabla-orden {
+    margin-right: -23px;
+  }
+  .u-casas-medidas-aqui,
+  .u-casas-estado-aqui,
+  .u-casas-dias-aqui,
+  .u-casas-oferta-aqui,
+  .u-casas-pausa-aqui {
+    display: none;
+  }
+  .u-casas-estado-aqui {
+    margin-top: 3px;
+  }
+
+  /* Los anchos fijos son de lo que no crece (un monto, unos días); lo que sobra es para la casa y para lo que se escribe. */
+  :is([data-cuales="oferta"], [data-cuales="pausadas"], [data-cuales="todas"]) .u-tabla-titulo:nth-child(2) {
+    width: 138px;
+  }
+  [data-cuales="oferta"] .u-tabla-titulo:nth-child(3) {
+    width: 156px;
+  }
+  [data-cuales="oferta"] .u-tabla-titulo:nth-child(4) {
+    width: 116px;
+  }
+  [data-cuales="oferta"] .u-tabla-titulo:nth-child(5) {
+    width: 88px;
+  }
+  [data-cuales="oferta"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 10) {
+    width: 118px;
+  }
+
+  [data-cuales="cerradas"] .u-tabla-titulo:nth-child(2) {
+    width: 18%;
+  }
+  [data-cuales="cerradas"] .u-tabla-titulo:nth-child(n + 3):nth-child(-n + 5) {
+    width: 128px;
+  }
+  [data-cuales="cerradas"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 7) {
+    width: 88px;
+  }
+
+  [data-cuales="pausadas"] .u-tabla-titulo:nth-child(3) {
+    width: 16%;
+  }
+  [data-cuales="pausadas"] .u-tabla-titulo:nth-child(4) {
+    width: 100px;
+  }
+  [data-cuales="pausadas"] .u-tabla-titulo:nth-child(n + 5):nth-child(-n + 6) {
+    width: 122px;
+  }
+  [data-cuales="pausadas"] .u-tabla-titulo:nth-child(7) {
+    width: 156px;
+  }
+
+  [data-cuales="todas"] .u-tabla-titulo:nth-child(3) {
+    width: 156px;
+  }
+  [data-cuales="todas"] .u-tabla-titulo:nth-child(4) {
+    width: 112px;
+  }
+  [data-cuales="todas"] .u-tabla-titulo:nth-child(5) {
+    width: 24%;
+  }
+  [data-cuales="todas"] .u-tabla-titulo:nth-child(6) {
+    width: 92px;
+  }
+
+  /* Con menos espacio, una columna se junta con otra o se va, antes que apretar el nombre de la casa: primero baja con él su estado… */
+  @container casas (max-width: 1389px) {
+    [data-cuales="oferta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    [data-cuales="oferta"] .u-casas-estado-aqui {
+      display: block;
+    }
+  }
+  /* …luego sus medidas… */
+  @container casas (max-width: 1279px) {
+    [data-cuales="oferta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(3) {
+      display: none;
+    }
+    [data-cuales="oferta"] .u-casas-medidas-aqui {
+      display: flex;
+    }
+    /* Cada una lo justo para lo suyo: el resto es para el nombre. */
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(5) {
+      width: 82px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(6) {
+      width: 108px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:is(:nth-child(7), :nth-child(9)) {
+      width: 114px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(8) {
+      width: 116px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(10) {
+      width: 100px;
+    }
+  }
+  @container casas (max-width: 1099px) {
+    [data-cuales="pausadas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      display: none;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(2) {
+      width: 134px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:is(:nth-child(6), :nth-child(8)) {
+      width: 108px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:is(:nth-child(7), :nth-child(9)) {
+      width: 104px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(10) {
+      width: 96px;
+    }
+  }
+  @container casas (max-width: 1039px) {
+    [data-cuales="todas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(3) {
+      display: none;
+    }
+    [data-cuales="todas"] .u-casas-medidas-aqui {
+      display: flex;
+    }
+    .u-tabla-principal-enlace > .u-casas-dos {
+      -webkit-line-clamp: 3;
+    }
+    [data-cuales="cerradas"] .u-tabla-titulo:nth-child(2) {
+      width: 130px;
+    }
+    [data-cuales="cerradas"] .u-tabla-titulo:nth-child(n + 3):nth-child(-n + 5) {
+      width: 118px;
+    }
+    [data-cuales="cerradas"] .u-tabla-titulo:nth-child(n + 6):nth-child(-n + 7) {
+      width: 76px;
+    }
+  }
+  /* …lo que le falta, que se ve al abrirla. Si justo eso se está atendiendo, la que cede el lugar es la oferta, que pasa al precio… */
+  @container casas (max-width: 1009px) {
+    [data-cuales="oferta"]:not([data-atiende="falta"]) :is(.u-tabla-titulo, .u-tabla-celda):nth-child(10),
+    [data-atiende="falta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(8) {
+      display: none;
+    }
+    [data-atiende="falta"] .u-casas-oferta-aqui {
+      display: block;
+    }
+  }
+  /* …los días pasan al anuncio, y en una ventana angosta queda lo que no puede faltar. (A 1280 con barra de desplazamiento quedan 935.) */
+  @container casas (max-width: 929px) {
+    [data-cuales="oferta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5),
+    [data-cuales="cerradas"] :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(3), :nth-child(7)),
+    [data-cuales="pausadas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(6) {
+      display: none;
+    }
+    [data-cuales="oferta"] .u-casas-dias-aqui {
+      display: block;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(7) {
+      width: 108px;
+    }
+    .u-casas-tabla[data-cuales="oferta"] .u-tabla-titulo:nth-child(9) {
+      width: 14%;
+    }
+  }
+  @container casas (max-width: 859px) {
+    [data-cuales="oferta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(6),
+    [data-cuales="pausadas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4),
+    [data-cuales="todas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(6) {
+      display: none;
+    }
+  }
+  @container casas (max-width: 769px) {
+    [data-cuales="oferta"]:not([data-atiende="anuncio"]) :is(.u-tabla-titulo, .u-tabla-celda):nth-child(9),
+    [data-atiende="anuncio"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(8) {
+      display: none;
+    }
+    [data-atiende="anuncio"] .u-casas-oferta-aqui {
+      display: block;
+    }
+    /* «Escrito, sin publicar», entero. */
+    [data-atiende="anuncio"] .u-tabla-celda:nth-child(9) .u-casas-dos {
+      -webkit-line-clamp: 3;
+    }
+  }
+  @container casas (max-width: 679px) {
+    [data-cuales="oferta"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(8),
+    [data-cuales="cerradas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5),
+    [data-cuales="pausadas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(3),
+    [data-cuales="todas"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+      display: none;
+    }
+    [data-cuales="oferta"] .u-casas-oferta-aqui,
+    [data-cuales="pausadas"] .u-casas-pausa-aqui,
+    [data-cuales="todas"] .u-casas-estado-aqui {
+      display: block;
+    }
+    [data-cuales="oferta"] .u-tabla-titulo:nth-child(2) {
+      width: 156px;
+    }
+  }
+}
+
+/* ---- Las fichas ---- */
+.u-casas-fichas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.u-casas-ficha {
+  position: relative;
+  min-width: 0;
+}
+.u-casas-ficha-foto {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.u-casas-ficha-estado {
+  position: absolute;
+  display: flex;
+}
+.u-casas-ficha-estado > .u-chip {
+  box-shadow: 0 1px 3px rgb(17 27 33 / 22%);
+}
+.u-casas-ficha-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+}
+.u-casas-ficha-precio {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.u-casas-ficha-precio[data-sin="si"] {
+  color: var(--u-ambar-tinta);
+}
+.u-casas-ficha-precio > small {
+  white-space: nowrap;
+}
+.u-casas-ficha-titulo {
+  color: var(--u-tinta);
+  font-weight: 600;
+}
+/* La ficha entera abre la casa; lo que se toca aparte va encima. */
+.u-casas-ficha-titulo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.u-casas-ficha-titulo:focus-visible {
+  outline: none;
+}
+.u-casas-ficha:has(.u-casas-ficha-titulo:focus-visible) {
+  outline: 2px solid var(--u-verde);
+  outline-offset: 2px;
+}
+.u-casas-ficha-mas {
+  position: absolute;
+  z-index: 1;
+}
+.u-casas-ficha .u-casas-toca {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  margin-top: 8px;
+}
+.u-casas-ficha .u-casas-ficha-lista {
+  display: block;
+  letter-spacing: 0;
+}
+.u-casas-ficha-datos {
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-casas-ficha-linea {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-casas-ficha-linea[data-tono="verde"] {
+  color: var(--u-verde-fuerte);
+}
+.u-casas-ficha-linea[data-tono="ambar"] {
+  color: var(--u-ambar-tinta);
+}
+.u-casas-ficha-linea[data-tono="rojo"] {
+  color: var(--u-rojo-tinta);
+}
+.u-casas-ficha-linea[data-tono="azul"] {
+  color: var(--u-azul-tinta);
+}
+.u-casas-ficha-linea[data-tono="morado"] {
+  color: var(--u-morado-tinta);
+}
+.u-casas-ficha-linea[data-tono="gris"] {
+  font-weight: 400;
+}
+
+@media (min-width: 900px) {
+  .u-casas-fichas {
+    grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+    gap: 16px;
+    padding: 16px;
+  }
+  .u-casas-ficha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    border: 1px solid var(--u-borde);
+    border-radius: 11px;
+    background: var(--u-superficie);
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+  .u-casas-ficha:hover {
+    border-color: var(--u-borde-fuerte);
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-casas-ficha-foto {
+    aspect-ratio: 16 / 10;
+    border-radius: 10px 10px 0 0;
+  }
+  .u-casas-ficha-estado {
+    top: 10px;
+    left: 10px;
+  }
+  .u-casas-ficha .u-casas-ficha-mas {
+    top: 8px;
+    right: 8px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 94%);
+    box-shadow: 0 1px 3px rgb(17 27 33 / 22%);
+  }
+  .u-casas-ficha .u-casas-ficha-mas:hover {
+    background: #fff;
+  }
+  .u-casas-ficha-cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 14px 13px;
+  }
+  .u-casas-ficha-cuerpo > .u-casas-toca {
+    align-self: flex-start;
+  }
+  .u-casas-ficha-renglon {
+    display: block;
+  }
+  .u-casas-ficha-precio {
+    font-size: 18px;
+    line-height: 1.3;
+  }
+  .u-casas-ficha-precio > small {
+    letter-spacing: 0;
+  }
+  .u-casas-ficha-titulo {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .u-casas-ficha-linea {
+    margin: 5px 0 9px;
+  }
+  /* Los números, abajo: en un mismo renglón de fichas quedan a la par. */
+  .u-casas-numeros {
+    display: flex;
+    gap: 14px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--u-borde);
+  }
+  /* «Interesados» y «visitas» no se parten; el último, que dice de dónde salen los días, puede bajar entre palabras. */
+  .u-casas-numero {
+    flex: none;
+  }
+  .u-casas-numero:last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .u-casas-numero-pc {
+    display: grid;
+  }
+  .u-casas-numero-pc > strong {
+    font-weight: 650;
+  }
+}
+
+/* ---- En el teléfono ---- */
+@media (max-width: 899px) {
+  .u-casas {
+    gap: 10px;
+  }
+  .u-casas-arriba {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .u-casas-arriba > .u-cabecera-texto {
+    flex: none;
+  }
+  .u-casas-arriba > .u-cabecera-acciones {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .u-casas-arriba > .u-casas-buscar {
+    max-width: none;
+    flex: 1 1 0;
+  }
+  /* Al lado del título queda poco sitio: que «Buscar» quepa entero hasta en el teléfono más angosto. */
+  .u-casas-arriba > .u-casas-buscar > .u-entrada {
+    padding-inline: 34px 4px;
+  }
+  .u-casas-arriba > .u-casas-buscar > .u-entrada:placeholder-shown::-webkit-search-cancel-button {
+    display: none;
+  }
+  /* Al buscar, la caja ocupa el lugar del título. */
+  .u-casas-arriba:has(.u-casas-buscar > .u-entrada:is(:focus, :not(:placeholder-shown))) > .u-cabecera-texto {
+    width: 0;
+    margin-left: -8px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .u-casas-agregar,
+  .u-casas-filtrar {
+    position: relative;
+    width: 44px;
+    padding: 0;
+  }
+  .u-casas-filtrar[data-puesto="si"] {
+    border-color: var(--u-verde);
+    background: var(--u-verde-suave);
+    color: var(--u-verde-fuerte);
+  }
+  .u-casas-filtrar-numero {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--u-verde);
+    color: #fff;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .u-casas-agregar-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* Hacia dónde hay más lo marca app/panel/tiras.tsx. */
+  .u-casas-tira {
+    /* Lo que se dice solo a quien oye la pantalla se queda dentro: suelto, ensancha la página. */
+    position: relative;
+    display: flex;
+    gap: 8px;
+    margin-inline: calc(var(--u-hueco) * -1);
+    padding-inline: var(--u-hueco);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .u-casas-tira::-webkit-scrollbar {
+    display: none;
+  }
+  .u-casas-chip {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--u-borde-fuerte);
+    border-radius: 999px;
+    background: var(--u-superficie);
+    color: var(--u-tinta-2);
+    font-size: var(--u-letra-chica);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .u-casas-chip[data-atender="si"] {
+    border-color: #ecd9ae;
+    background: var(--u-ambar-suave);
+    color: var(--u-ambar-tinta);
+  }
+  .u-casas-chip[aria-current] {
+    border-color: var(--u-verde);
+    background: var(--u-verde-suave);
+    color: var(--u-verde-fuerte);
+  }
+
+  .u-casas-cuerpo {
+    overflow: hidden;
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+  }
+  .u-casas-ficha {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding: 9px 12px;
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-casas-ficha:first-child {
+    border-top: 0;
+  }
+  .u-casas-ficha:active {
+    background: var(--u-pasar);
+  }
+  .u-casas-ficha-foto {
+    width: 96px;
+    height: 96px;
+    border-radius: 10px;
+  }
+  /* El estado va abajo: que no tape «Sin fotos». */
+  .u-casas-ficha .u-casas-foto[data-sin="si"] {
+    place-content: start center;
+    padding-top: 13px;
+  }
+  /* Una franja al pie de la foto: en una redonda «Reservada» no cabe. */
+  .u-casas-ficha-estado {
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  .u-casas-ficha-estado > .u-chip {
+    flex: 1;
+    justify-content: center;
+    padding: 2px 0 3px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .u-casas-ficha-mas {
+    top: 0;
+    right: 0;
+  }
+  .u-casas-ficha-mas:focus-visible {
+    outline-offset: -4px;
+  }
+  .u-casas-ficha-cuerpo {
+    align-content: center;
+    gap: 0;
+  }
+  .u-casas-ficha-precio {
+    padding-right: 36px;
+    font-size: 16.5px;
+    line-height: 1.3;
+  }
+  .u-casas-ficha-titulo,
+  .u-casas-ficha-datos {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-casas-ficha-linea {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.35;
+  }
+  .u-casas-numeros {
+    color: var(--u-tinta-3);
+    font-size: 13.5px;
+  }
+  /* Si no caben, bajan enteros; el punto se queda con el de antes. */
+  .u-casas-numero {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .u-casas-numero:not(:last-child)::after {
+    content: "·";
+    margin-inline: 4px;
+  }
+  .u-casas-pie {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}
+/* En una tableta parada caben dos por renglón. */
+@media (min-width: 680px) and (max-width: 899px) {
+  .u-casas-fichas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-casas-ficha-cuerpo {
+    align-content: start;
+  }
+  /* A lo alto sobra campo: mejor dos renglones que un nombre cortado. */
+  .u-casas-ficha-titulo {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .u-casas-ficha-datos {
+    white-space: normal;
+  }
+  .u-casas-ficha-linea {
+    -webkit-line-clamp: 3;
+  }
+  .u-casas-ficha:nth-child(2) {
+    border-top: 0;
+  }
+  .u-casas-ficha:nth-child(even) {
+    border-left: 1px solid var(--u-borde);
+  }
+}
+@media (max-width: 379px) {
+  .u-casas-ficha {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 10px;
+    padding-inline: 10px;
+  }
+  .u-casas-ficha-foto {
+    width: 84px;
+    height: 92px;
+  }
+}
+
+/* ---- Totales y vacíos ---- */
+.u-casas-lista > .u-vacio {
+  align-content: center;
+  min-height: 280px;
+}
+.u-casas-totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 36px;
+  padding: 13px 16px 14px;
+  border-top: 1px solid var(--u-borde-fuerte);
+}
+.u-casas-total > dt {
+  margin-bottom: 1px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-casas-total > dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+/* ---- Los filtros del teléfono ---- */
+.u-casas-hoja {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.u-casas-hoja-campos {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 16px;
+  padding: 18px 20px;
+}
+.u-casas-hoja-pie {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}

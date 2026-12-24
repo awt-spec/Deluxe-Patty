@@ -1,3 +1,4 @@
+import type { Mensaje } from "../datos/tipos";
 import { normalizarCifra } from "../redes/cifras";
 
 // Regla del producto: las fechas y horas que ve el cliente las arma el código desde la agenda, y la asistente nunca
@@ -7,6 +8,12 @@ import { normalizarCifra } from "../redes/cifras";
 //
 // Es a propósito estrecho: solo montos con su moneda y fechas u horas explícitas. Un "tengo 2 casas" no se toca. En la
 // duda, la respuesta queda para que el corredor la revise; nunca se cambia una cifra por otra.
+
+/**
+ * Si de verdad llegó o salió. Una respuesta que quedó por revisar o que no se mandó, el cliente nunca la leyó: ni es parte de la
+ * conversación ni respalda una cifra. Si respaldara, un monto inventado que se frenó una vez saldría solo a la siguiente.
+ */
+export const seDijo = (m: Pick<Mensaje, "estado_borrador">) => m.estado_borrador !== "pendiente" && m.estado_borrador !== "descartado";
 
 const MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre";
 const DIAS = "lunes|martes|miercoles|jueves|viernes|sabado|domingo";

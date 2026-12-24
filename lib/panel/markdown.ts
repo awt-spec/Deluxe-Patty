@@ -1,11 +1,18 @@
+import { ordenarParaWhatsApp } from "../whatsapp/formato";
+
 // Lector de lo que escribe Patty (un markdown chico): títulos, párrafos, listas, tablas, citas y bloques de
 // código (```mermaid es un diagrama). Lo usan el chat (para mostrarlo ordenado) y el PDF (para armarlo con
 // la marca). Nunca interpreta HTML: todo queda como texto.
 
+/** Un punto de una lista: su texto (cada renglón aparte) y la lista que lleva adentro. */
+export type Punto = { texto: string; dentro: Lista | null };
+export type Lista = { ordenada: boolean; /** Con qué número empieza. */ desde: number; puntos: Punto[] };
+
 export type Bloque =
   | { tipo: "titulo"; nivel: 1 | 2 | 3; texto: string }
   | { tipo: "parrafo"; texto: string }
-  | { tipo: "lista"; ordenada: boolean; items: string[] }
+  /** `items`: los mismos puntos seguidos, cada uno en un renglón, para quien no dibuja listas dentro de listas (la estrategia de redes). */
+  | ({ tipo: "lista"; items: string[] } & Lista)
   | { tipo: "tabla"; cabecera: string[]; filas: string[][] }
   | { tipo: "cita"; texto: string }
   | { tipo: "codigo"; lenguaje: string; texto: string };
@@ -19,6 +26,65 @@ const celdas = (linea: string) =>
     .map((c) => c.trim());
 
 const esSeparadorTabla = (linea: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(linea);
+
+const PUNTO = /^(\s*)(?:[-*•]|(\d+)[.)])\s+(.*)$/;
+/** Lo que nunca es un renglón más de un punto, aunque venga con sangría: un diagrama, una cita (un mensaje para copiar) o un título. */
+const OTRO_BLOQUE = /^\s*(?:```|>|#{1,6}\s)/;
+
+/**
+ * La lista que empieza en el renglón `i`, con las que lleva adentro (por su sangría), y dónde sigue el texto. Un renglón vacío no la
+ * corta si después viene otro punto: si no, cada número volvería a empezar en 1.
+ */
+function leerLista(lineas: string[], i: number): { lista: Lista; sigue: number } {
+  const [, , numero] = PUNTO.exec(lineas[i])!;
+  const lista: Lista = { ordenada: numero !== undefined, desde: Number(numero ?? 1), puntos: [] };
+  const abiertas = [{ lista, sangria: anchoSangria(lineas[i]) }];
+  let ultimo: Punto | null = null;
+  let vacio = false;
+  let j = i;
+  for (; j < lineas.length; j++) {
+    const linea = lineas[j];
+    if (!linea.trim()) {
+      vacio = true;
+      continue;
+    }
+    const m = PUNTO.exec(linea);
+    if (!m) {
+      const esTabla = linea.includes("|") && esSeparadorTabla(lineas[j + 1] ?? "");
+      if (!ultimo || esTabla || OTRO_BLOQUE.test(linea) || !/^\s{2,}\S/.test(linea)) break;
+      ultimo.texto += `\n${linea.trim()}`;
+      vacio = false;
+      continue;
+    }
+    const sangria = anchoSangria(linea);
+    while (abiertas.length > 1 && sangria < abiertas.at(-1)!.sangria) abiertas.pop();
+    let aqui = abiertas.at(-1)!;
+    const padre = aqui.lista.puntos.at(-1);
+    const ordenada = m[2] !== undefined;
+    if (padre && sangria >= aqui.sangria + 2) {
+      padre.dentro ??= { ordenada, desde: Number(m[2] ?? 1), puntos: [] };
+      aqui = { lista: padre.dentro, sangria };
+      abiertas.push(aqui);
+    } else if (abiertas.length === 1 && padre && (ordenada !== lista.ordenada || (vacio && m[2] === "1"))) break; // Empieza otra lista.
+    vacio = false;
+    const dicho = m[3].trim();
+    if (!dicho) continue;
+    ultimo = { texto: dicho, dentro: null };
+    aqui.lista.puntos.push(ultimo);
+  }
+  return { lista, sigue: j };
+}
+
+const anchoSangria = (linea: string) => /^\s*/.exec(linea)![0].replace(/\t/g, "    ").length;
+
+/** Todos los puntos en un solo nivel. En una lista numerada, lo de adentro va en el mismo renglón para no correr los números. */
+function seguidos({ ordenada, puntos }: Lista): string[] {
+  return puntos.flatMap(({ texto, dentro }) => {
+    const propio = texto.replace(/\n/g, " ");
+    const suyos = dentro ? seguidos(dentro).map((t, i) => (dentro.ordenada ? `${dentro.desde + i}. ${t}` : t)) : [];
+    return ordenada ? [[propio, ...suyos].join(" · ")] : [propio, ...suyos];
+  });
+}
 
 export function bloques(texto: string): Bloque[] {
   const lineas = texto.replace(/\r\n?/g, "\n").split("\n");
@@ -73,22 +139,11 @@ export function bloques(texto: string): Bloque[] {
       continue;
     }
 
-    const vineta = /^\s*[-*•]\s+(.*)$/.exec(linea);
-    const numero = /^\s*\d+[.)]\s+(.*)$/.exec(linea);
-    if (vineta || numero) {
+    if (PUNTO.test(linea)) {
       cerrarParrafo();
-      const ordenada = !!numero;
-      const items: string[] = [];
-      while (i < lineas.length) {
-        const m = ordenada ? /^\s*\d+[.)]\s+(.*)$/.exec(lineas[i]) : /^\s*[-*•]\s+(.*)$/.exec(lineas[i]);
-        if (m) items.push(m[1].trim());
-        // Una línea que sigue sin viñeta y con sangría continúa el punto anterior.
-        else if (items.length && /^\s{2,}\S/.test(lineas[i])) items[items.length - 1] += ` ${lineas[i].trim()}`;
-        else break;
-        i++;
-      }
-      i--;
-      salida.push({ tipo: "lista", ordenada, items });
+      const { lista, sigue } = leerLista(lineas, i);
+      i = sigue - 1;
+      if (lista.puntos.length) salida.push({ tipo: "lista", ...lista, items: seguidos(lista) });
       continue;
     }
 
@@ -160,4 +215,20 @@ export function separarPedido(texto: string): { texto: string; pdf: string | nul
     return "";
   });
   return { texto: limpio.replace(/\n{3,}/g, "\n\n").trim(), pdf, png };
+}
+
+/** Una columna de cifras (montos, cantidades, porcentajes, metros): va alineada a la derecha para compararla de un vistazo. */
+export function esCifra(celda: string): boolean {
+  return /^[~≈+−-]?\s*(?:US\$|USD|CRC|[$₡])?\s*[+−-]?\d[\d.,\s]*(?:%|m²|m2|USD|CRC|mil|M|d[ií]as?|h|min)?$/i.test(celda.replace(/[*`]/g, "").trim());
+}
+
+/** Una respuesta para pegarla en WhatsApp o en un correo: sin los enlaces del panel, las imágenes ni los diagramas. */
+export function textoParaCopiar(texto: string): string {
+  return ordenarParaWhatsApp(
+    texto
+      .replace(/```mermaid[\s\S]*?(?:```|$)/g, "")
+      .replace(/!\[[^\]\n]*\]\([^)\s]+\)/g, "")
+      .replace(/\[([^\]\n]+)\]\(\/panel[^)\s]*\)/g, "$1")
+      .replace(/^>\s?/gm, ""),
+  );
 }

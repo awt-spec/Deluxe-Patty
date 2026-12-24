@@ -1,0 +1,252 @@
+/* Vender, reservar, pausar y cambiarle el precio a una casa (ciclo.tsx): las mismas ventanas en Mis casas y en su ficha. */
+@layer legado, u-base, u-kit;
+
+/* En columna y no en rejilla: los botones se quedan pegados abajo mientras lo demás se desplaza. */
+.u-ciclo-hoja {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+  padding: 16px 20px 0;
+}
+.u-ciclo-espera {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 16px 20px 20px;
+}
+.u-ciclo-ventana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-ciclo-nombre {
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+
+/* De cuál se trata. */
+.u-ciclo-casa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.u-ciclo-casa-foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+}
+.u-ciclo-casa-foto > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.u-ciclo-casa-datos {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.u-ciclo-casa-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.u-ciclo-casa-detalle {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A quién: una lista para tocar, no una fila de botones, porque de cada persona hace falta saber algo. */
+.u-ciclo-quien {
+  min-width: 0;
+}
+.u-ciclo-quien > .u-campo-nombre {
+  margin-bottom: 8px;
+}
+.u-ciclo-personas {
+  overflow: hidden;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 10px;
+}
+.u-ciclo-persona {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.u-ciclo-persona + .u-ciclo-persona {
+  border-top: 1px solid var(--u-borde);
+}
+.u-ciclo-persona:hover {
+  background: var(--u-pasar);
+}
+.u-ciclo-persona:has(:checked) {
+  background: var(--u-verde-suave);
+}
+.u-ciclo-persona:has(:focus-visible) {
+  outline: 2px solid var(--u-verde);
+  outline-offset: -2px;
+}
+.u-ciclo-persona-marca {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  outline: 0;
+  accent-color: var(--u-verde);
+}
+.u-ciclo-persona-datos {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.u-ciclo-persona-nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.u-ciclo-persona[data-otra="si"] .u-ciclo-persona-nombre {
+  font-weight: 450;
+}
+.u-ciclo-persona-detalle {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-ciclo-mas {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.u-ciclo-montos {
+  display: grid;
+  gap: 14px;
+}
+.u-ciclo-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.u-ciclo-ojo {
+  color: var(--u-rojo-tinta);
+}
+
+/* Lo que pasa al guardar. */
+.u-ciclo-ademas {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.u-ciclo-ademas > .u-campo-nombre {
+  margin-bottom: 10px;
+}
+.u-ciclo-marca {
+  min-width: 0;
+}
+.u-ciclo-marca .u-casilla-nombre,
+.u-ciclo-marca-detalle {
+  overflow-wrap: anywhere;
+}
+.u-ciclo-marca-detalle {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+/* Depende de la de arriba: se ve metida debajo. */
+.u-ciclo-avisar {
+  display: grid;
+  gap: 10px;
+  margin-left: 30px;
+  font-size: var(--u-letra-chica);
+}
+.u-ciclo-mensaje {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+}
+.u-ciclo-mensaje-que {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-mini);
+}
+.u-ciclo-mensaje-texto {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.u-ciclo-suelta {
+  align-self: flex-start;
+}
+
+/* El precio nuevo. */
+.u-ciclo-precio {
+  display: grid;
+  gap: 6px;
+}
+.u-ciclo-cambio {
+  color: var(--u-tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+.u-ciclo-chico {
+  display: block;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+}
+
+/* La duda («¿no sobra un cero?») va encima de los botones, no debajo de lo que está pegado. */
+.u-ciclo-hoja > .u-formulario-pie {
+  order: 1;
+}
+.u-ciclo-botones {
+  position: sticky;
+  z-index: 2;
+  order: 2;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: auto -20px 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}
+/* En su propio renglón: al lado de los botones, dos nombres lo hacen de cuatro. */
+.u-ciclo-sale {
+  flex: 1 0 100%;
+  min-width: 0;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .u-ciclo-hoja {
+    padding-inline: 16px;
+  }
+  .u-ciclo-espera {
+    padding-inline: 16px;
+  }
+  .u-ciclo-botones {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .u-ciclo-botones > .u-boton {
+    flex: 1;
+    padding-inline: 8px;
+  }
+}

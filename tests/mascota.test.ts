@@ -1,20 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  MARGEN_MASCOTA,
+  QUIETA_MS,
   SUENO_INACTIVO_MS,
   SUENO_NOCHE_MS,
+  TAM_MASCOTA,
   acotar,
+  anchoRecogida,
   aPixeles,
+  avisadoHoy,
+  cabeElGlobo,
+  cajaEntera,
+  cajaGlobo,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
   esDeNoche,
   estadoMascota,
+  globoArriba,
   hayAviso,
   horaEnZona,
   limitesMascota,
+  moverConTecla,
   pegarAlBorde,
+  puestoDe,
   preferenciaValida,
   textoAviso,
+  yaVeQuienEspera,
   type EntradaEstado,
 } from "../lib/panel/mascota";
 import { leerAlmacen } from "../lib/panel/almacen";
@@ -78,9 +90,10 @@ describe("hora de dormir en la zona del corredor", () => {
 
 describe("posición", () => {
   const l = limitesMascota(1440, 900, 264);
+  it("es chica: 64 px", () => expect(TAM_MASCOTA).toBe(64));
   it("no tapa el menú ni se sale de la ventana", () => {
     expect(l.minX).toBe(264 + 16);
-    expect(l.maxX).toBe(1440 - 88 - 16);
+    expect(l.maxX).toBe(1440 - TAM_MASCOTA - MARGEN_MASCOTA);
     expect(acotar(0, -50, l)).toEqual({ x: l.minX, y: l.minY });
     expect(acotar(5000, 5000, l)).toEqual({ x: l.maxX, y: l.maxY });
   });
@@ -93,8 +106,8 @@ describe("posición", () => {
     expect(limitesMascota(1440, 900, 72).minX).toBe(88);
     const chica = limitesMascota(900, 500, 264);
     const p = aPixeles({ lado: "der", y: 1 }, chica);
-    expect(p.x).toBeLessThanOrEqual(900 - 88);
-    expect(p.y).toBeLessThanOrEqual(500 - 88);
+    expect(p.x).toBeLessThanOrEqual(900 - TAM_MASCOTA);
+    expect(p.y).toBeLessThanOrEqual(500 - TAM_MASCOTA);
   });
   it("ida y vuelta pixeles ↔ guardado", () => {
     const g = desdePixeles(l.maxX, (l.minY + l.maxY) / 2, l);
@@ -102,10 +115,98 @@ describe("posición", () => {
     expect(g.y).toBeCloseTo(0.5, 5);
     expect(aPixeles(g, l).x).toBe(l.maxX);
   });
+  it("tampoco tapa la barra de arriba", () => {
+    expect(limitesMascota(1440, 900, 264, { arriba: 60 }).minY).toBe(60 + MARGEN_MASCOTA);
+    // Con la banda de la demo la barra está más abajo.
+    expect(limitesMascota(1440, 900, 264, { arriba: 96 }).minY).toBe(96 + MARGEN_MASCOTA);
+  });
+  it("se mueve con las flechas del teclado, sin salirse", () => {
+    const abajo = { lado: "der", y: 1 } as const;
+    expect(moverConTecla(abajo, "ArrowUp")).toEqual({ lado: "der", y: 0.9 });
+    expect(moverConTecla(abajo, "ArrowDown")).toEqual(abajo);
+    expect(moverConTecla(abajo, "ArrowLeft")).toEqual({ lado: "izq", y: 1 });
+    expect(moverConTecla({ lado: "izq", y: 0.05 }, "ArrowUp")).toEqual({ lado: "izq", y: 0 });
+    expect(moverConTecla(abajo, "Home")).toEqual({ lado: "der", y: 0 });
+    expect(moverConTecla(abajo, "Enter")).toBeNull();
+  });
   it("una ventana diminuta no da límites invertidos", () => {
     const m = limitesMascota(200, 100, 264);
     expect(m.maxX).toBeGreaterThanOrEqual(m.minX);
     expect(m.maxY).toBeGreaterThanOrEqual(m.minY);
+  });
+});
+
+describe("no estorba", () => {
+  const libre = () => false;
+  const siempre = () => true;
+  it("entera donde no tapa nada; si tapa, recogida junto al borde; si ni así cabe, se aparta", () => {
+    expect(puestoDe({ entera: libre, recogida: libre })).toBe("entera");
+    expect(puestoDe({ entera: siempre, recogida: libre })).toBe("recogida");
+    expect(puestoDe({ entera: siempre, recogida: siempre })).toBe("aparte");
+  });
+  it("su lugar cuenta el número que le sobresale (5 px hacia adentro, 3 arriba) y no deja un texto pegado", () => {
+    const derecha = cajaEntera({ x: 1360, y: 752 }, "der");
+    expect(derecha.x).toBeLessThan(1360 - 5);
+    expect(derecha.x + derecha.ancho).toBe(1360 + TAM_MASCOTA);
+    expect(derecha.y).toBeLessThan(752 - 3);
+    expect(derecha.y + derecha.alto).toBeGreaterThan(752 + TAM_MASCOTA);
+    const izquierda = cajaEntera({ x: 280, y: 752 }, "izq");
+    expect(izquierda.x).toBe(280);
+    expect(izquierda.x + izquierda.ancho).toBeGreaterThan(280 + TAM_MASCOTA + 5);
+  });
+  it("recogida cabe en el margen de las pantallas: 32 px, o 22 en las angostas", () => {
+    expect(anchoRecogida(1440)).toBeLessThan(32);
+    expect(anchoRecogida(1200)).toBeLessThan(32);
+    expect(anchoRecogida(1199)).toBeLessThan(22);
+  });
+});
+
+describe("el globo tampoco estorba", () => {
+  const quieta = { abierto: false, tapa: false, cargando: false, quietaMs: QUIETA_MS };
+  it("si taparía un texto o un botón no sale, y si ya estaba se quita sin esperar", () => {
+    expect(cabeElGlobo(quieta)).toBe(true);
+    expect(cabeElGlobo({ ...quieta, tapa: true })).toBe(false);
+    expect(cabeElGlobo({ abierto: true, tapa: true, cargando: false, quietaMs: 0 })).toBe(false);
+  });
+  it("no sale sobre una pantalla que todavía está cargando ni que acaba de cambiar: lo que llega le podría quedar debajo", () => {
+    expect(cabeElGlobo({ ...quieta, cargando: true })).toBe(false);
+    expect(cabeElGlobo({ ...quieta, quietaMs: QUIETA_MS - 1 })).toBe(false);
+  });
+  it("ya abierto no se cierra porque algo cambie en otra parte", () => {
+    expect(cabeElGlobo({ abierto: true, tapa: false, cargando: true, quietaMs: 0 })).toBe(true);
+  });
+  it("mide su lugar de verdad: encima de ella y hacia adentro, o debajo si arriba está la barra", () => {
+    const der = cajaGlobo({ x: 1360, y: 750 }, "der", 114);
+    expect(der.x + der.ancho).toBe(1360 + TAM_MASCOTA);
+    expect(der.y + der.alto).toBe(750 - 8);
+    const izq = cajaGlobo({ x: 280, y: 120 }, "izq", 114);
+    expect(globoArriba(120, 114)).toBe(false);
+    expect(izq).toMatchObject({ x: 280, y: 120 + TAM_MASCOTA + 8 });
+    expect(globoArriba(750, 114)).toBe(true);
+  });
+});
+
+describe("el globo no insiste", () => {
+  const p = { oculta: false, posicion: { lado: "der", y: 0.9 } } as const;
+  it("cerrado (o ya visto) no vuelve al recargar; sí cuando llega otro cliente", () => {
+    const guardado = preferenciaValida(JSON.parse(JSON.stringify({ ...p, avisado: { n: 2, dia: "2026-12-23" } })))!;
+    const descartadoEn = avisadoHoy(guardado, "2026-12-23");
+    expect(descartadoEn).toBe(2);
+    expect(estadoMascota({ ...base, pendientes: 2, descartadoEn })).toBe("quieta");
+    expect(estadoMascota({ ...base, pendientes: 3, descartadoEn })).toBe("avisando");
+  });
+  it("en Chats y en Revisar no sale: ahí ya está viendo quién espera", () => {
+    for (const ruta of ["/panel/conversaciones", "/panel/conversaciones/00000000-0000-4000-8000-000000000001", "/panel/revisar"]) expect(yaVeQuienEspera(ruta), ruta).toBe(true);
+    for (const ruta of ["/panel", "/panel/clientes", "/panel/agenda", "/panel/propiedades/nueva"]) expect(yaVeQuienEspera(ruta), ruta).toBe(false);
+  });
+  it("al día siguiente avisa otra vez de los que siguen esperando", () => {
+    expect(avisadoHoy({ ...p, avisado: { n: 2, dia: "2026-12-22" } }, "2026-12-23")).toBe(0);
+    expect(avisadoHoy(p, "2026-12-23")).toBe(0);
+  });
+  it("lo guardado por la versión de antes sigue sirviendo, y lo mal formado del globo no borra la posición", () => {
+    expect(preferenciaValida(p)).toEqual(p);
+    expect(preferenciaValida({ ...p, avisado: { n: "dos", dia: 4 } })).toEqual(p);
+    expect(preferenciaValida({ ...p, avisado: { n: -3, dia: "2026-12-23" } })).toEqual(p);
   });
 });
 

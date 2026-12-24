@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ocupadoEnGoogle } from "../lib/google/calendario";
+import { ocupadoEnGoogle, SIN_OCUPADO } from "../lib/google/calendario";
 import type { ConexionGoogle } from "../lib/google/conexion";
 import { alAvisarFallas, reportarFalla } from "../lib/monitoreo/fallas";
 
@@ -51,6 +51,22 @@ describe("fallas de Google Calendar", () => {
     expect(JSON.parse(registro.mock.calls[0][0] as string)).toMatchObject({ evento: "error_google_ocupado", corredorId: "c1" });
     expect(avisos).toEqual([["error_google_ocupado:c1", expect.stringContaining("error_google_ocupado (corredor c1)")]]);
     expect(String(anotado[0].ultimo_error)).toContain("No se pudo leer lo ocupado en Google Calendar");
+  });
+
+  it("cuando Google vuelve a dejar leer, deja de salir como falla; otra falla no se toca", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ calendars: { primary: { busy: [] } } })));
+    try {
+      const leer = async (ultimoError: string | null) => {
+        const { db, anotado } = dbQueAnota();
+        await ocupadoEnGoogle({ ...conexionQueFalla(new Error("no se usa")), acceso: async () => "tok", ultimoError }, new Date(0), new Date(1), db);
+        return anotado.map((a) => a.ultimo_error);
+      };
+      expect(await leer(`${SIN_OCUPADO} (Error)`)).toEqual([null]);
+      expect(await leer("ErrorGoogle 401")).toEqual([]);
+      expect(await leer(null)).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lo registrado y avisado solo lleva tipo y código, nunca el mensaje (puede traer datos de clientes)", async () => {

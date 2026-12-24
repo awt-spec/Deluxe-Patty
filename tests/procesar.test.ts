@@ -114,6 +114,25 @@ describe("procesarMensaje", () => {
       expect(saliente()?.estado_borrador).toBe("pendiente");
     });
 
+    it("una cifra que se frenó una vez no se respalda a sí misma: en el mensaje siguiente tampoco sale sola", async () => {
+      db.repo.propiedadesActivas = async () => [ESCAZU];
+      responde("El mantenimiento es de $987 al mes.");
+      await procesarMensaje(deps, entrante("¿Cuánto es el mantenimiento?"));
+      responde("Como le decía, son $987 al mes.");
+      const r = await procesarMensaje(deps, entrante("¿Entonces cuánto es?"));
+      expect(r).toMatchObject({ tipo: "respondido", borrador: true });
+      expect(whatsapp.texto.mock.calls.some((c) => c[1] === "+50688880001")).toBe(false);
+    });
+
+    it("si el corredor la aprobó, ya es algo que le dijeron y se puede repetir", async () => {
+      db.repo.propiedadesActivas = async () => [ESCAZU];
+      responde("El mantenimiento es de $987 al mes.");
+      await procesarMensaje(deps, entrante("¿Cuánto es el mantenimiento?"));
+      saliente()!.estado_borrador = "aprobado";
+      responde("Sí, son $987 al mes.");
+      expect(await procesarMensaje(deps, entrante("¿Entonces cuánto es?"))).toMatchObject({ borrador: false });
+    });
+
     it("repetir el día que dijo el cliente no es inventar", async () => {
       responde("Con gusto, el sábado se lo confirmo con Patricia.");
       const r = await procesarMensaje(deps, entrante("¿Puedo ir el sábado?"));

@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { choquesConVisitas, desempacarPropuesta, operacionEnManana, resumenGuardado, revisarOperaciones, textoEco, textoLimpio, type Apartado, type Duda } from "@/lib/agenda/apartar-ia";
+import { cabeEnLoPedido, choquesConVisitas, desempacarPropuesta, operacionEnManana, resumenGuardado, revisarOperaciones, textoEco, textoLimpio, type Apartado, type Duda } from "@/lib/agenda/apartar-ia";
 import { entenderPedidoApartado, type FuenteApartado } from "@/lib/agenda/entender-apartado";
-import { conPunto, horaCorta, rangoBloqueo } from "@/lib/agenda/formato";
-import { guardarBloqueos } from "@/lib/agenda/guardar-bloqueos";
+import { conPunto, horaConArticulo, rangoBloqueo } from "@/lib/agenda/formato";
+import { guardarBloqueos, type FilaBloqueo } from "@/lib/agenda/guardar-bloqueos";
 import { hayTurnoApartar } from "@/lib/agenda/patty-apartar";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
-import { errorSeguro } from "@/lib/monitoreo/errores";
+import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -37,14 +37,17 @@ const esId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{3
 
 type Sesion = Awaited<ReturnType<typeof sesionConCorredor>>;
 
-/** Visitas de ese rato y lo apartado que se quitaría, leídos con la sesión (RLS) y filtrados por corredor. */
+/**
+ * Visitas de ese rato y lo apartado que se quitaría, leídos con la sesión (RLS) y filtrados por corredor. Si algo no se puede leer,
+ * lanza: callarlo sería decir que no hay visitas ahí, o que ese día no tiene nada apartado.
+ */
 async function completar(s: Sesion, revisado: ReturnType<typeof revisarOperaciones>) {
   const { supabase, corredor } = s;
   const zona = corredor.zona_horaria;
   let apartados: RenglonApartado[] = revisado.apartados.map((a) => ({ ...a, choques: [] }));
   if (apartados.length) {
     const fin = apartados.reduce((m, a) => (a.fin > m ? a.fin : m), apartados[0].fin);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("citas")
       .select("id, inicio, fin, contactos(nombre)")
       .eq("corredor_id", corredor.id)
@@ -52,6 +55,7 @@ async function completar(s: Sesion, revisado: ReturnType<typeof revisarOperacion
       .lt("inicio", fin)
       .gt("fin", apartados[0].inicio)
       .limit(100);
+    if (error) throw new ErrorDatos("visitas en lo que se aparta", error.code, "");
     const visitas = ((data ?? []) as unknown as { id: string; inicio: string; fin: string; contactos: { nombre: string | null } | { nombre: string | null }[] | null }[]).map((v) => {
       const c = Array.isArray(v.contactos) ? v.contactos[0] : v.contactos;
       return { id: v.id, inicio: v.inicio, fin: v.fin, nombre: c?.nombre ?? null };
@@ -61,13 +65,14 @@ async function completar(s: Sesion, revisado: ReturnType<typeof revisarOperacion
       ...a,
       choques: (choques[a.clave] ?? []).map((v) => ({
         id: String(v.id),
-        texto: conPunto(`Ojo: tienes una visita${v.nombre ? ` con ${v.nombre}` : ""} a las ${horaCorta(new Date(v.inicio), zona)}`),
+        texto: conPunto(`Ojo: tienes una visita${v.nombre ? ` con ${v.nombre}` : ""} a ${horaConArticulo(new Date(v.inicio), zona)}`),
       })),
     }));
   }
   const quitar: Propuesta["quitar"] = [];
+  const largos = new Map<string, string>();
   for (const q of revisado.quitar) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("bloqueos_agenda")
       .select("id, inicio, fin, motivo")
       .eq("corredor_id", corredor.id)
@@ -75,12 +80,18 @@ async function completar(s: Sesion, revisado: ReturnType<typeof revisarOperacion
       .gt("fin", q.inicio)
       .order("inicio")
       .limit(40);
+    if (error) throw new ErrorDatos("lo apartado que se quitaría", error.code, "");
     for (const b of (data ?? []) as { id: string; inicio: string; fin: string; motivo: string | null }[]) {
-      if (!quitar.some((x) => x.id === b.id)) quitar.push({ ...b, texto: capitalizar(rangoBloqueo(b, zona)) + (b.motivo ? ` · ${b.motivo}` : "") });
+      const texto = capitalizar(rangoBloqueo(b, zona)) + (b.motivo ? ` · ${b.motivo}` : "");
+      if (!cabeEnLoPedido(b, q, new Date())) largos.set(b.id, texto);
+      else if (!quitar.some((x) => x.id === b.id)) quitar.push({ ...b, texto });
     }
   }
   const notas = [...revisado.notas];
-  if (revisado.quitar.length && !quitar.length) notas.push(`No tienes nada apartado ${revisado.quitar.map((q) => `el ${q.texto.toLowerCase()}`).join(" ni ")}.`);
+  // Unas vacaciones que tocan ese día no se van por «quita lo de mañana»: ahí le caería una visita.
+  const siguen = [...largos].filter(([id]) => !quitar.some((x) => x.id === id)).map(([, texto]) => texto);
+  if (siguen.length) notas.push(`Esto dura más que lo que me dijiste y sigue apartado: ${conPunto(siguen.join("; "))} Si ya no lo necesitas, quítalo de la lista de lo apartado.`);
+  if (revisado.quitar.length && !quitar.length && !siguen.length) notas.push(`No tienes nada apartado ${revisado.quitar.map((q) => `el ${q.texto.toLowerCase()}`).join(" ni ")}.`);
   return { apartados, quitar, notas };
 }
 
@@ -113,7 +124,7 @@ export async function entenderApartadoPanel(textoCrudo: unknown, p?: unknown): P
     return { ok: true, propuesta: { texto: base.texto, fuente: base.fuente, aviso: base.aviso, apartados, quitar, dudas: base.revisado.dudas, notas } };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_entender_apartado", corredorId: corredor.id, error: errorSeguro(e) }));
-    return { ok: false, motivo: "No pude entenderlo ahora. Inténtalo de nuevo o usa los botones de abajo." };
+    return { ok: false, motivo: "No pude entenderlo ahora. Inténtalo de nuevo o borra el texto y elígelo con los botones." };
   }
 }
 
@@ -143,12 +154,13 @@ export async function cambiarAMananaPanel(renglon: unknown): Promise<Resultado<{
 /**
  * "Sí, apartarlo": guarda los renglones que quedaron en la tarjeta y quita lo apartado que se listó. Cada renglón se
  * vuelve a revisar con las mismas reglas (sin repeticiones: ya vienen expandidas) y se guarda con la misma inserción
- * que el formulario. Lo que se quita se lee primero (solo del corredor) para poder deshacerlo.
+ * que el formulario. Lo que se quita se lee primero (solo del corredor) para poder deshacerlo. Se quita antes de apartar
+ * (si no, lo de antes taparía lo nuevo y no se guardaría); si lo nuevo no entra, lo quitado vuelve.
  */
 export async function guardarApartadosPanel(
   apartadosCrudos: unknown,
   quitarCrudos: unknown,
-): Promise<Resultado<{ texto: string; ids: string[]; quitados: { inicio: string; fin: string; motivo: string | null }[] }>> {
+): Promise<Resultado<{ texto: string; ids: string[]; quitados: FilaBloqueo[] }>> {
   const { supabase, corredor } = await sesionConCorredor();
   const ahora = new Date();
   const crudos = (Array.isArray(apartadosCrudos) ? apartadosCrudos : []).slice(0, 40) as Partial<Apartado>[];
@@ -158,9 +170,10 @@ export async function guardarApartadosPanel(
   const ids = (Array.isArray(quitarCrudos) ? quitarCrudos : []).filter(esId).slice(0, 40);
   if (!revisado.apartados.length && !ids.length) return { ok: false, motivo: "No queda nada que apartar." };
   try {
-    let quitados: { inicio: string; fin: string; motivo: string | null }[] = [];
+    let quitados: FilaBloqueo[] = [];
     if (ids.length) {
-      const { data } = await supabase.from("bloqueos_agenda").select("id, inicio, fin, motivo").eq("corredor_id", corredor.id).in("id", ids);
+      const { data, error: noLeyo } = await supabase.from("bloqueos_agenda").select("id, inicio, fin, motivo").eq("corredor_id", corredor.id).in("id", ids);
+      if (noLeyo) throw new ErrorDatos("lo apartado que se va a quitar", noLeyo.code, "");
       const propios = (data ?? []) as { id: string; inicio: string; fin: string; motivo: string | null }[];
       if (propios.length) {
         const { error } = await supabase.from("bloqueos_agenda").delete().eq("corredor_id", corredor.id).in("id", propios.map((b) => b.id));
@@ -171,13 +184,20 @@ export async function guardarApartadosPanel(
     let nuevos: string[] = [];
     if (revisado.apartados.length) {
       const r = await guardarBloqueos(supabase, corredor.id, revisado.apartados.map((a) => ({ inicio: a.inicio, fin: a.fin, motivo: a.motivo })));
-      if (!r.ok) return { ok: false, motivo: "No se pudo apartar ese tiempo." };
+      if (!r.ok) {
+        const volvio = !quitados.length || (await guardarBloqueos(supabase, corredor.id, quitados)).ok;
+        if (volvio) return { ok: false, motivo: "No se pudo apartar ese tiempo. Todo quedó como estaba: inténtalo de nuevo." };
+        const sinApartar = conPunto(quitados.map((b) => rangoBloqueo(b, corredor.zona_horaria)).join("; "));
+        return { ok: false, motivo: `No se pudo apartar ese tiempo, y esto que tenías quedó sin apartar: ${sinApartar} Vuelve a apartarlo.` };
+      }
       nuevos = r.ids;
     }
     revalidatePath("/panel/agenda");
     revalidatePath("/panel");
     const ya = revisado.apartados.length - nuevos.length;
-    return { ok: true, texto: `${resumenGuardado(nuevos.length, quitados.length)}${ya > 0 ? ` (${ya === 1 ? "uno ya estaba apartado" : `${ya} ya estaban apartados`})` : ""}`, ids: nuevos, quitados };
+    const hecho = nuevos.length + quitados.length > 0 || !ya ? resumenGuardado(nuevos.length, quitados.length) : "";
+    const repetidos = ya > 0 ? (!hecho ? "Eso ya estaba apartado." : ya === 1 ? "Uno ya estaba apartado." : `${ya} ya estaban apartados.`) : "";
+    return { ok: true, texto: [hecho, repetidos].filter(Boolean).join(" "), ids: nuevos, quitados };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_guardar_apartado", corredorId: corredor.id, error: errorSeguro(e) }));
     return { ok: false, motivo: "No se pudo apartar ese tiempo. Inténtalo de nuevo." };
@@ -192,20 +212,22 @@ export async function deshacerApartadosPanel(idsCrudos: unknown, restaurarCrudos
   const restaurar = (Array.isArray(restaurarCrudos) ? restaurarCrudos : [])
     .slice(0, 40)
     .map((b) => b as { inicio?: unknown; fin?: unknown; motivo?: unknown })
-    .filter((b) => typeof b?.inicio === "string" && typeof b?.fin === "string" && Date.parse(b.inicio) < Date.parse(b.fin) && Date.parse(b.fin) > ahora && Date.parse(b.fin) - Date.parse(b.inicio) <= 100 * 86_400_000)
+    .filter((b) => typeof b?.inicio === "string" && typeof b?.fin === "string" && Date.parse(b.inicio) < Date.parse(b.fin) && Date.parse(b.fin) > ahora)
     .map((b) => ({ inicio: new Date(b.inicio as string).toISOString(), fin: new Date(b.fin as string).toISOString(), motivo: textoLimpio(b.motivo, 120) || null }));
   if (!ids.length && !restaurar.length) return { ok: false, motivo: "No hay nada que deshacer." };
   try {
     if (ids.length) {
       const { error } = await supabase.from("bloqueos_agenda").delete().eq("corredor_id", corredor.id).in("id", ids);
-      if (error) return { ok: false, motivo: "No pude deshacerlo. Quítalo abajo, en Tiempo apartado." };
+      if (error) return { ok: false, motivo: "No pude deshacerlo. Quítalo de la lista de lo apartado." };
     }
-    if (restaurar.length) await guardarBloqueos(supabase, corredor.id, restaurar);
+    if (restaurar.length && !(await guardarBloqueos(supabase, corredor.id, restaurar)).ok) {
+      return { ok: false, motivo: `${ids.length ? "Quité lo nuevo, pero no" : "No"} pude volver a poner lo que quitaste. Inténtalo de nuevo.` };
+    }
     revalidatePath("/panel/agenda");
     revalidatePath("/panel");
     return { ok: true, texto: "Listo, lo dejé como estaba." };
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_deshacer_apartado", corredorId: corredor.id, error: errorSeguro(e) }));
-    return { ok: false, motivo: "No pude deshacerlo. Quítalo abajo, en Tiempo apartado." };
+    return { ok: false, motivo: "No pude deshacerlo. Quítalo de la lista de lo apartado." };
   }
 }

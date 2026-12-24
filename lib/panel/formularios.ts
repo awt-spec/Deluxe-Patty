@@ -1,5 +1,5 @@
-import { aUtc, minutosDe, type FechaLocal } from "../agenda/tiempo";
-import { leerCifra, leerPorcentaje } from "../crm/dinero";
+import { precioIncreible } from "../crm/cierre";
+import { NO_ENTENDI_MONTO, centavos, cifraAmbigua, leerCifra } from "../crm/dinero";
 import { LIMITES, limpiarTexto, textoLibre } from "./texto-libre";
 import { zonaParaGuardar } from "../sitio/ubicacion";
 import type { Foto } from "../datos/tipos";
@@ -70,6 +70,38 @@ function uno<T extends string>(valor: string, permitidos: readonly T[]): T | nul
   return (permitidos as readonly string[]).includes(valor) ? (valor as T) : null;
 }
 
+/**
+ * El precio de una casa, con las mismas reglas que un cierre: lo que no se entiende, lo que se puede leer de dos formas
+ * ("1,250") y lo que no puede ser ("1" en una venta) no se guarda y se dice qué se entendió, porque es la cifra que la
+ * asistente les da a los clientes. Vacío → null (sin precio publicado). La pantalla la puede usar mientras se escribe:
+ * si sale bien, "Así quedará" es `precio(valor, moneda)` de lib/formato.ts; si no, el motivo.
+ */
+export function leerPrecioCasa(escrito: string, moneda: DatosPropiedad["moneda"], operacion: DatosPropiedad["operacion"]): Validado<number | null> {
+  if (cifraAmbigua(escrito)) {
+    const [a, b] = escrito.replace(/[^\d,]/g, "").split(",");
+    const conDecimales = String(Number(`${a}.${b}`)).replace(".", ",");
+    // Con una sola cifra antes de la coma casi siempre son miles de dólares ("1,250" = 1.250.000).
+    const ejemplo = a.length === 1 ? `${a}${b} o ${a}.${b}.000` : `${a}${b} o ${a}.${b}`;
+    return { ok: false, motivo: `Revisa el precio: «${escrito.trim()}» puede ser ${conDecimales} o ${a}.${b}. Escríbelo completo y sin la coma, por ejemplo ${ejemplo}.` };
+  }
+  const n = leerCifra(escrito);
+  if (n === null) return { ok: true, valor: null };
+  if (n === "invalido") return { ok: false, motivo: `Revisa el precio. ${NO_ENTENDI_MONTO}` };
+  if (n === 0) return { ok: false, motivo: "El precio no puede ser cero: déjalo vacío si no se publica." };
+  const increible = precioIncreible(n, moneda, { operacion });
+  if (increible) return { ok: false, motivo: `Revisa el precio. ${increible}` };
+  return { ok: true, valor: centavos(n) };
+}
+
+/** Las medidas de la casa y lo más que se acepta: lo que cabe en la base y todavía se cree (un hotel, una finca grande). */
+const MEDIDAS = {
+  habitaciones: { nombre: "los cuartos", maximo: 500 },
+  banos: { nombre: "los baños", maximo: 99 },
+  m2_construccion: { nombre: "los m² de construcción", maximo: 1_000_000 },
+  m2_terreno: { nombre: "los m² de terreno", maximo: 1_000_000_000 },
+} as const;
+const conMiles = (n: number) => String(n).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
 export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
   const codigo = texto(f, "codigo").toUpperCase().replace(/\s+/g, "-");
   const titulo = texto(f, "titulo");
@@ -87,25 +119,20 @@ export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
   const estado = uno(texto(f, "estado") || "activa", ESTADOS);
   if (!tipo || !operacion || !moneda || !estado) return { ok: false, motivo: "Revisa el tipo, la operación y el estado." };
 
+  const precio = leerPrecioCasa(texto(f, "precio"), moneda, operacion);
+  if (!precio.ok) return precio;
   const numeros: Record<string, number | null> = {};
-  const nombres: Record<string, string> = {
-    precio: "el precio",
-    habitaciones: "las habitaciones",
-    banos: "los baños",
-    m2_construccion: "los m² de construcción",
-    m2_terreno: "los m² de terreno",
-  };
-  for (const [k, nombre] of Object.entries(nombres)) {
+  for (const [k, { nombre, maximo }] of Object.entries(MEDIDAS)) {
     const n = leerNumero(texto(f, k));
     if (n === "invalido") return { ok: false, motivo: `Revisa ${nombre}: escribe solo el número.` };
+    if (n !== null && n > maximo) return { ok: false, motivo: `Revisa ${nombre}: entendí ${conMiles(n)} y lo más que se puede guardar es ${conMiles(maximo)}.` };
     numeros[k] = n;
   }
-  if (numeros.precio === 0) return { ok: false, motivo: "El precio no puede ser cero: déjalo vacío si no se publica." };
   if (numeros.habitaciones !== null && !Number.isInteger(numeros.habitaciones)) {
-    return { ok: false, motivo: "Las habitaciones van sin decimales." };
+    return { ok: false, motivo: "Los cuartos van sin decimales." };
   }
   if (numeros.banos !== null && !Number.isInteger(numeros.banos * 2)) {
-    return { ok: false, motivo: "Los baños van enteros o con medio (por ejemplo 2,5)." };
+    return { ok: false, motivo: "Los baños van enteros o con medio (por ejemplo 2½)." };
   }
   for (const k of ["m2_construccion", "m2_terreno"]) if (numeros[k] === 0) numeros[k] = null;
 
@@ -121,7 +148,7 @@ export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
       titulo,
       tipo,
       operacion,
-      precio: numeros.precio,
+      precio: precio.valor,
       moneda,
       provincia: opcional(f, "provincia"),
       canton: opcional(f, "canton"),
@@ -174,19 +201,6 @@ export function agregarFotos(fotos: Foto[], urls: string[]): Foto[] {
   );
 }
 
-export function moverFoto(fotos: Foto[], url: string, accion: "principal" | "subir" | "bajar" | "quitar"): Foto[] {
-  const lista = ordenarFotos(fotos);
-  const i = lista.findIndex((f) => f.url === url);
-  if (i < 0) return lista;
-  if (accion === "quitar") lista.splice(i, 1);
-  else {
-    const destino = accion === "principal" ? 0 : accion === "subir" ? Math.max(0, i - 1) : Math.min(lista.length - 1, i + 1);
-    const [foto] = lista.splice(i, 1);
-    lista.splice(destino, 0, foto);
-  }
-  return lista.map((f, n) => ({ ...f, orden: n + 1 }));
-}
-
 /** Ruta de una foto original en el bucket: siempre dentro de la carpeta del corredor y la propiedad. */
 export function rutaFotoOriginal(propiedadId: string, nombreArchivo: string, ahora = Date.now()): string {
   const extension = /\.(jpe?g|png|webp|heic)$/i.exec(nombreArchivo)?.[1]?.toLowerCase().replace("jpeg", "jpg") ?? "jpg";
@@ -199,7 +213,7 @@ export function rutaDePropiedad(ruta: string, propiedadId: string): boolean {
   return new RegExp(`^${propiedadId}/originales/[0-9]+-[a-z0-9]+\\.(jpg|png|webp|heic)$`).test(ruta);
 }
 
-// --- Horario y bloqueos ----------------------------------------------------------------------------
+// --- Horario ----------------------------------------------------------------------------
 
 export const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -207,56 +221,6 @@ export interface Franja {
   dia_semana: number;
   hora_inicio: string;
   hora_fin: string;
-}
-
-const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-export function leerFranja(f: Campos, existentes: Franja[]): Validado<Franja> {
-  const dia = Number(texto(f, "dia"));
-  const inicio = texto(f, "desde");
-  const fin = texto(f, "hasta");
-  if (!Number.isInteger(dia) || dia < 0 || dia > 6) return { ok: false, motivo: "Elige el día." };
-  if (!HORA.test(inicio) || !HORA.test(fin)) return { ok: false, motivo: "Revisa las horas." };
-  if (minutosDe(fin) <= minutosDe(inicio)) return { ok: false, motivo: "La hora de fin tiene que ser después del inicio." };
-  const choca = existentes.some(
-    (e) => e.dia_semana === dia && minutosDe(inicio) < minutosDe(e.hora_fin) && minutosDe(e.hora_inicio) < minutosDe(fin),
-  );
-  if (choca) return { ok: false, motivo: `Esa franja se encima con otra del ${DIAS_SEMANA[dia].toLowerCase()}.` };
-  return { ok: true, valor: { dia_semana: dia, hora_inicio: inicio, hora_fin: fin } };
-}
-
-function fechaDe(valor: string): FechaLocal | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
-  if (!m) return null;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  if (d.getUTCMonth() + 1 !== Number(m[2])) return null;
-  return { anio: Number(m[1]), mes: Number(m[2]), dia: Number(m[3]), diaSemana: d.getUTCDay() };
-}
-
-/**
- * Un bloqueo de la agenda en hora local del corredor. Sin horas, bloquea los días completos
- * (del inicio del primer día al final del último).
- */
-export function leerBloqueo(
-  f: Campos,
-  zona: string,
-  ahora: Date,
-): Validado<{ inicio: Date; fin: Date; motivo: string | null }> {
-  const desde = fechaDe(texto(f, "fecha_desde"));
-  const hasta = fechaDe(texto(f, "fecha_hasta") || texto(f, "fecha_desde"));
-  if (!desde || !hasta) return { ok: false, motivo: "Revisa las fechas." };
-  const horaDesde = texto(f, "hora_desde");
-  const horaHasta = texto(f, "hora_hasta");
-  if ((horaDesde && !HORA.test(horaDesde)) || (horaHasta && !HORA.test(horaHasta))) {
-    return { ok: false, motivo: "Revisa las horas." };
-  }
-  const inicio = aUtc(desde, horaDesde ? minutosDe(horaDesde) : 0, zona);
-  const fin = aUtc(hasta, horaHasta ? minutosDe(horaHasta) : 24 * 60, zona);
-  if (fin <= inicio) return { ok: false, motivo: "El final tiene que ser después del inicio." };
-  if (fin <= ahora) return { ok: false, motivo: "Ese bloqueo ya pasó." };
-  const motivo = textoLibre(texto(f, "motivo"), LIMITES.motivo, "El motivo");
-  if (!motivo.ok) return motivo;
-  return { ok: true, valor: { inicio, fin, motivo: motivo.valor } };
 }
 
 // --- Corredores conocidos ----------------------------------------------------------------------------
@@ -277,6 +241,14 @@ export interface CorredorConocido {
   empresa: string | null;
 }
 
+/** Lo que va pegado al teléfono, sin coma de por medio: «María Solís 8888-1234 RE/MAX» trae también su nombre y su empresa. */
+const juntoAlTelefono = (p: string) =>
+  p
+    .split(/[+(]*\d(?:[\d\s().+-]*\d)?/)
+    .map((x) => x.replace(/(^|[^\p{L}])(?:tel(?:[eé]fono)?|cel(?:ular)?|m[oó]vil|whatsapp)(?!\p{L})\.?/giu, "$1 "))
+    .map((x) => x.replace(/\s+/g, " ").replace(/^[\s:·/-]+|[\s:·/-]+$/g, "").replace(/^\((.*)\)$/, "$1"))
+    .filter(Boolean);
+
 /**
  * Lista pegada, uno por línea: "Nombre, teléfono, empresa" en cualquier orden (el teléfono se
  * reconoce por sus dígitos). Devuelve los válidos y las líneas que no se entendieron.
@@ -293,8 +265,10 @@ export function leerCorredoresConocidos(texto: string): { corredores: CorredorCo
     for (const p of partes) {
       // Con tres dígitos o más es un intento de teléfono (RE/MAX o "Casa 2" no lo son).
       if ((p.match(/\d/g) ?? []).length < 3) otras.push(p);
-      else if (!telefono && normalizarTelefono(p)) telefono = normalizarTelefono(p);
-      else telefonoMalo = true;
+      else if (!telefono && normalizarTelefono(p)) {
+        telefono = normalizarTelefono(p);
+        otras.push(...juntoAlTelefono(p));
+      } else telefonoMalo = true;
     }
     const [nombre = null, empresa = null] = otras;
     if (telefonoMalo || (!telefono && !nombre)) {
@@ -309,99 +283,9 @@ export function leerCorredoresConocidos(texto: string): { corredores: CorredorCo
   return { corredores, ignoradas };
 }
 
-// --- Horario sencillo: mañana y tarde por día ---------------------------------------------------
+// --- El horario de siempre: mañana y tarde ---------------------------------------------------
 
 export const TURNOS = {
-  manana: { hora_inicio: "08:00", hora_fin: "12:00", nombre: "Mañana" },
-  tarde: { hora_inicio: "13:00", hora_fin: "17:00", nombre: "Tarde" },
+  manana: { hora_inicio: "08:00", hora_fin: "12:00" },
+  tarde: { hora_inicio: "13:00", hora_fin: "17:00" },
 } as const;
-
-/** Qué turnos tiene un día según sus franjas: mañana si atiende antes de las 12, tarde si después de la 1. */
-export function turnosDelDia(franjas: Franja[], dia: number): { manana: boolean; tarde: boolean } {
-  const delDia = franjas.filter((f) => f.dia_semana === dia);
-  return {
-    manana: delDia.some((f) => minutosDe(f.hora_inicio) < 12 * 60),
-    tarde: delDia.some((f) => minutosDe(f.hora_fin) > 13 * 60),
-  };
-}
-
-/** Franjas exactas de lo que se marcó (casillas m<día> y t<día>). */
-export function franjasDeTurnos(f: Campos): Franja[] {
-  const franjas: Franja[] = [];
-  for (let d = 0; d < 7; d++) {
-    if (f.get(`m${d}`) === "on") franjas.push({ dia_semana: d, hora_inicio: TURNOS.manana.hora_inicio, hora_fin: TURNOS.manana.hora_fin });
-    if (f.get(`t${d}`) === "on") franjas.push({ dia_semana: d, hora_inicio: TURNOS.tarde.hora_inicio, hora_fin: TURNOS.tarde.hora_fin });
-  }
-  return franjas;
-}
-
-/** Si las franjas de un día son exactamente los turnos de siempre (para no pisar horas especiales sin avisar). */
-export function esHorarioSencillo(franjas: Franja[]): boolean {
-  const corta = (h: string) => h.slice(0, 5);
-  return franjas.every((f) =>
-    Object.values(TURNOS).some((t) => corta(f.hora_inicio) === t.hora_inicio && corta(f.hora_fin) === t.hora_fin),
-  );
-}
-
-// --- Ajustes del corredor ------------------------------------------------------------------------
-
-export interface DatosAjustes {
-  tono: string;
-  reglas_escalamiento: string[];
-  hora_plan_dia: string;
-  respuesta_automatica: boolean;
-  zonas_e24: string[];
-  precio_busqueda_min: number | null;
-  precio_busqueda_max: number | null;
-  nombre_asistente: string;
-  comision_pct: number;
-}
-
-/**
- * Ajustes del panel, con los errores por columna (una guía que guarda un solo campo solo mira el suyo).
- * Vacío no es lo mismo que cero: comisión vacía → 5, "0" → 0; precio vacío → sin tope.
- */
-export function leerAjustes(f: Campos): { valores: DatosAjustes; errores: Partial<Record<keyof DatosAjustes, string>> } {
-  const errores: Partial<Record<keyof DatosAjustes, string>> = {};
-  const lineas = (k: string) =>
-    texto(f, k)
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-  const tono = textoLibre(texto(f, "tono"), LIMITES.tono, "El tono");
-  if (!tono.ok) errores.tono = tono.motivo;
-  const reglas = lineas("reglas");
-  if (reglas.length > LIMITES.reglas) errores.reglas_escalamiento = `Son muchos temas: hasta ${LIMITES.reglas}, uno por línea.`;
-  else if (reglas.some((r) => r.length > LIMITES.regla)) errores.reglas_escalamiento = `Cada tema va en una línea de hasta ${LIMITES.regla} letras.`;
-  const hora = texto(f, "hora_plan") || "07:00";
-  if (!HORA.test(hora.slice(0, 5))) errores.hora_plan_dia = "Revisa la hora del plan del día (por ejemplo 07:00).";
-  const zonas = lineas("zonas_e24");
-  if (zonas.length > 40 || zonas.some((z) => z.length > 120)) errores.zonas_e24 = "Revisa las zonas de Encuentra24: una por línea.";
-  const precio = (k: string) => {
-    const n = leerCifra(texto(f, k));
-    if (n === "invalido") {
-      errores.precio_busqueda_min = "Revisa los precios de la búsqueda de dueños: escribe solo el número, por ejemplo 250000.";
-      return null;
-    }
-    return n;
-  };
-  const min = precio("precio_min");
-  const max = precio("precio_max");
-  if (min !== null && max !== null && min > max) errores.precio_busqueda_min = "El precio mínimo de la búsqueda no puede ser mayor que el máximo.";
-  const comision = leerPorcentaje(texto(f, "comision_pct"));
-  if (!comision.ok) errores.comision_pct = comision.motivo;
-  return {
-    valores: {
-      tono: tono.ok ? (tono.valor ?? "") : "",
-      reglas_escalamiento: reglas,
-      hora_plan_dia: hora.slice(0, 5),
-      respuesta_automatica: f.get("respuesta_automatica") === "on",
-      zonas_e24: zonas,
-      precio_busqueda_min: min,
-      precio_busqueda_max: max,
-      nombre_asistente: texto(f, "nombre_asistente").slice(0, 40) || "Patty",
-      comision_pct: comision.ok ? comision.valor : 5,
-    },
-    errores,
-  };
-}

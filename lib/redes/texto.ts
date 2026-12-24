@@ -1,5 +1,6 @@
 import type { Propiedad } from "../datos/tipos";
 import { precio, textoBanos } from "../formato";
+import { miles } from "../panel/formato-panel";
 
 // Texto para acompañar la imagen en redes. Lo arma el código con los datos de la casa (nunca el modelo):
 // así no se inventa ninguna cifra.
@@ -34,7 +35,7 @@ export function datosCortos(p: Pick<DatosCasa, "habitaciones" | "banos" | "m2_co
   return [
     p.habitaciones ? `${p.habitaciones} ${p.habitaciones === 1 ? "habitación" : "habitaciones"}` : null,
     p.banos ? textoBanos(p.banos) : null,
-    p.m2_construccion ? `${Number(p.m2_construccion).toLocaleString("es-CR")} m²` : p.m2_terreno ? `${Number(p.m2_terreno).toLocaleString("es-CR")} m² de terreno` : null,
+    p.m2_construccion ? `${miles(Number(p.m2_construccion))} m²` : p.m2_terreno ? `${miles(Number(p.m2_terreno))} m² de terreno` : null,
   ].filter((x): x is string => !!x);
 }
 
@@ -65,4 +66,22 @@ export function textoPublicacion(p: DatosCasa, contacto: { nombre: string; whats
       .join(" "),
   ];
   return lineas.filter((l) => l !== null).join("\n");
+}
+
+/** Más o menos lo que Instagram muestra de un texto antes de «más». */
+export const LETRAS_A_LA_VISTA = 125;
+
+/** Lo que se lee sin tocar «más», cortado en una palabra. */
+export function inicioDelTexto(texto: string): { inicio: string; hayMas: boolean } {
+  const limpio = texto.trim();
+  if (limpio.length <= LETRAS_A_LA_VISTA) return { inicio: limpio, hayMas: false };
+  // Por letras enteras: un emoji ocupa dos lugares y no se parte por la mitad.
+  let corte = "";
+  for (const letra of limpio) {
+    if (corte.length + letra.length > LETRAS_A_LA_VISTA) break;
+    corte += letra;
+  }
+  if (/\s/.test(limpio[corte.length])) return { inicio: corte, hayMas: true };
+  const enPalabra = corte.replace(/\s+\S*$/, "");
+  return { inicio: enPalabra || corte, hayMas: true };
 }

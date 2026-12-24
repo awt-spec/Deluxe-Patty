@@ -1,6 +1,5 @@
-import { Esqueleto } from "../esqueleto";
+import { Cargando } from "../ui/piezas";
 
-// En un grupo de rutas para no envolver las páginas [id] (ver app/panel/not-found.tsx).
-export default function Cargando() {
-  return <Esqueleto />;
+export default function CargandoInicio() {
+  return <Cargando cifras={4} tarjetas={2} />;
 }

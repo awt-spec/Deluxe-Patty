@@ -1,147 +1,117 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { esSuperadmin } from "@/lib/admin/superadmin";
-import { sesionConCorredor } from "@/lib/panel/sesion";
-import { datosPuesta, estadoPuesta } from "@/lib/panel/puesta";
-import { elegirCorredor, salir } from "../acciones";
-import {
-  IconoAjustes,
-  IconoAnuncio,
-  IconoCheck,
-  IconoFlecha,
-  IconoIdea,
-  IconoLlave,
-  IconoMegafono,
-  IconoChats,
-  IconoProbar,
-  IconoResumen,
-  IconoSalir,
-} from "../iconos";
-import { NOMBRE_CEREBRO } from "../cerebro/nombre";
-import { EncabezadoPagina } from "../piezas";
-import { EnergiaTarjeta } from "../energia";
 import { energiaDelCorredor } from "@/lib/panel/energia";
+import { datosPuesta, estadoPuesta } from "@/lib/panel/puesta";
+import { sesionConCorredor } from "@/lib/panel/sesion";
+import { elegirCorredor, salir } from "../acciones";
+import { BotonEnviar } from "../boton-enviar";
+import { EnergiaTarjeta } from "../energia";
+import { IconoAsistente, IconoCheck, IconoFlecha, IconoLlave, IconoSalir } from "../iconos";
+import { Contador, ResumenDeHoy } from "../ui/contadores";
+import { BotonEnlace, CajaIcono, Cabecera, Fila, Lista, Pagina, Rejilla, Tarjeta } from "../ui/piezas";
+import { GRUPOS_SECCIONES } from "../ui/secciones";
+import "./mas.css";
 
-// Lo que no se usa todos los días. Lo que ya tiene su pestaña (agenda, horario, clientes) no se repite aquí.
-const GRUPOS = [
-  [
-    { ruta: "/panel/patty", Icono: IconoChats, nombre: "Patty · IA", detalle: "Tu asistente: pregúntale o mándale fotos y PDF" },
-    { ruta: "/panel/negocio", Icono: IconoResumen, nombre: "Cómo va el negocio", detalle: "Lo ganado, de dónde vienen y por qué se pierden" },
-    { ruta: "/panel/cerebro", Icono: IconoIdea, nombre: NOMBRE_CEREBRO, detalle: "Lo que sabe, cómo contesta y lo que necesita de ti" },
-  ],
-  [
-    { ruta: "/panel/redes", Icono: IconoMegafono, nombre: "Redes sociales", detalle: "Mejora tus posts, planea pautas y la estrategia de cada casa" },
-    { ruta: "/panel/duenos", Icono: IconoLlave, nombre: "Dueños directos", detalle: "Casas que venden sus dueños" },
-    { ruta: "/panel/anuncios", Icono: IconoAnuncio, nombre: "Anuncios", detalle: "Tus anuncios de Encuentra24" },
-  ],
-  [
-    { ruta: "/panel/probar", Icono: IconoProbar, nombre: "Probar la asistente", detalle: "Escríbele como un cliente" },
-    { ruta: "/panel/ajustes", Icono: IconoAjustes, nombre: "Ajustes", detalle: "Cómo contesta la asistente" },
-  ],
-];
+export const metadata: Metadata = { title: "Todo" };
 
-export default async function Mas() {
+/** Todas las secciones, para el teléfono (☰): los mismos grupos y números del menú de la computadora, la energía y la cuenta. En el
+    teléfono son botones con su dibujo, para que quepan sin bajar. */
+export default async function Todo() {
   const { supabase, corredor, corredores, usuario } = await sesionConCorredor();
+  const asistente = corredor.nombre_asistente ?? "Patty";
   const [superadmin, puesta, energia] = await Promise.all([
     esSuperadmin(usuario),
     datosPuesta(supabase, corredor).then(estadoPuesta),
     energiaDelCorredor(corredor.id),
   ]);
+  const flecha = <IconoFlecha tamano={18} />;
+  const empezar = (
+    <Tarjeta sinRelleno>
+      <Lista>
+        <Fila
+          href="/panel/empezar"
+          izquierda={<CajaIcono Icono={IconoCheck} tono="verde" />}
+          titulo="Puesta en marcha"
+          detalle={puesta.completa ? "Solo falta Google, que es opcional" : `${puesta.listos} de ${puesta.total} listos: termina de preparar a ${asistente}`}
+          derecha={flecha}
+          dataPatty="mas-empezar"
+        />
+      </Lista>
+    </Tarjeta>
+  );
   return (
-    <>
-      <EncabezadoPagina titulo="Más" apoyo="Lo que no usas todos los días: herramientas, ajustes y tu cuenta." atras={{ href: "/panel", texto: "Inicio" }} />
-      {/* Sigue visible mientras falte algo, también Google: el paso 6 manda de vuelta aquí. */}
-      {(!puesta.completa || !puesta.hechos.includes("google")) && (
-        <ul className="opciones" style={{ marginBottom: 18 }}>
-          <li>
-            <Link href="/panel/empezar" data-patty="mas-empezar">
-              <span className="opcion-icono">
-                <IconoCheck />
-              </span>
-              <span className="opcion-texto">
-                Puesta en marcha
-                <span className="suave">
-                  {puesta.listos} de {puesta.total} listos: termina de preparar a {corredor.nombre_asistente ?? "Patty"}
-                </span>
-              </span>
-              <span className="opcion-flecha">
-                <IconoFlecha tamano={20} />
-              </span>
-            </Link>
-          </li>
-        </ul>
-      )}
-
-      <div style={{ marginBottom: 18 }}>
-        <EnergiaTarjeta estado={energia} asistente={corredor.nombre_asistente} />
-      </div>
-
-      <nav aria-label="Más opciones" className="mas-grupos">
-        {GRUPOS.map((grupo, i) => (
-          <ul key={i} className="opciones">
-            {grupo.map((o) => (
-              <li key={o.ruta}>
-                <Link href={o.ruta} data-patty={`mas-${o.ruta.split("/").pop()}`}>
-                  <span className="opcion-icono">
-                    <o.Icono />
-                  </span>
-                  <span className="opcion-texto">
-                    {o.nombre}
-                    <span className="suave">{o.detalle}</span>
-                  </span>
-                  <span className="opcion-flecha">
-                    <IconoFlecha tamano={20} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+    <Pagina>
+      <Cabecera titulo="Todo" apoyo={<ResumenDeHoy />} />
+      {!puesta.completa && empezar}
+      <Rejilla columnas="2" igual>
+        {GRUPOS_SECCIONES.map((g) => (
+          <Tarjeta key={g.titulo} titulo={g.titulo} className="u-todo-grupo" sinRelleno>
+            <Lista>
+              {g.secciones.map((s) => (
+                <Fila
+                  key={s.clave}
+                  href={s.ruta}
+                  izquierda={<CajaIcono Icono={s.Icono} />}
+                  titulo={s.nombre}
+                  detalle={s.detalle}
+                  derecha={
+                    <>
+                      <Contador clave={s.clave} className="u-chip u-todo-numero" suave="u-todo-dato" conPalabras />
+                      {flecha}
+                    </>
+                  }
+                  dataPatty={`mas-${s.ruta.split("/").pop()}`}
+                />
+              ))}
+              {g.titulo === "Tu día" && (
+                <Fila href="/panel/patty" izquierda={<CajaIcono Icono={IconoAsistente} tono="verde" />} titulo={`Hablar con ${asistente}`} detalle="Pregúntale o mándale fotos y PDF" derecha={flecha} dataPatty="mas-patty" />
+              )}
+            </Lista>
+          </Tarjeta>
         ))}
-      </nav>
 
-      {superadmin && (
-        <ul className="opciones" style={{ marginTop: 18 }}>
-          <li>
-            <Link href="/admin">
-              <span className="opcion-icono">
-                <IconoLlave />
-              </span>
-              <span className="opcion-texto">
-                Superadministrador
-                <span className="suave">Gasto de IA y topes de todos los corredores</span>
-              </span>
-              <span className="opcion-flecha">
-                <IconoFlecha tamano={20} />
-              </span>
-            </Link>
-          </li>
-        </ul>
-      )}
+        <EnergiaTarjeta estado={energia} asistente={corredor.nombre_asistente} />
 
-      {corredores.length > 1 && (
-        <form action={elegirCorredor} className="pila tarjeta" style={{ marginTop: 18 }}>
-          <label htmlFor="corredor">Corredor (soporte)</label>
-          <select id="corredor" name="corredor" defaultValue={corredor.id}>
-            {corredores.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-          <button type="submit">Ver</button>
-        </form>
-      )}
-
-      <form action={salir} className="opciones">
-        <button type="submit" className="opcion-salir">
-          <span className="opcion-icono">
-            <IconoSalir />
-          </span>
-          <span className="opcion-texto">
-            Salir
-            {usuario.email && <span className="suave">{usuario.email}</span>}
-          </span>
-        </button>
-      </form>
-    </>
+        <Tarjeta titulo="Tu cuenta" apoyo={usuario.email ?? undefined}>
+          {corredores.length > 1 && (
+            <form action={elegirCorredor} className="u-todo-corredor">
+              <label className="u-campo-nombre" htmlFor="corredor">
+                Ver la cuenta de otro corredor
+              </label>
+              <span>
+                <select id="corredor" name="corredor" defaultValue={corredor.id} className="u-entrada">
+                  {corredores.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+                <BotonEnviar className="u-boton" texto="Ver" pendiente="Abriendo…" />
+              </span>
+            </form>
+          )}
+          <div className="u-todo-botones">
+            {superadmin && (
+              <BotonEnlace href="/admin" Icono={IconoLlave}>
+                Administración
+              </BotonEnlace>
+            )}
+            <form action={salir}>
+              <BotonEnviar
+                className="u-boton"
+                texto={
+                  <>
+                    <IconoSalir tamano={18} /> Salir
+                  </>
+                }
+                pendiente="Saliendo…"
+              />
+            </form>
+          </div>
+        </Tarjeta>
+      </Rejilla>
+      {/* Con solo Google por conectar (opcional) va al final: no le quita el lugar a las secciones. */}
+      {puesta.completa && !puesta.hechos.includes("google") && empezar}
+    </Pagina>
   );
 }

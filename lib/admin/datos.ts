@@ -1,4 +1,5 @@
 import "server-only";
+import { ID_DEMO } from "@/lib/panel/demo/tiempo";
 import { diagnosticoFotosSitio } from "@/lib/sitio/fotos";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -79,7 +80,8 @@ export async function cargarCorredores(db: SupabaseClient, soloId?: string): Pro
   const usoDe = (filas: FilaUso[] | null, c: CorredorAdmin, clave: "dia" | "mes") => {
     const hoy = fechaEn(c.zona_horaria);
     const buscado = clave === "dia" ? hoy : `${hoy.slice(0, 7)}-01`;
-    const f = (filas ?? []).find((x) => x.corredor_id === c.id && x[clave] === buscado);
+    // El uso de la demo es inventado (lib/panel/demo/negocio.ts) y ahí la IA no se llama: aquí solo cuenta lo que se paga.
+    const f = c.id === ID_DEMO ? undefined : (filas ?? []).find((x) => x.corredor_id === c.id && x[clave] === buscado);
     const uso: UsoIA = {
       costoClaude: Number(f?.costo_claude_usd ?? 0),
       costoImagenes: Number(f?.costo_imagenes_usd ?? 0),

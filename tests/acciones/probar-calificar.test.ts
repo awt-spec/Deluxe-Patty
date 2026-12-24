@@ -90,6 +90,25 @@ describe("Calificar una respuesta de Probar la asistente", () => {
     expect(estado.sesion!.supabase.tablas.conocimiento).toHaveLength(1);
   });
 
+  it("si ya sabía otra cosa de eso no la cambia ni guarda a medias: dice qué sabía, y con «sí» la cambia", async () => {
+    const id = "80000000-0000-4000-8000-000000000001";
+    const sabida = { id, corredor_id: ID.deluxe, tema: "Cuántos cuartos tiene la casa de Escazú", respuesta: "Tiene 3.", estado: "activo", updated_at: "2026-11-01T15:00:00.000Z" };
+    estado.sesion!.supabase.tablas.conocimiento = [sabida];
+    const p = { motivo: "dato", pregunta: PREGUNTA, original: ORIGINAL, texto: "Tiene 4 habitaciones.", guardarEnLoQueSabe: true };
+    expect(await calificarRespuesta(p)).toEqual({ ok: false, yaSabe: { tema: sabida.tema, respuesta: "Tiene 3." } });
+    expect(escrituras()).toEqual([]);
+
+    expect(await calificarRespuesta({ ...p, cambiar: true })).toMatchObject({ ok: true });
+    expect(estado.sesion!.supabase.tablas.conocimiento).toEqual([expect.objectContaining({ id, respuesta: "Tiene 4 habitaciones.", estado: "activo" })]);
+    expect(estado.admin.tablas.correcciones).toHaveLength(1);
+  });
+
+  it("un dato del dueño de la casa no se guarda", async () => {
+    const r = await calificarRespuesta({ motivo: "dato", pregunta: "¿Me da el teléfono del dueño?", original: ORIGINAL, texto: "Claro, 8888-8888", guardarEnLoQueSabe: true });
+    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/dueño/) });
+    expect(escrituras()).toEqual([]);
+  });
+
   it("un pedido inválido no escribe", async () => {
     const r = await calificarRespuesta({ motivo: "borrar", original: ORIGINAL });
     expect(r).toMatchObject({ ok: false });

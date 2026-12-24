@@ -1,4 +1,5 @@
 import { numeroBanos } from "../formato";
+import { miles } from "../panel/formato-panel";
 import { cifrasInventadas } from "./cifras";
 import type { DatosVideo, Escena, TipoEscena } from "./video";
 
@@ -289,6 +290,19 @@ export function acentoSobreFoto(principal: string): string {
   return contraste(hexARgb(principal), peorFondo(SCRIM_ACENTO)) >= 3 ? principal : "#FFFFFF";
 }
 
+/**
+ * Un color de la marca para escribir sobre un fondo claro: si no se lee (3:1 en letra grande, 4,5:1 en la chica), se oscurece lo justo
+ * con el oscuro de la misma marca.
+ */
+export function legibleSobre(color: string, fondo: string, oscuro: string, minimo: number): string {
+  const [de, a, f] = [color, oscuro, fondo].map(hexARgb);
+  for (let t = 0; t < 1; t += 0.05) {
+    const c = de.map((v, i) => Math.round(v + (a[i] - v) * t)) as [number, number, number];
+    if (contraste(c, f) >= minimo) return t === 0 ? color : `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return oscuro;
+}
+
 /** Texto sobre un fondo de color: el oscuro de la marca o blanco, el que más se lea. */
 export function textoSobre(fondo: string, oscuro: string): string {
   const f = hexARgb(fondo);
@@ -297,12 +311,10 @@ export function textoSobre(fondo: string, oscuro: string): string {
 
 // --- Datos con cifra -------------------------------------------------------------------------------
 
-/**
- * "1 250" o "3½": como se escribe en Costa Rica. Con `decimales` 1 es la cifra de los baños (medio baño = ½).
- */
+/** "1.250" o "3½": como se escribe en Costa Rica. Con `decimales` 1 es la cifra de los baños (medio baño = ½). */
 export function formatoCifra(valor: number, decimales: number): string {
   if (decimales === 1) return numeroBanos(valor);
-  return valor.toLocaleString("es-CR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+  return miles(valor, decimales);
 }
 
 /** La cifra mientras cuenta (de 0 a su valor, con curva) y exacta al terminar. */

@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { textoEco, textoLimpio } from "@/lib/agenda/apartar-ia";
 import { cambiosDeEtapa, validarOfertaCon } from "@/lib/crm/cierre";
-import { textoPromedioDias } from "@/lib/crm/textos-negocio";
 import { diaEn, fechaCortaEn } from "@/lib/formato";
 import { sinAviso } from "@/lib/panel/aviso-url";
-import { textoDiaVacio } from "@/lib/panel/movil";
 import { claveEnvio, leerEnvio, reclamarEnvio } from "@/lib/panel/una-vez";
 import { supabaseFalso } from "./acciones/entorno";
 
@@ -53,15 +51,30 @@ describe("un toque, un envío (lib/panel/una-vez.ts)", () => {
 
 describe("cierre: entrar o salir de Cerró (cambiosDeEtapa)", () => {
   const ahora = "2026-11-18T04:30:00.000Z";
-  it("entrar a Cerró empieza un cierre nuevo con la fecha de hoy, aunque quedara uno viejo", () => {
+  // La moneda nunca queda vacía: la columna es NOT NULL y con null la base rechazaba el cambio entero (nadie entraba ni salía de Cerró).
+  it("entrar a Cerró empieza un cierre nuevo con la fecha de hoy, aunque quedara uno viejo, y quita el recordatorio", () => {
     const r = cambiosDeEtapa({ etapa: "negociando", cierre_precio: 300_000 }, "cerrado", ahora);
     expect(r).toEqual({
-      cambios: { etapa: "cerrado", etapa_at: ahora, cierre_precio: null, cierre_comision: null, cierre_moneda: null, cierre_propiedad_id: null, cierre_at: ahora },
+      cambios: {
+        etapa: "cerrado",
+        etapa_at: ahora,
+        cierre_precio: null,
+        cierre_comision: null,
+        cierre_moneda: "USD",
+        cierre_propiedad_id: null,
+        cierre_at: ahora,
+        seguimiento_fecha: null,
+        seguimiento_nota: null,
+      },
       anulado: false,
     });
   });
-  it("salir de Cerró lo anula (y avisa si había precio)", () => {
-    expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: 300_000 }, "perdido", ahora)).toMatchObject({ cambios: { cierre_precio: null, cierre_at: null }, anulado: true });
+  it("salir de Cerró lo anula (y avisa si había precio o comisión)", () => {
+    expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: 300_000 }, "perdido", ahora)).toMatchObject({
+      cambios: { cierre_precio: null, cierre_moneda: "USD", cierre_at: null, seguimiento_fecha: null },
+      anulado: true,
+    });
+    expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: null, cierre_comision: 9_000 }, "visita", ahora).anulado).toBe(true);
     expect(cambiosDeEtapa({ etapa: "cerrado", cierre_precio: null }, "perdido", ahora).anulado).toBe(false);
   });
   it("entre otras etapas no toca el cierre", () => {
@@ -100,17 +113,6 @@ describe("fechas en la zona del corredor", () => {
 });
 
 describe("textos", () => {
-  it("«1 día en promedio», «12 días en promedio»", () => {
-    expect(textoPromedioDias(1)).toBe("día en promedio hasta cerrar");
-    expect(textoPromedioDias(12)).toBe("días en promedio hasta cerrar");
-    expect(textoPromedioDias(null)).toMatch(/sin cierres/);
-  });
-  it("«Tu día» vacío dice por qué", () => {
-    expect(textoDiaVacio({ tieneHorario: false, esHoy: true, yaPaso: false })).toBe("No tienes visitas ni horario de visitas este día.");
-    expect(textoDiaVacio({ tieneHorario: true, esHoy: true, yaPaso: false })).toBe("Por hoy ya no quedan horas libres.");
-    expect(textoDiaVacio({ tieneHorario: true, esHoy: false, yaPaso: true })).toBe("Ese día no tuviste visitas.");
-    expect(textoDiaVacio({ tieneHorario: true, esHoy: false, yaPaso: false })).toBe("Ese día ya no quedan horas libres.");
-  });
   it("«Esto entendí» repite «<b>urgente</b>» tal cual; al modelo va limpio", () => {
     expect(textoEco("dentista <b>urgente</b>\u0007", 500)).toBe("dentista <b>urgente</b>");
     expect(textoLimpio("dentista <b>urgente</b>", 500)).toBe("dentista burgente/b");

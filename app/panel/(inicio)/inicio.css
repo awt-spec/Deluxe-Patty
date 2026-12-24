@@ -1,133 +1,438 @@
-/* Inicio: una sola vista "Hoy". Teléfono en una columna con este orden: quién te espera, hoy, casas para
-   clientes, correos, puesta en marcha, pregunta del día, lo que hizo la asistente y los chats recientes.
-   Computadora: dos columnas como antes (el orden de las columnas lo da el HTML). */
-.marco.tema .inicio .saludo {
-  margin-bottom: 12px;
+/* Inicio: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
+
+/* Se acomoda según el ancho que le queda, no el de la ventana: en una tableta acostada, el menú abierto o la asistente se llevan la mitad. */
+.u-inicio {
+  container: inicio / inline-size;
+  /* En una sola columna las cifras bajan: así el teclado y los lectores de pantalla también empiezan por lo que hay que hacer. */
+  reading-flow: grid-order;
 }
-.marco.tema .inicio .saludo-fecha {
-  margin: 2px 0 0;
+.u-inicio-dia {
+  container: dia / inline-size;
+}
+.u-inicio-negociando {
+  container: tratos / inline-size;
 }
 
-/* Clientes que esperan: una sola tarjeta */
-.marco.tema .inicio .esperan {
-  margin-bottom: 0;
-}
-.marco.tema .inicio .esperan-cabecera {
+/* La fecha, cuánto hay y la próxima visita, con un punto en medio que nunca empieza ni termina un renglón. */
+.u-inicio-apoyo {
+  display: flex;
   flex-wrap: wrap;
-  gap: 10px 12px;
-  padding: 12px 14px;
+  margin-left: -18px;
+  clip-path: inset(0 0 0 18px);
 }
-.marco.tema .inicio .esperan-cabecera .revisar-numero {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  font-size: 1.15rem;
+.u-inicio-apoyo > span {
+  display: flex;
 }
-.marco.tema .inicio .esperan-cabecera .revisar-texto {
-  flex: 1 1 140px;
+.u-inicio-apoyo > span::before {
+  content: "·";
+  width: 18px;
+  text-align: center;
+}
+
+/* Las cuatro cifras empiezan a la misma altura aunque un nombre ocupe dos renglones. */
+.u-inicio > .u-cifras > .u-cifra {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+/* Tu día: hora a la izquierda, con quién y dónde al centro, estado a la derecha. */
+.u-inicio-visitas {
+  /* Lo que mide «10:00 a. m.»: en el teléfono la letra es más grande. */
+  --hora: 78px;
+  display: grid;
+}
+.u-inicio-visita {
+  display: grid;
+  grid-template-columns: var(--hora) minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: start;
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-inicio-visita:first-child {
+  border-top: 0;
+}
+.u-inicio-hora {
+  font-weight: 650;
+  white-space: nowrap;
+}
+/* Con su lugar fijo: el estado comparte su celda en una columna angosta, y sin esto el texto se iría abajo de la hora. */
+.u-inicio-visita-texto {
+  grid-area: 1 / 2;
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
-.marco.tema .inicio .esperan-cabecera .revisar-texto strong {
-  font-size: 1.08rem;
+.u-inicio-visita-texto > .u-enlace {
+  justify-self: start;
+  font-size: var(--u-letra);
+  color: var(--u-tinta);
 }
-.marco.tema .inicio .esperan-cabecera .revisar-ir {
-  min-height: 44px;
-  justify-content: center;
+.u-inicio-salida {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
 }
-@media (max-width: 599px) {
-  .marco.tema .inicio .esperan-cabecera .revisar-ir {
-    flex: 1 1 100%;
+.u-inicio-salida[data-mal] {
+  color: var(--u-rojo-tinta);
+}
+.u-inicio-mapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+/* Ya pasó: "Anotar" va junto al nombre y la casa usa todo el ancho. */
+.u-inicio-visita[data-hecha] > .u-inicio-visita-texto {
+  display: contents;
+}
+.u-inicio-visita[data-hecha] > .u-inicio-visita-texto > .u-suave {
+  grid-column: 2 / -1;
+}
+.u-inicio-visita > :is(.u-boton, .u-chip) {
+  grid-area: 1 / 3;
+}
+.u-inicio-visita > .u-boton {
+  margin-block: -5px;
+}
+/* En una columna angosta el estado baja: al lado de los mapas o, si no hay, a su propio renglón. El nombre no pierde ancho. */
+@container dia (max-width: 459px) {
+  .u-inicio-visita:not([data-hecha]) {
+    grid-template-columns: var(--hora) minmax(0, 1fr);
+  }
+  .u-inicio-visita:not([data-hecha]) > .u-chip {
+    grid-area: 2 / 2;
+    justify-self: start;
+  }
+  .u-inicio-visita:not([data-hecha]):has(.u-inicio-mapas) > .u-chip {
+    grid-area: 1 / 2;
+    align-self: end;
+    justify-self: end;
+  }
+  /* Tan altos como el estado: si no, este sube y toca el renglón de arriba. */
+  .u-inicio-mapas {
+    align-items: center;
+    min-height: 24px;
+    margin-top: 2px;
   }
 }
-.marco.tema .inicio .esperan-lista a {
-  padding: 10px 14px;
-  gap: 12px;
+/* Más angosta todavía (una portátil de 1280 px), a su lado cabe «Maps», no «Google Maps»; y en un teléfono de 360, el estado sin su punto. */
+@container dia (max-width: 399px) {
+  .u-inicio-mapas .u-solo-pc {
+    display: none;
+  }
 }
-.marco.tema .inicio .esperan-nombre {
+@container dia (max-width: 349px) {
+  .u-inicio-visita:not([data-hecha]) > .u-chip::before {
+    display: none;
+  }
+}
+.u-inicio-visita[data-hecha] .u-inicio-hora,
+.u-inicio-visita[data-hecha] .u-inicio-visita-texto > .u-enlace {
+  color: var(--u-tinta-3);
+}
+.u-inicio-siguiente {
+  padding: 12px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-tinta-2);
+}
+
+/* Lo que se negocia: una tabla en la computadora y una ficha corta por cliente en el teléfono. Toda la fila abre su ficha. */
+.u-inicio-tratos {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.u-inicio-tratos-titulo {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--u-borde);
+  background: #f8faf9;
+  color: var(--u-tinta-3);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.u-inicio-trato {
+  position: relative;
+}
+.u-inicio-trato:hover {
+  background: var(--u-pasar);
+}
+.u-inicio-trato-quien,
+.u-inicio-trato-oferta,
+.u-inicio-trato-comision,
+.u-inicio-trato-paso {
+  padding: 12px 10px;
+  border-top: 1px solid var(--u-borde);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.u-inicio-trato:first-child > * {
+  border-top: 0;
+}
+.u-inicio-tratos-titulo:first-child,
+.u-inicio-trato-quien {
+  padding-left: var(--u-tarjeta-relleno);
+}
+.u-inicio-tratos-titulo:last-child,
+.u-inicio-trato-paso {
+  padding-right: var(--u-tarjeta-relleno);
+}
+.u-inicio-trato-quien > .u-enlace {
+  color: var(--u-tinta);
+}
+.u-inicio-trato-quien > .u-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.u-inicio-trato .u-suave {
+  display: block;
+  font-size: var(--u-letra-chica);
+  overflow-wrap: anywhere;
+}
+.u-inicio-trato-oferta,
+.u-inicio-trato-comision {
+  white-space: nowrap;
+}
+.u-inicio-trato-chips {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: 4px;
+  margin-top: 6px;
 }
-/* La etiqueta también se ve en el teléfono (antes se escondía) */
-.marco.tema .inicio .esperan-etiqueta {
-  display: inline-block;
-  padding: 2px 8px;
-  font-size: 0.875rem;
+.u-inicio-trato-paso {
+  color: var(--u-tinta);
 }
-
-/* Hoy: visitas y llamadas más apretadas */
-.marco.tema .inicio .hoy h2 {
-  margin-bottom: 6px;
-}
-
-/* Casas para tus clientes: solo una, sin la explicación larga y con el mensaje corto */
-.marco.tema .inicio .propuestas > p.suave {
-  display: none;
-}
-.marco.tema .inicio .propuestas textarea {
-  min-height: 0;
-  height: 6.5em;
-}
-
-/* Lo que hizo la asistente: una línea; el detalle se abre con un toque */
-.marco.tema .inicio .resumen-asistente > details > summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 14px;
-  cursor: pointer;
-  border-radius: var(--radio, 12px);
-  background: var(--superficie, #fff);
-  border: 1px solid var(--borde);
-}
-.marco.tema .inicio .resumen-asistente > details > summary::-webkit-details-marker {
-  display: none;
-}
-.marco.tema .inicio .resumen-frase {
+.u-inicio-trato-paso[data-tono="rojo"] > :first-child {
+  color: var(--u-rojo-tinta);
   font-weight: 600;
-  min-width: 0;
 }
-.marco.tema .inicio .resumen-ver {
+
+/* En una tarjeta angosta cada cifra dice qué es, porque el encabezado de la tabla no se ve. */
+.u-inicio-trato .u-inicio-trato-rotulo {
+  display: none;
+}
+@container tratos (max-width: 599px) {
+  .u-inicio-trato .u-inicio-trato-rotulo {
+    display: block;
+  }
+  .u-inicio-tratos,
+  .u-inicio-tratos > tbody {
+    display: block;
+  }
+  .u-inicio-tratos > thead {
+    display: none;
+  }
+  .u-inicio-trato {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px var(--u-tarjeta-relleno);
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-inicio-trato:first-child {
+    border-top: 0;
+  }
+  .u-inicio-trato > * {
+    padding: 0;
+    border: 0;
+  }
+  .u-inicio-trato-quien > .u-enlace {
+    min-height: 0;
+  }
+  .u-inicio-trato-quien,
+  .u-inicio-trato-paso {
+    grid-column: 1 / -1;
+  }
+  .u-inicio-trato > .u-inicio-trato-comision {
+    text-align: right;
+  }
+  .u-inicio-trato-paso {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+}
+
+.u-inicio-casa-foto {
+  display: grid;
+  place-items: center;
   flex: none;
-  color: var(--verde-texto);
-  font-weight: 600;
-  font-size: 0.9rem;
+  width: 52px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
 }
-.marco.tema .inicio .resumen-asistente > details[open] .inicio-cifras {
-  margin-top: 8px;
+.u-inicio-casa-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* Chats: los 3 más recientes y el resto detrás de "Ver todos los chats" */
-.marco.tema .inicio .chats-todos > summary {
-  min-height: 44px;
+.u-inicio-trabajo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.u-inicio-trabajo-dato {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--verde-texto);
-  font-weight: 600;
-  list-style: none;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  font-size: var(--u-letra-chica);
+  line-height: 1.3;
 }
-.marco.tema .inicio .chats-todos > summary::-webkit-details-marker {
-  display: none;
+.u-inicio-trabajo-n {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--u-tinta);
+}
+/* Dólares y colones, cada uno en su renglón. Del mismo ancho en todas las etapas: así los números de clientes quedan en línea. */
+.u-inicio-montos {
+  display: grid;
+  justify-items: end;
+  min-width: 92px;
+}
+.u-inicio-preguntas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-/* Teléfono: una sola columna en este orden (más específico que las reglas viejas) */
-@media (max-width: 1099px) {
-  .marco.tema .inicio .bloque-esperan { order: 1; }
-  .marco.tema .inicio .bloque-hoy { order: 2; }
-  .marco.tema .inicio .bloque-casas { order: 3; }
-  .marco.tema .inicio .bloque-correos { order: 4; }
-  .marco.tema .inicio .bloque-puesta { order: 5; }
-  .marco.tema .inicio .bloque-pregunta { order: 6; }
-  .marco.tema .inicio .bloque-resumen { order: 7; }
-  .marco.tema .inicio .bloque-chats { order: 8; }
-  /* El último elemento queda por encima del círculo verde del centro */
-  .marco.tema .inicio {
-    padding-bottom: calc(var(--nav-saliente) + 8px);
+/* Con menos de esto, dos columnas aprietan los nombres: va una sola, con lo que hay que hacer y el día de primero. */
+@container inicio (max-width: 835px) {
+  .u-inicio-tablero,
+  .u-inicio-tablero > .u-columna {
+    display: contents;
+  }
+  .u-inicio-tareas {
+    order: 1;
+  }
+  .u-inicio-dia {
+    order: 2;
+  }
+  /* Con algo por hacer, terminar de preparar a la asistente espera a lo del día. */
+  .u-inicio:has(.u-tareas-grupo) > .u-empezar-tarjeta {
+    order: 3;
+  }
+  .u-inicio-negociando {
+    order: 4;
+  }
+  .u-inicio-casas {
+    order: 5;
+  }
+  .u-inicio-etapas {
+    order: 6;
+  }
+  .u-inicio-trabajos {
+    order: 7;
+  }
+  .u-inicio-chats {
+    order: 8;
+  }
+}
+/* Las cuatro cifras, de a cuatro o de a dos: nunca tres y una sola abajo. */
+@container inicio (min-width: 680px) and (max-width: 835px) {
+  .u-inicio > .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container inicio (max-width: 679px) {
+  .u-inicio > .u-cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container inicio (max-width: 835px) {
+  .u-inicio > .u-cifras .u-cifra-mini {
+    display: none;
+  }
+  .u-inicio > .u-cifras .u-cifra-pie {
+    grid-column: 1 / -1;
+  }
+}
+
+/* En el teléfono las cifras del mes esperan a lo de hoy, y los chats tienen su lugar en la barra de abajo. */
+@media (max-width: 899px) {
+  .u-inicio > .u-cifras {
+    order: 3;
+  }
+  .u-inicio-visitas {
+    --hora: 80px;
+  }
+  /* En media pantalla el nombre de la cifra necesita el ancho del dibujo. */
+  .u-inicio > .u-cifras .u-cifra-etiqueta > svg {
+    display: none;
+  }
+  .u-inicio-chats:not(:target),
+  .u-inicio-trabajos .u-grafico,
+  .u-inicio-casas .u-lista-item:nth-child(n + 3),
+  .u-inicio-casas .u-tarjeta-apoyo {
+    display: none;
+  }
+  /* El nombre de la casa usa todo el ancho; el precio va debajo, al lado de a quién le sirve. */
+  .u-inicio-casas .u-fila {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1px 12px;
+    align-content: center;
+  }
+  .u-inicio-casas .u-fila-texto {
+    display: contents;
+  }
+  .u-inicio-casa-foto {
+    grid-row: span 2;
+  }
+  .u-inicio-casas .u-fila-titulo {
+    grid-column: 2 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  .u-inicio-visita {
+    padding-block: 11px;
+  }
+  .u-inicio-visita-texto > .u-enlace {
+    min-height: 0;
+    margin-block: -11px;
+    padding-block: 11px;
+  }
+  .u-inicio-visita-texto .u-suave {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* El botón, de 44 px, ocupa los dos renglones. */
+  .u-inicio-visita[data-hecha] > .u-boton {
+    grid-area: 1 / 3 / span 2;
+    margin-block: 0;
+  }
+  .u-inicio-visita[data-hecha]:has(> .u-boton) > .u-inicio-visita-texto > .u-suave {
+    grid-column: 2;
+  }
+  .u-inicio-visita:not([data-hecha]) {
+    padding-bottom: 4px;
+  }
+  .u-inicio-visita:not([data-hecha]) > .u-chip {
+    margin-bottom: 5px;
+  }
+  .u-inicio-mapas {
+    margin-block: -6px;
+    gap: 0 18px;
+  }
+  .u-inicio-mapas > .u-enlace {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 379px) {
+  .u-inicio-mapas {
+    gap: 0 8px;
   }
 }

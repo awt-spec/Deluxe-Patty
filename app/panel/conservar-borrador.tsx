@@ -138,15 +138,15 @@ export function ConservarBorrador({ nombre }: { nombre: string }) {
   return (
     <span ref={ancla} className="borrador-ancla">
       {repuesto && (
-        <span className="borrador-aviso" role="status">
-          Te dejé lo que habías escrito y no se guardó.{" "}
-          <button type="button" className="enlace-boton" onClick={descartar}>
+        <span className="u-nota" role="status">
+          <span>Te dejé lo que habías escrito y no se guardó.</span>
+          <button type="button" className="u-enlace" style={{ flexShrink: 0 }} onClick={descartar}>
             Descartar
           </button>
         </span>
       )}
       {sinRed && (
-        <span className="borrador-sin-red" role="alert">
+        <span className="u-nota" data-tono="rojo" role="alert">
           Sin conexión. No se guardó todavía.
         </span>
       )}

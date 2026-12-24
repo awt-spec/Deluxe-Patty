@@ -19,7 +19,7 @@ const vacio = (): DatosPlan => ({
   seguimientos: [],
   seguimientosTotal: 0,
   sinRespuesta: [],
-  ofertas: [],
+  ofertas: { cuentan: 0, ventas: { USD: 0, CRC: 0 }, rentas: { USD: 0, CRC: 0 } },
   cierres: [],
   duenosNuevos: 0,
   dudasPendientes: 0,
@@ -32,16 +32,14 @@ const lleno = (): DatosPlan => ({
   ],
   prospectosNuevos: ["Marta", "Pedro"],
   conversacionesEscaladas: ["Carlos Rojas"],
+  sinContestar: ["Jorge Céspedes"],
   borradoresPendientes: 2,
   citasManana: 1,
   visitasSinResultado: [{ inicio: local("2026-10-19T16:00"), cliente: "Sofía Vargas", propiedad: "Casa en Escazú" }],
   seguimientos: [{ cliente: "Rosa Jiménez", nota: "mandar contrato" }, { cliente: "Juan Pérez", nota: null }],
   seguimientosTotal: 2,
   sinRespuesta: ["Elena Castro"],
-  ofertas: [
-    { monto: 350_000, moneda: "USD" },
-    { monto: 95_000_000, moneda: "CRC" },
-  ],
+  ofertas: { cuentan: 2, ventas: { USD: 350_000, CRC: 95_000_000 }, rentas: { USD: 0, CRC: 0 } },
   cierres: [
     { cierre_at: "2026-10-05T18:00:00Z", cierre_comision: 17_500, cierre_moneda: "USD" },
     // Del mes pasado: no cuenta.
@@ -78,11 +76,10 @@ describe("armarPlan (plan del día)", () => {
     expect(texto).toContain("*¿Cómo salieron las de ayer?* Respóndeme y lo anoto.\n• 4:00 p. m. · Sofía Vargas · Casa en Escazú");
     expect(texto).toContain("• Llamar (2): Rosa Jiménez (mandar contrato), Juan Pérez");
     expect(texto).toContain("• No contestan hace 3 días: Elena Castro");
-    expect(texto).toContain("• 2 respuestas por aprobar");
-    expect(texto).toContain("• Quieren hablar contigo (1): Carlos Rojas");
+    expect(texto).toContain("*Te esperan*\n• Quieren hablar contigo (1): Carlos Rojas\n• Sin contestar (1): Jorge Céspedes\n• 2 respuestas por aprobar");
     expect(texto).toContain("• 3 preguntas que no supe contestar");
     expect(texto).toContain("• Ganado este mes: $17.500 (1 cierre)");
-    expect(texto).toContain("• Prospectos nuevos (2): Marta, Pedro");
+    expect(texto).toContain("• Clientes nuevos (2): Marta, Pedro");
     expect(texto).toContain("• 4 dueños directos nuevos esta semana");
     expect(texto.endsWith("«apartar mañana en la tarde» y no agendo visitas ahí.")).toBe(true);
 
@@ -94,7 +91,7 @@ describe("armarPlan (plan del día)", () => {
   });
 
   it("dólares y colones nunca se suman: cada moneda por su lado", () => {
-    const datos = { ...vacio(), ofertas: lleno().ofertas.concat({ monto: 50_000, moneda: "USD" }) };
+    const datos = { ...vacio(), ofertas: { cuentan: 3, ventas: { USD: 400_000, CRC: 95_000_000 }, rentas: { USD: 0, CRC: 0 } } };
     datos.cierres = [
       { cierre_at: "2026-10-05T18:00:00Z", cierre_comision: 10_000, cierre_moneda: "USD" },
       { cierre_at: "2026-10-06T18:00:00Z", cierre_comision: 2_500_000, cierre_moneda: "CRC" },
@@ -103,6 +100,12 @@ describe("armarPlan (plan del día)", () => {
     expect(texto).toContain("• Ofertas en negociación (3): $400.000 · ₡95.000.000");
     expect(texto).toContain("• Ganado este mes: $10.000 · ₡2.500.000 (2 cierres)");
     expect(texto).not.toMatch(/95\.400\.000|2\.510\.000/);
+  });
+
+  it("una renta es lo de un mes: va aparte de las ventas, igual que en Inicio, Clientes y Patty", () => {
+    const con = (ventas: number, rentas: number) => armarPlan(corredor(), { ...vacio(), ofertas: { cuentan: 2, ventas: { USD: ventas, CRC: 0 }, rentas: { USD: rentas, CRC: 0 } } }, AHORA);
+    expect(con(1_815_000, 2_600)).toContain("• Ofertas en negociación (2): $1.815.000 en ventas y $2.600 al mes en alquileres");
+    expect(con(0, 2_600)).toContain("• Ofertas en negociación (2): $2.600 al mes en alquileres");
   });
 
   it("el mes de lo ganado es el local: un cierre del 31 de octubre a las 18:30 en Costa Rica es de octubre", () => {
@@ -115,7 +118,7 @@ describe("armarPlan (plan del día)", () => {
     const soloEsperan = { ...vacio(), borradoresPendientes: 1 };
     const texto = armarPlan(corredor(), soloEsperan, AHORA);
     expect(texto).toContain("*Te esperan*\n• 1 respuesta por aprobar");
-    for (const t of ["*Para hoy*", "*Tu negocio*", "¿Cómo salieron", "Ofertas", "Ganado", "Prospectos", "dueños", "Llamar", "No contestan"]) {
+    for (const t of ["*Para hoy*", "*Tu negocio*", "¿Cómo salieron", "Ofertas", "Ganado", "Clientes nuevos", "dueños", "Llamar", "No contestan", "Sin contestar"]) {
       expect(texto).not.toContain(t);
     }
     expect(texto).not.toMatch(/\n\n\n/);
@@ -124,7 +127,7 @@ describe("armarPlan (plan del día)", () => {
   it("sin zona base ni zona de la casa no inventa hora de salida", () => {
     const datos = { ...vacio(), citasHoy: [{ inicio: local("2026-10-20T10:00"), estado: "agendada" as const, cliente: "Ana", propiedad: null }] };
     expect(armarPlan(corredorBase(), datos, AHORA)).not.toContain("Sal ");
-    expect(horasDeSalida([{ inicio: local("2026-10-20T10:00"), zona: "Escazú" }], null, "America/Costa_Rica")).toEqual([null]);
+    expect(horasDeSalida([{ inicio: local("2026-10-20T10:00"), zona: "Escazú" }], null, "America/Costa_Rica", local("2026-10-20T06:00"))).toEqual([null]);
   });
 
   it("con muchas visitas no pasa de unas 25 líneas", () => {
@@ -168,12 +171,16 @@ describe("resumenPlan (plantilla con la ventana cerrada)", () => {
     );
   });
 
-  it("dice «cliente(s) esperando tu respuesta» y omite los prospectos en cero", () => {
+  it("dice «cliente(s) esperando tu respuesta» y omite los clientes nuevos en cero", () => {
     expect(resumenPlan(corredor(), { ...vacio(), conversacionesEscaladas: ["a"] })).toBe(
       "Buenos días, Patricia. Tu plan de hoy: 0 visitas hoy, 1 cliente esperando tu respuesta. Respóndeme cualquier cosa y te lo mando completo.",
     );
     const dos = resumenPlan(corredor(), { ...vacio(), conversacionesEscaladas: ["a", "b"], prospectosNuevos: ["x"] });
-    expect(dos).toContain("2 clientes esperando tu respuesta, 1 prospecto nuevo.");
+    expect(dos).toContain("2 clientes esperando tu respuesta, 1 cliente nuevo.");
+    // A quien nadie le ha contestado también espera; al que ella le escribió y no responde, no.
+    expect(resumenPlan(corredor(), { ...vacio(), conversacionesEscaladas: ["a"], sinContestar: ["b", "c"], sinRespuesta: ["d"] })).toContain(
+      "0 visitas hoy, 1 cliente que no contesta, 3 clientes esperando tu respuesta.",
+    );
   });
 });
 
@@ -186,6 +193,7 @@ describe("plan: arreglos de QA", () => {
       ],
       "Lindora",
       "America/Costa_Rica",
+      local("2026-10-21T06:00"),
     );
     const min = minutosEntre("Escazú", "Heredia")!;
     expect(min).toBeGreaterThan(15);
@@ -198,8 +206,12 @@ describe("plan: arreglos de QA", () => {
       ],
       "Lindora",
       "America/Costa_Rica",
+      local("2026-10-21T06:00"),
     );
     expect(holgada[1]).toMatch(/^Sal a las .* \(\d+ min desde la anterior\)$/);
+    // Si a esa hora ya había que haber salido, no manda a salir en el pasado.
+    const tarde = horasDeSalida([{ inicio: local("2026-10-21T09:00"), zona: "Escazú" }], "Lindora", "America/Costa_Rica", local("2026-10-21T08:55"));
+    expect(tarde[0]).toMatch(/^La salida era de Lindora a las 8:\d\d a\. m\. \(\d+ min\)$/);
   });
 
   it("los nombres con * _ ~ no rompen el formato de WhatsApp", () => {
@@ -216,7 +228,7 @@ describe("plan: arreglos de QA", () => {
       AHORA,
     );
     expect(texto).toContain("• 9:00 a. m. · VIP Juan Pérez · Casa Lindora (por confirmar)");
-    expect(texto).toContain("Prospectos nuevos (1): a b");
+    expect(texto).toContain("Clientes nuevos (1): a b");
     expect(texto).toContain("No contestan hace 3 días: Eva");
     expect(texto).toContain("Rosa (mandar contrato)");
     // Los únicos * y _ son los del propio plan, siempre en pares por línea.

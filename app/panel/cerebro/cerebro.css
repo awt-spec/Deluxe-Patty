@@ -1,1396 +1,874 @@
-/* Cerebro de IA (app/panel/cerebro). Arriba el tablero de la asistente; debajo tres secciones —Lo que necesita de ti,
-   Lo que sabe, Cómo contesta— que en computadora son tres tarjetas grandes y en el teléfono un control segmentado
-   pegajoso. Lo que sabe se agrupa por fuente en grupos plegables (details) con su resumen en la línea plegada. El mapa
-   es otra forma de ver lo que sabe, a pantalla completa. Usa los colores y medidas de app/globals.css. */
+/* Cerebro de IA: lo que no es pieza común. */
+@layer legado, u-base, u-kit;
 
-.marco.tema main .cerebro {
-  --cer-ambar: #8a4f00;
-  --cer-ambar-fondo: #fff6e8;
-  --cer-ambar-borde: #f1c27d;
-  --cer-verde-texto: #00664f;
-  --cer-verde-accion: #008069;
-  --cer-rojo-fondo: #fdecec;
-  --cer-rojo-texto: #8f2a2a;
-  --cer-verde-fondo: #dcf5ea;
-  --cer-verde-marca: #0b5d48;
-  --cer-azul: #1a5bb0;
-  --cer-azul-fondo: #e8f0fc;
-  --cer-morado: #5e3aa3;
-  --cer-morado-fondo: #f1ebfb;
-  --cer-gris: #46535c;
-  --cer-gris-fondo: #eef1f3;
+/* Un ancla queda debajo de la barra de arriba, no tapada por ella. */
+.u-cerebro [id] {
+  scroll-margin-top: calc(var(--u-barra-alto) + 16px);
 }
-
-@media (min-width: 900px) {
-  .marco.tema .panel:has(> .cerebro) {
-    max-width: 1200px;
-  }
+.u-cerebro-resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
 }
-
-.marco.tema main .cerebro a:focus-visible,
-.marco.tema main .cerebro button:focus-visible,
-.marco.tema main .cerebro summary:focus-visible {
-  outline: 3px solid #1f6fd1;
-  outline-offset: 2px;
-}
-.marco.tema main .cerebro h2 {
-  margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.3;
-}
-.marco.tema main .cerebro h3 {
-  margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.3;
-}
-.marco.tema main .cerebro .suave {
-  font-size: max(0.875rem, 13px);
-}
-
-/* --- Tablero ----------------------------------------------------------------------------------------- */
-.marco.tema main .cer-tablero {
-  position: relative;
-  overflow: hidden;
+.u-cerebro-tablero {
+  container: tablero / inline-size;
   display: grid;
   gap: 12px;
-  padding: 18px;
-  margin-bottom: 14px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #f1faf6 0%, #ffffff 62%);
-  border: 1px solid #cfe9df;
-  box-shadow: var(--sombra-1);
 }
-.marco.tema main .cer-dibujo {
-  position: absolute;
-  right: -18px;
-  top: -10px;
-  width: 150px;
-  height: auto;
-  opacity: 0.5;
-  pointer-events: none;
-}
-.marco.tema main .cer-dibujo line {
-  stroke: #9fc9bb;
-  stroke-width: 1.6;
-}
-.marco.tema main .cer-dibujo-centro {
-  fill: #fff;
-  stroke: #008069;
-  stroke-width: 3;
-}
-.marco.tema main .cer-tablero-quien {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.marco.tema main .cer-avatar {
+.u-cerebro-resumen .u-tarjeta-cabeza > .u-enlace {
   flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--cer-verde-accion);
-  color: #fff;
-  box-shadow: 0 0 0 4px #d6efe6;
+  white-space: nowrap;
 }
-.marco.tema main .cer-tablero-nombre {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-tablero-rol {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--cer-verde-texto);
-}
-.marco.tema main .cer-tablero-frase {
-  position: relative;
-  margin: 0;
-  max-width: 62ch;
-  font-size: 1.02rem;
-  line-height: 1.45;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-tablero-lista {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  min-height: 44px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 82%);
-  border: 1px solid #dbe7e2;
-  color: var(--texto-2, #46525c);
-  font-size: 0.92rem;
-  text-decoration: none;
-  justify-self: start;
-}
-.marco.tema main .cer-tablero-lista strong {
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-tablero-lista:hover {
-  border-color: var(--cer-verde-accion);
-}
-.marco.tema main .cer-tablero-lista .cer-segmentos {
-  width: 112px;
-  margin: 0;
-}
-.marco.tema main .cer-segmentos {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 3px;
-  margin: 12px 0 6px;
-}
-.marco.tema main .cer-segmentos span {
-  height: 8px;
-  border-radius: 4px;
-  background: #dfe5e2;
-}
-.marco.tema main .cer-segmentos span.listo {
-  background: #00a884;
-}
+/* Las cuatro cifras en una fila o de dos en dos: nunca tres y una. */
 @media (min-width: 900px) {
-  .marco.tema main .cer-tablero {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "quien frase" "quien lista";
-    column-gap: 22px;
-    align-items: center;
-    padding: 22px 26px;
-    padding-right: 220px;
+  .u-cerebro-tablero > .u-cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .marco.tema main .cer-tablero-quien {
-    grid-area: quien;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding-right: 22px;
-    border-right: 1px solid #d7ebe3;
-    min-width: 150px;
-  }
-  .marco.tema main .cer-avatar {
-    width: 64px;
-    height: 64px;
-  }
-  .marco.tema main .cer-tablero-frase {
-    grid-area: frase;
-    font-size: 1.12rem;
-  }
-  .marco.tema main .cer-tablero-lista {
-    grid-area: lista;
-  }
-  .marco.tema main .cer-dibujo {
-    right: 18px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 190px;
-    opacity: 1;
+  @container tablero (max-width: 800px) {
+    .u-cerebro-tablero > .u-cifras {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 }
-
-/* --- Las tres secciones --------------------------------------------------------------------------------- */
-.marco.tema main .cer-secciones {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 22px;
-}
-.marco.tema main .cer-sec {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 84px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--borde);
-  background: #fff;
-  box-shadow: var(--sombra-1);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.marco.tema main .cer-sec:hover {
-  border-color: var(--borde-fuerte);
-  box-shadow: var(--sombra-2);
-}
-.marco.tema main .cer-sec[aria-current="page"] {
-  border-color: var(--cer-verde-accion);
-  box-shadow: inset 0 0 0 1px var(--cer-verde-accion), var(--sombra-2);
-  background: #f4fbf8;
-}
-.marco.tema main .cer-sec[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -8px;
-  width: 14px;
-  height: 14px;
-  transform: translateX(-50%) rotate(45deg);
-  background: #f4fbf8;
-  border-right: 2px solid var(--cer-verde-accion);
-  border-bottom: 2px solid var(--cer-verde-accion);
-}
-.marco.tema main .cer-sec-icono {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-}
-.marco.tema main .sec-necesita .cer-sec-icono { background: var(--cer-gris-fondo); color: var(--cer-gris); }
-.marco.tema main .sec-necesita.urgente .cer-sec-icono { background: var(--cer-ambar-fondo); color: var(--cer-ambar); }
-.marco.tema main .sec-sabe .cer-sec-icono { background: var(--cer-azul-fondo); color: var(--cer-azul); }
-.marco.tema main .sec-contesta .cer-sec-icono { background: var(--cer-morado-fondo); color: var(--cer-morado); }
-.marco.tema main .cer-sec-texto {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.marco.tema main .cer-sec-titulo {
-  font-weight: 700;
-  font-size: 1.02rem;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-sec-linea {
-  font-size: 0.875rem;
-  line-height: 1.35;
-  color: var(--texto-2, #46525c);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.marco.tema main .cer-sec-n {
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  font-size: 1.05rem;
-  font-weight: 750;
-  background: var(--cer-gris-fondo);
-  color: var(--cer-gris);
-}
-.marco.tema main .cer-sec-n.al-dia {
-  background: var(--cer-verde-fondo);
-  color: var(--cer-verde-marca);
-}
-.marco.tema main .cer-sec.urgente .cer-sec-n {
-  background: #b35f00;
-  color: #fff;
-}
-.marco.tema main .cer-corto {
-  display: none;
-}
-
-/* Teléfono: un control segmentado de tres, pegajoso arriba. */
-@media (max-width: 899px) {
-  .marco.tema main .cer-secciones {
-    position: sticky;
-    top: 0;
-    z-index: 6;
-    gap: 4px;
-    margin: 0 -16px 18px;
-    padding: 8px 16px;
-    background: var(--fondo-pagina, #f0f2f5);
-    border-bottom: 1px solid var(--borde);
+/* Sin sitio para dos columnas de verdad: las preguntas a todo el ancho y lo demás en pares. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-cerebro-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
-  .marco.tema main .cer-sec {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 2px;
-    min-height: 54px;
-    padding: 6px 4px;
-    border-radius: 12px;
-    box-shadow: none;
-    text-align: center;
+  .u-cerebro-resumen:not([data-orden="quieta"]) .u-columna {
+    display: contents;
   }
-  .marco.tema main .cer-sec[aria-current="page"] {
-    background: var(--titulo, #111b21);
-    border-color: var(--titulo, #111b21);
-    box-shadow: none;
+  .u-cerebro-de-preguntas {
+    grid-column: 1 / -1;
+    order: 1;
   }
-  .marco.tema main .cer-sec[aria-current="page"]::after {
-    display: none;
+  .u-cerebro-fue {
+    order: 2;
   }
-  .marco.tema main .cer-sec[aria-current="page"] .cer-sec-titulo {
-    color: #fff;
+  .u-cerebro-preguntan {
+    order: 3;
   }
-  .marco.tema main .cer-sec-icono,
-  .marco.tema main .cer-sec-linea,
-  .marco.tema main .cer-largo {
-    display: none;
+  .u-cerebro-dias {
+    order: 4;
   }
-  .marco.tema main .cer-corto {
-    display: inline;
+  .u-cerebro-completa {
+    order: 5;
   }
-  .marco.tema main .cer-sec-titulo {
-    font-size: 0.875rem;
-    line-height: 1.2;
-  }
-  .marco.tema main .cer-sec-n {
-    grid-row: 2;
-    min-width: 24px;
-    height: 20px;
-    font-size: 0.8125rem;
-    padding: 0 7px;
-  }
-  .marco.tema main .cer-sec-n.al-dia {
-    height: 20px;
-  }
-  .marco.tema main .cer-sec[aria-current="page"] .cer-sec-n {
-    background: rgb(255 255 255 / 22%);
-    color: #fff;
-  }
-  .marco.tema main .cer-sec[aria-current="page"].urgente .cer-sec-n {
-    background: #f0a040;
-    color: #111b21;
-  }
-  .marco.tema main .cer-tablero {
-    padding: 16px;
-    padding-right: 16px;
-  }
-  .marco.tema main .cer-dibujo {
-    width: 116px;
-    right: -22px;
-    top: -18px;
-    opacity: 0.35;
-  }
-  .marco.tema main .cer-tablero-frase {
-    font-size: 0.98rem;
-  }
-}
-@media (min-width: 900px) {
-  /* En la demo la banda de arriba es pegajosa en computadora; aquí la navegación no lo es, nada que ajustar. */
-  .marco.tema main .cer-sec-titulo .cer-largo {
-    display: inline;
-  }
-}
-
-/* --- Piezas de cada sección ------------------------------------------------------------------------------ */
-.marco.tema main .cer-seccion {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-}
-.marco.tema main .cer-pila {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  min-width: 0;
-}
-.marco.tema main .cer-dos {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-}
-@media (min-width: 900px) {
-  .marco.tema main .cer-dos {
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 28px;
+  [data-orden="quieta"] .u-cerebro-columnas {
     align-items: start;
   }
-}
-@media (min-width: 1200px) {
-  .marco.tema main .cer-dos {
-    grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 32px;
+  [data-orden="quieta"] :is(.u-cerebro-completa, .u-cerebro-fue) {
+    order: 0;
   }
 }
-/* "Enséñale algo" es lo primero de "Lo que sabe": en el teléfono va arriba; en computadora, a la derecha y acompaña al bajar. */
-@media (max-width: 899px) {
-  .marco.tema main .cer-dos-sabe .cer-lateral {
-    order: -1;
-  }
-  .marco.tema main .cer-dos-sabe {
-    gap: 22px;
-  }
+.u-cerebro-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* Dos renglones antes de cortarse: en las tablas lo demás se lee en el chat; en las listas casi siempre alcanza. */
+.u-cerebro-dos,
+.u-cerebro-tres,
+.u-cerebro :is(.u-fila-titulo, .u-fila-detalle) {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* Lo que se le enseñó: tres; entero se lee al abrirlo. */
+.u-cerebro-tres {
+  -webkit-line-clamp: 3;
+}
+.u-cerebro-cuando {
+  white-space: nowrap;
+}
+/* Los botones que dicen el nombre de la asistente: si es largo, baja de renglón y no se sale de la tarjeta. */
+.u-cerebro .u-tarjeta-pie .u-boton {
+  max-width: 100%;
+  padding-block: 6px;
+  text-align: left;
+  white-space: normal;
+}
+.u-cerebro-nada {
+  color: var(--u-tinta-3);
+}
+.u-cerebro-visita {
+  display: grid;
+  min-width: 0;
+}
+.u-cerebro-visita > .u-enlace {
+  justify-self: start;
+}
+.u-cerebro-visita > .u-corto {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-cerebro-voz {
+  color: var(--u-tinta-3);
+}
+/* Los anchos de las columnas se respetan: un nombre larguísimo se corta en dos renglones, no empuja a las demás. Con poco ancho, lo
+   que tardó va debajo de cómo salió. */
+.u-cerebro-hechos {
+  container: hechos / inline-size;
+}
+.u-cerebro-tardo {
+  display: none;
+}
+.u-cerebro-hechos .u-tabla-principal-enlace {
+  min-width: 0;
 }
 @media (min-width: 900px) {
-  .marco.tema main .cer-dos-sabe .cer-lateral {
-    position: sticky;
-    top: 16px;
+  .u-cerebro-hechos .u-tabla {
+    table-layout: fixed;
   }
-  .marco.tema:has(.banda-demo) main .cer-dos-sabe .cer-lateral {
-    top: 53px;
+  .u-cerebro-hechos .u-tabla-celda[data-lado="derecha"] {
+    white-space: nowrap;
   }
-}
-
-.marco.tema main .cer-cabeza {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-}
-.marco.tema main .cer-cabeza h2 {
-  font-size: 1.3rem;
-}
-.marco.tema main .cer-cabeza .suave {
-  margin: 4px 0 0;
-}
-.marco.tema main .cer-cabeza-acciones .boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-}
-.marco.tema main .cer-probar {
-  padding: 0 22px;
-  font-size: 1.02rem;
-}
-@media (max-width: 899px) {
-  .marco.tema main .cer-cabeza-acciones,
-  .marco.tema main .cer-cabeza-acciones .boton {
-    width: 100%;
-    justify-content: center;
+  .u-cerebro-hechos .u-tabla-principal-enlace > .u-corto {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  @container hechos (max-width: 860px) {
+    .u-tabla {
+      --ancho-cliente: 132px;
+      --ancho-dijo: auto;
+      --ancho-cuando: 100px;
+    }
+    .u-foto-redonda,
+    :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+      display: none;
+    }
+    .u-cerebro-tardo {
+      display: block;
+      margin-top: 3px;
+      font-size: var(--u-letra-mini);
+      color: var(--u-tinta-3);
+    }
   }
 }
-
-.marco.tema main .cer-caja {
+.u-cerebro-cuando > small {
   display: block;
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-g, 14px);
-  box-shadow: var(--sombra-1);
-  padding: 18px;
-  color: inherit;
-  text-decoration: none;
+  font-size: var(--u-letra-mini);
+  color: var(--u-tinta-3);
 }
-.marco.tema main .cerebro .cer-caja > .suave,
-.marco.tema main .cerebro .cer-bloque > .suave {
-  margin: 0;
-}
-.marco.tema main .cer-sobre {
-  margin: 0 0 4px;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--suave);
-}
-.marco.tema main .cer-mas {
-  display: inline-flex;
+
+/* Preguntas para ti: una lista con columnas; cada una se abre y se contesta ahí mismo. */
+.u-cerebro-preguntas-titulos,
+.u-cerebro-pregunta-cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 128px 74px 18px;
+  gap: 12px;
   align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  font-weight: 650;
-  color: var(--cer-verde-texto);
-  text-decoration: none;
+  padding: 0 var(--u-tarjeta-relleno);
 }
-.marco.tema main .cer-mas:hover {
-  text-decoration: underline;
+.u-cerebro-preguntas-titulos {
+  padding-block: 9px;
+  border-block: 1px solid var(--u-borde);
+  background: #f8faf9;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--u-tinta-3);
 }
-.marco.tema main .cer-bloque {
+.u-cerebro-pregunta {
+  border-top: 1px solid var(--u-borde);
+}
+.u-cerebro-pregunta:first-child {
+  border-top: 0;
+}
+.u-cerebro-pregunta-cabeza {
+  min-height: 52px;
+  padding-block: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.u-cerebro-pregunta-cabeza::-webkit-details-marker {
+  display: none;
+}
+.u-cerebro-pregunta-cabeza:hover {
+  background: var(--u-pasar);
+}
+.u-cerebro-pregunta-cabeza:focus-visible {
+  outline: 2px solid var(--u-verde);
+  outline-offset: -2px;
+}
+.u-cerebro-pregunta-tema {
+  font-weight: 600;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-cerebro-pregunta-datos {
+  display: contents;
+  color: var(--u-tinta-2);
+}
+.u-cerebro-pregunta-flecha {
+  color: var(--u-tinta-3);
+  transition: transform 0.15s;
+}
+.u-cerebro-pregunta-caja[open] .u-cerebro-pregunta-flecha {
+  transform: rotate(180deg);
+}
+.u-cerebro-pregunta-cuerpo {
+  padding: 2px var(--u-tarjeta-relleno) 16px;
+}
+.u-cerebro-contestar {
   display: grid;
   gap: 10px;
 }
-.marco.tema main .cer-bloque-titulo {
+.u-cerebro-botones {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.marco.tema main .cer-grupo-n {
-  min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 999px;
-  display: inline-grid;
-  place-items: center;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  background: var(--cer-gris-fondo);
-  color: var(--cer-gris);
+.u-cerebro-botones > .u-enlace {
+  margin-left: auto;
 }
-.marco.tema main .cer-grupo-n.urgente {
-  background: #b35f00;
-  color: #fff;
-}
-
-/* --- 1. Lo que necesita de ti ----------------------------------------------------------------------------- */
-.marco.tema main .cer-duda {
+.u-cerebro-zona {
   display: grid;
+  grid-template-columns: minmax(0, 260px) auto auto;
+  align-items: end;
+  justify-content: start;
   gap: 8px;
 }
-.marco.tema main .cer-duda.destacada {
-  border-color: var(--cer-ambar-borde);
-  box-shadow: inset 4px 0 0 #c46a00, var(--sombra-1);
-  background: linear-gradient(#fffaf2, #fff 70%);
-  padding-left: 22px;
+.u-cerebro-zona > .u-enlace {
+  align-self: center;
+  margin: 18px 0 0 6px;
 }
-.marco.tema main .cer-duda-tema {
-  margin: 0;
-  font-size: 1.08rem;
-  font-weight: 650;
-  line-height: 1.35;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-duda .suave {
-  margin: 0;
-}
-.marco.tema main .cerebro textarea {
-  width: 100%;
-  min-height: 96px;
-  font-size: 1rem;
-  background: #fff;
-}
-.marco.tema main .cerebro .botones > button {
-  flex: 1 1 140px;
-}
-.marco.tema main .cer-angosta {
-  max-width: 720px;
+.u-cerebro-mas {
+  padding: 10px var(--u-tarjeta-relleno) 14px;
+  border-top: 1px solid var(--u-borde);
 }
 
-.marco.tema main .cer-filas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
+.u-cerebro-esperan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
-.marco.tema main .cer-filas a,
-.marco.tema main a.cer-recientes {
+
+/* Qué tan completa está. */
+.u-cerebro-avance {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 60px;
-  padding: 10px 14px;
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  background: #fff;
-  text-decoration: none;
-  color: inherit;
+  padding: 12px var(--u-tarjeta-relleno) 14px;
 }
-.marco.tema main .cer-filas a:hover,
-.marco.tema main a.cer-recientes:hover {
-  border-color: var(--borde-fuerte);
-  box-shadow: var(--sombra-2);
+.u-cerebro-avance > .u-num {
+  white-space: nowrap;
 }
-.marco.tema main .cer-fila-icono {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-}
-.marco.tema main .cer-fila-icono.tono-ambar { background: var(--cer-ambar-fondo); color: var(--cer-ambar); }
-.marco.tema main .cer-fila-icono.tono-morado { background: var(--cer-morado-fondo); color: var(--cer-morado); }
-.marco.tema main .cer-fila-texto {
+.u-cerebro-avance > .u-medidor {
   flex: 1;
+}
+.u-cerebro-completa .u-lista {
+  border-top: 1px solid var(--u-borde);
+}
+.u-cerebro-accion {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+  white-space: nowrap;
+}
+.u-cerebro-ya-tiene {
+  padding: 11px var(--u-tarjeta-relleno) 14px;
+  border-top: 1px solid var(--u-borde);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+
+/* Enseñarle. */
+.u-cerebro-cosa {
   display: grid;
-  gap: 2px;
+  justify-items: start;
+  gap: 1px;
   min-width: 0;
-}
-.marco.tema main .cer-fila-texto strong {
   overflow-wrap: anywhere;
-  line-height: 1.3;
 }
-.marco.tema main .cer-fila-accion {
-  flex: none;
-  display: inline-flex;
+.u-cerebro-cosa > strong,
+.u-cerebro-cosa-tema {
+  font-weight: 600;
+  color: var(--u-tinta);
+  text-align: left;
+}
+.u-cerebro-cosa-tema {
+  border-radius: 4px;
+  cursor: pointer;
+}
+.u-cerebro-cosa-tema:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.u-cerebro-cosa > .u-enlace {
+  font-size: inherit;
+}
+.u-cerebro-cosa-pie {
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+/* Lo que no cabe en una columna va debajo del texto: en el teléfono siempre, y en la computadora según el ancho que le queda. */
+.u-cerebro-saber-tabla {
+  container: saber / inline-size;
+}
+.u-cerebro-correcciones {
+  container: correcciones / inline-size;
+}
+@media (min-width: 900px) {
+  .u-cerebro-cosa-pie,
+  .u-cerebro-cosa-dia {
+    display: none;
+  }
+}
+@container saber (max-width: 700px) {
+  .u-cerebro-cosa-pie {
+    display: inline;
+  }
+  :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(2), :nth-child(3)) {
+    display: none;
+  }
+}
+@container saber (max-width: 440px) {
+  .u-cerebro-cosa-dia {
+    display: inline;
+  }
+  :is(.u-tabla-titulo, .u-tabla-celda):nth-child(4) {
+    display: none;
+  }
+}
+@container correcciones (max-width: 860px) {
+  .u-cerebro-cosa-pie {
+    display: inline;
+  }
+  :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
+    display: none;
+  }
+}
+.u-cerebro-ensenar,
+.u-cerebro-ensenar-campos,
+.u-cerebro-editar {
+  display: grid;
+  gap: 14px;
+}
+.u-hoja .u-cerebro-editar {
+  padding: 18px 20px 24px;
+}
+.u-cerebro-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u-cerebro-idea {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--u-borde-fuerte);
+  border-radius: 99px;
+  background: var(--u-superficie);
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-2);
+  cursor: pointer;
+}
+.u-cerebro-idea:hover {
+  background: var(--u-pasar);
+  color: var(--u-tinta);
+}
+.u-cerebro-idea[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+}
+.u-cerebro-olvidadas > li {
+  display: flex;
   align-items: center;
-  gap: 2px;
-  font-weight: 650;
-  color: var(--cer-verde-texto);
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
 }
-@media (max-width: 599px) {
-  .marco.tema main .cer-filas a {
-    flex-wrap: wrap;
+@media (min-width: 900px) {
+  .u-cerebro-saber-tabla .u-tabla {
+    table-layout: fixed;
   }
-  .marco.tema main .cer-filas .cer-fila-texto {
-    flex: 1 1 calc(100% - 64px);
-  }
-  .marco.tema main .cer-filas .cer-fila-accion {
-    margin-left: 52px;
-  }
-  .marco.tema main .cer-filas a:not(:has(.cer-fila-icono)) .cer-fila-accion {
-    margin-left: 0;
+  .u-cerebro-saber-tabla .u-tabla-celda {
+    padding-block: 11px;
   }
 }
 
-/* Para que esté lista */
-.marco.tema main .cer-prep-cabeza {
+/* Cómo contesta: lo que propuso y lo que se mandó, con lo que cambió marcado. */
+.u-cerebro-texto {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.u-cerebro-texto[data-corto="si"] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.u-cerebro-texto > :is(del, ins) {
+  border-radius: 3px;
+  padding-inline: 1px;
+}
+.u-cerebro-texto > del {
+  background: var(--u-rojo-suave);
+  color: var(--u-rojo-tinta);
+  text-decoration-thickness: 1px;
+}
+.u-cerebro-texto > ins {
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  text-decoration: none;
+}
+.u-cerebro-ver {
+  margin-top: 4px;
+  cursor: pointer;
+}
+@media (min-width: 900px) {
+  .u-cerebro-correcciones .u-tabla {
+    table-layout: fixed;
+  }
+  .u-cerebro-correcciones .u-tabla-celda {
+    padding-block: 12px;
+    vertical-align: top;
+  }
+}
+
+/* Lo que dijo el cliente y lo que ella contestó, como en el chat. */
+.u-cerebro-charla {
+  display: grid;
+  gap: 6px;
+}
+.u-cerebro-charla + .u-cerebro-charla {
+  padding-top: 14px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-cerebro-charla-quien {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
 }
-.marco.tema main .cer-prep-cuenta {
-  margin: 0;
-  color: var(--suave);
-  font-size: 0.95rem;
+.u-cerebro-charla-quien small {
+  display: inline;
+  font-size: inherit;
 }
-.marco.tema main .cer-prep-cuenta strong {
-  color: var(--titulo, #111b21);
-  font-size: 1.2rem;
-}
-.marco.tema main .cer-prep-lista {
-  list-style: none;
-  margin: 4px -8px 0;
-  padding: 0;
-}
-.marco.tema main .cer-prep-lista a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px;
-  border-radius: 10px;
-  color: inherit;
-  text-decoration: none;
-}
-.marco.tema main .cer-prep-lista a:hover {
-  background: #f5f7f6;
-}
-.marco.tema main .cer-marca {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px dashed #c98a2b;
-}
-.marco.tema main .cer-renglon {
-  flex: 1;
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-.marco.tema main .cer-renglon strong {
-  font-size: 0.97rem;
-  line-height: 1.3;
-}
-.marco.tema main .cer-renglon .suave {
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.marco.tema main .cer-renglon-accion {
-  flex: none;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--cer-ambar-fondo);
-  color: var(--cer-ambar);
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-.marco.tema main .cer-prep-ok {
-  margin: 4px 0 0;
-}
-
-/* Todo al día */
-.marco.tema main .cer-al-dia {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 32px 20px;
-  text-align: center;
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 0%, #e3f6ee 0%, #ffffff 70%);
-  border: 1px solid #cfe9df;
-  box-shadow: var(--sombra-1);
-}
-.marco.tema main .cer-al-dia-icono {
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--cer-verde-accion);
-  color: #fff;
-  box-shadow: 0 0 0 8px #d6efe6;
-  margin-bottom: 6px;
-}
-.marco.tema main .cer-al-dia h2 {
-  font-size: 1.4rem;
-}
-.marco.tema main .cer-al-dia p {
-  margin: 0;
-  max-width: 52ch;
-  color: var(--texto-2, #46525c);
-  line-height: 1.5;
-}
-.marco.tema main .cer-al-dia-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 8px;
-}
-.marco.tema main .cer-al-dia-acciones .boton {
-  min-height: 46px;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* --- 2. Lo que sabe: grupos plegables por fuente ----------------------------------------------------------- */
-.marco.tema main .cer-grupos {
-  display: grid;
-  gap: 12px;
-}
-.marco.tema main .cer-plegable {
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-g, 14px);
-  box-shadow: var(--sombra-1);
-  scroll-margin-top: 84px;
-}
-.marco.tema main .cer-plegable > summary {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 72px;
-  padding: 12px 16px;
-  list-style: none;
-  cursor: pointer;
-  border-radius: var(--radio-g, 14px);
-}
-.marco.tema main .cer-plegable > summary::-webkit-details-marker {
-  display: none;
-}
-.marco.tema main .cer-plegable > summary:hover {
-  background: #f8faf9;
-}
-.marco.tema main .cer-plegable-icono {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: var(--fondo-icono, var(--cer-gris-fondo));
-  color: var(--color-icono, var(--cer-gris));
-}
-.marco.tema main .cer-plegable.tono-verde { --fondo-icono: #e3f6ee; --color-icono: #00664f; }
-.marco.tema main .cer-plegable.tono-azul { --fondo-icono: var(--cer-azul-fondo); --color-icono: var(--cer-azul); }
-.marco.tema main .cer-plegable.tono-ambar { --fondo-icono: var(--cer-ambar-fondo); --color-icono: var(--cer-ambar); }
-.marco.tema main .cer-plegable.tono-morado { --fondo-icono: var(--cer-morado-fondo); --color-icono: var(--cer-morado); }
-.marco.tema main .cer-plegable-texto {
-  flex: 1;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.marco.tema main .cer-plegable-titulo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-plegable-resumen {
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: var(--texto-2, #46525c);
-  overflow-wrap: anywhere;
-}
-.marco.tema main .cer-plegable-flecha {
-  flex: none;
-  color: var(--suave);
-  transform: rotate(90deg);
-  transition: transform 0.15s;
-}
-.marco.tema main .cer-plegable[open] > summary .cer-plegable-flecha {
-  transform: rotate(-90deg);
-}
-.marco.tema main .cer-plegable[open] > summary {
-  border-bottom: 1px solid var(--borde);
-  border-radius: var(--radio-g, 14px) var(--radio-g, 14px) 0 0;
-}
-.marco.tema main .cer-plegable-cuerpo {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-}
-.marco.tema main .cer-plegable-cuerpo > .suave {
-  margin: 0;
-}
-.marco.tema main .cer-plegable-cuerpo > .cer-mas {
-  justify-self: start;
-}
-@media (max-width: 599px) {
-  .marco.tema main .cer-plegable-cuerpo {
-    padding: 14px 12px;
-  }
-}
-
-.marco.tema main .cer-horario {
-  margin: 0;
-  display: grid;
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.marco.tema main .cer-horario > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  min-height: 44px;
-  align-items: center;
-}
-.marco.tema main .cer-horario > div + div {
-  border-top: 1px solid var(--borde);
-}
-.marco.tema main .cer-horario dt {
-  font-weight: 650;
-}
-.marco.tema main .cer-horario dd {
-  margin: 0;
-  color: var(--texto-2, #46525c);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-/* --- 3. Cómo contesta ------------------------------------------------------------------------------------- */
-.marco.tema main .cer-contesta-rejilla {
-  display: grid;
-  gap: 16px;
-}
-@media (min-width: 900px) {
-  .marco.tema main .cer-contesta-rejilla {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-.marco.tema main .cer-tono,
-.marco.tema main .cer-modo,
-.marco.tema main .cer-temas {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-}
-.marco.tema main .cer-tono .cer-mas,
-.marco.tema main .cer-modo .cer-mas,
-.marco.tema main .cer-temas .cer-mas {
-  justify-self: start;
-}
-.marco.tema main .cer-cita {
-  margin: 4px 0;
-  padding: 12px 16px;
-  border-left: 4px solid #00a884;
-  border-radius: 0 10px 10px 0;
-  background: #f4fbf8;
-  font-size: 1.05rem;
-  line-height: 1.45;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-ejemplos-titulo {
-  margin: 6px 0 0;
-  font-weight: 600;
-  font-size: 0.92rem;
-  color: var(--texto-2, #46525c);
-}
-.marco.tema main .cer-burbujas {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background: #efeae2;
-}
-.marco.tema main .cer-burbuja {
-  justify-self: end;
-  max-width: 92%;
-  margin: 0;
+.u-cerebro-globo {
+  max-width: 88%;
   padding: 8px 12px;
-  border-radius: 10px 10px 2px 10px;
-  background: #d9fdd3;
-  color: #111b21;
-  line-height: 1.45;
-  box-shadow: 0 1px 1px rgb(17 27 33 / 10%);
+  border-radius: 12px 12px 12px 4px;
+  background: var(--u-relleno);
   overflow-wrap: anywhere;
 }
-.marco.tema main .cer-modo h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.marco.tema main .cer-punto {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
-.marco.tema main .cer-modo.sola .cer-punto { background: #00a884; box-shadow: 0 0 0 4px #d6f3e8; }
-.marco.tema main .cer-modo.espera .cer-punto { background: #c46a00; box-shadow: 0 0 0 4px #fbe7cc; }
-.marco.tema main .cer-chips {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.marco.tema main .cer-chips li {
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: var(--cer-ambar-fondo);
-  border: 1px solid var(--cer-ambar-borde);
-  color: #5c3a00;
-  font-weight: 600;
-  font-size: 0.92rem;
-}
-.marco.tema main .cer-correcciones {
-  scroll-margin-top: 84px;
-  margin-top: 6px;
-}
-.marco.tema main .cer-correccion-pie {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-}
-.marco.tema main .cer-en-uso {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--cer-morado-fondo);
-  color: var(--cer-morado);
-  font-size: 0.8125rem;
-  font-weight: 700;
+.u-cerebro-globo[data-de="asistente"] {
+  justify-self: end;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--u-verde-suave);
 }
 
-/* --- Enséñale algo ---------------------------------------------------------------------------------- */
-.marco.tema main .cer-ensenar {
-  scroll-margin-top: 80px;
-  border-top: 4px solid #00a884;
-}
-.marco.tema main .cer-ideas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 4px;
-}
-.marco.tema main .cerebro button.cer-idea {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--borde-fuerte);
-  background: #fff;
-  color: var(--titulo, #111b21);
-  font-size: 0.92rem;
-  font-weight: 600;
-}
-.marco.tema main .cerebro button.cer-idea:hover {
-  border-color: var(--principal-oscuro, #00876a);
-}
-.marco.tema main .cerebro button.cer-idea[aria-pressed="true"] {
-  background: var(--principal-claro, #e6f6f1);
-  border-color: var(--principal-oscuro, #00876a);
-  color: var(--cer-verde-marca);
-}
-.marco.tema main .cer-nota {
-  margin: 8px 0 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--cer-ambar-fondo);
-  border: 1px solid var(--cer-ambar-borde);
-  color: #5c3a00;
-  line-height: 1.45;
-}
-.marco.tema main .cer-nota a {
-  color: inherit;
-  font-weight: 700;
-}
-.marco.tema main .cer-ensenar-form {
+/* El mapa: arriba, qué fuentes se ven; abajo, la indicación y los botones, que encima taparían los círculos. */
+.u-cerebro-mapa-todo {
   display: grid;
-  gap: 6px;
-  margin-top: 10px;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 12px;
+  padding: 22px 32px 18px;
 }
-.marco.tema main .cer-ensenar-form label {
-  margin-top: 6px;
-  font-weight: 600;
-  font-size: 0.95rem;
+/* Sin nada que dibujar, el aviso va junto al centro: repartido en todo el alto, el botón salía altísimo. */
+.u-cerebro-mapa-todo > .u-vacio {
+  align-content: center;
 }
-.marco.tema main .cer-ensenar-form input {
-  width: 100%;
-  min-height: 48px;
-  font-size: 1rem;
-}
-.marco.tema main .cer-ensenar-form textarea {
-  min-height: 120px;
-}
-.marco.tema main .cer-ensenar-form button {
-  margin-top: 8px;
-}
-/* --- Lo que sabe ------------------------------------------------------------------------------------ */
-.marco.tema main .cer-sabe {
+.u-cerebro-mapa {
   display: grid;
-  gap: 20px;
-}
-.marco.tema main .cer-buscar {
-  display: grid;
-  gap: 4px;
-}
-.marco.tema main .cer-buscar input {
-  width: 100%;
-  min-height: 50px;
-  padding: 0 16px;
-  font-size: 1rem;
-  border: 1px solid var(--borde-fuerte);
-  border-radius: 999px;
-  background: #fff;
-}
-.marco.tema main .cer-grupo {
-  display: grid;
-  gap: 10px;
-}
-.marco.tema main .cer-grupo h3 {
-  display: flex;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-}
-.marco.tema main .cer-tarjetas {
-  display: grid;
-  gap: 10px;
-}
-@media (min-width: 700px) {
-  .marco.tema main .cer-tarjetas {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    align-items: stretch;
-  }
-}
-.marco.tema main .cer-saber {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 6px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-g, 14px);
-  box-shadow: var(--sombra-1);
-}
-.marco.tema main .cer-saber h4 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
-  line-height: 1.35;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-saber > p {
-  margin: 0;
-  color: var(--texto-2, #46525c);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.marco.tema main .cer-saber-pie {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin-top: 4px;
-}
-.marco.tema main .cer-saber-pie > .suave {
-  font-size: 0.85rem;
-}
-.marco.tema main .cer-cambiar {
-  display: contents;
-}
-.marco.tema main .cer-cambiar > summary {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 4px;
-  list-style: none;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--cer-verde-texto);
-}
-.marco.tema main .cer-cambiar > summary::-webkit-details-marker {
-  display: none;
-}
-.marco.tema main .cer-cambiar[open] > summary {
-  color: var(--suave);
-}
-.marco.tema main .cer-cambiar-form {
-  flex: 1 1 100%;
-  display: grid;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--borde);
-}
-.marco.tema main .cer-cambiar-form input {
-  width: 100%;
-  min-height: 46px;
-}
-.marco.tema main .cer-ubicadas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-g, 14px);
-}
-.marco.tema main .cer-ubicadas li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  min-height: 52px;
-  padding: 10px 16px;
-}
-.marco.tema main .cer-ubicadas li + li {
-  border-top: 1px solid var(--borde);
-}
-.marco.tema main .cer-ubicadas a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-zona {
-  margin-left: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #eef1f3;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-/* --- Correcciones: antes y después ------------------------------------------------------------------ */
-.marco.tema main .cer-correccion {
-  display: grid;
-  gap: 8px;
-}
-.marco.tema main .cer-correccion > .suave {
-  margin: 0;
-}
-.marco.tema main .cer-antes-despues {
-  display: grid;
-  gap: 8px;
-}
-@media (min-width: 700px) {
-  .marco.tema main .cer-antes-despues {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-}
-.marco.tema main .cer-antes,
-.marco.tema main .cer-despues {
-  padding: 12px 14px;
-  border-radius: 10px;
-  line-height: 1.5;
-}
-.marco.tema main .cer-antes p,
-.marco.tema main .cer-despues p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.marco.tema main .cer-antes {
-  background: #f6f7f8;
-  color: var(--texto-2, #46525c);
-}
-.marco.tema main .cer-despues {
-  background: #f0faf5;
-  color: var(--titulo, #111b21);
-}
-.marco.tema main .cer-antes del {
-  background: var(--cer-rojo-fondo);
-  color: var(--cer-rojo-texto);
-  text-decoration: line-through;
-  text-decoration-color: rgb(143 42 42 / 55%);
-  border-radius: 3px;
-  padding: 0 2px;
-}
-.marco.tema main .cer-despues ins {
-  background: #c9f0dc;
-  color: #064534;
-  text-decoration: none;
-  font-weight: 600;
-  border-radius: 3px;
-  padding: 0 2px;
-}
-/* --- Mapa ------------------------------------------------------------------------------------------- */
-.marco.tema main .cer-mapa {
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-g, 14px);
-  box-shadow: var(--sombra-1);
+  min-height: 0;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
   overflow: hidden;
 }
-.marco.tema main .cer-mapa-cabeza {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px 10px;
-}
-.marco.tema main .cer-cerrar {
-  flex: none;
-  min-height: 44px;
-  padding: 0 18px;
-}
-.marco.tema main .cer-leyenda {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+.u-cerebro-mapa-filtros {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 0.88rem;
-  color: var(--texto-2, #46525c);
+  gap: 6px;
+  padding: 10px 14px;
 }
-.marco.tema main .cer-leyenda li {
+.u-cerebro-mapa-zoom {
+  grid-area: 3 / 2;
+  display: flex;
+  gap: 6px;
+  margin: 7px 14px 7px 0;
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo) {
+  --c: var(--u-verde);
+  --c-suave: var(--u-verde-suave);
+  --c-tinta: var(--u-verde-fuerte);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="azul"] {
+  --c: var(--u-azul);
+  --c-suave: var(--u-azul-suave);
+  --c-tinta: var(--u-azul-tinta);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="morado"] {
+  --c: var(--u-morado);
+  --c-suave: var(--u-morado-suave);
+  --c-tinta: var(--u-morado-tinta);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="ambar"] {
+  --c: var(--u-ambar);
+  --c-suave: var(--u-ambar-suave);
+  --c-tinta: var(--u-ambar-tinta);
+}
+:is(.u-cerebro-mapa-filtro, .u-cerebro-mapa-union, .u-cerebro-mapa-nodo)[data-tono="gris"] {
+  --c: var(--u-gris);
+  --c-suave: var(--u-gris-suave);
+  --c-tinta: var(--u-gris-tinta);
+}
+.u-cerebro-mapa-filtro {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: var(--c-suave);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--c-tinta);
+  cursor: pointer;
 }
-.marco.tema main .cer-leyenda li::before {
+.u-cerebro-mapa-filtro::before {
   content: "";
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--c);
 }
-.marco.tema main .cer-leyenda .tono-verde { --c: #00a884; }
-.marco.tema main .cer-leyenda .tono-azul { --c: #1f6fd1; }
-.marco.tema main .cer-leyenda .tono-ambar { --c: #c46a00; }
-.marco.tema main .cer-leyenda .tono-morado { --c: #7a4fc9; }
-.marco.tema main .cer-leyenda .tono-gris { --c: #667781; }
-.marco.tema main .cer-mapa .mapa-cerebro {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+.u-cerebro-mapa-filtro[aria-pressed="false"] {
+  border-color: var(--u-borde-fuerte);
+  background: var(--u-superficie);
+  font-weight: 400;
+  color: var(--u-tinta-3);
+}
+.u-cerebro-mapa-filtro[aria-pressed="false"]::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--u-tinta-3);
+}
+.u-cerebro-mapa-lienzo {
+  grid-area: 2 / 1 / 3 / 3;
+  width: 100%;
+  height: 100%;
   min-height: 0;
-  border: 0;
-  border-top: 1px solid var(--borde);
-  border-radius: 0;
+  border-block: 1px solid var(--u-borde);
+  background: #fbfcfb;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
-.marco.tema main .cer-mapa .mapa-cerebro svg {
-  flex: 1 1 0;
-  height: auto;
-  min-height: 0;
+.u-cerebro-mapa-lienzo:active {
+  cursor: grabbing;
 }
-@media (min-width: 900px) {
-  /* En computadora el mapa ocupa todo el alto, al lado del menú (como en el teléfono, con "Cerrar" arriba): así
-     el lienzo, los filtros y los botones caben sin mover la página (1280×720 incluido). Debajo del menú lateral
-     (z-index 30) y del chat de Patty (50). mapa.tsx reajusta la vista al cambiar el tamaño. */
-  .marco.tema main .cer-mapa {
-    position: fixed;
-    inset: 0 0 0 var(--lateral, 264px);
-    z-index: 20;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .marco.tema main .cer-mapa-cabeza {
-    padding: 16px 24px 12px;
-  }
-  .marco.tema main .cer-mapa .mapa-controles {
-    padding: 12px 24px;
-  }
-  .marco.tema main .cer-mapa .mapa-cerebro figcaption {
-    padding: 8px 24px 12px;
-  }
+/* Hasta medir el lienzo no se sabe qué parte mostrar: se ve de una vez en su lugar. */
+.u-cerebro-mapa-lienzo[data-medido="no"] {
+  visibility: hidden;
 }
-.marco.tema main .cer-mapa .mapa-zoom button {
-  min-width: 48px;
-  min-height: 48px;
-  font-size: 1.3rem;
-  font-weight: 700;
+.u-cerebro-mapa-union {
+  stroke: var(--c);
+  stroke-opacity: 0.35;
+  stroke-width: 1.4;
 }
-.marco.tema main .cer-mapa .mapa-zoom button:last-child {
-  font-size: 0.95rem;
+.u-cerebro-mapa-union[data-fuerte="si"] {
+  stroke-opacity: 0.6;
+  stroke-width: 2.4;
 }
-.marco.tema main .cer-mapa button.mapa-filtro {
-  min-height: 44px;
+.u-cerebro-mapa-nodo {
+  cursor: pointer;
+  outline: none;
 }
-@media (max-width: 899px) {
-  /* En el teléfono el mapa ocupa la pantalla, con "Cerrar" arriba. */
-  .marco.tema main .cer-mapa {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    border: 0;
-    border-radius: 0;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .marco.tema main .cer-mapa .mapa-cerebro svg {
-    height: auto;
-    min-height: 0;
-  }
-  .marco.tema main .cer-mapa .mapa-cerebro {
-    position: relative;
-  }
-  .marco.tema main .cer-mapa .mapa-controles {
-    display: block;
-    padding: 8px 0;
-  }
-  .marco.tema main .cer-mapa .mapa-filtros {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 0 12px;
-    scrollbar-width: none;
-  }
-  .marco.tema main .cer-mapa .mapa-filtros::-webkit-scrollbar {
-    display: none;
-  }
-  .marco.tema main .cer-mapa .mapa-filtro {
-    flex: none;
-  }
-  /* Acercar, alejar y centrar: botones grandes encima del mapa, abajo a la derecha. */
-  .marco.tema main .cer-mapa .mapa-zoom {
-    position: absolute;
-    right: 12px;
-    bottom: 96px;
-    z-index: 1;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-  .marco.tema main .cer-mapa .mapa-zoom button {
-    min-width: 52px;
-    min-height: 52px;
-    padding: 0 10px;
-    background: #fff;
-    box-shadow: 0 2px 8px rgb(17 27 33 / 14%);
-  }
-  .marco.tema main .cer-mapa .mapa-cerebro figcaption {
-    font-size: 0.82rem;
-  }
+.u-cerebro-mapa-nodo[data-tipo="centro"] {
+  cursor: grab;
 }
-.marco.tema main .mapa-cerebro .nodo-hoja circle.nodo-toque,
-.marco.tema main .mapa-cerebro .nodo-hoja:hover circle.nodo-toque {
+:is(.u-cerebro-mapa-nodo, .u-cerebro-mapa-union)[data-apagada="si"] {
+  opacity: 0.28;
+}
+.u-cerebro-mapa-nodo > circle {
+  fill: var(--c);
+}
+.u-cerebro-mapa-nodo > text {
+  fill: var(--u-tinta);
+}
+.u-cerebro-mapa-nodo[data-tipo="rama"] > circle {
+  fill: var(--c-suave);
+  stroke: var(--c);
+  stroke-width: 2;
+}
+.u-cerebro-mapa-nodo[data-tipo="rama"] > text {
+  fill: var(--c-tinta);
+}
+.u-cerebro-mapa-nodo[data-tipo="centro"] > text {
+  fill: #fff;
+}
+.u-cerebro-mapa-nodo > .u-cerebro-mapa-toque {
   fill: transparent;
   stroke: none;
-  pointer-events: none;
 }
+.u-cerebro-mapa-nodo:focus-visible > circle:not(.u-cerebro-mapa-toque) {
+  stroke: var(--u-tinta);
+  stroke-width: 3;
+}
+.u-cerebro-mapa-nodo:is(:hover, :focus-visible)[data-tipo="hoja"] > text {
+  font-weight: 600;
+  /* El nombre completo se lee encima de lo que tenga al lado. */
+  paint-order: stroke;
+  stroke: #fbfcfb;
+  stroke-width: 5px;
+}
+.u-cerebro-mapa-pie {
+  grid-area: 3 / 1;
+  padding: 0 14px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+
+/* En el teléfono, una sola columna: primero lo que hay que contestar. */
 @media (max-width: 899px) {
-  /* Mapa: filtros de 44 px con texto AA sobre su color claro; los puntos chicos con área de toque de 44 px. */
-  .marco.tema main .cer-mapa button.mapa-filtro {
+  .u-cerebro-columnas,
+  .u-cerebro-columnas > .u-columna {
+    display: contents;
+  }
+  .u-cerebro-tablero {
+    order: 2;
+  }
+  .u-cerebro-tablero .u-cifra-valor small {
+    font-size: 13.5px;
+  }
+  .u-cerebro-de-preguntas {
+    order: 1;
+  }
+  .u-cerebro-resumen:not([data-orden="preguntas"]) > .u-cerebro-tablero {
+    order: 0;
+  }
+  .u-cerebro-fue {
+    order: 3;
+  }
+  .u-cerebro-ultimos {
+    order: 4;
+  }
+  .u-cerebro-preguntan {
+    order: 5;
+  }
+  .u-cerebro-dias {
+    order: 6;
+  }
+  .u-cerebro-completa {
+    order: 7;
+  }
+  [data-orden="quieta"] .u-cerebro-completa {
+    order: 0;
+  }
+  [data-orden="quieta"] .u-cerebro-de-preguntas {
+    order: 4;
+  }
+  .u-cerebro-ultimos .u-tabla[data-movil="tarjetas"] .u-tabla-fila:nth-child(n + 6) {
+    display: none;
+  }
+  /* La fila se lee como un correo: quién y cómo salió, lo que dijo y cuándo, y lo que ella contestó. */
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding-block: 11px;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda {
+    grid-area: 3 / 1 / auto / -1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:first-child {
+    grid-area: 1 / 1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Cómo salió"], [data-nombre="De qué"]) {
+    grid-area: 1 / 2;
+    align-content: center;
+    justify-items: end;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Le dijeron"], [data-nombre="Lo que dijo"]) {
+    grid-area: 2 / 1;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Cuándo"] {
+    grid-area: 2 / 2;
+    justify-items: end;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre="Le dijeron"] {
+    color: var(--u-tinta-3);
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-nombre]::before,
+  .u-cerebro-hechos .u-foto-redonda,
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-celda:is([data-nombre="Tardó"], :has(> .u-cerebro-nada, > .u-cerebro-ya-dicho)) {
+    display: none;
+  }
+  .u-cerebro-hechos .u-tabla-celda:is([data-nombre="Le dijeron"], [data-nombre="Qué hizo"]) > .u-cerebro-dos {
+    -webkit-line-clamp: 1;
+  }
+  /* Lo que te pasó se lee en dos renglones: no hay respuesta debajo. Una visita no trae lo que dijo: sube a su lugar. */
+  .u-cerebro-hechos .u-tabla-fila:has(.u-cerebro-ya-dicho) > [data-nombre="Le dijeron"] > .u-cerebro-dos {
+    -webkit-line-clamp: 2;
+  }
+  .u-cerebro-hechos .u-tabla[data-movil="tarjetas"] .u-tabla-fila:has(> [data-nombre="Le dijeron"] > .u-cerebro-nada) > [data-nombre="Qué hizo"] {
+    grid-area: 2 / 1;
+  }
+  .u-cerebro-hechos .u-chip {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+  /* Cuántas hay ya lo dice el título: solo sale al buscar o filtrar. */
+  .u-cerebro .u-tabla-barra:not(:has(> .u-enlace)) > .u-tabla-cuantos {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .u-cerebro-cuando > small {
+    display: inline;
+    font-size: inherit;
+  }
+  .u-cerebro-zona {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .u-cerebro-idea {
     min-height: 44px;
-    font-size: 0.92rem;
+    padding: 0 14px;
   }
-  .marco.tema main .cer-mapa .mapa-filtro.tono-verde { --c-texto: #00664f; }
-  .marco.tema main .cer-mapa .mapa-filtro.tono-azul { --c-texto: #1a5bb0; }
-  .marco.tema main .cer-mapa .mapa-filtro.tono-morado { --c-texto: #5e3aa3; }
-  .marco.tema main .cer-mapa .mapa-filtro.tono-gris { --c-texto: #46535c; }
-  .marco.tema main .cer-mapa .mapa-filtro.tono-ambar { --c-texto: #8a4a00; }
-  .marco.tema main .cer-mapa button.mapa-filtro[aria-pressed="true"],
-  .marco.tema main .cer-mapa button.mapa-filtro[aria-pressed="true"] span {
-    color: var(--c-texto, #34414b);
+  .u-cerebro-ideas {
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--u-tarjeta-relleno) * -1);
+    padding-inline: var(--u-tarjeta-relleno);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .marco.tema main .cer-mapa button.mapa-filtro[aria-pressed="false"],
-  .marco.tema main .cer-mapa button.mapa-filtro[aria-pressed="false"] span {
-    color: #5b6770;
+  .u-cerebro-idea {
+    flex: none;
   }
-  .marco.tema main .mapa-cerebro .nodo-hoja circle.nodo-toque {
-    pointer-events: all;
+  .u-cerebro-mapa-todo {
+    grid-template-rows: auto auto;
+    padding: 0;
+  }
+  .u-cerebro-mapa-todo > .u-cabecera {
+    padding: 14px 14px 0;
+  }
+  /* «Cerrar» al lado del título: el mapa empieza más arriba. */
+  .u-cerebro-mapa-todo .u-cabecera-texto {
+    flex-basis: 150px;
+  }
+  .u-cerebro-mapa {
+    grid-template-rows: auto auto auto;
+    /* El círculo de la asistente sobresale de la barra de abajo: los botones quedan por encima de él. */
+    margin-bottom: calc(var(--nav-saliente) + 10px);
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .u-cerebro-mapa-zoom {
+    margin-block: 8px;
+  }
+  .u-cerebro-mapa-filtros {
+    flex-wrap: nowrap;
+    padding-block: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .u-cerebro-mapa-filtro {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .u-cerebro-mapa-lienzo {
+    height: max(330px, calc(100dvh - var(--u-barra-alto) - var(--nav-alto) - var(--nav-saliente) - 270px));
+  }
+  .u-cerebro-mapa-zoom > .u-boton {
+    min-width: 44px;
+  }
+  /* Lo que sabe: la pregunta en dos renglones y la respuesta en uno; entera se lee al tocarla. */
+  .u-cerebro-cosa .u-cerebro-tres {
+    -webkit-line-clamp: 2;
+  }
+  .u-cerebro-cosa > .u-cerebro-dos {
+    -webkit-line-clamp: 1;
+  }
+  .u-cerebro-saber-tabla .u-tabla[data-movil="tarjetas"] .u-tabla-fila {
+    padding-block: 11px;
+  }
+  /* Los dos filtros van lado a lado: a 360 px se leen enteros. */
+  .u-cerebro-saber-tabla .u-tabla-filtro {
+    flex-basis: calc(43% - 4px);
+    padding-inline: 11px 29px;
+  }
+  .u-cerebro-saber-tabla .u-tabla-filtro + .u-tabla-filtro {
+    flex-basis: calc(57% - 4px);
+  }
+  .u-cerebro-cosa-tema {
+    min-height: 44px;
+    margin-block: -9px;
+    padding-block: 9px;
+  }
+  .u-cerebro-cosa > .u-enlace {
+    margin-block: -11px;
+    padding-block: 11px;
+  }
+  .u-cerebro-zona > .u-enlace {
+    justify-self: start;
+    margin: 0;
+  }
+}
+/* Con la tarjeta angosta la pregunta manda: cuántas veces, quién y desde cuándo van en un renglón debajo. */
+@media (max-width: 899px), (min-width: 1180px) and (max-width: 1399px) {
+  .u-cerebro-preguntas-titulos {
+    display: none;
+  }
+  .u-cerebro-preguntas {
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-cerebro-pregunta-cabeza {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 2px 10px;
+    padding-block: 11px;
+  }
+  .u-cerebro-pregunta-datos {
+    grid-row: 2;
+    display: flex;
+    min-width: 0;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+    white-space: nowrap;
+  }
+  .u-cerebro-pregunta-datos > .u-cerebro-nada {
+    display: none;
+  }
+  .u-cerebro-pregunta-datos > * + *::before {
+    content: "·";
+    margin-inline: 6px;
+  }
+  .u-cerebro-pregunta-flecha {
+    grid-area: 1 / 2 / 3;
+  }
+}
+@media (min-width: 900px) and (max-width: 1179px), (min-width: 1400px) {
+  .u-cerebro-veces {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

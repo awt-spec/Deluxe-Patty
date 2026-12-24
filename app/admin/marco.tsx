@@ -53,24 +53,23 @@ export function MarcoAdmin({ correo, children }: { correo: string; children: Rea
       </aside>
 
       {/* Teléfono: barra de arriba con la marca y la cuenta. */}
-      <div className="ad-arriba">
+      <header className="ad-arriba">
         <div className="ad-marca">
           <span className="ad-marca-logo" aria-hidden>
             P
           </span>
           <span className="ad-marca-insignia">Administración</span>
         </div>
-        <details className="ad-menu-cuenta">
-          <summary aria-label="Tu cuenta">
-            <Avatar nombre={correo} tamano={36} tono="verde" />
-          </summary>
-          <div className="ad-menu-cuenta-caja">
-            <strong title={correo}>{correo}</strong>
-            <small>Superadministrador</small>
-            <Cuenta />
-          </div>
-        </details>
-      </div>
+        {/* `popover`: el navegador la cierra al tocar afuera y con Escape. */}
+        <button type="button" className="ad-menu-cuenta" popoverTarget="ad-tu-cuenta" aria-label="Tu cuenta">
+          <Avatar nombre={correo} tamano={36} tono="verde" />
+        </button>
+        <div className="ad-menu-cuenta-caja" id="ad-tu-cuenta" popover="auto">
+          <strong title={correo}>{correo}</strong>
+          <small>Superadministrador</small>
+          <Cuenta />
+        </div>
+      </header>
 
       <main className="ad-cuerpo" id="contenido" tabIndex={-1}>
         {children}

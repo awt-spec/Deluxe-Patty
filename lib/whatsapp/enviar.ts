@@ -129,7 +129,7 @@ export function porQueNoLlego(codigo: number | undefined): string {
   switch (codigo) {
     case 131047:
     case 470:
-      return "pasaron más de 24 horas desde su último mensaje y WhatsApp ya no deja escribirle desde la asistente";
+      return "pasaron más de 24 horas desde su último mensaje y WhatsApp ya no deja escribirle desde el panel";
     case 131049:
       return "Meta frenó el mensaje porque a esa persona le llegan muchos mensajes de empresas";
     case 131026:

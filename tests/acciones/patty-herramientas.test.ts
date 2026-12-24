@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ID, conAlertasReales, estado, supabaseFalso } from "./entorno";
+import { sinLeer } from "./sin-leer";
 
 // Herramientas del chat de Patty: solo casas del propio corredor, solo fotos originales del Storage propio.
 
@@ -65,6 +66,15 @@ describe("herramientas del chat de Patty", () => {
     expect(r).toMatchObject({ ok: true, fotos: [propia(1), propia(2)] });
   });
 
+  it("en la demo, las de ejemplo, que no son de su carpeta: las mismas que cuenta «Revisar mis casas»", async () => {
+    estado.sesion!.corredor.activo = false;
+    const deMuestra = ["https://fotos.ejemplo.com/sala.jpg", "http://127.0.0.1:54321/muestra/patio.jpg"];
+    (estado.sesion!.supabase.tablas.propiedades![0] as { fotos: unknown }).fotos = deMuestra.map((url, orden) => ({ url, orden }));
+    expect(await acciones.fotosDeCasaPatty(ID.casa)).toMatchObject({ ok: true, fotos: deMuestra });
+    const casas = await acciones.casasParaPatty();
+    expect(casas.ok && casas.casas[0]).toMatchObject({ portada: deMuestra[0], fotos: 2 });
+  });
+
   it("con una casa de otro corredor no da nada", async () => {
     expect((await acciones.fotosDeCasaPatty(ID.casaAjena)).ok).toBe(false);
     expect((await acciones.fichaDeCasaPatty(ID.casaAjena)).ok).toBe(false);
@@ -76,6 +86,23 @@ describe("herramientas del chat de Patty", () => {
     const r = await acciones.fichaDeCasaPatty(ID.casa);
     expect(r).toEqual({ ok: true, url: "https://x/ficha.pdf", nombre: "Ficha.pdf" });
     expect(ficha.mock.calls[0][2]).toBe("P-001");
+  });
+
+  it("si la ficha falla lo dice y queda registrado, sin datos de la casa", async () => {
+    ficha.mockRejectedValueOnce(new Error("sin memoria con Casa en Escazú"));
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await acciones.fichaDeCasaPatty(ID.casa)).toMatchObject({ ok: false, motivo: expect.stringContaining("No pude armar la ficha") });
+    const dicho = JSON.stringify(registro.mock.calls);
+    registro.mockRestore();
+    expect(dicho).toContain("error_ficha");
+    expect(dicho).not.toContain("Casa en Escazú");
+  });
+
+  it("si no se pudo leer la casa lo dice: no que no existe", async () => {
+    sinLeer(estado.sesion!.supabase, "propiedades");
+    for (const pedir of [acciones.fotosDeCasaPatty, acciones.fichaDeCasaPatty]) {
+      expect(await pedir(ID.casa)).toEqual({ ok: false, motivo: "No pude leer esa casa. Inténtalo de nuevo." });
+    }
   });
 });
 

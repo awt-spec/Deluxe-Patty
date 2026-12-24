@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuentaEnJuego, datosDelNegocio, liquidacionCierre, montoContable, porcentaje, textoFila } from "@/lib/crm/contable";
+import { datosDelNegocio, liquidacionCierre, montoContable, porcentaje, textoFila } from "@/lib/crm/contable";
 
 // Cifras contables del cierre: signo, dos decimales, miles con punto y dólares y colones nunca mezclados.
 
@@ -96,7 +96,7 @@ describe("liquidacionCierre", () => {
     expect(l.filas[3].detalle).toBe("un mes de renta");
     expect(l.alquiler).toBe(true);
     const media = liquidacionCierre({ precioFinal: 2_000, moneda: "USD", comision: 1_000, comisionPct: 5, operacion: "alquiler" });
-    expect(media.filas.find((f) => f.concepto === "Tu comisión")!.detalle).toBe("0,5 meses de renta");
+    expect(media.filas.find((f) => f.concepto === "Tu comisión")!.detalle).toBe("medio mes de renta");
   });
 
   it("comisión sin anotar (null): se estima como al guardar el cierre y se dice que es estimada", () => {
@@ -117,7 +117,7 @@ describe("liquidacionCierre", () => {
 });
 
 describe("datosDelNegocio", () => {
-  const base = { llegoAt: "2026-09-01T15:00:00Z", cierreAt: "2026-10-13T15:00:00Z", visitasHechas: 3, precioFinal: 450_000, moneda: "USD" as const };
+  const base = { llegoAt: "2026-09-01T15:00:00Z", cierreAt: "2026-10-13T15:00:00Z", visitasHechas: 3, precioFinal: 450_000, moneda: "USD" as const, zona: "America/Costa_Rica" };
 
   it("días hasta cerrar, visitas y la diferencia con su oferta en la misma moneda", () => {
     const d = datosDelNegocio({ ...base, oferta: { monto: 430_000, moneda: "USD" } });
@@ -126,6 +126,15 @@ describe("datosDelNegocio", () => {
     expect(d[1].v).toBe("3");
     expect(s(d[3].v)).toBe("+ $20.000,00 (4,65 %)");
     expect(d[3].tono).toBe("suma");
+  });
+
+  it("los días son los del calendario del corredor, como en la lista y en Resultados: de la noche de un día a la mañana del otro va un día", () => {
+    // Llegó el 1 de setiembre a las 9 p. m. en Costa Rica (el 2 en UTC).
+    const llegoAt = "2026-09-02T03:00:00Z";
+    const dias = (cierreAt: string) => datosDelNegocio({ ...base, llegoAt, cierreAt, oferta: null })[0].v;
+    expect(dias("2026-09-02T14:00:00Z")).toBe("1 día");
+    expect(dias("2026-09-04T23:00:00Z")).toBe("3 días");
+    expect(dias("2026-09-02T05:30:00Z")).toBe("el mismo día");
   });
 
   it("la oferta en otra moneda no se compara; sin fecha de cierre no hay días", () => {
@@ -137,43 +146,5 @@ describe("datosDelNegocio", () => {
     const d = datosDelNegocio({ ...base, cierreAt: base.llegoAt, oferta: { monto: 450_000, moneda: "USD" } });
     expect(d[0].v).toBe("el mismo día");
     expect(d.map((x) => x.k)).not.toContain("Subió desde su oferta");
-  });
-});
-
-describe("cuentaEnJuego", () => {
-  it("con oferta y casa en la misma moneda: precio, descuento pedido, oferta y comisión estimada", () => {
-    const f = cuentaEnJuego({ valor: 450_000, moneda: "USD", hayOferta: true, alquiler: false, comision: 22_500, regla: "5%", casa: { precio: 500_000, moneda: "USD" } });
-    expect(conceptos(f)).toEqual(["Precio de la casa", "Pide de descuento", "Ofreció", "Tu comisión estimada"]);
-    expect(s(textoFila(f[1], "USD"))).toBe("− $50.000,00");
-    expect(s(textoFila(f[3], "USD"))).toBe("+ $22.500,00");
-  });
-
-  it("casa en otra moneda o sin oferta: solo lo que vale y la comisión", () => {
-    expect(conceptos(cuentaEnJuego({ valor: 450_000, moneda: "USD", hayOferta: true, alquiler: false, comision: 22_500, regla: "5%", casa: { precio: 1, moneda: "CRC" } }))).toEqual([
-      "Ofreció",
-      "Tu comisión estimada",
-    ]);
-    expect(conceptos(cuentaEnJuego({ valor: 2_000, moneda: "USD", hayOferta: false, alquiler: true, comision: 2_000, regla: "un mes de renta", casa: { precio: 2_000, moneda: "USD" } }))).toEqual([
-      "Vale (al mes)",
-      "Tu comisión estimada",
-    ]);
-  });
-});
-
-describe("Ver en cifras exactas: dólares y colones nunca pegados", () => {
-  it("las dos columnas de monto se separan y, en el teléfono, va una línea por moneda con su nombre", async () => {
-    const { readFileSync } = await import("node:fs");
-    const css = readFileSync("app/globals.css", "utf8");
-    const pagina = readFileSync("app/panel/negocio/page.tsx", "utf8");
-    // Separación entre dos montos de la misma fila (antes: "+ $59.000,00+ ₡32.500.000,00" a 390 px).
-    expect(css).toMatch(/\.cont-tabla \.cont-monto \+ \.cont-monto \{\s*padding-left: 16px;/);
-    // Teléfono: la fila es una cuadrícula con el mes a la izquierda y cada moneda en su propia línea.
-    const movil = css.slice(css.indexOf("@media (max-width: 560px) {\n  .tema .negocio-cifras"));
-    expect(movil).toMatch(/\.cont-dos-monedas tr \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
-    expect(movil).toMatch(/\.cont-dos-monedas tr > \.cont-monto \{\s*grid-column: 2;/);
-    expect(movil).toMatch(/\.cont-dos-monedas \.cont-moneda \{\s*display: inline;/);
-    // Cada celda lleva el nombre de su moneda y la tabla se marca cuando hay dos.
-    expect(pagina).toContain('monedasMeses.length > 1 ? " cont-dos-monedas" : ""');
-    expect(pagina.match(/<span className="cont-moneda">/g)).toHaveLength(2);
   });
 });

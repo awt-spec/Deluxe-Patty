@@ -1,18 +1,20 @@
 import path from "node:path";
-import { Document, Font, Image, Link, Page, Rect, Svg, Text, View } from "@react-pdf/renderer";
+import { Document, Font, Image, Link, Page, Rect, Svg, View } from "@react-pdf/renderer";
 import type { PropiedadConFotos } from "../datos/tipos";
-import { numeroBanos } from "../formato";
-import { MAX_FOTOS_GALERIA, reticulaGaleria, tamanoTitulo } from "./diseno";
+import { numeroBanos, precio } from "../formato";
+import { MAX_FOTOS_GALERIA, partirPalabra, reticulaGaleria, tamanoTitulo } from "./diseno";
 import type { Marca } from "./marca";
 import {
   EncabezadoDelgado,
   FilaCifras,
   Icono,
+  LETRA,
   MARGEN_PAGINA as M,
   mezclar,
   PieDePagina,
   Rombo,
   TarjetaCifra,
+  Text,
   tipografiaDe,
   type NombreIcono,
 } from "./piezas-pdf";
@@ -43,7 +45,16 @@ export function registrarFuentes() {
       { src: fuente("inter", "inter-latin-600-normal.woff"), fontWeight: 600 },
     ],
   });
-  Font.registerHyphenationCallback((palabra) => [palabra]);
+  Font.register({
+    family: "InterExt",
+    fonts: [
+      { src: fuente("inter", "inter-latin-ext-400-normal.woff"), fontWeight: 400 },
+      { src: fuente("inter", "inter-latin-ext-400-italic.woff"), fontWeight: 400, fontStyle: "italic" },
+      { src: fuente("inter", "inter-latin-ext-500-normal.woff"), fontWeight: 500 },
+      { src: fuente("inter", "inter-latin-ext-600-normal.woff"), fontWeight: 600 },
+    ],
+  });
+  Font.registerHyphenationCallback(partirPalabra);
   fuentesRegistradas = true;
 }
 
@@ -70,8 +81,7 @@ export interface DatosFicha {
 
 export function precioFicha(p: Pick<PropiedadConFotos, "precio" | "moneda" | "operacion">): string | null {
   if (p.precio === null) return null;
-  const cifra = Math.round(p.precio).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const valor = p.moneda === "USD" ? `$${cifra}` : `${p.moneda} ${cifra}`;
+  const valor = precio(p.precio, p.moneda);
   return p.operacion === "alquiler" ? `${valor} al mes` : valor;
 }
 
@@ -154,7 +164,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
 
   const encabezado = <EncabezadoDelgado izquierda={marca.nombre} derecha={`Ref. ${p.codigo}`} colores={c} marca={marca} />;
   const pie = <PieDePagina izquierda={firmaPie} colores={c} />;
-  const paginaInterior = { backgroundColor: c.base, fontFamily: "Inter", color: c.profundo, fontSize: 9.5, paddingTop: ARRIBA, paddingBottom: ABAJO, paddingHorizontal: M };
+  const paginaInterior = { backgroundColor: c.base, fontFamily: LETRA, color: c.profundo, fontSize: 9.5, paddingTop: ARRIBA, paddingBottom: ABAJO, paddingHorizontal: M };
 
   const logoDe = (tam: number) =>
     logo ? (
@@ -213,7 +223,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
   return (
     <Document title={`${p.titulo} · ${marca.nombre}`} author={marca.nombre} creator={marca.nombre} language="es">
       {/* Portada: la foto a sangre, degradado abajo y arriba para el texto. */}
-      <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: "Inter" }}>
+      <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: LETRA }}>
         {portada ? (
           <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
                 <Image src={portada.src} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -265,7 +275,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
               <Text style={{ fontSize: 10, color: mezclar(c.base, c.soporte, 0.35) }}>Precio a consultar</Text>
             )}
             {marca.eslogan && (
-              <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: 10, color: mezclar(c.base, c.soporte, 0.3) }}>
+              <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: 10, color: mezclar(c.base, c.soporte, 0.3) }}>
                 {marca.eslogan}
               </Text>
             )}
@@ -319,7 +329,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
                   widows={3}
                   style={
                     i === 0
-                      ? { fontFamily: t.serif ? "Playfair" : "Inter", fontSize: t.serif ? 12.5 : 11.5, lineHeight: 1.55, color: c.profundo, marginBottom: 10 }
+                      ? { fontFamily: t.titulo, fontSize: t.serif ? 12.5 : 11.5, lineHeight: 1.55, color: c.profundo, marginBottom: 10 }
                       : { fontSize: 9.8, lineHeight: 1.7, color: mezclar(c.profundo, c.soporte, 0.25), marginBottom: 8 }
                   }
                 >
@@ -398,7 +408,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
       )}
 
       {/* Cierre: contacto del corredor, QR a WhatsApp con la referencia y nota legal. */}
-      <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: "Inter", color: c.base, paddingHorizontal: M, paddingTop: 96, paddingBottom: ABAJO }}>
+      <Page size="A4" style={{ backgroundColor: c.profundo, fontFamily: LETRA, color: c.base, paddingHorizontal: M, paddingTop: 96, paddingBottom: ABAJO }}>
         <View style={{ alignItems: "center" }}>
           {logoDe(112)}
           <Text style={{ ...etiqueta, color: c.principal, marginTop: 34 }}>Agende su visita</Text>
@@ -413,7 +423,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
           <View style={{ flexGrow: 1, flexBasis: 0, paddingRight: qr ? 20 : 0 }}>
             <Text style={{ ...tituloSerif, fontSize: 16 }}>{marca.firma?.nombre ?? marca.nombre}</Text>
             {marca.firma?.cargo && (
-              <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: 9.5, color: c.soporte, marginTop: 3 }}>
+              <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: 9.5, color: c.soporte, marginTop: 3 }}>
                 {marca.firma.cargo}
               </Text>
             )}
@@ -446,7 +456,7 @@ export function FichaPropiedad({ propiedad: p, marca, logo, whatsapp, enlaceWhat
         </View>
 
         {marca.eslogan && (
-          <Text style={{ fontFamily: t.serif ? "Playfair" : "Inter", fontStyle: t.serif ? "italic" : "normal", fontSize: 13, color: c.principal, textAlign: "center", marginTop: 34 }}>
+          <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: 13, color: c.principal, textAlign: "center", marginTop: 34 }}>
             {marca.eslogan}
           </Text>
         )}

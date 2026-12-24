@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { apartar } from "../lib/agenda/apartar";
-import { codigoLoEntiende, detectarHoraSupuesta, operacionDeCodigo, operacionEnManana, revisarOperaciones } from "../lib/agenda/apartar-ia";
+import { detectarHoraSupuesta, operacionDeCodigo, operacionEnManana, revisarOperaciones } from "../lib/agenda/apartar-ia";
 import { entenderBloqueo, horasEnManana } from "../lib/agenda/bloquear";
+import { loQueAparta } from "./lo-que-aparta";
 
 vi.mock("server-only", () => ({}));
 
@@ -112,6 +113,6 @@ describe("camino de la IA y la tarjeta «Esto entendí»", () => {
   it("sin hora supuesta no hay nada que pasar a la mañana", () => {
     const sin = revisarOperaciones([operacionDeCodigo(entender("apartar el martes a las 9"))], ctx("")).apartados[0];
     expect(operacionEnManana(sin)).toBeNull();
-    expect(codigoLoEntiende("apartar mañana a las 3", AHORA, CR)?.horaSupuesta).toBe("ambas");
+    expect(loQueAparta("apartar mañana a las 3", AHORA, CR)?.horaSupuesta).toBe("ambas");
   });
 });

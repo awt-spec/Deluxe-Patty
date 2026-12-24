@@ -1,81 +1,492 @@
-/* Ajustes: secciones plegables (<details>) y "Guardar cambios" solo cuando hay algo cambiado (teléfono). */
-.marco.tema .ajustes details.aj-plegable > summary {
+/* Ajustes, la puesta en marcha y las piezas de la asistente que se comparten con el Cerebro. */
+@layer legado, u-base, u-kit;
+
+/* Un formulario de un solo tema, con su pie de guardar. */
+.u-ajustes-forma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.u-ajustes-guardar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.u-ajustes-sin-guardar {
+  font-size: var(--u-letra-chica);
+  font-weight: 550;
+  color: var(--u-ambar-tinta);
+}
+.u-ajustes-parrafo {
+  overflow-wrap: anywhere;
+}
+
+/* Cómo escribe: ejemplos para tocar y una frase de muestra. */
+.u-ajustes-ejemplo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 999px;
+  background: var(--u-superficie);
+  font-size: var(--u-letra-chica);
+  font-weight: 550;
+}
+.u-ajustes-ejemplo:hover {
+  background: var(--u-pasar);
+}
+.u-ajustes-ejemplo[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-weight: 650;
+}
+.u-ajustes-muestra {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.u-ajustes-burbuja {
+  max-width: 460px;
+  padding: 9px 13px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--u-verde-suave);
+  color: var(--u-tinta);
+  line-height: 1.45;
+}
+
+/* Los temas que le pasa. */
+.u-ajustes-temas {
+  display: grid;
+  gap: 12px;
+}
+.u-ajustes-agregar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  max-width: 520px;
+}
+/* El botón queda a la altura de la caja, debajo del nombre del campo, aunque salga un motivo de error. */
+.u-ajustes-agregar > .u-boton {
+  margin-top: calc(var(--u-letra-chica) * 1.45 + 5px);
+}
+
+/* Contesta sola o espera el visto bueno. */
+.u-ajustes-modos {
+  display: grid;
+  gap: 10px;
+}
+.u-ajustes-modo {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-height: var(--u-control);
+  padding: 13px 15px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 10px;
+  background: var(--u-superficie);
+  line-height: 1.4;
+}
+.u-ajustes-modo:hover {
+  background: var(--u-pasar);
+}
+.u-ajustes-modo[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 0 0 1px var(--u-verde);
+  cursor: default;
+}
+.u-ajustes-modo-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font-weight: 650;
+}
+.u-ajustes-modo-actual {
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+  color: var(--u-verde-fuerte);
+}
+@media (min-width: 640px) {
+  .u-ajustes-modos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 899px) {
+  .u-ajustes-ejemplo {
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 15px;
+  }
+}
+
+/* ---- La pantalla: el índice y una sección a la vez ---- */
+.u-ajustes-marco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  align-items: start;
+}
+/* Sus columnas dependen del ancho que le dejan el menú y el índice, no del de la pantalla. */
+.u-ajustes-contenido {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  min-width: 0;
+}
+.u-ajustes-contenido [id] {
+  scroll-margin-top: calc(var(--u-barra-alto) + 20px);
+}
+.u-ajustes-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--u-hueco);
+  align-items: start;
+}
+@container (min-width: 740px) {
+  .u-ajustes-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .u-ajustes-columnas[data-columnas="ancha"] {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.u-ajustes-indice-lista {
+  display: grid;
+}
+.u-ajustes-renglon {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 4px 10px;
-  flex-wrap: wrap;
-  list-style: none;
-  cursor: pointer;
-  min-height: 44px;
-  position: relative;
-  padding-right: 28px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 9px 12px;
 }
-.marco.tema .ajustes details.aj-plegable > summary::-webkit-details-marker {
-  display: none;
-}
-.marco.tema .ajustes details.aj-plegable > summary h2 {
-  margin: 0;
-}
-.marco.tema .ajustes details.aj-plegable > summary .aj-resumen {
-  flex: 1 1 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
-}
-.marco.tema .ajustes details.aj-plegable > summary::after {
-  content: "";
+/* Lo que la guía señala mientras la sección está cerrada: el renglón entero, sin ocupar lugar. */
+.u-ajustes-lugar {
   position: absolute;
-  right: 6px;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  margin-top: -7px;
-  border-right: 2.2px solid var(--verde-texto, #00664f);
-  border-bottom: 2.2px solid var(--verde-texto, #00664f);
-  transform: rotate(45deg);
-  transition: transform 0.15s;
+  inset: 0;
 }
-.marco.tema .ajustes details.aj-plegable[open] > summary::after {
-  transform: rotate(-135deg);
-  margin-top: -3px;
+.u-ajustes-renglon-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
 }
-.marco.tema .ajustes details.aj-plegable > summary:focus-visible {
-  outline: 3px solid var(--verde-texto, #00664f);
-  outline-offset: 2px;
-  border-radius: 8px;
+.u-ajustes-renglon-texto {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
 }
-.marco.tema .ajustes details.aj-plegable[open] > summary .aj-resumen {
+.u-ajustes-renglon-nombre {
+  font-weight: 600;
+}
+.u-ajustes-renglon-valor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--u-letra-chica);
+  color: var(--u-tinta-3);
+}
+.u-ajustes-renglon-valor > svg {
+  flex: none;
+}
+.u-ajustes-renglon-valor[data-revisar] {
+  font-weight: 600;
+  color: var(--u-ambar-tinta);
+}
+@media (min-width: 900px) {
+  .u-ajustes-marco {
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 24px;
+  }
+  .u-ajustes-indice {
+    position: sticky;
+    top: calc(var(--u-barra-alto) + 20px);
+  }
+  .u-ajustes-indice-lista {
+    gap: 3px;
+  }
+  .u-ajustes-renglon {
+    border: 1px solid transparent;
+    border-radius: 11px;
+    transition: background-color 0.12s;
+  }
+  .u-ajustes-renglon:hover {
+    background: var(--u-superficie);
+  }
+  .u-ajustes-renglon[data-puesta] {
+    border-color: var(--u-borde);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+  .u-ajustes-renglon[data-puesta] .u-ajustes-renglon-icono {
+    background: var(--u-verde-suave);
+    color: var(--u-verde-fuerte);
+  }
+  .u-ajustes-renglon[data-puesta] .u-ajustes-renglon-nombre {
+    font-weight: 700;
+    color: var(--u-verde-fuerte);
+  }
+}
+@media (min-width: 900px) and (max-width: 1179px) {
+  .u-ajustes-marco {
+    grid-template-columns: 208px minmax(0, 1fr);
+    gap: 18px;
+  }
+  .u-ajustes-renglon {
+    gap: 9px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 899px) {
+  .u-ajustes-marco[data-abierta] > .u-ajustes-indice,
+  .u-ajustes-marco:not([data-abierta]) > .u-ajustes-contenido {
+    display: none;
+  }
+  .u-ajustes-indice-lista {
+    overflow: hidden;
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra);
+  }
+  .u-ajustes-renglon {
+    min-height: 62px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-ajustes-indice-lista > :first-child > .u-ajustes-renglon {
+    border-top: 0;
+  }
+  .u-ajustes-renglon:focus-visible {
+    outline-offset: -3px;
+  }
+  .u-ajustes-renglon > :last-child {
+    flex: none;
+    color: var(--u-tinta-3);
+    line-height: 0;
+  }
+}
+
+/* Resumen: cada conexión con su estado y lo que se puede hacer. */
+.u-ajustes-conexiones {
+  container-type: inline-size;
+  display: grid;
+}
+.u-ajustes-conexion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: start;
+  padding: 14px var(--u-tarjeta-relleno);
+  border-top: 1px solid var(--u-borde);
+}
+.u-ajustes-conexion:first-child {
+  border-top: 0;
+}
+.u-ajustes-conexion-texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.u-ajustes-conexion-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-weight: 650;
+}
+.u-ajustes-conexion-acciones {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.u-ajustes-conexion-acciones:empty {
   display: none;
 }
-.marco.tema .ajustes details.aj-plegable > .aj-cuerpo {
+@container (min-width: 600px) {
+  .u-ajustes-conexion {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .u-ajustes-conexion-acciones {
+    grid-column: 3;
+  }
+}
+
+/* Dos cosas por renglón: qué y cuándo, el día y sus horas. */
+.u-ajustes-pares {
+  display: grid;
+}
+.u-ajustes-fila-par {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--u-borde);
+}
+.u-ajustes-fila-par:last-child {
+  padding-bottom: 0;
+}
+.u-ajustes-fila-par > :last-child {
+  flex: none;
+  max-width: 60%;
+  text-align: right;
+}
+/* Las horas no se parten a la mitad: si no caben al lado del día, bajan enteras. */
+.u-ajustes-horas > .u-ajustes-fila-par {
+  flex-wrap: wrap;
+}
+.u-ajustes-horas > .u-ajustes-fila-par > :last-child {
+  max-width: 100%;
+  margin-left: auto;
+  white-space: normal;
+}
+
+/* Dos cajas cortas, juntas también en el teléfono. */
+.u-ajustes-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* La comisión y lo que sería en una casa. */
+.u-ajustes-par {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px 18px;
+  align-items: start;
+}
+.u-ajustes-cuenta {
+  display: grid;
+  gap: 1px;
+  /* A la altura de la caja, debajo de su nombre. */
+  padding-top: calc(var(--u-letra-chica) * 1.45 + 3px);
+}
+.u-ajustes-monto {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+/* La marca del corredor. */
+.u-ajustes-logo {
+  display: grid;
+  place-items: center;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.u-ajustes-logo > img {
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: contain;
+}
+.u-ajustes-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: var(--u-letra-chica);
+}
+.u-ajustes-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.u-ajustes-color-muestra {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--u-borde-campo);
+  border-radius: 50%;
+}
+
+/* El último plan del día, como llega por WhatsApp. */
+.u-ajustes-plan {
+  display: grid;
   gap: 8px;
-  margin-top: 6px;
+}
+.u-ajustes-plan > summary {
+  justify-self: start;
+}
+.u-ajustes-plan-texto {
+  margin-block: 8px;
+  padding: 12px 14px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--u-verde-suave);
+  white-space: pre-line;
 }
 
-/* Computadora: todo abierto, el rótulo no pide un toque. */
-@media (min-width: 900px) {
-  .marco.tema .ajustes details.aj-plegable > summary {
-    cursor: default;
-    pointer-events: none;
-    min-height: 0;
-    padding-right: 0;
-  }
-  .marco.tema .ajustes details.aj-plegable > summary::after,
-  .marco.tema .ajustes details.aj-plegable > summary .aj-resumen {
-    display: none;
-  }
+/* Búsqueda de dueños: la zona puesta lleva su marca, no solo su color. */
+.u-ajustes-zonas {
+  display: grid;
+  gap: 7px;
+}
+.u-ajustes-zonas > legend {
+  margin-bottom: 6px;
+}
+.u-ajustes-zonas .u-ficha-texto {
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+}
+.u-ajustes-zonas .u-ficha-marca:checked + .u-ficha-texto::before {
+  content: "✓";
+  margin-right: 6px;
+}
+.u-ajustes-zonas .u-ficha-marca:not(:checked) + .u-ficha-texto::before {
+  content: "+";
+  margin-right: 6px;
+}
+.u-ajustes-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+.u-ajustes-enlaces > .u-enlace {
+  min-width: 44px;
 }
 
-@media (max-width: 899px) {
-  /* Sin cambios no hay nada que guardar: la barra no tapa la pantalla. */
-  html body .marco.tema .ajustes-guardar[data-cambios="no"] {
-    display: none;
-  }
+/* Consumo: los meses de antes. */
+.u-ajustes-meses {
+  font-size: var(--u-letra-chica);
 }
-@media (prefers-reduced-motion: reduce) {
-  .marco.tema .ajustes details.aj-plegable > summary::after {
-    transition: none;
-  }
+.u-ajustes-meses th,
+.u-ajustes-meses td {
+  padding: 9px 6px;
+  border-top: 1px solid var(--u-borde);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.u-ajustes-meses thead th {
+  border-top: 0;
+  color: var(--u-tinta-3);
+  font-weight: 600;
+}
+.u-ajustes-meses th:first-child {
+  padding-left: var(--u-tarjeta-relleno);
+  text-align: left;
+}
+.u-ajustes-meses th:last-child,
+.u-ajustes-meses td:last-child {
+  padding-right: var(--u-tarjeta-relleno);
+}
+.u-ajustes-nada {
+  padding: 8px var(--u-tarjeta-relleno) 16px;
+  color: var(--u-tinta-3);
 }

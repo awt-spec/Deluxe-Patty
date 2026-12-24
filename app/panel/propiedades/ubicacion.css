@@ -1,66 +1,79 @@
-/* "¿Dónde queda esta casa?" (Mis casas y la ficha): misma tarjeta que la pregunta diaria de la agenda, en ámbar. */
-.pregunta-ubicacion {
-  border-left-color: var(--a-ambar-t, #b45309);
+/* «¿Dónde queda esta casa?», en Mis casas y en la ficha de la casa. */
+@layer legado, u-base, u-kit;
+
+.u-ubicacion {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px 15px;
+  border: 1px solid #ecd9ae;
+  border-radius: var(--u-radio);
+  background: var(--u-ambar-suave);
 }
-.pregunta-ubicacion .pregunta-ubicacion-casa,
-.pregunta-ubicacion .pregunta-ubicacion-sitio {
-  margin: 0;
-  font-size: 1rem;
+.u-ubicacion-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
-.pregunta-ubicacion-otra {
-  display: contents;
+.u-ubicacion-titulo {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--u-tinta);
 }
-.pregunta-ubicacion-otra[open] form {
-  flex-basis: 100%;
+.u-ubicacion-casa {
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(17 27 33 / 30%);
+  text-underline-offset: 3px;
+}
+.u-ubicacion-casa:hover {
+  text-decoration-color: currentcolor;
+}
+.u-ubicacion-porque {
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-ubicacion-botones,
+.u-ubicacion-zonas {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
 }
-.pregunta-ubicacion-otra summary {
-  list-style: none;
-  cursor: pointer;
+.u-ubicacion-botones > .u-boton[data-tipo="liso"]:hover {
+  background: rgb(255 255 255 / 60%);
 }
-.pregunta-ubicacion-otra summary::-webkit-details-marker {
-  display: none;
+.u-ubicacion-otra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
 }
-.pregunta-ubicacion-otra label {
-  display: grid;
-  gap: 4px;
-  min-width: min(260px, 100%);
+.u-ubicacion-otra > .u-campo {
+  flex: 1 1 220px;
+  max-width: 320px;
 }
-.pregunta-ubicacion-otra select {
-  font-size: 1rem;
-  min-height: 44px;
+.u-ubicacion-otra > .u-formulario-pie,
+.u-ubicacion-quizas {
+  flex: 1 0 100%;
 }
-.marca-ubicacion {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  background: var(--a-ambar-f, #fdf0d5);
-  color: var(--a-ambar-t, #92400e);
+.u-ubicacion-quizas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--u-tinta-2);
 }
-
-/* Mis casas: las pausadas van al final, atenuadas. */
-.casas-pausadas-titulo {
-  margin: 22px 0 10px;
-  font-size: 1.1rem;
-}
-.casas-lista .casa-pausada > .casa-item.pausada {
-  opacity: 0.62;
-}
-.casas-lista .casa-pausada > .casa-item.pausada:hover,
-.casas-lista .casa-pausada > .casa-item.pausada:focus-within {
-  opacity: 1;
-}
-.casa-pausada {
-  display: grid;
-}
-.casa-pausada form {
-  margin: 6px 0 0;
-}
-.casa-pausada form button {
-  width: 100%;
+@media (max-width: 899px) {
+  .u-ubicacion-otra > .u-campo {
+    max-width: none;
+  }
+  /* Va dentro de la pregunta: se toca más de lo que se ve, sin mover los renglones. */
+  .u-ubicacion-casa {
+    padding-block: 12px;
+  }
 }

@@ -1,278 +1,626 @@
-/* Probar la asistente: calificar cada respuesta, la hojita "No me gustó" y el resumen de la prueba.
-   Discreto bajo el globo (como las reacciones de WhatsApp), pero cada control mide 44 px para el dedo. */
+/* Probarla: la conversación de prueba a la izquierda y, a la derecha, quién escribe y en qué se basó. En la computadora ocupa la
+   pantalla entera y cada columna se desplaza por su cuenta; en el teléfono se desplaza la página y la caja queda abajo. */
+@layer legado, u-base, u-kit;
 
-.marco.tema main .respuesta-calificable {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  align-self: stretch;
+.u-probar {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px 32px 18px;
+}
+.u-probar-cuerpo {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 350px;
+  gap: 20px;
+  min-height: 0;
+}
+.u-probar-chat {
+  min-height: 0;
+  overflow: hidden;
+}
+.u-probar-lado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
 }
 
-.marco.tema main .respuesta-calificable > .burbuja {
-  align-self: flex-start;
+/* ---- Quién escribe ---- */
+.u-probar-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--u-borde);
+}
+.u-probar-quien {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--u-tinta);
+  text-align: left;
+}
+.u-probar-elegir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
 }
 
-.marco.tema main .calificar {
-  display: flex;
-  flex-direction: column;
+/* ---- Lo dicho ---- */
+.u-probar-centro {
+  container-type: inline-size;
+  flex: 1;
+  min-height: 0;
+  padding: 18px var(--u-tarjeta-relleno);
+  background: var(--u-fondo);
+  overflow-y: auto;
+}
+.u-probar-hilo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  max-width: 900px;
+  margin-inline: auto;
+  font-size: var(--u-letra);
+  line-height: 1.45;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
+}
+.u-probar-globo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  justify-self: start;
+  max-width: min(84%, 560px);
+  padding: 8px 12px 6px;
+  border: 1px solid var(--u-borde);
+  border-radius: 4px 14px 14px;
+  background: var(--u-superficie);
+  scroll-margin-top: 14px;
+}
+.u-probar-globo[data-de="cliente"] {
+  justify-self: end;
+  margin-top: 8px;
+  border-color: transparent;
+  border-radius: 14px 4px 14px 14px;
+  background: var(--u-verde-suave);
+}
+.u-probar-globo[data-revisar="si"] {
+  border-color: var(--u-ambar);
+  border-style: dashed;
+}
+.u-probar-revisar {
+  color: var(--u-ambar-tinta);
+  font-size: var(--u-letra-chica);
+  font-weight: 600;
+}
+.u-probar-hora {
+  justify-self: end;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-mini);
+  font-variant-numeric: tabular-nums;
+}
+.u-probar-respuesta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  width: 100%;
+}
+.u-probar-horarios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   max-width: 560px;
 }
-
-.marco.tema main .calificar-fila {
+.u-probar-nota {
+  justify-self: center;
+  max-width: 460px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  text-align: center;
+}
+.u-probar-aviso {
+  display: grid;
+  gap: 4px;
+  justify-self: center;
+  width: min(100%, 520px);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--u-ambar-suave);
+  color: var(--u-tinta);
+  font-size: var(--u-letra-chica);
+}
+.u-probar-aviso-titulo {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 2px;
+  gap: 6px;
+  color: var(--u-ambar-tinta);
+  font-weight: 650;
 }
-
-.marco.tema main .calificar .pulgar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #54656f;
-  box-shadow: none;
+.u-probar-devolver > .u-boton {
+  max-width: 100%;
+  padding-block: 6px;
+  white-space: normal;
 }
-
-.marco.tema main .calificar .pulgar:hover {
-  background: rgb(0 0 0 / 5%);
-}
-
-.marco.tema main .calificar .pulgar.marcado.bien {
-  color: #008069;
-  background: #d9fdd3;
-}
-
-.marco.tema main .calificar .pulgar.marcado.mal {
-  color: #b42318;
-  background: #fde8e7;
-}
-
-.marco.tema main .calificar .pulgar.marcado svg {
-  fill: currentColor;
-  fill-opacity: 0.18;
-}
-
-.marco.tema main .calificar .pulgar:focus-visible,
-.marco.tema main .hoja-calificar .motivo:focus-visible,
-.marco.tema main .resumen-prueba .estrella:focus-visible {
-  outline: 3px solid #008069;
-  outline-offset: 2px;
-}
-
-.marco.tema main .calificar-marca {
-  font-size: 0.8rem;
-  color: #54656f;
-  margin-left: 4px;
-}
-
-/* La hojita: sale ahí mismo, bajo el globo */
-
-.marco.tema main .hoja-calificar {
-  background: #ffffff;
-  border: 1px solid #d1d7db;
-  border-radius: 12px;
-  padding: 14px;
-  gap: 10px;
-  box-shadow: 0 2px 8px rgb(11 20 26 / 8%);
-}
-
-/* Teléfono: con el teclado abierto la hojita y su campo no quedan bajo la barra de abajo (84 px + zona segura) */
-@media (max-width: 899px) {
-  .marco.tema main .hoja-calificar {
-    margin-bottom: calc(96px + env(safe-area-inset-bottom));
-    scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-
-  .marco.tema main .hoja-calificar textarea {
-    scroll-margin-block: 96px calc(96px + env(safe-area-inset-bottom));
-  }
-}
-
-.marco.tema main .hoja-calificar .hoja-titulo {
-  margin: 0;
-  font-weight: 700;
-  font-size: 1rem;
-  color: #111b21;
-}
-
-.marco.tema main .hoja-calificar .motivos {
+.u-probar-devolver {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
 }
-
-.marco.tema main .hoja-calificar .motivo {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid #d1d7db;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #111b21;
-  font-size: 0.95rem;
-  font-weight: 500;
-  box-shadow: none;
-  width: auto;
+.u-probar-fotos {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
 }
-
-.marco.tema main .hoja-calificar .motivo.elegido {
-  background: #d9fdd3;
-  border-color: #008069;
-  color: #005c4b;
-  font-weight: 600;
+.u-probar-fotos-lista {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  overflow: hidden;
+  border-radius: 10px;
 }
-
-.marco.tema main .hoja-calificar label {
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.marco.tema main .hoja-calificar textarea {
+.u-probar-fotos-lista img {
+  display: block;
   width: 100%;
-  font-size: 1rem;
-  line-height: 1.4;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--u-relleno);
+}
+.u-probar-escribiendo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-probar-puntos {
+  width: 26px;
+  height: 6px;
+  background: radial-gradient(circle, currentcolor 2.5px, transparent 3px) 0 0 / 9px 6px;
+  animation: u-probar-puntos 1.2s infinite steps(4, jump-none);
+}
+@keyframes u-probar-puntos {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u-probar-puntos {
+    animation: none;
+  }
 }
 
-/* La casilla: la fila entera se toca (en el teléfono ya lo hace la regla global). */
-.marco.tema main .hoja-calificar label.hoja-casilla {
+/* ---- Calificar ---- */
+.u-probar-pie {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  font-weight: 500;
 }
-
-.marco.tema main .hoja-calificar label.hoja-casilla input {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  accent-color: #008069;
+.u-probar-pulgares {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
 }
-
-.marco.tema main .hoja-calificar .hoja-ayuda {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #3b4a54;
+.u-probar-pulgar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--u-tinta-3);
+  cursor: pointer;
 }
-
-.marco.tema main .hoja-calificar .botones {
-  flex-wrap: wrap;
+.u-probar-pulgar:hover {
+  background: var(--u-superficie);
+  color: var(--u-tinta);
 }
-
-.marco.tema main .hoja-calificar button.primario,
-.marco.tema main .hoja-calificar .boton.primario {
-  background: #008069;
-  border-color: #008069;
-  color: #ffffff;
+.u-probar-pulgar[data-valor="bien"][aria-pressed="true"] {
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
 }
-
-.marco.tema main .hoja-calificar button.primario:hover,
-.marco.tema main .hoja-calificar .boton.primario:hover {
-  background: #006e5a;
+.u-probar-pulgar[data-valor="mal"][aria-pressed="true"] {
+  background: var(--u-ambar-suave);
+  color: var(--u-ambar-tinta);
 }
-
-.marco.tema main .calificar-resultado {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 2px 4px;
-}
-
-.marco.tema main .calificar-resultado p {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #005c4b;
-}
-
-.marco.tema main .calificar-resultado .chico,
-.marco.tema main .calificar-resultado .boton.chico {
-  min-height: 44px;
-  font-size: 0.9rem;
-  width: auto;
-}
-
-/* Resumen de la prueba, entre la conversación y la caja para escribir */
-
-.marco.tema main .resumen-prueba {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e2e6e9;
-}
-
-.marco.tema main .resumen-prueba p {
-  margin: 0;
-}
-
-.marco.tema main .resumen-prueba .resumen-cifras {
-  font-weight: 600;
-  color: #111b21;
-}
-
-.marco.tema main .resumen-prueba .estrellas-fila {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 10px;
-}
-
-.marco.tema main .resumen-prueba .estrellas-fila .suave {
-  font-size: 0.9rem;
-  color: #54656f;
-}
-
-.marco.tema main .resumen-prueba .estrellas {
-  display: flex;
-}
-
-.marco.tema main .resumen-prueba .estrella {
+.u-probar-uso {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #8696a0;
-  box-shadow: none;
+  gap: 3px;
+  min-width: 0;
+  min-height: 32px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+  text-align: left;
+  cursor: pointer;
 }
-
-.marco.tema main .resumen-prueba .estrella.llena {
-  color: #b7791f;
+.u-probar-uso > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.marco.tema main .resumen-prueba .estrella.llena svg {
-  fill: #f5b301;
+.u-probar-uso > svg {
+  flex: none;
 }
-
-.marco.tema main .resumen-prueba .resumen-ensenadas {
-  font-size: 0.92rem;
-  color: #3b4a54;
-}
-
-.marco.tema main .resumen-prueba .resumen-ensenadas a {
-  color: #005c4b;
-  font-weight: 600;
+.u-probar-uso:hover {
+  color: var(--u-tinta);
   text-decoration: underline;
-  text-underline-offset: 2px;
-  display: inline-block;
-  padding: 10px 0;
+  text-underline-offset: 3px;
+}
+.u-probar-aprendio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-probar-mejorar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.u-probar-mejorar .u-nota .u-cabecera-acciones {
+  margin-top: 10px;
+}
+.u-probar-cita {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  white-space: pre-wrap;
+}
+.u-probar-version {
+  min-height: calc(4 * 1.4em + 22px);
+  max-height: 46dvh;
+  field-sizing: content;
+}
+.u-probar-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--u-borde);
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+}
+.u-probar-ensenado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.u-probar-estrellas {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+.u-probar-estrellas > .u-suave {
+  margin-right: 4px;
+}
+.u-probar-estrella {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--u-tinta-3);
+  cursor: pointer;
+}
+.u-probar-estrella[data-llena="si"] {
+  color: var(--u-ambar-tinta);
+}
+.u-probar-estrella[data-llena="si"] svg {
+  fill: var(--u-ambar);
+}
+
+/* ---- La caja ---- */
+.u-probar-caja {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--u-borde);
+  background: var(--u-superficie);
+}
+.u-probar-caja > .u-campo-error {
+  grid-column: 1 / -1;
+}
+.u-probar-texto {
+  min-height: 44px;
+  max-height: 150px;
+  padding-block: 11px;
+  border-radius: 22px;
+  resize: none;
+  field-sizing: content;
+}
+.u-probar-mandar {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--u-verde);
+  color: var(--u-superficie);
+  cursor: pointer;
+}
+.u-probar-mandar:hover {
+  background: var(--u-verde-fuerte);
+}
+.u-probar-mandar[aria-disabled="true"] {
+  background: var(--u-relleno);
+  color: var(--u-tinta-3);
+  cursor: default;
+}
+.u-probar-llena {
+  align-items: center;
+  padding-inline: 16px;
+}
+
+/* ---- Para empezar ---- */
+.u-probar-comienzo {
+  display: grid;
+  gap: 18px;
+  align-content: center;
+  max-width: 760px;
+  min-height: 100%;
+  margin-inline: auto;
+}
+.u-probar-comienzo-titulo {
+  font-size: 17px;
+  font-weight: 650;
+}
+.u-probar-ideas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u-probar-ideas > li {
+  display: grid;
+}
+.u-probar-idea {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 3px 12px;
+  padding: 12px;
+  border: 1px solid var(--u-borde);
+  border-radius: var(--u-radio);
+  background: var(--u-superficie);
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.u-probar-idea:hover {
+  border-color: var(--u-verde);
+}
+.u-probar-idea > * {
+  grid-column: 2;
+}
+.u-probar-idea > .u-icono-caja {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+.u-probar-idea-titulo {
+  font-weight: 650;
+}
+@container (min-width: 500px) {
+  .u-probar-ideas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .u-probar-idea {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: 14px;
+  }
+  .u-probar-idea > *,
+  .u-probar-idea > .u-icono-caja {
+    grid-area: auto;
+  }
+}
+
+/* ---- A la derecha (en el teléfono, en una hoja, que no trae relleno) ---- */
+.u-hoja .u-probar-mejorar,
+.u-hoja .u-probar-baso,
+.u-hoja .u-probar-elegir {
+  padding: 18px 20px 24px;
+}
+.u-hoja .u-probar-pregunta,
+.u-hoja .u-probar-anterior > .u-fila,
+.u-hoja .u-probar-sin {
+  padding-inline: 20px;
+}
+.u-probar-hoja-titulo {
+  padding: 16px 20px 6px;
+  border-top: 1px solid var(--u-borde);
+  font-size: 15px;
+  font-weight: 650;
+}
+.u-probar-pregunta {
+  text-align: left;
+  color: var(--u-tinta-3);
+}
+.u-probar-pregunta-texto {
+  color: var(--u-tinta);
+  line-height: 1.35;
+}
+.u-probar-pregunta > svg {
+  flex: none;
+}
+.u-probar-sin {
+  padding: 4px var(--u-tarjeta-relleno) 16px;
+}
+.u-probar-anterior {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+  border-top: 1px solid var(--u-borde);
+}
+.u-probar-anterior:first-child {
+  border-top: 0;
+}
+.u-probar-anterior > .u-fila {
+  flex: 1;
+  border-top: 0;
+  text-align: left;
+}
+.u-probar-baso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.u-probar-corto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra-chica);
+  white-space: normal;
+}
+.u-probar-baso-datos {
+  display: grid;
+  gap: 2px;
+}
+.u-probar-baso-datos > dt {
+  margin-top: 8px;
+  color: var(--u-tinta-3);
+  font-size: var(--u-letra-chica);
+}
+.u-probar-baso-datos > dt:first-child {
+  margin-top: 0;
+}
+.u-probar-baso-datos > dd {
+  margin: 0;
+}
+.u-probar-usado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline: -8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  color: var(--u-tinta);
+}
+.u-probar-usado:hover {
+  background: var(--u-pasar);
+}
+.u-probar-usado > img {
+  flex: none;
+  width: 52px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--u-relleno);
+  object-fit: cover;
+}
+.u-probar-usado > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.u-probar-usado-titulo {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+@media (min-width: 900px) {
+  /* Un margen para que el borde del foco no se corte. */
+  .u-probar-lado {
+    min-height: 0;
+    margin: -4px;
+    padding: 4px;
+    overflow-y: auto;
+  }
+  .u-probar-respuesta[data-elegida="si"] .u-probar-uso {
+    color: var(--u-verde-fuerte);
+    font-weight: 600;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .u-probar {
+    padding-inline: 22px;
+  }
+  .u-probar-cuerpo {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 899px) {
+  .u-probar {
+    gap: 10px;
+    min-height: calc(100dvh - var(--u-barra-alto));
+    padding: 0 0 var(--nav-alto);
+  }
+  /* El mismo margen que las otras tres pestañas: al pasar de una a otra no se corren. */
+  .u-probar > .u-cabecera {
+    padding: 16px 14px 0;
+  }
+  .u-probar-cuerpo {
+    grid-template: 1fr / minmax(0, 1fr);
+  }
+  .u-probar-chat {
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .u-probar-barra {
+    padding: 6px 14px;
+  }
+  .u-probar-quien {
+    min-height: 48px;
+  }
+  .u-probar-centro {
+    padding: 16px 14px;
+    overflow: visible;
+  }
+  .u-probar-globo {
+    max-width: 88%;
+  }
+  .u-probar-pulgar,
+  .u-probar-estrella {
+    width: 44px;
+    height: 44px;
+  }
+  .u-probar-uso {
+    min-height: 44px;
+  }
+  /* Llega hasta la barra: el círculo de la asistente sobresale por encima y no se ve nada por debajo. */
+  .u-probar-caja {
+    position: sticky;
+    bottom: var(--nav-alto);
+    z-index: 2;
+    padding-bottom: calc(10px + var(--nav-saliente));
+  }
+  .u-probar-final {
+    scroll-margin-bottom: calc(var(--nav-alto) + var(--nav-saliente) + 82px);
+  }
+  .u-probar-comienzo {
+    align-content: start;
+    gap: 14px;
+  }
+}
+/* Sin lugar para el nombre y el botón entero: queda el signo de más, con su nombre para quien no lo ve. */
+@media (max-width: 429px) {
+  .u-probar-otra {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

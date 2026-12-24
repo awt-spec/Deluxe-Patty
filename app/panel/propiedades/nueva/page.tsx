@@ -1,82 +1,58 @@
-import { Volver } from "../../volver";
-import Link from "next/link";
+import type { Metadata } from "next";
+import { normalizarZona } from "@/lib/agenda/zonas";
+import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { siguienteCodigo } from "@/lib/panel/formularios";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { Aviso } from "../../aviso";
-import { crearPropiedad } from "../acciones";
-import { FormularioPropiedad } from "../formulario";
-import { ChatCasa } from "./chat-casa";
-import { EncabezadoPagina } from "../../piezas";
+import { nuevoEnvio } from "@/lib/panel/una-vez";
+import { Cabecera, Pagina } from "../../ui/piezas";
+import { Alta, EmpezarDeNuevo } from "./alta";
+import { Entradas } from "./entradas";
+import { RecienAgregada } from "./recien-agregada";
+import "./nueva.css";
 
-// Cada turno del chat llama a Claude.
+export const metadata: Metadata = { title: "Agregar casa" };
+// Cada mensaje que se entiende con IA y la ficha en PDF pueden tardar.
 export const maxDuration = 300;
 
-export default async function NuevaPropiedad({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string; formulario?: string }>;
-}) {
-  const { aviso, formulario } = await searchParams;
-  // Lo normal es contarla en el chat; el formulario completo queda para soporte.
-  if (formulario !== "1") {
-    return (
-      <>
-        <Volver href="/panel/propiedades" texto="Mis casas" />
-        <EncabezadoPagina titulo="Agregar casa" apoyo="Cuéntala con tus palabras: la asistente arma la ficha y te pregunta lo que falte." />
-        <div className="chat-con-ayuda">
-          <div className="chat-centro">
-            <ChatCasa />
-            <p className="suave" style={{ marginTop: 16 }}>
-              <Link href="/panel/propiedades/nueva?formulario=1">Prefiero llenar el formulario</Link>
-            </p>
-          </div>
-          <aside className="tarjeta pila ayuda-lateral solo-computadora" aria-label="Qué contarle">
-            <h2>Qué contarle</h2>
-            <ul className="pasos-ayuda">
-              <li>Si es venta o alquiler, y qué es: casa, apartamento, lote…</li>
-              <li>La zona y el precio.</li>
-              <li>Cuartos, baños, metros y lo que la hace especial.</li>
-            </ul>
-            <p className="suave">Antes de guardar te muestra el resumen para que lo revises. Las fotos se suben después.</p>
-          </aside>
-        </div>
-      </>
-    );
-  }
-  const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase.from("propiedades").select("codigo").eq("corredor_id", corredor.id);
+/** Las zonas donde más casas tiene: se le ofrecen para tocarlas. */
+function zonasMasUsadas(casas: { zona: string | null }[], base: string | null | undefined): string[] {
+  const veces = new Map<string, number>();
+  for (const { zona } of casas) if (zona) veces.set(normalizarZona(zona), (veces.get(normalizarZona(zona)) ?? 0) + 1);
+  const suyas = [...veces].sort((a, b) => b[1] - a[1]).map(([z]) => z);
+  return [...new Set([...suyas, ...(base ? [normalizarZona(base)] : [])])].slice(0, 5);
+}
 
+export default async function AgregarCasa({ searchParams }: { searchParams: Promise<{ lista?: string }> }) {
+  const { lista } = await searchParams;
+  const { supabase, corredor } = await sesionConCorredor();
+  if (lista) return <RecienAgregada id={lista} />;
+
+  const { data, error } = await supabase.from("propiedades").select("codigo, zona").eq("corredor_id", corredor.id);
+  if (error) throw new ErrorDatos("leer_casas", error.code, "");
+  const casas = data as { codigo: string; zona: string | null }[];
+  const codigo = siguienteCodigo(casas.map((c) => c.codigo));
   return (
-    <>
-      <Volver href="/panel/propiedades" texto="Mis casas" />
-      <header className="encabezado">
-        <h1>Nueva propiedad</h1>
-      </header>
-      <Aviso texto={aviso} />
-      <FormularioPropiedad
-        accion={crearPropiedad}
-        boton="Guardar y seguir con las fotos"
-        p={{
-          codigo: siguienteCodigo((data ?? []).map((x) => x.codigo as string)),
-          titulo: "",
-          tipo: "casa",
-          operacion: "venta",
-          precio: null,
-          moneda: "USD",
-          provincia: null,
-          canton: null,
-          distrito: null,
-          zona: null,
-          habitaciones: null,
-          banos: null,
-          m2_construccion: null,
-          m2_terreno: null,
-          descripcion: null,
-          amenidades: [],
-          url_e24: null,
-          estado: "activa",
-        }}
+    <Pagina className="u-casanueva">
+      <Cabecera
+        titulo="Agregar casa"
+        migas={[{ texto: "Mis casas", href: "/panel/propiedades" }, { texto: "Agregar casa" }]}
+        apoyo={casas.length ? `Va a ser la ${casas.length + 1}.ª de tu lista: ${codigo}` : `La primera de tu lista: ${codigo}`}
+        // En el teléfono está dentro de la ficha: aquí empujaría la conversación hacia abajo.
+        acciones={
+          <span className="u-solo-pc">
+            <EmpezarDeNuevo corredorId={corredor.id} />
+          </span>
+        }
       />
-    </>
+      <Entradas />
+      <Alta
+        corredorId={corredor.id}
+        asistente={corredor.nombre_asistente ?? "Patty"}
+        codigo={codigo}
+        zonas={zonasMasUsadas(casas, corredor.zona_base)}
+        envio={nuevoEnvio()}
+        demo={corredor.activo === false}
+      />
+    </Pagina>
   );
 }

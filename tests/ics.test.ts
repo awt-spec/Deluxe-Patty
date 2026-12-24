@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calendarioIcs } from "../lib/agenda/ics";
+import type { EstadoCita } from "../lib/datos/tipos";
 
 describe("calendarioIcs", () => {
   const ics = calendarioIcs(
@@ -60,5 +61,31 @@ describe("calendarioIcs", () => {
     expect(otro).not.toMatch(/\r(?!\n)/);
     expect(otro).not.toMatch(/\r\nATTENDEE/);
     expect(otro.replace(/\r\n /g, "")).toContain("uno\\; dos");
+  });
+
+  it("F24: la cancelada y a la que no llegaron no salen como confirmadas, y el título lo dice", () => {
+    const visita = (estado: EstadoCita) => ({
+      id: estado,
+      inicio: new Date("2026-10-21T16:00:00Z"),
+      fin: new Date("2026-10-21T17:00:00Z"),
+      estado,
+      cliente_nombre: "Ana",
+      cliente_telefono: "+50688880001",
+      propiedad_titulo: "Casa en Escazú",
+      propiedad_codigo: "DLX-1",
+      notas: "Va con el esposo.\nLlevar el plano",
+      updated_at: new Date("2026-10-20T00:00:00Z"),
+    });
+    const como = (estado: EstadoCita) => {
+      const lineas = calendarioIcs("Deluxe", [visita(estado)]).replace(/\r\n /g, "").split("\r\n");
+      return ["STATUS:", "SUMMARY:"].map((k) => lineas.find((l) => l.startsWith(k))!.slice(k.length));
+    };
+    expect(como("agendada")).toEqual(["TENTATIVE", "Visita: Ana · Casa en Escazú"]);
+    expect(como("confirmada")).toEqual(["CONFIRMED", "Visita: Ana · Casa en Escazú"]);
+    expect(como("realizada")).toEqual(["CONFIRMED", "Visita: Ana · Casa en Escazú"]);
+    expect(como("no_asistio")).toEqual(["CANCELLED", "No llegó: Ana · Casa en Escazú"]);
+    expect(como("cancelada")).toEqual(["CANCELLED", "Visita cancelada: Ana · Casa en Escazú"]);
+    // La nota va en el detalle del evento: es lo que se abre camino a la visita.
+    expect(calendarioIcs("Deluxe", [visita("confirmada")]).replace(/\r\n /g, "")).toContain("Notas: Va con el esposo.\\nLlevar el plano");
   });
 });

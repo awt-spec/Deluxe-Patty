@@ -131,11 +131,11 @@ describe("enviarAdjuntosComoCorredor", () => {
     expect(t.whatsapp.imagen).not.toHaveBeenCalled();
   });
 
-  it("si WhatsApp rechaza el segundo, dice cuántos salieron", async () => {
+  it("si WhatsApp rechaza el segundo, dice cuántos salieron (también en `salieron`: la pantalla solo vuelve a mandar los que faltan)", async () => {
     const t = armar();
     t.whatsapp.documento.mockRejectedValueOnce(new Error("131053"));
     const r = await enviarAdjuntosComoCorredor(t.deps, corredor, CONV, [foto, pdf], "");
-    expect(r).toEqual({ ok: false, motivo: expect.stringMatching(/Salieron 1 de 2/) });
+    expect(r).toEqual({ ok: false, motivo: expect.stringMatching(/Salieron 1 de 2/), salieron: 1 });
     expect(t.guardados).toHaveLength(1);
   });
 

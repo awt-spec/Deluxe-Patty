@@ -13,6 +13,7 @@ import {
   type EstadoExtension,
   type MensajeDeExtension,
 } from "@/lib/panel/extension-instalar";
+import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { pedirCodigoExtension } from "../acciones";
 import type { Conexion } from "./vista";
 
@@ -120,8 +121,8 @@ export function useExtension(o: OpcionesExtension) {
         setConexion({ fase: "lista", corredor: respuesta.corredor });
         router.refresh();
       }
-    } catch {
-      setConexion({ fase: "error", mensaje: "No se pudo conectar. Vuelve a intentarlo." });
+    } catch (e) {
+      setConexion({ fase: "error", mensaje: clasificarFalla(e) === "vieja" ? mensajeDeFalla("vieja") : "No se pudo conectar. Vuelve a intentarlo." });
     } finally {
       enCurso.current = false;
     }
@@ -148,7 +149,7 @@ export function useExtension(o: OpcionesExtension) {
       if (m.tipo !== "presente") return;
       setDeteccion({ estado: "si", version: m.version, conectada: m.conectada, corredor: m.corredor, semanal: m.semanal });
       const op = opciones.current;
-      const falta = !m.conectada || !op.servidor.conectada;
+      const falta = !m.conectada || op.servidor.conectada === false;
       if (op.autoconectar && !op.demo && falta && !intentoAuto.current) {
         intentoAuto.current = true;
         void conectar();

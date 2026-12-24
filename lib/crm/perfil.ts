@@ -34,6 +34,24 @@ export const AYUDA_ETAPA: Record<Etapa, string> = {
   perdido: "Ya no sigue",
 };
 
+/** De dónde vino un cliente, en dos palabras: igual en su ficha, en la lista, en Resultados y en los archivos de Excel. */
+export const DE_DONDE_VINO: Record<string, string> = {
+  referido: "Recomendado",
+  whatsapp: "WhatsApp",
+  // La base no lo guarda: lo pone `origenCon`.
+  sitio: "Tu sitio web",
+  anuncio: "Encuentra24",
+  correo: "Correo",
+  busqueda: "Búsqueda de dueños",
+  otro: "Llamada o en persona",
+};
+
+/**
+ * De dónde vino, sabiendo si llegó por el sitio web (`lib/panel/del-sitio.ts`): a ese la base lo guarda como de WhatsApp. Lo que ya es
+ * seguro (Encuentra24) y lo que anotó la corredora («Recomendado», «Llamada o en persona») no se cambia.
+ */
+export const origenCon = (origen: string | null, delSitio: boolean): string | null => (delSitio && (origen === "whatsapp" || !origen) ? "sitio" : origen);
+
 /** Por qué se pierde un cliente: botones para no escribir. */
 export const MOTIVOS_PERDIDA = [
   "Compró con otro corredor",
@@ -43,9 +61,9 @@ export const MOTIVOS_PERDIDA = [
   "Ya no está buscando",
 ] as const;
 
-/** "+506 8800 0004" en vez de "+50688000004". */
+/** "+506 8800 0004" en vez de "+50688000004" (también si se guardó sin el "+" o sin el 506). */
 export function telefonoBonito(t: string): string {
-  const m = /^\+506(\d{4})(\d{4})$/.exec(t);
+  const m = /^\+?(?:506)?([245678]\d{3})(\d{4})$/.exec(t.replace(/[\s-]/g, ""));
   return m ? `+506 ${m[1]} ${m[2]}` : t;
 }
 

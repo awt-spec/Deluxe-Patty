@@ -16,10 +16,6 @@ export function comisionEstimada(precio: number, porcentaje: number | null | und
   return centavos((precio * (porcentaje ?? 5)) / 100);
 }
 
-/** Cómo se calcula, para mostrarlo al lado: "5%" o "un mes de renta". */
-export const reglaComision = (porcentaje: number | null | undefined, operacion?: string | null) =>
-  operacion === "alquiler" ? "un mes de renta" : `${porcentaje ?? 5}%`;
-
 /** Suma por moneda. */
 export function sumar(lista: { monto: number; moneda: Moneda }[]): Montos {
   const total: Montos = { USD: 0, CRC: 0 };
@@ -96,6 +92,19 @@ export const traeMiles = (valor: string) => /^\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*
 /** Por qué no se entendió un monto, para decírselo al corredor con un ejemplo. */
 export const NO_ENTENDI_MONTO = "No entendí el monto. Escríbelo en números, así: 1250000 o 1.250.000.";
 
+const VECES: Record<string, number> = { mil: 1e3, k: 1e3, m: 1e6, mm: 1e6, millon: 1e6, millones: 1e6 };
+
+/**
+ * Lo mismo, con su propio número cuando se adivina: «200 millones» → "…así: 200.000.000.". Solo se sugiere, nunca se guarda:
+ * con tres decimales ("1.250M") no hay forma de saber si son 1,25 o 1.250 millones, y ahí va el ejemplo de siempre.
+ */
+export function noEntendi(valor: string): string {
+  const corto = sinSimbolos(valor).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/(?:de)?(?:dolares|colones)$/, "");
+  const [, cifra, palabra] = /^(\d{1,4}(?:[.,]\d{1,2})?)(mil|k|mm|m|millon|millones)$/.exec(corto) ?? [];
+  if (!cifra || !palabra) return NO_ENTENDI_MONTO;
+  return `No entendí el monto. Escríbelo en números, así: ${conPuntos(Math.round(Number(cifra.replace(",", ".")) * VECES[palabra]!))}.`;
+}
+
 /** "$1,2 millones + ₡850 mil" (solo lo que no es cero). */
 export function plataMontos(m: Montos): string {
   return (["USD", "CRC"] as const)
@@ -106,10 +115,14 @@ export function plataMontos(m: Montos): string {
 
 export const hayMonto = (m: Montos) => m.USD > 0 || m.CRC > 0;
 
-/** Monto exacto con su símbolo: "$1.250.000" o "₡450.000". */
-export const montoExacto = (n: number, moneda: Moneda) => `${SIMBOLO[moneda]}${conPuntos(Math.round(n))}`;
-
 export const centavos = (n: number) => Math.round(n * 100) / 100 || 0;
+
+/** Monto exacto con su símbolo: "$1.250.000" o "₡450.000". Los centavos, solo si los tiene: "$17.437,53". */
+export function montoExacto(n: number, moneda: Moneda): string {
+  const total = Math.round(Math.abs(centavos(n)) * 100);
+  const sueltos = total % 100;
+  return `${SIMBOLO[moneda]}${n < 0 && total ? "-" : ""}${conPuntos((total - sueltos) / 100)}${sueltos ? `,${String(sueltos).padStart(2, "0")}` : ""}`;
+}
 
 /**
  * Oferta escrita en la ficha del cliente. Vacía → null (se quita la oferta, a propósito). Lo que no se entiende
@@ -118,7 +131,7 @@ export const centavos = (n: number) => Math.round(n * 100) / 100 || 0;
 export function validarOferta(valor: string): { ok: true; valor: number | null } | { ok: false; motivo: string } {
   const n = leerCifra(valor);
   if (n === null) return { ok: true, valor: null };
-  if (n === "invalido") return { ok: false, motivo: `Revisa la oferta. ${NO_ENTENDI_MONTO}` };
+  if (n === "invalido") return { ok: false, motivo: `Revisa la oferta. ${noEntendi(valor)}` };
   if (n === 0) return { ok: false, motivo: "La oferta tiene que ser mayor que cero. Para quitarla, deja el campo vacío." };
   return { ok: true, valor: centavos(n) };
 }

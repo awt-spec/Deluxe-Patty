@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, Redireccion, conAlertasReales, estado, formulario, supabaseFalso } from "../acciones/entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso } from "../acciones/entorno";
 
 // QA swarm, ronda 1: topes de gasto de IA (día y mes, tope 0 = apagado, imagenes_activas) y Energía.
 // Regla (CLAUDE.md): "Los topes frenan, no solo avisan": al tope de gasto de IA del día o del mes la IA no se llama.
@@ -45,7 +45,7 @@ const repo = {
   datosAgenda: vi.fn(async () => ({ horarios: [], bloqueos: [], citas: [] })),
 };
 const depsFalsas = () => ({ repo, cerebro, fotos, registrar, whatsapp: {} });
-vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => depsFalsas(), dependencias: () => depsFalsas() }));
+vi.mock("@/lib/asistente/dependencias", () => ({ dependenciasPara: () => depsFalsas(), dependencias: () => depsFalsas(), alertar: vi.fn(), esperarAlertas: async () => {} }));
 const transcriptor = vi.fn(async () => ({ texto: "hola", segundos: 3, costoUsd: 0.001 }));
 vi.mock("@/lib/medios/transcribir", () => ({ crearTranscriptor: () => transcriptor }));
 
@@ -62,6 +62,8 @@ const { anunciosDePagina } = await import("@/lib/encuentra24/parsear");
 const { anuncioE24, paginaE24 } = await import("../fixtures/e24");
 const { corredorBase } = await import("../dobles");
 const accionesCasa = await import("@/app/panel/propiedades/acciones");
+const { prepararAnuncioDeCasa } = await import("@/app/panel/anuncios/preparar-acciones");
+const { mejorarFotoRedes } = await import("@/app/panel/propiedades/[id]/redes/acciones");
 const { transcribirNota } = await import("@/app/panel/patty-acciones");
 const { armarCasaDesdeTexto } = await import("@/app/panel/patty-casa-sitio-acciones");
 const { crearMensajesDueno } = await import("@/app/panel/duenos/acciones");
@@ -239,12 +241,17 @@ describe.each(Object.entries(FRENOS))("Con %s, ninguna función con IA llama a C
   });
 
   it("preparar anuncio desde el panel no llama a Claude", async () => {
-    await expect(accionesCasa.prepararAnuncioPanel(formulario({ id: ID.casa }))).rejects.toBeInstanceOf(Redireccion);
+    estado.admin.tablas.propiedades = [{ id: ID.casa, corredor_id: ID.deluxe, codigo: "DP-01", titulo: "Casa", estado: "activa" }];
+    expect(await prepararAnuncioDeCasa(formulario({ casa: ID.casa }))).toMatchObject({ ok: false, error: expect.stringMatching(/energía|límite/i) });
     expect(cerebro.prepararAnuncio).not.toHaveBeenCalled();
   });
 
-  it("mejorar fotos desde el panel no llama a OpenAI", async () => {
-    await expect(accionesCasa.mejorarFotosPanel(formulario({ id: ID.casa }))).rejects.toBeInstanceOf(Redireccion);
+  it("mejorar una foto desde el panel no llama a OpenAI", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://sb.test");
+    const url = `https://sb.test/storage/v1/object/public/fotos/${ID.deluxe}/${ID.casa}/originales/1.jpg`;
+    estado.sesion!.supabase.tablas.propiedades[0].fotos = [{ url, orden: 1 }];
+    expect(await mejorarFotoRedes(ID.casa, url)).toMatchObject({ ok: false, motivo: expect.stringMatching(/energía|límite/i) });
+    vi.unstubAllEnvs();
     expect(fotos.mejorar).not.toHaveBeenCalled();
   });
 

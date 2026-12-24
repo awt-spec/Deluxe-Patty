@@ -206,50 +206,6 @@ export function IlusHorario() {
   );
 }
 
-export function IlusTono({ asistente }: { asistente: string }) {
-  return (
-    <Lienzo titulo={`Un cliente pregunta y ${asistente} contesta con tu manera de escribir.`}>
-      <Telefono x={155} y={10}>
-        <rect x={158} y={30} width={204} height={290} fill="#efeae2" />
-        <Burbuja x={170} y={54} w={150} texto={["Hola, ¿sigue", "disponible la casa?"]} alto={46} />
-        <Burbuja x={196} y={112} w={156} mia texto={["Buenas tardes, sí", "está disponible.", "¿Le gustaría verla?"]} alto={62} />
-        <Halo x={196} y={112} w={156} h={62} r={10} />
-        <Burbuja x={170} y={194} w={110} texto={["¡Sí, gracias!"]} />
-        <text x={260} y={300} fontSize={11} fill={SUAVE} textAnchor="middle">
-          {asistente} escribe como tú
-        </text>
-      </Telefono>
-    </Lienzo>
-  );
-}
-
-export function IlusTemas({ asistente, corredor }: { asistente: string; corredor: string }) {
-  return (
-    <Lienzo titulo={`Cuando un cliente toca uno de tus temas, ${asistente} no contesta y te lo pasa a ti.`}>
-      <Telefono x={20} y={10} w={200}>
-        <rect x={23} y={30} width={194} height={290} fill="#efeae2" />
-        <Burbuja x={34} y={60} w={160} texto={["¿Me rebaja el precio", "si pago de contado?"]} alto={46} />
-        <Burbuja x={58} y={120} w={146} mia texto={["Se lo consulto a", `${corredor.split(" ")[0].slice(0, 12)} y le aviso.`]} alto={46} />
-      </Telefono>
-      <path d="M232 170 C 260 170, 268 170, 292 170" stroke={VERDE_OSCURO} strokeWidth={3} fill="none" strokeDasharray="7 6" />
-      <path d="M286 162 L298 170 L286 178" stroke={VERDE_OSCURO} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <Telefono x={300} y={10} w={200}>
-        <rect x={316} y={60} width={168} height={110} rx={14} fill="#fff" stroke={LINEA} strokeWidth={1.5} />
-        <circle cx={340} cy={86} r={13} fill={VERDE_CLARO} />
-        <path d="M334 90h12M336 90v-6a4 4 0 0 1 8 0v6M338 93h4" stroke={VERDE_OSCURO} strokeWidth={1.8} fill="none" strokeLinecap="round" />
-        <text x={360} y={84} fontSize={12} fontWeight={700} fill={TEXTO}>
-          Te lo paso a ti
-        </text>
-        <text x={360} y={99} fontSize={11} fill={SUAVE}>
-          Pide rebaja
-        </text>
-        <Boton x={328} y={124} w={144} h={30} texto="Escribirle yo" tam={12} />
-        <Halo x={316} y={60} w={168} h={110} r={14} />
-      </Telefono>
-    </Lienzo>
-  );
-}
-
 export function IlusGoogle() {
   return (
     <Lienzo titulo="Tu correo y tu calendario conectados con el panel: las visitas y los correos de clientes pasan solos.">
@@ -278,27 +234,6 @@ export function IlusGoogle() {
       <path d="M182 170h16M322 170h16" stroke={VERDE_OSCURO} strokeWidth={3} strokeDasharray="5 4" />
       <Boton x={185} y={262} w={150} h={40} texto="Conectar" tam={15} />
       <Halo x={185} y={262} w={150} h={40} r={20} />
-    </Lienzo>
-  );
-}
-
-// --- Contestar sola -------------------------------------------------------------------------------------------
-
-export function IlusEncender({ asistente }: { asistente: string }) {
-  return (
-    <Lienzo titulo={`El interruptor "${asistente} contesta sola" encendido.`} alto={260}>
-      <rect x={40} y={40} width={440} height={180} rx={18} fill="#fff" stroke={LINEA} strokeWidth={1.5} />
-      <text x={70} y={96} fontSize={18} fontWeight={700} fill={TEXTO}>
-        {asistente} contesta sola
-      </text>
-      <text x={70} y={122} fontSize={13} fill={SUAVE}>
-        Sin esperar a que revises cada respuesta.
-      </text>
-      <rect x={370} y={78} width={74} height={40} rx={20} fill={VERDE_OSCURO} />
-      <circle cx={424} cy={98} r={16} fill="#fff" />
-      <Halo x={370} y={78} w={74} h={40} r={20} />
-      <Linea x={70} y={160} w={260} color={GRIS} alto={10} />
-      <Linea x={70} y={182} w={190} color={GRIS} alto={10} />
     </Lienzo>
   );
 }
@@ -397,41 +332,6 @@ export function IlusCalendarioVisitas() {
 }
 
 // --- Anuncio de Encuentra24 -----------------------------------------------------------------------------------
-
-export function IlusCopiarCampos() {
-  return (
-    <Lienzo titulo="En el panel, cada parte del anuncio tiene su botón Copiar.">
-      <rect x={40} y={20} width={440} height={300} rx={18} fill="#fff" stroke={LINEA} strokeWidth={1.5} />
-      {[
-        { y: 44, t: "Título", l: 1 },
-        { y: 124, t: "Descripción", l: 3 },
-        { y: 232, t: "Orden de fotos", l: 0 },
-      ].map((c, i) => (
-        <g key={c.t}>
-          <text x={64} y={c.y + 14} fontSize={14} fontWeight={700} fill={TEXTO}>
-            {c.t}
-          </text>
-          <Boton x={360} y={c.y} w={96} h={30} texto="Copiar" lleno={i !== 0} tam={13} />
-          {c.l > 0 ? (
-            Array.from({ length: c.l }).map((_, k) => <Linea key={k} x={64} y={c.y + 30 + k * 16} w={k === c.l - 1 ? 200 : 280} />)
-          ) : (
-            [0, 1, 2, 3].map((k) => (
-              <g key={k}>
-                <CasaFoto x={64 + k * 74} y={c.y + 28} w={64} h={48} />
-                <circle cx={74 + k * 74} cy={c.y + 38} r={9} fill={VERDE_OSCURO} />
-                <text x={74 + k * 74} y={c.y + 42} fontSize={10} fill="#fff" textAnchor="middle" fontWeight={700}>
-                  {k + 1}
-                </text>
-              </g>
-            ))
-          )}
-        </g>
-      ))}
-      <Halo x={360} y={44} w={96} h={30} r={15} />
-      <Cursor x={420} y={64} />
-    </Lienzo>
-  );
-}
 
 export function IlusFormularioE24() {
   return (
@@ -583,22 +483,39 @@ export function IlusNuevaPublicacion({ app, boton }: { app: string; boton: strin
   );
 }
 
-export function IlusPegarTexto({ musica }: { musica: boolean }) {
+/** Lo último antes de publicar: pegar el texto (o el sticker de Enlace en las historias), la música y lo que se toca (`toca`; null: la flecha). */
+export function IlusPublicar({ pega, musica, toca }: { pega: boolean; musica: boolean; toca: string | null }) {
+  const antes = pega ? "pegas el texto" : "agregas el sticker de Enlace";
   return (
-    <Lienzo titulo="Antes de publicar, pegas el texto en la descripción y, si quieres, agregas música.">
+    <Lienzo titulo={`Antes de publicar, ${antes}${musica ? " y, si quieres, le pones música" : ""}. Al final tocas ${toca ?? "la flecha de enviar"}.`}>
       <Telefono x={155} y={10}>
-        <rect x={172} y={44} width={60} height={80} rx={8} fill={VERDE_OSCURO} />
-        <path d="M194 72v22l18-11z" fill="#fff" />
-        <rect x={240} y={44} width={108} height={80} rx={8} fill="#fff" stroke={VERDE} strokeWidth={2} />
-        <Linea x={248} y={56} w={90} color="#9aa6b1" alto={7} />
-        <Linea x={248} y={70} w={80} color="#9aa6b1" alto={7} />
-        <Linea x={248} y={84} w={86} color="#9aa6b1" alto={7} />
-        <Linea x={248} y={98} w={60} color="#9aa6b1" alto={7} />
-        <rect x={260} y={128} width={58} height={24} rx={6} fill={TEXTO} />
-        <text x={289} y={144} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={700}>
-          Pegar
-        </text>
-        <Halo x={240} y={44} w={108} h={80} r={8} />
+        {pega ? (
+          <g>
+            <rect x={172} y={44} width={60} height={80} rx={8} fill={VERDE_OSCURO} />
+            <path d="M194 72v22l18-11z" fill="#fff" />
+            <rect x={240} y={44} width={108} height={80} rx={8} fill="#fff" stroke={VERDE} strokeWidth={2} />
+            <Linea x={248} y={56} w={90} color="#9aa6b1" alto={7} />
+            <Linea x={248} y={70} w={80} color="#9aa6b1" alto={7} />
+            <Linea x={248} y={84} w={86} color="#9aa6b1" alto={7} />
+            <Linea x={248} y={98} w={60} color="#9aa6b1" alto={7} />
+            <rect x={260} y={128} width={58} height={24} rx={6} fill={TEXTO} />
+            <text x={289} y={144} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={700}>
+              Pegar
+            </text>
+            <Halo x={240} y={44} w={108} h={80} r={8} />
+          </g>
+        ) : (
+          <g>
+            <rect x={172} y={44} width={176} height={118} rx={10} fill={VERDE_OSCURO} />
+            <path d="M250 62v26l22-13z" fill="#fff" />
+            <Halo x={214} y={112} w={92} h={30} r={8} />
+            <rect x={214} y={112} width={92} height={30} rx={8} fill="#fff" />
+            <path d="M232 131l-3 3a5 5 0 0 1-7-7l4-4a5 5 0 0 1 7 0M229 123l3-3a5 5 0 0 1 7 7l-4 4a5 5 0 0 1-7 0" stroke={VERDE_OSCURO} strokeWidth={2} fill="none" strokeLinecap="round" />
+            <text x={246} y={132} fontSize={13} fontWeight={700} fill={TEXTO}>
+              Enlace
+            </text>
+          </g>
+        )}
         {musica && (
           <g>
             <rect x={172} y={176} width={176} height={40} rx={10} fill="#fff" stroke={LINEA} strokeWidth={1.5} />
@@ -610,7 +527,15 @@ export function IlusPegarTexto({ musica }: { musica: boolean }) {
             </text>
           </g>
         )}
-        <Boton x={176} y={262} w={168} h={36} texto="Compartir" tam={14} />
+        {toca ? (
+          <Boton x={176} y={262} w={168} h={36} texto={toca} tam={14} />
+        ) : (
+          <g>
+            <rect x={172} y={264} width={128} height={34} rx={17} fill={GRIS} />
+            <circle cx={328} cy={281} r={19} fill={VERDE_OSCURO} />
+            <path d="M320 273l18 8-18 8 3-8z" fill="#fff" />
+          </g>
+        )}
       </Telefono>
     </Lienzo>
   );

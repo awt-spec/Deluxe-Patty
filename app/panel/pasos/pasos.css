@@ -1,275 +1,205 @@
-/* Asistentes paso a paso del panel (app/panel/pasos/asistente-pasos.tsx): el mismo lenguaje que el de la extensión
-   (app/panel/duenos/extension/extension.css). Un paso a la vez, dibujo al lado en computadora y arriba en el teléfono,
-   letra y botones grandes, verde de WhatsApp oscuro (#008069, AA sobre blanco) para la acción principal. */
+/* Las guías paso a paso (asistente-pasos.tsx) y las piezas que llevan dentro. El marco de la guía es .u-pasos-…; las piezas
+   .pap-… las usan las pantallas de la agenda, los anuncios y las redes en el contenido de cada paso. */
+@layer legado, u-base, u-kit;
 
-.marco.tema main .pasos-pagina {
-  max-width: 920px;
-  margin-inline: auto;
-}
-
-.marco.tema main .pap .solo-lector,
-.marco.tema main .pasos-pagina .solo-lector {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.marco.tema main .pap {
+/* ---- El marco: los pasos a un lado y el paso abierto ---- */
+.u-pasos {
+  display: grid;
+  grid-template: "indice tarjeta" auto "otra tarjeta" 1fr / 210px minmax(0, 1fr);
+  gap: 10px 24px;
+  font-size: var(--u-letra);
+  line-height: 1.45;
+  color: var(--u-tinta);
+  overflow-wrap: anywhere;
   scroll-margin-top: 12px;
 }
-
-.marco.tema main .pap .primario,
-.marco.tema main .pasos-pagina .primario {
-  background: #008069;
-  border-color: #008069;
-  color: #fff;
+.u-pasos-indice {
+  grid-area: indice;
 }
-.marco.tema main .pap .primario:hover,
-.marco.tema main .pasos-pagina .primario:hover {
-  background: #006e5a;
-  border-color: #006e5a;
-}
-.marco.tema main .pap :focus-visible {
-  outline: 3px solid #008069;
-  outline-offset: 3px;
-}
-.marco.tema main .pap h2[tabindex="-1"]:focus {
-  outline: none;
-}
-.marco.tema main .pap h2[tabindex="-1"]:focus-visible {
-  outline: 3px solid #008069;
-  outline-offset: 4px;
-  border-radius: 6px;
-}
-.marco.tema main .pap button.enlace {
-  background: none;
-  border: 0;
-  padding: 0 2px;
-  min-height: 44px;
-  color: #00664f;
-  font: inherit;
+.u-pasos-cuenta {
+  padding: 6px 10px 8px;
+  font-size: var(--u-letra-chica);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  box-shadow: none;
+  color: var(--u-tinta-3);
 }
-
-/* --- Progreso ------------------------------------------------------------------------------------------- */
-
-.marco.tema main .pap-progreso {
-  margin: 6px 0 14px;
-}
-.marco.tema main .pap-cuenta {
-  margin: 0 0 10px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #00664f;
-}
-.marco.tema main .pap-progreso ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.u-pasos-lista {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  gap: 2px;
 }
-.marco.tema main .pap-progreso li {
-  position: relative;
-  margin: 0;
-  padding: 0;
-}
-.marco.tema main .pap-progreso li + li::before {
-  content: "";
-  position: absolute;
-  top: 17px;
-  right: calc(50% + 22px);
-  left: calc(-50% + 22px);
-  height: 3px;
-  border-radius: 2px;
-  background: #e2e6e9;
-}
-.marco.tema main .pap-progreso li[data-estado="hecho"]::before,
-.marco.tema main .pap-progreso li[data-estado="actual"]::before {
-  background: #008069;
-}
-/* Por datos los pasos se cumplen en cualquier orden: las líneas quedan neutras. */
-.marco.tema main .pap-progreso[data-por-datos] li::before {
-  background: #e2e6e9;
-}
-.marco.tema main .pap-progreso button {
-  width: 100%;
+.u-pasos-ir {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 0 4px 4px;
-  min-height: 44px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: #3b4a54;
-  font: inherit;
-  cursor: pointer;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: var(--u-radio-chico);
+  color: var(--u-tinta-2);
+  font-weight: 550;
 }
-.marco.tema main .pap-progreso button:disabled {
-  cursor: default;
-  opacity: 1;
-  color: #667781;
+.u-pasos-ir:hover {
+  background: var(--u-relleno);
 }
-.marco.tema main .pap-num {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+.u-pasos-numero {
   display: grid;
   place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--u-gris-suave);
+  font-size: var(--u-letra-mini);
   font-weight: 700;
-  font-size: 1rem;
-  background: #fff;
-  border: 2px solid #d1d7db;
-  color: #667781;
 }
-.marco.tema main .pap-progreso li[data-estado="hecho"] .pap-num {
-  background: #008069;
-  border-color: #008069;
+.u-pasos-punto[data-estado="hecho"] .u-pasos-numero {
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+}
+.u-pasos-punto[data-estado="actual"] .u-pasos-ir {
+  background: var(--u-superficie);
+  box-shadow: inset 0 0 0 1px var(--u-borde);
+  color: var(--u-tinta);
+  font-weight: 650;
+}
+.u-pasos-punto[data-estado="actual"] .u-pasos-numero {
+  background: var(--u-verde);
   color: #fff;
 }
-.marco.tema main .pap-progreso li[data-estado="actual"] .pap-num {
-  border-color: #008069;
-  color: #00664f;
-  box-shadow: 0 0 0 5px #d5f2e8;
-}
-.marco.tema main .pap-nombre {
-  font-size: 0.88rem;
-  text-align: center;
-  line-height: 1.25;
-}
-.marco.tema main .pap-progreso li[data-estado="actual"] .pap-nombre {
-  color: #111b21;
-  font-weight: 700;
+.u-pasos-otra-vez {
+  grid-area: otra;
+  padding: 0 10px;
+  font-size: var(--u-letra-chica);
 }
 
-/* --- La tarjeta del paso -------------------------------------------------------------------------------- */
-
-.marco.tema main .pap-tarjeta {
-  background: #fff;
-  border: 1px solid #e2e6e9;
-  border-radius: 20px;
-  padding: 28px;
-  box-shadow:
-    0 1px 2px rgb(11 20 26 / 5%),
-    0 10px 30px rgb(11 20 26 / 6%);
+.u-pasos-tarjeta {
+  grid-area: tarjeta;
+  container-type: inline-size;
 }
-.marco.tema main .pap-paso {
+.u-pasos-paso {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 32px;
-  align-items: start;
-}
-.marco.tema main .pap-paso.sin-dibujo {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 640px;
+  gap: 24px 32px;
+  align-items: start;
+  padding: var(--u-tarjeta-relleno);
 }
-.marco.tema main .pap-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
+.u-pasos-texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
-.marco.tema main .pap-texto > p,
-.marco.tema main .pap-texto > ol,
-.marco.tema main .pap-texto > ul {
-  margin: 0;
-}
-.marco.tema main .pap-paso h2,
-.marco.tema main .pap-final h2 {
-  margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.2;
-  color: #111b21;
-}
-.marco.tema main .pap-instruccion {
-  font-size: 1.12rem;
-  line-height: 1.55;
-  color: #111b21;
-}
-.marco.tema main .pap-nota {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: #f0f2f5;
-  color: #3b4a54;
-  font-size: 0.96rem;
-  line-height: 1.45;
-}
-.marco.tema main .pap-nota-verde {
-  background: #e7f7f1;
-  color: #0b4f40;
-  font-weight: 600;
-}
-.marco.tema main .pap-nota-ambar {
-  background: #fff6e0;
-  color: #5c3b00;
-  border: 1px solid #f1d79a;
-}
-.marco.tema main .pap-hecho {
+.u-pasos-titulo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #e7f7f1;
-  color: #0b4f40;
-  font-weight: 700;
-}
-.marco.tema main .pap-accion {
-  align-self: flex-start;
-  min-height: 54px;
-  padding: 0 28px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  border-radius: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-decoration: none;
-}
-.marco.tema main .pap-acciones {
-  display: flex;
-  flex-wrap: wrap;
   gap: 10px;
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--u-tinta);
 }
-.marco.tema main .pap-dibujo,
-.marco.tema main .pap-final-dibujo {
-  border-radius: 16px;
-  background: linear-gradient(160deg, #f6faf8, #eef2f5);
-  border: 1px solid #e8edf0;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* Solo recibe el foco para que se lea al cambiar de paso. */
+.u-pasos-titulo:focus {
+  outline: none;
 }
-.marco.tema main .pap-final-dibujo {
-  width: 100%;
-  max-width: 420px;
+.u-pasos-listo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--u-verde);
+  color: #fff;
 }
-.marco.tema main .pap .ilus {
+.u-pasos-dibujo {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--u-relleno);
+}
+.u-pasos-dibujo .ilus {
   display: block;
   width: 100%;
   height: auto;
-  font-family: inherit;
 }
-.marco.tema main .pap-dibujo .ilus + .ilus {
-  padding-top: 12px;
-  border-top: 1px solid #e3e9ec;
+@container (min-width: 640px) {
+  .u-pasos-paso[data-dibujo] {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+.u-pasos-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.u-pasos-siguiente {
+  margin-left: auto;
+}
+.u-pasos-ayuda {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+}
+.u-pasos-ayuda dt {
+  font-weight: 650;
+}
+.u-pasos-ayuda dd {
+  margin: 0;
+  color: var(--u-tinta-2);
+}
+@media (max-width: 899px) {
+  .u-pasos {
+    grid-template: "indice" auto "tarjeta" auto "otra" auto / minmax(0, 1fr);
+    gap: 12px;
+  }
+  /* Los números en fila; solo el paso abierto dice su nombre. */
+  .u-pasos-indice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .u-pasos-cuenta {
+    padding: 0;
+  }
+  .u-pasos-lista {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0;
+  }
+  .u-pasos-ir {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .u-pasos-punto[data-estado="actual"] .u-pasos-ir {
+    background: none;
+    box-shadow: none;
+  }
+  .u-pasos-nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .u-pasos-punto {
+    position: relative;
+  }
+  .u-pasos-siguiente {
+    flex: 1;
+  }
+  .u-pasos-otra-vez {
+    text-align: center;
+  }
 }
 
-@keyframes pap-latido {
+@keyframes pasos-latido {
   0%,
   100% {
     opacity: 0.1;
@@ -278,653 +208,121 @@
     opacity: 0.3;
   }
 }
-.marco.tema main .pap .ilus-halo {
-  animation: pap-latido 1.8s ease-in-out infinite;
+.u-pasos .ilus-halo {
+  animation: pasos-latido 1.8s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .marco.tema main .pap .ilus-halo {
+  .u-pasos .ilus-halo {
     animation: none;
   }
 }
 
-/* Sub-pasos numerados */
-.marco.tema main .pap-subpasos {
-  padding-left: 0;
+/* ---- Lo que va dentro de un paso ---- */
+.u-pasos-texto > :is(p, ul, ol) {
+  margin: 0;
+}
+.pap-instruccion {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pap-nota {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--u-relleno);
+  color: var(--u-tinta-2);
+  font-size: var(--u-letra);
+  line-height: 1.45;
+}
+.pap-nota-verde {
+  background: var(--u-verde-suave);
+  color: var(--u-tinta);
+}
+.pap-nota-ambar {
+  background: var(--u-ambar-suave);
+  color: var(--u-tinta);
+}
+.pap-nota a {
+  color: var(--u-verde-fuerte);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pap-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pap-subpasos {
+  display: grid;
+  gap: 12px;
+  padding: 0;
   list-style: none;
   counter-reset: sub;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
-.marco.tema main .pap-subpasos li {
+.pap-subpasos li {
   counter-increment: sub;
   position: relative;
-  padding-left: 40px;
-  font-size: 1.08rem;
+  min-height: 24px;
+  padding-left: 34px;
   line-height: 1.5;
-  min-height: 28px;
 }
-.marco.tema main .pap-subpasos li::before {
+.pap-subpasos li::before {
   content: counter(sub);
   position: absolute;
   left: 0;
-  top: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #008069;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.95rem;
+  top: -1px;
   display: grid;
   place-items: center;
-}
-
-/* Elegir entre opciones (iPhone/Android, destino del video, tono) */
-.marco.tema main .pap-opciones {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-}
-.marco.tema main .pap-opciones button {
-  min-height: 56px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 1.5px solid #d1d7db;
-  background: #fff;
-  color: #111b21;
-  font-weight: 600;
-  font-size: 1rem;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  box-shadow: none;
-}
-.marco.tema main .pap-opciones button small {
-  font-weight: 400;
-  color: #3b4a54;
-  font-size: 0.88rem;
-  line-height: 1.35;
-}
-.marco.tema main .pap-opciones button[aria-pressed="true"] {
-  border-color: #008069;
-  background: #e7f7f1;
-  box-shadow: 0 0 0 2px #008069 inset;
-}
-.marco.tema main .pap-opciones.una-columna {
-  grid-template-columns: 1fr;
-}
-
-/* Campo para copiar */
-.marco.tema main .pap-copiable {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border: 1px solid #e2e6e9;
-  border-radius: 14px;
-  padding: 12px 14px;
-  background: #fafbfc;
-}
-.marco.tema main .pap-copiable-cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.marco.tema main .pap-copiable-cabeza strong {
-  font-size: 1rem;
-  color: #111b21;
-}
-.marco.tema main .pap-copiable pre {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: inherit;
-  font-size: 0.95rem;
-  line-height: 1.45;
-  color: #3b4a54;
-  max-height: 9.5em;
-  overflow: auto;
-}
-.marco.tema main .pap-copiar {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1.5px solid #008069;
-  background: #fff;
-  color: #00664f;
-  box-shadow: none;
-}
-.marco.tema main .pap-copiar.copiado {
-  background: #e7f7f1;
-}
-
-/* Atrás / Siguiente */
-.marco.tema main .pap-botonera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-.marco.tema main .pap-botonera button {
-  min-height: 50px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 1.02rem;
-  font-weight: 600;
-  border-radius: 14px;
-  padding: 0 20px;
-}
-.marco.tema main .pap-botonera .pap-atras {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: #3b4a54;
-  padding-left: 6px;
-}
-.marco.tema main .pap-botonera .pap-atras:hover {
-  background: #f0f2f5;
-}
-.marco.tema main .pap-botonera .pap-siguiente:not(.primario) {
-  border: 1.5px solid #008069;
-  color: #00664f;
-  background: #fff;
-}
-.marco.tema main .pap-botonera .pap-siguiente:not(.primario):hover {
-  background: #e7f7f1;
-}
-
-/* ¿No te sale así? */
-.marco.tema main .pap-ayuda {
-  border-top: 1px solid #e2e6e9;
-  padding-top: 6px;
-}
-.marco.tema main .pap-ayuda summary {
-  cursor: pointer;
-  color: #00664f;
-  font-weight: 700;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  background: none;
-  border: 0;
-  padding: 0;
-}
-.marco.tema main .pap-ayuda dl {
-  margin: 4px 0 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.marco.tema main .pap-ayuda dt {
-  font-weight: 700;
-  color: #111b21;
-}
-.marco.tema main .pap-ayuda dd {
-  margin: 2px 0 0;
-  color: #3b4a54;
-  line-height: 1.5;
-}
-
-.marco.tema main .pap-empezar {
-  text-align: center;
-  margin: 10px 0 0;
-}
-
-/* Final */
-.marco.tema main .pap-final {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-}
-.marco.tema main .pap-final-check {
-  width: 72px;
-  height: 72px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #008069;
-  color: #fff;
-  box-shadow: 0 0 0 10px #e7f7f1;
-  margin: 6px 0 8px;
-}
-.marco.tema main .pap-final > p {
-  margin: 0;
-  font-size: 1.1rem;
-  line-height: 1.55;
-  max-width: 560px;
-}
-.marco.tema main .pap-final-grilla {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  width: 100%;
-  text-align: left;
-  margin-top: 8px;
-}
-.marco.tema main .pap-final-item {
-  border: 1px solid #e2e6e9;
-  border-radius: 16px;
-  padding: 16px 18px;
-  background: #fafbfc;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.marco.tema main .pap-final-item h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  color: #111b21;
-}
-.marco.tema main .pap-final-item p {
-  margin: 0;
-  line-height: 1.5;
-  color: #3b4a54;
-}
-.marco.tema main .pap-final-item .boton {
-  align-self: flex-start;
-}
-
-/* Lista de lo que falta (casas sin precio o fotos) */
-.marco.tema main .pap-lista {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid #e2e6e9;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.marco.tema main .pap-lista li + li {
-  border-top: 1px solid #e2e6e9;
-}
-.marco.tema main .pap-lista a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 14px;
-  color: #111b21;
-  text-decoration: none;
-}
-.marco.tema main .pap-lista a:hover {
-  background: #f6faf8;
-}
-.marco.tema main .pap-lista a span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.marco.tema main .pap-lista a small {
-  color: #a35f00;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.marco.tema main .pap-lista a svg {
-  flex: 0 0 auto;
-  color: #00664f;
-}
-
-/* Formularios cortos dentro de un paso */
-.marco.tema main .pap-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.marco.tema main .pap-form textarea {
-  min-height: 96px;
-  font-size: 1.05rem;
-}
-.marco.tema main .pap-form .primario {
-  align-self: flex-start;
-  min-height: 52px;
-  padding: 0 24px;
-  border-radius: 14px;
+  background: var(--u-verde-suave);
+  color: var(--u-verde-fuerte);
+  font-size: 13px;
   font-weight: 700;
-  font-size: 1.05rem;
-}
-.marco.tema main .pap-casillas {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.marco.tema main .pap-casillas label {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: 52px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 1.5px solid #d1d7db;
-  background: #fff;
-  cursor: pointer;
-  font-weight: 400;
-}
-.marco.tema main .pap-casillas label:has(input:checked) {
-  border-color: #008069;
-  background: #e7f7f1;
-}
-.marco.tema main .pap-casillas input {
-  width: 22px;
-  height: 22px;
-  margin: 2px 0 0;
-  flex: 0 0 22px;
-  accent-color: #008069;
-}
-.marco.tema main .pap-casillas label span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.marco.tema main .pap-casillas label small {
-  color: #3b4a54;
-  font-size: 0.9rem;
 }
 
-/* Cifras de "Cómo le ha ido" */
-.marco.tema main .pap-cifras {
+.pap-opciones {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
   gap: 10px;
 }
-.marco.tema main .pap-cifra {
-  border: 1px solid #e2e6e9;
-  border-radius: 14px;
-  padding: 12px;
-  background: #fafbfc;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.marco.tema main .pap-cifra strong {
-  font-size: 1.7rem;
-  line-height: 1.1;
-  color: #111b21;
-}
-.marco.tema main .pap-cifra span {
-  font-size: 0.9rem;
-  color: #3b4a54;
-  line-height: 1.3;
-}
-.marco.tema main .pap-cifra[data-tono="verde"] strong {
-  color: #00664f;
-}
-.marco.tema main .pap-barra {
-  display: flex;
-  height: 14px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: #e2e6e9;
-}
-.marco.tema main .pap-barra i {
-  display: block;
-  height: 100%;
-}
-.marco.tema main .pap-barra .b-bien {
-  background: #008069;
-}
-.marco.tema main .pap-barra .b-corr {
-  background: #e3a008;
-}
-.marco.tema main .pap-barra .b-desc {
-  background: #9aa6b1;
-}
-
-/* Miniaturas de fotos en orden */
-.marco.tema main .pap-fotos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.pap-opciones button {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 8px;
-}
-.marco.tema main .pap-fotos li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.82rem;
-  color: #3b4a54;
-  line-height: 1.3;
-}
-.marco.tema main .pap-fotos img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-content: stretch;
+  gap: 2px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--u-borde-campo);
   border-radius: 10px;
-  background: #eef1f4;
-}
-.marco.tema main .pap-fotos b {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #008069;
-  color: #fff;
-  font-size: 0.85rem;
-}
-
-/* Idioma (español / inglés) */
-.marco.tema main .pap-idioma {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 4px;
-  gap: 4px;
-  border-radius: 999px;
-  background: #f0f2f5;
-}
-.marco.tema main .pap-idioma button {
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 0;
-  background: transparent;
-  color: #3b4a54;
-  font-weight: 600;
+  background: var(--u-superficie);
   box-shadow: none;
+  color: var(--u-tinta);
+  font-size: var(--u-letra);
+  font-weight: 650;
+  text-align: left;
 }
-.marco.tema main .pap-idioma button[aria-pressed="true"] {
-  background: #fff;
-  color: #00664f;
-  box-shadow: 0 1px 3px rgb(11 20 26 / 15%);
+.pap-opciones button:hover {
+  background: var(--u-pasar);
 }
-
-/* --- Tarjeta de Inicio: "Termina de preparar a Patty" ----------------------------------------------------- */
-
-.marco.tema main .puesta-tarjeta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  border: 1px solid #a6e3d2;
-  background: #f3fbf8;
-  margin: 0;
+.pap-opciones button small {
+  font-size: var(--u-letra-chica);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--u-tinta-3);
 }
-@media (max-width: 1099px) {
-  .marco.tema main .bloque-puesta {
-    order: 1;
-  }
-}
-.marco.tema main .puesta-tarjeta-texto {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.marco.tema main .puesta-tarjeta-texto strong {
-  font-size: 1.08rem;
-  color: #111b21;
-  line-height: 1.3;
-}
-.marco.tema main .puesta-tarjeta-texto > span {
-  color: #3b4a54;
-  font-size: 0.95rem;
-}
-.marco.tema main .puesta-segmentos {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  max-width: 320px;
-}
-.marco.tema main .puesta-segmentos i {
-  display: block;
-  height: 8px;
-  border-radius: 999px;
-  background: #d1d7db;
-}
-.marco.tema main .puesta-segmentos i.listo {
-  background: #008069;
-}
-.marco.tema main .puesta-tarjeta-acciones {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-.marco.tema main .puesta-tarjeta-acciones .boton.primario {
-  min-height: 48px;
-  padding: 0 20px;
-  border-radius: 14px;
-  font-weight: 700;
-  background: #008069;
-  border-color: #008069;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.marco.tema main .puesta-tarjeta-acciones .puesta-luego {
-  min-height: 48px;
-  padding: 0 12px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: #3b4a54;
-  font-weight: 600;
+.pap-opciones button[aria-pressed="true"] {
+  border-color: var(--u-verde);
+  background: var(--u-verde-suave);
+  box-shadow: inset 0 0 0 1px var(--u-verde);
 }
 
-/* --- Botón de la asistente en la cabecera de un chat ------------------------------------------------------ */
-
-.marco.tema main .barra-chat .chat-patty {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  color: #00664f;
-  background: #e7f7f1;
-  border: 2px solid #008069;
-  font-weight: 800;
-  font-size: 1.05rem;
-  text-decoration: none;
-  flex: 0 0 auto;
-}
-.marco.tema main .barra-chat .chat-patty:focus-visible {
-  outline: 3px solid #008069;
-  outline-offset: 3px;
-}
-
-/* --- Pantallas medianas y teléfono ----------------------------------------------------------------------- */
-
-@media (min-width: 761px) {
-  .marco.tema main .pap-dibujo {
-    position: sticky;
-    top: 16px;
+/* Las fotos en el orden en que van. */
+@media (max-width: 899px) {
+  .pap-instruccion {
+    font-size: 16px;
   }
-}
-
-@media (max-width: 760px) {
-  .marco.tema main .pap-tarjeta {
-    padding: 18px 16px;
-    border-radius: 16px;
-  }
-  .marco.tema main .pap-paso {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .marco.tema main .pap-dibujo {
-    order: -1;
-    padding: 8px;
-  }
-  .marco.tema main .pap-paso h2,
-  .marco.tema main .pap-final h2 {
-    font-size: 1.35rem;
-  }
-  .marco.tema main .pap-nombre {
-    display: none;
-  }
-  .marco.tema main .pap-progreso li[data-estado="actual"] .pap-nombre {
-    display: block;
-    white-space: nowrap;
-  }
-  .marco.tema main .pap-progreso li:first-child[data-estado="actual"] .pap-nombre {
-    text-align: left;
-    align-self: flex-start;
-  }
-  .marco.tema main .pap-progreso li:last-child[data-estado="actual"] .pap-nombre {
-    text-align: right;
-    align-self: flex-end;
-  }
-  .marco.tema main .pap-accion,
-  .marco.tema main .pap-form .primario {
-    align-self: stretch;
-  }
-  .marco.tema main .pap-final-grilla {
-    grid-template-columns: 1fr;
-  }
-  .marco.tema main .pap-botonera .pap-siguiente {
-    flex: 1;
-    justify-content: center;
-    white-space: nowrap;
-    padding: 0 14px;
-  }
-  .marco.tema main .pap-cifra strong {
-    font-size: 1.4rem;
-  }
-  .marco.tema main .puesta-tarjeta {
-    flex-wrap: wrap;
-  }
-  .marco.tema main .puesta-tarjeta-acciones {
-    flex: 1 0 100%;
-  }
-  .marco.tema main .puesta-tarjeta-acciones .boton.primario {
-    flex: 1;
-    justify-content: center;
-  }
-  /* La regla global de casillas en el teléfono (display:flex; min-height:44px) ya aplica; aquí más aire. */
-  .marco.tema main .pap-casillas label {
-    min-height: 52px;
-  }
-}
-
-/* Los pasos que todavía no tocan se ven como texto, sin la caja gris de los botones apagados del panel. */
-html body .marco.tema main .pap .pap-progreso button:disabled:not(.enlace) {
-  background: none !important;
-  border-color: transparent !important;
-  color: #667781 !important;
-  cursor: default;
 }

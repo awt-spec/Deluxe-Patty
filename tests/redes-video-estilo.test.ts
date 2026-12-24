@@ -17,6 +17,7 @@ import {
   encuadre,
   estiloPorDefecto,
   hexARgb,
+  legibleSobre,
   marcoFoto,
   movimientoFoto,
   peorFondo,
@@ -168,6 +169,20 @@ describe("contraste sobre la foto", () => {
     expect(textoSobre("#D4AF6A", "#1A1308")).toBe("#1A1308");
     expect(textoSobre("#1B2A4A", "#0B0B0B")).toBe("#FFFFFF");
   });
+
+  it("sobre un fondo claro, el color de la marca se oscurece lo justo para leerse", () => {
+    const [dorado, crema, oscuro] = ["#D4AF6A", "#F5F0E8", "#1A1308"];
+    // El precio del post salía en dorado sobre crema: menos de 2 a 1.
+    expect(contraste(hexARgb(dorado), hexARgb(crema))).toBeLessThan(2);
+    const precio = legibleSobre(dorado, crema, oscuro, 4.5);
+    expect(contraste(hexARgb(precio), hexARgb(crema))).toBeGreaterThanOrEqual(4.5);
+    // Sigue siendo dorado: más claro que el oscuro de la marca y con más rojo que azul.
+    expect(contraste(hexARgb(precio), hexARgb(oscuro))).toBeGreaterThan(3);
+    expect(hexARgb(precio)[0]).toBeGreaterThan(hexARgb(precio)[2]);
+    // El que ya se lee queda igual, y si ni así alcanza va el oscuro.
+    expect(legibleSobre("#667781", "#FFFFFF", "#111B21", 4.5)).toBe("#667781");
+    expect(legibleSobre("#FFFFFF", "#FFFFFF", "#EEEEEE", 4.5)).toBe("#EEEEEE");
+  });
 });
 
 describe("datos y textos del video: nada fuera de la ficha", () => {
@@ -194,6 +209,8 @@ describe("datos y textos del video: nada fuera de la ficha", () => {
     expect(formatoCifra(4.5, 1)).toBe("4½");
     expect(formatoCifra(2, 0)).toBe("2");
     expect(Number(cifraEn(380, 0, 0.5))).toBeLessThanOrEqual(380);
+    // Miles con punto, como en el resto del panel (con el idioma del navegador salía «1 100»).
+    expect(formatoCifra(1100, 0)).toBe("1.100");
   });
 
   it("un texto de escena con una cifra que no está en la ficha no llega al video", () => {

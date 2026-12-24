@@ -12,6 +12,8 @@ import {
   type AnalisisCrudo,
   type FotoParaAnalisis,
 } from "@/lib/redes/analisis-fotos";
+import { huellaFoto } from "@/lib/fotos/copiar";
+import { TOTAL_CASAS, casaDemo } from "@/lib/panel/demo/casas";
 import { cifrasPermitidas } from "@/lib/redes/cifras";
 import { fotosGuardadas } from "@/lib/redes/guardado-estratega";
 
@@ -44,6 +46,13 @@ describe("Puntaje y revisión de lo que dice la IA", () => {
     expect(puntajeFoto({ luz: 5, encuadre: 5, orden: 5, nitidez: 5 })).toBe(100);
     expect(puntajeFoto({ luz: 1, encuadre: 1, orden: 1, nitidez: 1 })).toBe(0);
     expect(puntajeFoto({ luz: 5, encuadre: 5, orden: 1, nitidez: 1 })).toBeGreaterThan(puntajeFoto({ luz: 1, encuadre: 1, orden: 5, nitidez: 5 }));
+  });
+
+  it("un consejo largo termina en una palabra entera", () => {
+    const consejo = "Repite la foto por la mañana con las cortinas abiertas y el teléfono derecho. ".repeat(4);
+    const [f] = revisarAnalisis([{ ...nota(1, "sala", 2), consejo }], [foto(1)], cifrasPermitidas());
+    expect(f!.consejo.length).toBeLessThanOrEqual(220);
+    expect(consejo.split(" ")).toContain(f!.consejo.split(" ").at(-1));
   });
 
   it("solo fotos que se mandaron, una vez, notas de 1 a 5 y espacios normalizados", () => {
@@ -102,6 +111,14 @@ describe("Resumen: portadas, mejoras, faltantes y carrusel", () => {
     expect(r.portadaHistoria?.id).toBe("F2");
   });
 
+  it("con el mismo puntaje abre un espacio de portada, no un cuarto", () => {
+    // El cuarto: 100. La piscina: 88 y 12 por ser de portada.
+    const pareja = [foto(1), foto(2)];
+    const a = revisarAnalisis([nota(1, "dormitorio_principal", 5), nota(2, "piscina", 5, 4, 5, 4)], pareja);
+    expect(a.map((f) => f.puntaje)).toEqual([100, 88]);
+    expect(resumirFotos(a, "casa").portadaFeed?.espacio).toBe("piscina");
+  });
+
   it("a mejorar: luz o nitidez bajas o marcadas, nunca las ya mejoradas, de peor a mejor", () => {
     expect(r.aMejorar.map((f) => f.id)).toEqual(["F5", "F3", "F7"]);
   });
@@ -119,7 +136,7 @@ describe("Resumen: portadas, mejoras, faltantes y carrusel", () => {
   });
 
   it("carrusel: portada primero, luego lo social, cocina, lo privado y el afuera; sin las muy flojas", () => {
-    expect(r.carrusel.map((f) => f.espacio)).toEqual(["sala", "cocina", "piscina", "dormitorio", "fachada"]);
+    expect(r.carrusel.map((f) => f.espacio)).toEqual(["sala", "cocina", "dormitorio", "piscina", "fachada"]);
     expect(r.carrusel.some((f) => f.id === "F5")).toBe(false);
   });
 
@@ -140,6 +157,25 @@ describe("Resumen: portadas, mejoras, faltantes y carrusel", () => {
     const d = revisarAnalisis(analisisDemo(fotos), fotos);
     expect(d).toHaveLength(fotos.length);
     expect(resumirFotos(d, "casa").portadaFeed).not.toBeNull();
+  });
+
+  // Las fotos de ejemplo se copian al Storage con su huella en el nombre.
+  const deEjemplo = (n: number) =>
+    casaDemo(n).fotos.map((f, i) => ({ ...foto(i + 1), url: `https://sb.test/storage/v1/object/public/fotos/c/demo-ejemplos/originales/demo-${huellaFoto(f.url)}.jpg` }));
+
+  it("la demo dice lo que de verdad muestra cada foto de ejemplo (antes a una cama le decía «Piscina»)", () => {
+    const de = (n: number) => revisarAnalisis(analisisDemo(deEjemplo(n)), deEjemplo(n));
+    expect(de(1).map((f) => f.espacio)).toEqual(["piscina", "sala", "sala", "cocina", "dormitorio_principal", "bano_principal"]);
+    for (let n = 1; n <= TOTAL_CASAS; n++) for (const f of de(n)) expect(f.muestra, `casa ${n}, ${f.id}`).not.toBe("Foto de ejemplo");
+    // Una foto que no es de las de ejemplo: no se adivina qué es.
+    expect(analisisDemo([foto(1)])[0]).toMatchObject({ espacio: "otro", muestra: "Foto de ejemplo" });
+  });
+
+  it("el consejo de la demo va con la nota: «tal cual» solo en las buenas", () => {
+    const d = revisarAnalisis(analisisDemo(Array.from({ length: 12 }, (_, i) => foto(i + 1))), Array.from({ length: 12 }, (_, i) => foto(i + 1)));
+    const talCual = d.filter((f) => f.consejo.includes("tal cual"));
+    expect(talCual.length).toBeGreaterThan(0);
+    for (const f of d) expect(f.consejo.includes("tal cual"), `${f.puntaje}: ${f.consejo}`).toBe(f.puntaje >= 75);
   });
 
   it("lo guardado en el navegador vale solo para fotos que la casa tiene hoy, con su tamaño medido", () => {

@@ -1,0 +1,577 @@
+/* ================================================================================================
+   Marco del panel: barra de arriba, buscador general, hoja de avisos y el ancho del contenido. Las piezas sueltas
+   están en ui.css; el menú de la izquierda y la barra de abajo del teléfono siguen en globals.css (capa legado).
+   ================================================================================================ */
+@layer legado, u-base, u-kit;
+
+@layer u-kit {
+  .u-saltar {
+    position: fixed;
+    z-index: 90;
+    top: 8px;
+    left: 8px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--u-tinta);
+    color: #fff;
+    font-weight: 600;
+    transform: translateY(-160%);
+  }
+  .u-saltar:focus {
+    transform: none;
+  }
+
+  /* ---- El contenido ---- */
+  @media (min-width: 900px) {
+    .marco.tema > .panel {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px 32px 48px;
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .marco.tema > .panel {
+      padding-inline: 22px;
+    }
+  }
+  /* Al recorrer con el teclado, lo que tiene el foco no queda detrás de las barras fijas (con la pantalla al 200 %, la computadora
+     también usa la barra de abajo). */
+  .marco.tema > .panel :where(a, button, summary) {
+    scroll-margin-block: calc(var(--u-barra-alto) + 8px) calc(var(--nav-alto) + var(--nav-saliente) + 8px);
+  }
+
+  /* Pantalla de trabajo a todo el ancho y alto (los chats): sus columnas se desplazan cada una por su cuenta. La pide un
+     <div className="u-lienzo"> que sea hijo directo de <main> (lo mejor, en el layout de la sección). En el teléfono solo quita
+     el margen: ahí se desplaza la página, que es lo que se lleva bien con el teclado. */
+  .marco.tema > .panel:has(> .u-lienzo) {
+    padding: 0;
+  }
+  @media (min-width: 900px) {
+    .marco.tema:has(> .panel > .u-lienzo) {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .marco.tema > .panel:has(> .u-lienzo) {
+      display: grid;
+      flex: 1;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      width: 100%;
+      min-height: 0;
+      max-width: none;
+      margin: 0;
+    }
+    .u-lienzo {
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+
+  /* ---- Barra de arriba ---- */
+  .u-barra {
+    position: sticky;
+    top: 0;
+    z-index: 28;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: var(--u-barra-alto);
+    padding: 0 32px;
+    border-bottom: 1px solid var(--u-borde);
+    background: rgb(255 255 255 / 94%);
+    backdrop-filter: blur(10px);
+    font-size: var(--u-letra);
+    line-height: 1.4;
+    color: var(--u-tinta);
+  }
+  .u-barra-mas {
+    display: none;
+  }
+  .u-barra-buscar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 0 1 460px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 8px 0 13px;
+    border: 1px solid var(--u-borde-campo);
+    border-radius: 10px;
+    background: var(--u-superficie);
+    color: var(--u-tinta-3);
+    text-align: left;
+    transition: border-color 0.14s;
+  }
+  .u-barra-buscar:hover {
+    border-color: #5f707a;
+    color: var(--u-tinta-2);
+  }
+  .u-barra-buscar > svg {
+    flex: none;
+  }
+  .u-barra-buscar-largo {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .u-barra-buscar-corto {
+    display: none;
+  }
+  .u-barra-tecla {
+    display: inline-flex;
+    gap: 3px;
+    flex: none;
+  }
+  .u-barra-derecha {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  /* Las cuatro cosas de "Nuevo", cada una en dos renglones parejos. */
+  .u-barra-nuevo + .u-menu-caja {
+    width: 288px;
+  }
+  .u-barra-avisos {
+    position: relative;
+  }
+  /* Crece hacia los dos lados: con «99+» no se sale de un teléfono angosto. */
+  .u-barra-numero {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 11px);
+    transform: translateX(-50%);
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px #fff;
+    background: var(--u-rojo);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .u-barra {
+      padding: 0 22px;
+    }
+  }
+  @media (max-width: 899px) {
+    .u-barra {
+      gap: 6px;
+      padding: 0 8px;
+    }
+    .u-barra[data-tel="no"] {
+      display: none;
+    }
+    .u-barra-mas {
+      display: inline-grid;
+    }
+    .u-barra-mas[data-aqui="si"],
+    .u-barra-mas[aria-current="page"] {
+      background: var(--u-verde-suave);
+      color: var(--u-verde-fuerte);
+    }
+    .u-barra-buscar {
+      flex: 1;
+      height: 44px;
+      border-radius: 999px;
+      border-color: transparent;
+      background: #eef2f0;
+    }
+    .u-barra-buscar-largo,
+    .u-barra-tecla {
+      display: none;
+    }
+    .u-barra-buscar-corto {
+      display: inline;
+      flex: 1;
+    }
+    .u-barra-derecha {
+      gap: 0;
+    }
+    .u-barra-nuevo {
+      width: 44px;
+      padding: 0;
+      border-color: transparent;
+      background: transparent;
+      color: var(--u-tinta-2);
+    }
+    .u-barra-nuevo-texto {
+      display: none;
+    }
+    html[data-teclado="abierto"] .u-barra {
+      display: none;
+    }
+    /* Lo que se queda pegado debajo de ella sube con ella. */
+    html[data-teclado="abierto"] .marco.tema {
+      --u-barra-alto: 0px;
+    }
+  }
+
+  /* ---- Menú de la izquierda ----
+     Once secciones en cuatro grupos: filas de 40 px y, en una laptop baja, de 36 para que quepan sin bajar. */
+  .marco.tema .lateral {
+    --m-fila: 40px;
+  }
+  /* Recogido, el nombre de cada grupo es una rayita (globals.css). */
+  .marco.tema .lateral:not(.plegado) .lat-titulo {
+    margin-top: 14px;
+  }
+  .marco.tema .lateral .lat-enlace {
+    font-size: 14.5px;
+  }
+  @media (max-height: 860px) {
+    .marco.tema .lateral {
+      --m-fila: 35px;
+    }
+    .marco.tema .lateral .lat-cabeza {
+      min-height: 56px;
+      padding-block: 6px 4px;
+    }
+    .marco.tema .lateral .lat-patty {
+      min-height: 40px;
+      margin-bottom: 2px;
+    }
+    .marco.tema .lateral:not(.plegado) .lat-titulo {
+      height: 18px;
+      margin: 9px 0 1px;
+      line-height: 18px;
+    }
+    .marco.tema .lateral:not(.plegado) .lat-grupo:first-child .lat-titulo {
+      margin-top: 5px;
+    }
+    .marco.tema .lateral .lat-medio {
+      padding-bottom: 4px;
+    }
+  }
+
+  /* ---- Buscador general ---- */
+  .u-buscador {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    width: min(640px, calc(100vw - 32px));
+    max-width: none;
+    height: fit-content;
+    max-height: min(620px, 80dvh);
+    margin: 10dvh auto auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--u-borde);
+    border-radius: 14px;
+    background: var(--u-superficie);
+    color: var(--u-tinta);
+    font-size: var(--u-letra);
+    line-height: 1.4;
+    box-shadow: var(--u-sombra-alta);
+  }
+  .u-buscador[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .u-buscador::backdrop {
+    background: rgb(17 27 33 / 38%);
+  }
+  .u-buscador-cabeza {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    height: 58px;
+    padding: 0 8px 0 18px;
+    border-bottom: 1px solid var(--u-borde);
+    color: var(--u-tinta-3);
+  }
+  .u-buscador-campo {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--u-tinta);
+    font-size: 17px;
+    appearance: none;
+  }
+  .u-buscador-campo::-webkit-search-cancel-button {
+    display: none;
+  }
+  .u-buscador-campo::placeholder {
+    color: #5f707a;
+    opacity: 1;
+  }
+  .u-buscador-lista {
+    flex: 1;
+    min-height: 0;
+    padding: 6px 8px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .u-buscador-titulo {
+    padding: 10px 10px 5px;
+    font-size: var(--u-letra-mini);
+    font-weight: 600;
+    color: var(--u-tinta-3);
+  }
+  .u-buscador-opcion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    text-align: left;
+  }
+  .u-buscador-hueso {
+    width: 60%;
+    height: 34px;
+  }
+  .u-buscador-opcion > svg {
+    flex: none;
+    color: transparent;
+  }
+  .u-buscador-opcion[aria-selected="true"] {
+    background: var(--u-relleno);
+  }
+  .u-buscador-opcion[aria-selected="true"] > svg {
+    color: var(--u-tinta-3);
+  }
+  .u-buscador-aviso {
+    padding: 14px 10px;
+    color: var(--u-tinta-3);
+  }
+  .u-buscador-pie {
+    display: flex;
+    gap: 18px;
+    flex: none;
+    padding: 9px 18px;
+    border-top: 1px solid var(--u-borde);
+    font-size: 12.5px;
+    color: var(--u-tinta-3);
+  }
+  .u-buscador-tecla {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  @media (max-width: 899px) {
+    .u-buscador {
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .u-buscador-opcion {
+      min-height: 56px;
+    }
+    .u-buscador-pie {
+      display: none;
+    }
+  }
+
+  /* ---- Avisos ---- */
+  .u-avisos-cargando {
+    display: grid;
+    gap: 10px;
+    padding: 16px 20px;
+  }
+  .u-avisos-grupo + .u-avisos-grupo {
+    border-top: 8px solid var(--u-fondo);
+  }
+  .u-avisos-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 20px 6px;
+    font-size: var(--u-letra-chica);
+    font-weight: 650;
+    color: var(--u-tinta-2);
+  }
+  .u-aviso-item {
+    display: flex;
+    align-items: stretch;
+    border-top: 1px solid var(--u-borde);
+  }
+  .u-lista > .u-aviso-item:first-child {
+    border-top: 0;
+  }
+  .u-aviso-fila {
+    flex: 1;
+    align-items: flex-start;
+    border-top: 0;
+  }
+  /* Un recordatorio se resuelve sin abrirlo: a la izquierda se llama; a la derecha, "Ya lo hice" o dejarlo para otro día. */
+  .u-aviso-llamar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    width: 44px;
+    height: 44px;
+    /* El dibujo queda en línea con los de las otras filas. */
+    margin-inline: calc(var(--u-tarjeta-relleno) - 5px) 7px;
+    border-radius: 50%;
+  }
+  .u-aviso-llamar > .u-icono-caja {
+    border-radius: 50%;
+    transition: background-color 0.14s, color 0.14s;
+  }
+  .u-aviso-llamar:hover > .u-icono-caja {
+    background: var(--u-verde-fuerte);
+    color: #fff;
+  }
+  .u-aviso-llamar + .u-aviso-fila {
+    padding-left: 0;
+  }
+  .u-aviso-item > :is(.u-aviso-hecho, .u-menu) {
+    flex: none;
+    align-self: center;
+    margin-right: 6px;
+  }
+  .u-aviso-item > .u-menu {
+    margin-right: calc(var(--u-tarjeta-relleno) - 8px);
+  }
+  .u-aviso-titulo {
+    font-weight: 600;
+    color: var(--u-tinta);
+    overflow-wrap: anywhere;
+  }
+  .u-aviso-detalle {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--u-letra-chica);
+    color: var(--u-tinta-3);
+    overflow-wrap: anywhere;
+  }
+  .u-aviso-breve {
+    font-weight: 600;
+    color: var(--u-tinta-2);
+  }
+  .u-aviso-breve[data-tono="rojo"] {
+    color: var(--u-rojo-tinta);
+  }
+  .u-aviso-derecha {
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    flex: none;
+    font-size: var(--u-letra-chica);
+  }
+  .u-aviso-cuando {
+    color: var(--u-tinta-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* En un recordatorio solo se dice si va atrasado. */
+  .u-aviso-con-botones .u-aviso-cuando {
+    color: var(--u-ambar-tinta);
+  }
+  .u-aviso-accion {
+    font-weight: 600;
+    color: var(--u-verde-fuerte);
+  }
+  /* En el teléfono toda la fila se toca: la palabra de la acción sobra, y el detalle usa todo el ancho debajo del título. */
+  @media (max-width: 899px) {
+    .u-aviso-accion {
+      display: none;
+    }
+    .u-aviso-fila {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 1px 12px;
+      align-content: center;
+    }
+    .u-aviso-fila > .u-fila-texto {
+      display: contents;
+    }
+    .u-aviso-fila > .u-icono-caja {
+      grid-area: 1 / 1 / span 2;
+      align-self: center;
+    }
+    .u-aviso-titulo {
+      grid-area: 1 / 2;
+    }
+    .u-aviso-derecha {
+      grid-area: 1 / 3;
+    }
+    .u-aviso-detalle {
+      grid-area: 2 / 2 / auto / -1;
+      -webkit-line-clamp: 1;
+    }
+    /* Con los dos botones al lado queda poco ancho: para qué hay que llamar cabe en dos renglones. */
+    .u-aviso-con-botones > .u-aviso-fila {
+      grid-template-columns: minmax(0, 1fr);
+      padding-right: 6px;
+    }
+    .u-aviso-con-botones :is(.u-aviso-titulo, .u-aviso-detalle) {
+      grid-column: 1;
+    }
+    .u-aviso-con-botones .u-aviso-detalle {
+      -webkit-line-clamp: 2;
+    }
+    .u-aviso-con-botones .u-aviso-derecha {
+      display: none;
+    }
+    .u-aviso-item > .u-aviso-hecho {
+      width: 44px;
+      margin-right: 0;
+      padding: 0;
+      border-radius: 50%;
+      color: var(--u-verde-fuerte);
+    }
+    .u-aviso-item > .u-menu {
+      margin-right: 6px;
+    }
+  }
+  /* En la campana de la computadora no cabe todo en un renglón: los botones van debajo del texto. */
+  @media (min-width: 900px) {
+    .u-hoja .u-aviso-con-botones {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      padding-bottom: 12px;
+    }
+    .u-hoja .u-aviso-con-botones > .u-aviso-fila {
+      grid-column: 2 / -1;
+      padding-bottom: 6px;
+    }
+    .u-hoja .u-aviso-con-botones > .u-aviso-hecho {
+      grid-column: 2;
+    }
+    .u-hoja .u-aviso-con-botones > .u-menu {
+      justify-self: start;
+    }
+    .u-hoja .u-aviso-con-botones .u-aviso-accion {
+      display: none;
+    }
+  }
+}
+
+/* Atajos de teclado en el menú de la cuenta: se pueden apagar. */
+.marco.tema .lateral .lat-atajos p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.marco.tema .lateral .lat-atajos dl {
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+.marco.tema .lateral .lat-atajos dl[data-apagados] {
+  display: none;
+}

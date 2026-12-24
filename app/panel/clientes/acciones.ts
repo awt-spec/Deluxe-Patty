@@ -1,450 +1,443 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { fechaDeIso, fechaIso, fechaLocal, sumarDias } from "@/lib/agenda/tiempo";
-import { normalizarZona } from "@/lib/agenda/zonas";
-import { anotar, type TipoActividad } from "@/lib/crm/actividades";
-import { cambiosDeEtapa, comisionAlCorregir, validarCierre, validarOfertaCon } from "@/lib/crm/cierre";
-import { montoContable, porcentaje } from "@/lib/crm/contable";
-import { comisionEstimada, monedaDe, type Moneda } from "@/lib/crm/dinero";
-import { ETAPAS, MOTIVOS_PERDIDA, NOMBRE_ETAPA, type Busca, type Etapa } from "@/lib/crm/perfil";
-import { LIMITES, leerNumero, limpiarTexto, normalizarTelefono, textoLibre } from "@/lib/panel/formularios";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
+import { ANOTAR, TEXTO_MAXIMO, type TipoActividad } from "@/lib/crm/actividades";
+import { avisoZonas, leerBusca } from "@/lib/crm/busca";
+import { avisoCasaSigue, contextoDe, dudaDeOtroCierre, planearCierre, type CasaDelCierre } from "@/lib/crm/cerrar";
+import { leerClienteNuevo, leerCorreo, leerNombre, leerTelefono, ORIGENES } from "@/lib/crm/datos-cliente";
+import { monedaDe } from "@/lib/crm/dinero";
+import { leerMotivo, nombreCorto, planearEtapa } from "@/lib/crm/etapas";
+import { planearOferta } from "@/lib/crm/oferta";
+import { ETAPAS, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
+import { avisoRecordatorio, enDias, leerDiaRecordatorio, leerDias, nombreDelDia, PEDIR_RECOMENDACION, planearCumplido } from "@/lib/crm/seguimiento";
+import { planDeUnir } from "@/lib/crm/unir";
+import { LIMITES, limpiarTexto, normalizarTelefono, textoLibre } from "@/lib/panel/formularios";
+import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  anotarEn,
+  casaPropia,
+  clienteConTelefono,
+  conCliente,
+  escribir,
+  guardar,
+  leerCliente,
+  listo,
+  marcarCasa,
+  NO_SE_GUARDO,
+  registrar,
+  reponer,
+  unir,
+  visitasAlTerminar,
+  type Caso,
+} from "./guardar";
 
-// El corredor edita el CRM de sus clientes con su sesión: la política de contactos (RLS) solo le deja
-// tocar los suyos y el permiso por columna, solo estos campos (nunca el teléfono).
+// Todo lo que el corredor cambia de un cliente. Cada acción recibe el formulario con `cliente` (el id; las pantallas viejas mandan
+// `id`), comprueba con la sesión que es suyo y contesta con un Resultado. Las reglas están en lib/crm; escribir y deshacer, en
+// guardar.ts. Todas ofrecen Deshacer (con `deshacerCambio`), menos agregar y unir. Ninguna le escribe al cliente.
 
-// Texto del formulario sin caracteres invisibles ni de dirección (U+202E y parecidos).
+const NO_ENCONTRE_CASA = "No encontré esa casa. Elígela otra vez.";
+/** El botón con el que se confirma un monto raro. */
+const ASI_ES = "Sí, guardarlo así";
+/** Dos veces lo mismo en este rato es un doble toque. */
+const DOBLE_TOQUE_MS = 10_000;
+
 const texto = (f: FormData, k: string) => limpiarTexto(f.get(k)).trim();
-const numeroDe = (v: string) => {
-  const n = leerNumero(v);
-  return typeof n === "number" ? n : null;
-};
-const idValido = (id: string) => /^[0-9a-f-]{36}$/.test(id);
+const marcado = (f: FormData, k: string) => f.get(k) === "si";
+/** Las frases de un aviso, sin las que no aplican. */
+const juntar = (...frases: (string | null | undefined | false)[]) => frases.filter(Boolean).join(" ");
+const comoSeLlama = (c: Pick<Caso["cliente"], "nombre" | "telefono">) => nombreCorto(c.nombre) ?? telefonoBonito(c.telefono);
 
-async function guardar(id: string, cambios: Record<string, unknown>, aviso: string) {
-  if (!idValido(id)) redirect("/panel/clientes");
-  const { supabase, corredor } = await sesionConCorredor();
-  const { error } = await supabase.from("contactos").update(cambios).eq("corredor_id", corredor.id).eq("id", id);
-  revalidatePath(`/panel/clientes/${id}`);
-  revalidatePath("/panel/clientes");
-  revalidatePath("/panel");
-  redirect(`/panel/clientes/${id}?aviso=${encodeURIComponent(error ? "No se pudo guardar. Vuelve a intentarlo." : aviso)}`);
+/** La casa del campo `casa` (vacío = ninguna) o, si el formulario no lo trae, la de `actual`. */
+async function casaElegida(c: Caso, f: FormData, actual: string | null) {
+  const id = f.has("casa") ? texto(f, "casa") : actual;
+  const casa = id ? await casaPropia(c, id) : null;
+  return id && !casa ? { ok: false as const } : { ok: true as const, casa };
 }
 
-export async function cambiarEtapa(f: FormData) {
-  const id = texto(f, "id");
-  const etapa = texto(f, "etapa") as Etapa;
-  if (!ETAPAS.includes(etapa)) redirect("/panel/clientes");
-  const corredor = await clientePropio(id);
-  // Si el cliente se pierde, se guarda por qué (uno de los botones); si vuelve, se borra el motivo.
-  const motivo = texto(f, "motivo");
-  const motivo_perdida = etapa === "perdido" && (MOTIVOS_PERDIDA as readonly string[]).includes(motivo) ? motivo : null;
-  const db = createAdminClient();
-  const { data: antes } = await db
+/** Lo que busca, diciendo si compra o alquila: lo que dijo él o, si no, lo que se ofrece de la casa que le interesa. Es lo que dice su ficha. */
+async function buscaDe(c: Caso): Promise<Caso["cliente"]["busca"]> {
+  const { busca, propiedad_interes_id } = c.cliente;
+  if (busca?.operacion) return busca;
+  const casa = await casaPropia(c, propiedad_interes_id);
+  return casa ? { ...busca, operacion: casa.operacion === "alquiler" ? "alquiler" : "venta" } : busca;
+}
+
+/** Lo que hay que preguntar si otro cliente ya cerró con esa casa. */
+async function conOtroCierre(c: Caso, casa: CasaDelCierre): Promise<string | null> {
+  const { data, error } = await c.supabase
     .from("contactos")
-    .select("etapa, cierre_at, cierre_precio, cierre_moneda")
-    .eq("corredor_id", corredor.id)
-    .eq("id", id)
-    .single();
-  if (antes?.etapa === etapa) {
-    // Tocar la etapa en la que ya está no cuenta como cambio (ni reinicia los días ni ensucia la historia).
-    if (etapa !== "perdido" || !motivo_perdida) volverA(id, `Ya está en ${NOMBRE_ETAPA[etapa]}.`);
-    const { error } = await db.from("contactos").update({ motivo_perdida }).eq("corredor_id", corredor.id).eq("id", id);
-    if (!error) await anotar(db, corredor.id, id, "etapa", `Se perdió: ${motivo_perdida}`);
-    volverA(id, error ? "No se pudo guardar. Vuelve a intentarlo." : "Listo, guardado.");
-  }
-  const { cambios, anulado } = cambiosDeEtapa(antes ?? {}, etapa, new Date().toISOString());
-  const cierreAnterior = { precio: antes?.cierre_precio, moneda: antes?.cierre_moneda };
-  const { error } = await db
-    .from("contactos")
-    .update({ ...cambios, motivo_perdida })
-    .eq("corredor_id", corredor.id)
-    .eq("id", id);
-  if (error) volverA(id, "No se pudo guardar. Vuelve a intentarlo.");
-  if (anulado) await anotarAnulado(db, corredor.id, id, cierreAnterior);
-  await anotar(db, corredor.id, id, "etapa", `Pasó a ${NOMBRE_ETAPA[etapa]}${motivo_perdida ? `: ${motivo_perdida}` : ""}`);
-  volverA(
-    id,
-    etapa === "perdido" && !motivo_perdida
-      ? "Listo. Dinos por qué se perdió: así sabes qué mejorar."
-      : etapa === "cerrado"
-        ? "¡Felicidades! Anota abajo el precio y tu comisión."
-        : "Listo, guardado.",
-  );
+    .select("id, nombre, telefono, cierre_precio, cierre_moneda, cierre_at, etapa_at")
+    .eq("corredor_id", c.corredor.id)
+    .eq("etapa", "cerrado")
+    .eq("cierre_propiedad_id", casa.id);
+  if (error) registrar("leer_cierres", c.corredor.id, error.code);
+  const otro = data?.find((x) => x.id !== c.cliente.id);
+  if (!otro) return null;
+  return dudaDeOtroCierre(casa, { nombre: comoSeLlama(otro), precio: otro.cierre_precio, moneda: otro.cierre_moneda, cuando: otro.cierre_at ?? otro.etapa_at }, { hoy: c.hoy, zona: c.corredor.zona_horaria });
 }
 
-/** "Cierre anulado: era $450.000,00" en la Historia, al sacar de Cerró a un cliente con el cierre anotado. */
-async function anotarAnulado(
-  db: ReturnType<typeof createAdminClient>,
-  corredorId: string,
-  id: string,
-  antes: { precio: unknown; moneda: unknown },
-) {
-  const precio = antes.precio === null || antes.precio === undefined ? NaN : Number(antes.precio);
-  await anotar(db, corredorId, id, "cierre", `Cierre anulado${Number.isFinite(precio) ? `: era ${montoContable(precio, monedaDe(antes.moneda))}` : ""}`);
+/** Lo mismo se anotó hace un momento: es un doble toque. */
+async function recienAnotado(c: Caso, tipo: TipoActividad, cuerpo: string): Promise<boolean> {
+  const { data } = await c.supabase
+    .from("actividades")
+    .select("created_at")
+    .eq("corredor_id", c.corredor.id)
+    .eq("contacto_id", c.cliente.id)
+    .eq("tipo", tipo)
+    .eq("texto", cuerpo)
+    .eq("autor", "corredor")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  return !!data?.some((a) => c.ahora.getTime() - Date.parse(a.created_at as string) < DOBLE_TOQUE_MS);
 }
 
-export async function guardarBusca(f: FormData) {
-  const operacion = texto(f, "operacion");
-  const zonas = texto(f, "zonas")
-    .split(",")
-    .map((z) => normalizarZona(z))
-    .filter(Boolean)
-    .filter((z, i, todas) => todas.findIndex((x) => x.toLowerCase() === z.toLowerCase()) === i)
-    .slice(0, 6);
-  const presupuesto = numeroDe(texto(f, "presupuesto"));
-  const habitaciones = numeroDe(texto(f, "habitaciones"));
-  const busca: Busca = {
-    ...(operacion === "venta" || operacion === "alquiler" ? { operacion } : {}),
-    ...(texto(f, "tipo") ? { tipo: texto(f, "tipo").slice(0, 40) } : {}),
-    ...(zonas.length ? { zonas } : {}),
-    ...(presupuesto && presupuesto > 0 ? { presupuesto_max: presupuesto, moneda: texto(f, "moneda") === "CRC" ? "CRC" : "USD" } : {}),
-    ...(habitaciones && habitaciones > 0 ? { habitaciones: Math.round(habitaciones) } : {}),
-  };
-  await guardar(texto(f, "id"), { busca }, "Guardado.");
-}
+// ---- Etapa y venta
 
-export async function guardarSeguimiento(f: FormData) {
-  // Atajos "Mañana", "En 3 días", "En una semana": el botón trae los días y la fecha se calcula aquí.
-  const dias = Number(texto(f, "dias"));
-  let fecha = texto(f, "fecha");
-  if ([1, 3, 7].includes(dias)) {
-    const { corredor } = await sesionConCorredor();
-    fecha = fechaIso(sumarDias(fechaLocal(new Date(), corredor.zona_horaria), dias));
-  }
-  const id = texto(f, "id");
-  const quitar = f.get("quitar") !== null;
-  if (quitar) return guardar(id, { seguimiento_fecha: null, seguimiento_nota: null }, "Listo, ya está hecho.");
-  if (!idValido(id)) redirect("/panel/clientes");
-  // Sin día (borró la fecha de "Otro día") no se toca nada: antes borraba el recordatorio y decía "te lo recuerdo".
-  if (!fechaDeIso(fecha)) volverA(id, "Elige el día del recordatorio.");
-  // La nota no se corta a escondidas: si pasa del tope, se le dice.
-  const nota = textoLibre(texto(f, "nota"), LIMITES.nota, "Lo que tienes que hacer");
-  if (!nota.ok) volverA(id, nota.motivo);
-  await guardar(id, { seguimiento_fecha: fecha, seguimiento_nota: nota.valor }, "Listo, te lo recuerdo ese día.");
-}
-
-export async function guardarNotas(f: FormData) {
-  const id = texto(f, "id");
-  const notas = textoLibre(texto(f, "notas"), LIMITES.notas, "Las notas");
-  const nombre = textoLibre(texto(f, "nombre"), LIMITES.nombre, "El nombre");
-  if (!notas.ok || !nombre.ok) {
-    if (!idValido(id)) redirect("/panel/clientes");
-    volverA(id, !notas.ok ? notas.motivo : (nombre as { motivo: string }).motivo);
-  }
-  await guardar(id, { notas: notas.valor, nombre: nombre.valor }, "Guardado.");
-}
-
-/**
- * Cliente que llegó por fuera de WhatsApp (un referido, una llamada). Los contactos los escribe el
- * backend: primero se comprueba con la sesión cuál es el corredor y luego se guarda con su corredor_id.
- */
-export async function agregarCliente(f: FormData) {
-  const { corredor } = await sesionConCorredor();
-  const telefono = normalizarTelefono(texto(f, "telefono"));
-  const nombre = texto(f, "nombre").slice(0, LIMITES.nombre) || null;
-  if (!telefono) redirect(`/panel/clientes/nuevo?aviso=${encodeURIComponent("Revisa el teléfono: 8 números, o con +506.")}`);
-  const origen = texto(f, "origen") === "referido" ? "referido" : "otro";
-  const admin = createAdminClient();
-  const { data: ya } = await admin
-    .from("contactos")
-    .select("id")
-    .eq("corredor_id", corredor.id)
-    .eq("telefono", telefono)
-    .maybeSingle();
-  if (ya) redirect(`/panel/clientes/${ya.id}?aviso=${encodeURIComponent("Ese cliente ya estaba: aquí está.")}`);
-  const { data, error } = await admin
-    .from("contactos")
-    .insert({ corredor_id: corredor.id, telefono, nombre, origen, notas: texto(f, "notas").slice(0, LIMITES.notas) || null })
-    .select("id")
-    .single();
-  if (error || !data) redirect(`/panel/clientes/nuevo?aviso=${encodeURIComponent("No se pudo guardar. Vuelve a intentarlo.")}`);
-  revalidatePath("/panel/clientes");
-  redirect(`/panel/clientes/${data.id}?aviso=${encodeURIComponent("Cliente agregado.")}`);
-}
-
-/** Mover un cliente de etapa desde el tablero (arrastrando). Devuelve si se guardó. */
-export async function moverEtapa(id: string, etapa: string): Promise<boolean> {
-  if (!idValido(id) || !(ETAPAS as readonly string[]).includes(etapa)) return false;
-  const { supabase, corredor } = await sesionConCorredor();
-  // Con la sesión (RLS) se comprueba que es suyo; las columnas del cierre las escribe el backend (la sesión no puede).
-  const { data: propio } = await supabase.from("contactos").select("id").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-  if (!propio) return false;
-  const db = createAdminClient();
-  const { data: antes } = await db
-    .from("contactos")
-    .select("etapa, cierre_at, cierre_precio, cierre_moneda")
-    .eq("corredor_id", corredor.id)
-    .eq("id", id)
-    .maybeSingle();
-  if (!antes) return false;
-  if (antes.etapa === etapa) return true; // soltó en la misma columna
-  const { cambios, anulado } = cambiosDeEtapa(antes, etapa, new Date().toISOString());
-  const cierreAnterior = { precio: antes.cierre_precio, moneda: antes.cierre_moneda };
-  const { error } = await db
-    .from("contactos")
-    .update({ ...cambios, ...(etapa === "perdido" ? {} : { motivo_perdida: null }) })
-    .eq("corredor_id", corredor.id)
-    .eq("id", id);
-  if (!error && anulado) await anotarAnulado(db, corredor.id, id, cierreAnterior);
-  if (!error) await anotar(db, corredor.id, id, "etapa", `Pasó a ${NOMBRE_ETAPA[etapa as Etapa]}`);
-  revalidatePath("/panel/clientes");
-  return !error;
-}
-
-/** El cliente es del corredor de la sesión (RLS). Devuelve el corredor o vuelve a Clientes. */
-async function clientePropio(id: string) {
-  if (!idValido(id)) redirect("/panel/clientes");
-  const { supabase, corredor } = await sesionConCorredor();
-  const { data } = await supabase.from("contactos").select("id").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-  if (!data) redirect("/panel/clientes");
-  return corredor;
-}
-
-function volverA(id: string, aviso: string): never {
-  revalidatePath(`/panel/clientes/${id}`);
-  revalidatePath("/panel/clientes");
-  revalidatePath("/panel");
-  redirect(`/panel/clientes/${id}?aviso=${encodeURIComponent(aviso)}`);
-}
-
-const POR_DEFECTO: Record<string, string> = { llamada: "Lo llamé", mensaje: "Le escribí", visita: "Lo vi en persona" };
-
-/** "Anotar": lo que pasó con el cliente (lo llamé, le escribí, lo vi, otra cosa). */
-export async function anotarActividad(f: FormData) {
-  const id = texto(f, "id");
-  const corredor = await clientePropio(id);
-  const tipo = texto(f, "tipo") as TipoActividad;
-  if (!["llamada", "mensaje", "visita", "nota"].includes(tipo)) volverA(id, "Elige qué pasó.");
-  const nota = texto(f, "texto");
-  const admin = createAdminClient();
-  const cuerpo = (nota || POR_DEFECTO[tipo] || "").trim().slice(0, LIMITES.nota);
-  // Un doble toque no crea dos anotaciones: la misma (cliente, tipo y texto) de hace menos de 10 s se ignora.
-  if (cuerpo) {
-    const { data: repetida } = await admin
-      .from("actividades")
-      .select("id")
-      .eq("corredor_id", corredor.id)
-      .eq("contacto_id", id)
-      .eq("tipo", tipo)
-      .eq("texto", cuerpo)
-      .eq("autor", "corredor")
-      .gte("created_at", new Date(Date.now() - 10_000).toISOString())
-      .limit(1);
-    if (repetida && repetida.length > 0) volverA(id, "Anotado.");
-  }
-  const ok = await anotar(admin, corredor.id, id, tipo, cuerpo);
-  volverA(id, ok ? "Anotado." : "Escribe qué pasó.");
-}
-
-async function casaPropia(corredorId: string, casa: string) {
-  if (!idValido(casa)) return null;
-  const { data } = await createAdminClient()
-    .from("propiedades")
-    .select("id, titulo, precio, moneda, operacion")
-    .eq("corredor_id", corredorId)
-    .eq("id", casa)
-    .maybeSingle();
-  return data as { id: string; titulo: string; precio: number | null; moneda: string; operacion: string } | null;
-}
-
-/** Casa que le interesa y oferta (si la hay). Con oferta, el cliente pasa a "Negociando". */
-export async function guardarOportunidad(f: FormData) {
-  const id = texto(f, "id");
-  const corredor = await clientePropio(id);
-  const casa = texto(f, "casa") ? await casaPropia(corredor.id, texto(f, "casa")) : null;
-  const moneda = monedaDe(texto(f, "oferta_moneda"));
-  const db = createAdminClient();
-  const { data: antes } = await db
-    .from("contactos")
-    .select("etapa, oferta_monto, oferta_moneda, busca")
-    .eq("corredor_id", corredor.id)
-    .eq("id", id)
-    .single();
-  // Una oferta que no se entiende no guarda nada (antes la borraba); vacía, se quita. Con el mismo criterio que el
-  // cierre: «1,180» se pregunta y una cifra que no se cree frente a la casa (menos del 20 % de la lista) se explica.
-  const leida = validarOfertaCon(texto(f, "oferta"), moneda, {
-    operacion: casa?.operacion ?? (antes?.busca as { operacion?: string } | null)?.operacion ?? null,
-    lista: casa ? { precio: casa.precio, moneda: casa.moneda } : null,
+/** `etapa` y, al perderlo, `motivo` y `cancelar_visitas=si`. Pregunta antes de anular una venta o de regresar a quien ya ofreció. */
+export async function cambiarEtapa(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const etapa = texto(f, "etapa") as Etapa;
+    if (!ETAPAS.includes(etapa)) return mal("Elige una etapa.", "etapa");
+    const motivo = leerMotivo(texto(f, "motivo"));
+    if (!motivo.ok) return mal(motivo.motivo, "motivo");
+    const casa = await casaPropia(c, c.cliente.cierre_propiedad_id);
+    const operacion = c.cliente.etapa === "cerrado" ? contextoDe(casa, await buscaDe(c)).operacion : null;
+    const plan = planearEtapa(c.cliente, etapa, { motivo: motivo.valor, operacion, ahora: c.ahora.toISOString() });
+    if (plan.tipo === "igual") return bien(plan.aviso);
+    if (plan.duda && !esSeguro(f)) return mal(plan.duda.texto, undefined, { seguir: plan.duda.seguir });
+    const hecho = await escribir(c, "cambiar_etapa", plan.cambios);
+    if (!hecho) return mal(NO_SE_GUARDO);
+    for (const h of plan.historia) await anotarEn(c, hecho, h.tipo, h.texto);
+    const termino = etapa === "perdido" || etapa === "cerrado";
+    return listo(
+      c,
+      hecho,
+      juntar(
+        plan.aviso,
+        c.cliente.etapa === "cerrado" && avisoCasaSigue(casa),
+        termino && (await visitasAlTerminar(c, hecho, { cancelar: marcado(f, "cancelar_visitas"), casa: null })),
+      ),
+    );
   });
-  if (!leida.ok) volverA(id, leida.motivo);
-  const oferta = leida.valor;
-  const pasa = !!oferta && ["nuevo", "interesado", "visita"].includes(antes?.etapa as string);
-  const { error } = await db
-    .from("contactos")
-    .update({
-      propiedad_interes_id: casa?.id ?? null,
-      oferta_monto: oferta,
-      oferta_moneda: moneda,
-      ...(pasa ? { etapa: "negociando", etapa_at: new Date().toISOString() } : {}),
-    })
-    .eq("corredor_id", corredor.id)
-    .eq("id", id);
-  if (error) volverA(id, "No se pudo guardar. Vuelve a intentarlo.");
-  if (oferta && (oferta !== Number(antes?.oferta_monto ?? 0) || moneda !== antes?.oferta_moneda)) {
-    await anotar(db, corredor.id, id, "oferta", `Oferta de ${montoContable(oferta, moneda)}${casa ? ` por ${casa.titulo}` : ""}`);
-  }
-  if (pasa) await anotar(db, corredor.id, id, "etapa", "Pasó a Negociando");
-  volverA(id, pasa ? "Guardado. Lo pasé a Negociando." : "Guardado.");
 }
 
-type CorredorSesion = Awaited<ReturnType<typeof clientePropio>>;
-
 /**
- * Lo que hace falta para validar y guardar un cierre: la casa (si es suya), si es venta o alquiler (lo dice la casa;
- * si no hay casa, lo que el cliente buscaba) y el cierre anotado antes, para corregirlo.
+ * Anota la venta o el alquiler en un solo paso, o corrige el que ya tenía. `precio`, `moneda`, `comision` (% o monto; vacía, la de
+ * siempre), `casa` (vacía = ninguna; sin el campo, la que ya tenía) y `fecha` (AAAA-MM-DD; sin ella, hoy o la que ya tenía). Con "si":
+ * `casa_cerrada` la marca vendida o alquilada, `cancelar_visitas` cancela las que vienen a esa casa y `dejar_recordatorio` no quita el
+ * que tenía. `seguimiento_dias` y `seguimiento_nota` ponen uno nuevo, para pedirle que lo recomiende.
  */
-async function contextoCierre(corredorId: string, id: string, casaId: string | null) {
-  const db = createAdminClient();
-  const casa = casaId ? await casaPropia(corredorId, casaId) : null;
-  const { data: cliente } = await db
-    .from("contactos")
-    .select("busca, etapa, etapa_at, cierre_precio, cierre_comision, cierre_moneda, cierre_propiedad_id, cierre_at")
-    .eq("corredor_id", corredorId)
-    .eq("id", id)
-    .single();
-  const busca = (cliente?.busca as { operacion?: string } | null)?.operacion ?? null;
-  const operacion = casa?.operacion ?? busca;
-  const correccion = cliente?.etapa === "cerrado" && cliente.cierre_precio !== null && cliente.cierre_precio !== undefined;
-  let antes: { precio: number | null; moneda: string | null; comision: number | null; operacion: string | null } | null = null;
-  if (correccion) {
-    const casaAntes = cliente.cierre_propiedad_id ? await casaPropia(corredorId, String(cliente.cierre_propiedad_id)) : null;
-    antes = {
-      precio: Number(cliente.cierre_precio),
-      moneda: (cliente.cierre_moneda as string | null) ?? null,
-      comision: cliente.cierre_comision === null || cliente.cierre_comision === undefined ? null : Number(cliente.cierre_comision),
-      operacion: casaAntes?.operacion ?? busca,
+export async function cerrarVenta(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const { cliente } = c;
+    const corrige = cliente.etapa === "cerrado" && cliente.cierre_precio !== null;
+    const [anterior, elegida, busca] = await Promise.all([
+      casaPropia(c, cliente.cierre_propiedad_id),
+      casaElegida(c, f, corrige ? cliente.cierre_propiedad_id : cliente.propiedad_interes_id),
+      buscaDe(c),
+    ]);
+    if (!elegida.ok) return mal(NO_ENCONTRE_CASA, "casa");
+    const { casa } = elegida;
+    const plan = planearCierre({
+      escrito: { precio: texto(f, "precio"), moneda: monedaDe(texto(f, "moneda")), comision: texto(f, "comision"), fecha: texto(f, "fecha") },
+      cliente: { ...cliente, busca },
+      casa,
+      operacionAntes: contextoDe(anterior, busca).operacion,
+      comisionPct: c.corredor.comision_pct,
+      ahora: c.ahora,
+      zona: c.corredor.zona_horaria,
+    });
+    if (!plan.ok) return mal(plan.motivo, plan.campo);
+    const nota = textoLibre(f.get("seguimiento_nota"), LIMITES.nota, "Lo que tienes que hacer");
+    if (!nota.ok) return mal(nota.motivo, "seguimiento_nota");
+    if (!esSeguro(f)) {
+      const yaEra = corrige && cliente.cierre_propiedad_id === casa?.id;
+      const duda = juntar(plan.duda, casa && !yaEra && (await conOtroCierre(c, casa)));
+      if (duda) return mal(duda, undefined, { seguir: ASI_ES });
+    }
+
+    const dias = leerDias(f.get("seguimiento_dias"));
+    const proximo = dias ? enDias(c.hoy, dias) : null;
+    const elQueTenia = { seguimiento_fecha: cliente.seguimiento_fecha, seguimiento_nota: cliente.seguimiento_nota };
+    const columnas: Record<string, unknown> = {
+      ...(plan.tipo === "igual" ? {} : plan.cambios),
+      ...(proximo ? { seguimiento_fecha: proximo, seguimiento_nota: nota.valor ?? PEDIR_RECOMENDACION } : marcado(f, "dejar_recordatorio") ? elQueTenia : {}),
     };
-  }
-  return { casa, cliente, operacion, correccion, antes };
+    const hecho = await escribir(c, "cerrar_venta", columnas);
+    if (!hecho) return mal(NO_SE_GUARDO);
+    if (plan.tipo !== "igual") await anotarEn(c, hecho, "cierre", plan.historia);
+    const cancelar = marcado(f, "cancelar_visitas");
+    const ademas = juntar(
+      cliente.seguimiento_fecha && columnas.seguimiento_fecha === null && "Quité su recordatorio.",
+      // «Te lo recuerdo» no dice qué: aquí no se acaba de escribir la nota.
+      proximo && (nota.valor ? avisoRecordatorio(proximo, c.hoy) : `El ${nombreDelDia(proximo, c.hoy)} te recuerdo pedirle que te recomiende.`),
+      marcado(f, "casa_cerrada") && casa && (await marcarCasa(c, hecho, casa, casa.operacion === "alquiler" ? "alquilada" : "vendida")),
+      anterior?.id !== casa?.id && avisoCasaSigue(anterior),
+      (plan.tipo === "nuevo" || cancelar) && (await visitasAlTerminar(c, hecho, { cancelar, casa: casa?.id ?? null })),
+    );
+    // Si solo se marcó la casa, que el cierre ya estaba así no viene al caso.
+    return listo(c, hecho, juntar(plan.tipo === "igual" && ademas ? "Listo." : plan.aviso, ademas));
+  });
 }
-type Contexto = Awaited<ReturnType<typeof contextoCierre>>;
 
-/** Valida el cierre con la casa y la operación: el precio tiene que ser creíble frente a la lista (misma moneda). */
-const validarCon = (ctx: Contexto, precio: string, comision: string, moneda: Moneda) =>
-  validarCierre(precio, comision, moneda, { operacion: ctx.operacion, lista: ctx.casa ? { precio: ctx.casa.precio, moneda: ctx.casa.moneda } : null });
+// ---- Lo que le interesa y lo que busca
+
+async function anotarInteres(c: Caso, f: FormData, conOferta: boolean): Promise<Resultado> {
+  const elegida = await casaElegida(c, f, c.cliente.propiedad_interes_id);
+  if (!elegida.ok) return mal(NO_ENCONTRE_CASA, "casa");
+  const plan = planearOferta({
+    cliente: c.cliente,
+    casa: elegida.casa,
+    oferta: conOferta && f.has("oferta") ? { monto: texto(f, "oferta"), moneda: monedaDe(texto(f, "oferta_moneda")) } : null,
+    ahora: c.ahora.toISOString(),
+  });
+  if (!plan.ok) return mal(plan.motivo, "oferta");
+  if (plan.duda && !esSeguro(f)) return mal(plan.duda, undefined, { seguir: ASI_ES });
+  return guardar(c, "anotar_oferta", plan);
+}
+
+/** `casa` (vacía = ninguna) y `oferta` con `oferta_moneda` (vacía la quita): cambia lo que venga. Una oferta nueva lo pasa a Negociando. */
+export async function guardarOportunidad(f: FormData): Promise<Resultado> {
+  return conCliente(f, (c) => anotarInteres(c, f, true));
+}
+
+/** "Es la que le interesa": solo `casa` (vacía = ninguna). La oferta que tenía no se toca. */
+export async function marcarInteres(f: FormData): Promise<Resultado> {
+  if (!f.has("casa")) return mal("Elige la casa que le interesa.", "casa");
+  return conCliente(f, (c) => anotarInteres(c, f, false));
+}
+
+/** Qué busca: los campos de `leerBusca`. Cambia solo los que vengan. */
+export async function guardarBusca(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const leida = leerBusca(f, c.cliente.busca ?? {});
+    if (!leida.ok) return mal(leida.motivo, leida.campo);
+    if (leida.duda && !esSeguro(f)) return mal(leida.duda, undefined, { seguir: ASI_ES });
+    return guardar(c, "guardar_busca", { cambios: { busca: leida.busca }, aviso: juntar("Listo, guardé lo que busca.", avisoZonas(leida.desconocidas)) });
+  });
+}
+
+// ---- Sus datos y notas
+
+/** Por qué no se le puede poner ese teléfono, o null si se puede. */
+async function noSePone(c: Caso, telefono: string): Promise<Resultado | null> {
+  const { data, error } = await c.supabase
+    .from("conversaciones")
+    .select("id")
+    .eq("corredor_id", c.corredor.id)
+    .eq("contacto_id", c.cliente.id)
+    .not("ultimo_mensaje_cliente_at", "is", null)
+    .limit(1);
+  if (error) {
+    registrar("leer_chat", c.corredor.id, error.code);
+    return mal(NO_SE_GUARDO);
+  }
+  if (data.length) return mal("Ya te escribió desde el número que tiene. Si ahora usa otro, agrégalo como cliente nuevo y únelo con este.", "telefono");
+  const ya = await clienteConTelefono(c.supabase, c.corredor.id, telefono);
+  if (!ya) return null;
+  if (ya.es_corredor) return mal("Ese es tu propio número.", "telefono");
+  return mal(`Ya tienes a ${comoSeLlama(ya)} con ese teléfono.`, "telefono", { enlace: { href: `/panel/clientes/${ya.id}`, texto: "Abrir su ficha" } });
+}
 
 /**
- * Guarda el cierre: casa, precio, moneda y comisión (la escrita, la de antes si se corrige sin cambiar precio, moneda ni
- * operación, o la estimada según venta o alquiler). Lo usan la ficha del cliente y el tablero (al soltar en "Cerró").
- * Devuelve false si no se guardó, o si fue un cierre nuevo o la corrección de uno ya anotado.
+ * `nombre`, `email`, `telefono` y `origen`: cambia los que vengan. El teléfono, solo a quien nunca ha escrito (por él se sabe de quién es
+ * cada mensaje); cómo llegó, salvo a quien trajo un anuncio, que eso se sabe de seguro.
  */
-async function registrarCierre(
-  corredor: CorredorSesion,
-  id: string,
-  ctx: Contexto,
-  precio: number,
-  moneda: Moneda,
-  comisionEscrita: number | null,
-  pct: number | null,
-): Promise<false | "nuevo" | "corregido" | "igual"> {
-  const db = createAdminClient();
-  const { casa, cliente, operacion, correccion, antes } = ctx;
-  const comision =
-    comisionEscrita ?? (antes ? comisionAlCorregir(antes, { precio, moneda, operacion }) : null) ?? comisionEstimada(precio, corredor.comision_pct, operacion);
-  // El mismo cierre otra vez (doble toque en Guardar, o "Cambiar el cierre" sin cambiar nada): no se escribe ni se anota
-  // un "Cierre corregido" que no corrigió nada.
-  if (
-    correccion &&
-    antes &&
-    antes.precio === precio &&
-    antes.moneda === moneda &&
-    antes.comision === comision &&
-    ((cliente?.cierre_propiedad_id as string | null) ?? null) === (casa?.id ?? null)
-  ) {
-    return "igual";
-  }
-  const ahora = new Date().toISOString();
-  // Corregir un cierre ya anotado ("Cambiar el cierre") no lo vuelve a fechar: se quedan el día del cierre y el de la etapa.
-  const { error } = await db
+export async function guardarContacto(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const cambios: Record<string, unknown> = {};
+    if (f.has("nombre")) {
+      const nombre = leerNombre(f.get("nombre"));
+      if (!nombre.ok) return mal(nombre.motivo, "nombre");
+      if (!nombre.valor && c.cliente.nombre) return mal("Escribe su nombre: no se puede quedar sin uno.", "nombre");
+      cambios.nombre = nombre.valor;
+    }
+    if (f.has("email")) {
+      const email = leerCorreo(f.get("email"));
+      if (!email.ok) return mal(email.motivo, "email");
+      cambios.email = email.valor;
+    }
+    if (f.has("telefono")) {
+      const telefono = leerTelefono(f.get("telefono"));
+      if (!telefono.ok) return mal(telefono.motivo, "telefono");
+      if (telefono.valor !== c.cliente.telefono) {
+        const no = await noSePone(c, telefono.valor);
+        if (no) return no;
+        cambios.telefono = telefono.valor;
+      }
+    }
+    if (f.has("origen") && !c.cliente.anuncio_id) {
+      const origen = ORIGENES.find((o) => o.valor === f.get("origen"));
+      if (!origen) return mal("Elige cómo llegó.", "origen");
+      cambios.origen = origen.valor;
+    }
+    return guardar(c, "guardar_contacto", { cambios, aviso: "Listo, guardé sus datos." });
+  });
+}
+
+/** Solo `notas` (vacías las borra). */
+export async function guardarNotas(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const notas = textoLibre(f.get("notas"), LIMITES.notas, "Las notas");
+    if (!notas.ok) return mal(notas.motivo, "notas");
+    return guardar(c, "guardar_notas", { cambios: { notas: notas.valor }, aviso: notas.valor ? "Listo, guardé tus notas." : "Listo, borré las notas." });
+  });
+}
+
+// ---- Recordatorio e Historia
+
+/** `dias` (1, 3, 7 o 30) o `fecha` (AAAA-MM-DD), y `nota` (sin el campo, la que ya tenía). `quitar=si` lo quita sin darlo por hecho. */
+export async function guardarSeguimiento(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const { seguimiento_fecha: actual, seguimiento_nota } = c.cliente;
+    if (marcado(f, "quitar")) return guardar(c, "quitar_recordatorio", { cambios: { seguimiento_fecha: null, seguimiento_nota: null }, aviso: "Listo, quité su recordatorio." });
+    const dia = leerDiaRecordatorio({ dias: texto(f, "dias"), fecha: f.has("fecha") ? texto(f, "fecha") : (actual ?? ""), hoy: c.hoy, actual });
+    if (!dia.ok) return mal(dia.motivo, "fecha");
+    const nota = textoLibre(f.has("nota") ? f.get("nota") : seguimiento_nota, LIMITES.nota, "Lo que tienes que hacer");
+    if (!nota.ok) return mal(nota.motivo, "nota");
+    if (dia.duda && !esSeguro(f)) return mal(dia.duda, undefined, { seguir: "Sí, ese día" });
+    return guardar(c, "guardar_recordatorio", { cambios: { seguimiento_fecha: dia.fecha, seguimiento_nota: nota.valor }, aviso: avisoRecordatorio(dia.fecha, c.hoy) });
+  });
+}
+
+/** "Ya lo hice": queda en la Historia y se quita. Con `siguiente` (1, 3, 7 o 30 días) pone el próximo, con `nota` o la misma. */
+export async function cumplirSeguimiento(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    if (!c.cliente.seguimiento_fecha) return bien("Listo, ya no tenía recordatorio.");
+    const nota = textoLibre(f.get("nota"), LIMITES.nota, "Lo que tienes que hacer");
+    if (!nota.ok) return mal(nota.motivo, "nota");
+    const plan = planearCumplido(c.cliente, { siguiente: leerDias(f.get("siguiente")), nota: nota.valor, hoy: c.hoy });
+    // El segundo toque daría por hecho el que se acaba de poner.
+    if (await recienAnotado(c, "nota", plan.historia)) return bien(plan.aviso);
+    return guardar(c, "cumplir_recordatorio", { cambios: { ...plan.cambios }, historia: [{ tipo: "nota", texto: plan.historia }], aviso: plan.aviso, exigeHistoria: true });
+  });
+}
+
+/** Lo deja para después: `dias` (1, 3, 7 o 30) desde hoy, como dice el botón («Mañana» es mañana, aunque estuviera para el lunes). */
+export async function posponerSeguimiento(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    if (!c.cliente.seguimiento_fecha) return mal("Ya no tiene recordatorio. Ponle uno nuevo en su ficha.");
+    const dias = leerDias(f.get("dias"));
+    if (!dias) return mal("Elige para cuándo lo dejas.", "dias");
+    const fecha = enDias(c.hoy, dias);
+    return guardar(c, "posponer_recordatorio", { cambios: { seguimiento_fecha: fecha }, aviso: avisoRecordatorio(fecha, c.hoy) });
+  });
+}
+
+/**
+ * `tipo` (llamada, mensaje, visita o nota; sin él, nota) y `texto`. Con `siguiente` (1, 3, 7 o 30 días) pone además el próximo
+ * recordatorio, con `siguiente_nota` o la que ya tenía.
+ */
+export async function anotarActividad(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const que = ANOTAR.find((a) => a.tipo === (texto(f, "tipo") || "nota"));
+    if (!que) return mal("Elige qué pasó.", "tipo");
+    const escrito = textoLibre(f.get("texto"), TEXTO_MAXIMO, "Lo que pasó");
+    if (!escrito.ok) return mal(escrito.motivo, "texto");
+    const cuerpo = escrito.valor ?? (que.tipo === "nota" ? null : que.nombre);
+    if (!cuerpo) return mal("Escribe qué pasó.", "texto");
+    const nota = textoLibre(f.get("siguiente_nota"), LIMITES.nota, "Lo que tienes que hacer");
+    if (!nota.ok) return mal(nota.motivo, "siguiente_nota");
+    if (await recienAnotado(c, que.tipo, cuerpo)) return bien("Anotado.");
+    const dias = leerDias(f.get("siguiente"));
+    const proximo = dias ? enDias(c.hoy, dias) : null;
+    return guardar(c, "anotar", {
+      cambios: proximo ? { seguimiento_fecha: proximo, seguimiento_nota: nota.valor ?? c.cliente.seguimiento_nota } : {},
+      historia: [{ tipo: que.tipo, texto: cuerpo }],
+      aviso: juntar("Anotado.", proximo && avisoRecordatorio(proximo, c.hoy)),
+      exigeHistoria: true,
+    });
+  });
+}
+
+// ---- Agregar y unir
+
+/**
+ * Uno que no llegó por WhatsApp: los campos de `leerClienteNuevo`. Pasa a su ficha. Si el teléfono ya es de alguien, dice de quién y, si
+ * traía una nota, ofrece guardársela a él.
+ */
+export async function agregarCliente(f: FormData): Promise<Resultado> {
+  const { supabase, corredor } = await sesionConCorredor();
+  const ahora = new Date();
+  const caso = { supabase, corredor, ahora, hoy: fechaIso(fechaLocal(ahora, corredor.zona_horaria)) };
+  const telefono = normalizarTelefono(texto(f, "telefono"));
+  // Primero, si ya está: no hay que corregirle el presupuesto a alguien que ya existe.
+  const ya = telefono && (await clienteConTelefono(supabase, corredor.id, telefono));
+  if (ya) return yaEsta({ ...caso, cliente: ya }, f);
+  const nuevo = leerClienteNuevo(f, caso.hoy);
+  if (!nuevo.ok) return mal(nuevo.motivo, nuevo.campo);
+  if (nuevo.duda && !esSeguro(f)) return mal(nuevo.duda, undefined, { seguir: ASI_ES });
+  const { cliente } = nuevo;
+  const { data, error } = await createAdminClient()
     .from("contactos")
-    .update({
-      etapa: "cerrado",
-      etapa_at: correccion ? ((cliente?.etapa_at as string | null) ?? ahora) : ahora,
-      motivo_perdida: null,
-      cierre_propiedad_id: casa?.id ?? null,
-      cierre_precio: precio,
-      cierre_comision: comision,
-      cierre_moneda: moneda,
-      cierre_at: correccion ? ((cliente?.cierre_at as string | null) ?? ahora) : ahora,
-    })
-    .eq("corredor_id", corredor.id)
-    .eq("id", id);
-  if (error) return false;
-  await anotar(
-    db,
-    corredor.id,
-    id,
-    "cierre",
-    `${correccion ? "Cierre corregido: " : ""}${operacion === "alquiler" ? "Alquiló" : "Cerró"}${casa ? ` ${casa.titulo}` : ""} en ${montoContable(precio, moneda)}${operacion === "alquiler" ? " al mes" : ""} · comisión ${montoContable(comision, moneda)}${pct !== null ? ` (${porcentaje(pct)})` : ""}`,
-  );
-  return correccion ? "corregido" : "nuevo";
+    .insert({ corredor_id: corredor.id, ...cliente })
+    .select("id")
+    .single();
+  // Entró por otro lado en este mismo instante (un doble toque, o acaba de escribir por WhatsApp).
+  const gano = error?.code === "23505" ? await clienteConTelefono(supabase, corredor.id, cliente.telefono) : null;
+  if (gano) return yaEsta({ ...caso, cliente: gano }, f);
+  if (error || !data) {
+    registrar("agregar_cliente", corredor.id, error?.code);
+    return mal(NO_SE_GUARDO);
+  }
+  revalidatePath("/panel", "layout");
+  const aviso = juntar(`Listo, agregué a ${comoSeLlama(cliente)}.`, cliente.seguimiento_fecha && avisoRecordatorio(cliente.seguimiento_fecha, caso.hoy), avisoZonas(nuevo.desconocidas));
+  return bien(aviso, { ir: `/panel/clientes/${data.id}` });
 }
 
-const AVISO_CIERRE = { nuevo: "¡Felicidades! Cierre guardado.", corregido: "Listo, cierre corregido.", igual: "Listo, el cierre ya estaba así." };
+async function yaEsta(c: Caso, f: FormData): Promise<Resultado> {
+  const { cliente } = c;
+  if (cliente.es_corredor) return mal("Ese es tu propio número: no hace falta agregarlo.", "telefono");
+  const quien = comoSeLlama(cliente);
+  const ir = `/panel/clientes/${cliente.id}`;
+  const nota = limpiarTexto(f.get("notas")).trim();
+  const nombre = leerNombre(f.get("nombre"));
+  // El mismo formulario dos veces: el primer toque ya lo agregó.
+  const elMismo = c.ahora.getTime() - Date.parse(cliente.created_at) < DOBLE_TOQUE_MS && nombre.ok && nombre.valor === cliente.nombre && (nota || null) === cliente.notas;
+  if (elMismo) return bien(`Listo, agregué a ${quien}.`, { ir });
 
-/**
- * "Cerró" desde la ficha: qué casa, a qué precio y cuánto se ganó. También corrige un cierre ya anotado. Devuelve el
- * resultado sin redirigir: con un aviso de la validación, el formulario se queda abierto y con lo que se escribió (una
- * redirección con ?aviso= volvía a montar la página y el campo mostraba otra cifra).
- */
-export async function anotarCierre(f: FormData): Promise<{ ok: true; aviso: string } | { ok: false; motivo: string }> {
-  const id = texto(f, "id");
-  if (!idValido(id)) return { ok: false, motivo: "No se encontró el cliente." };
-  const { supabase, corredor } = await sesionConCorredor();
-  const { data: propio } = await supabase.from("contactos").select("id").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-  if (!propio) return { ok: false, motivo: "No se encontró el cliente." };
-  const moneda = monedaDe(texto(f, "moneda"));
-  const ctx = await contextoCierre(corredor.id, id, texto(f, "casa") || null);
-  const cierre = validarCon(ctx, texto(f, "precio"), texto(f, "comision"), moneda);
-  if (!cierre.ok) return { ok: false, motivo: cierre.motivo };
-  const r = await registrarCierre(corredor, id, ctx, cierre.precio, moneda, cierre.comision, cierre.porcentaje);
-  if (!r) return { ok: false, motivo: "No se pudo guardar. Vuelve a intentarlo." };
-  revalidatePath(`/panel/clientes/${id}`);
-  revalidatePath("/panel/clientes");
-  revalidatePath("/panel");
-  return { ok: true, aviso: AVISO_CIERRE[r] };
-}
-
-/** Lo mismo con redirección (formularios sin JavaScript): el aviso vuelve en ?aviso=. */
-export async function guardarCierre(f: FormData) {
-  const id = texto(f, "id");
-  await clientePropio(id);
-  const r = await anotarCierre(f);
-  volverA(id, r.ok ? r.aviso : r.motivo);
+  // Un renglón de la Historia tiene tope: lo más largo va a sus notas.
+  const larga = nota.length > TEXTO_MAXIMO;
+  if (!nota || !esSeguro(f)) {
+    return mal(`Ya tienes a ${quien} con ese teléfono.`, "telefono", {
+      enlace: { href: ir, texto: "Abrir su ficha" },
+      ...(nota ? { seguir: larga ? "Sumar lo que escribiste a sus notas" : "Guardar la nota en su Historia" } : {}),
+    });
+  }
+  const r = larga
+    ? await guardar(c, "sumar_notas", { cambios: { notas: [cliente.notas, nota].filter(Boolean).join("\n\n") }, aviso: `Listo, lo sumé a las notas de ${quien}.` })
+    : (await recienAnotado(c, "nota", nota))
+      ? bien()
+      : await guardar(c, "anotar", { cambios: {}, historia: [{ tipo: "nota", texto: nota }], aviso: `Listo, guardé la nota en la Historia de ${quien}.`, exigeHistoria: true });
+  return r.ok ? { ...r, ir } : r;
 }
 
 /**
- * "Cerró" desde el tablero: al soltar al cliente en Cerró se pide el precio. La casa es la que le interesa
- * o, si no tiene, la que propone el tablero (la última que fue a ver); casaPropia comprueba que sea suya.
+ * Une dos clientes que son la misma persona: queda `cliente` y se le une `otro`. Pregunta antes, porque no se puede deshacer; qué
+ * queda de cada uno lo dice `previaDeUnir`.
  */
-export async function cerrarDesdeTablero(
-  id: string,
-  datos: { precio: string; moneda: string; comision: string; casa?: string },
-): Promise<{ ok: true } | { ok: false; motivo: string }> {
-  if (!idValido(id)) return { ok: false, motivo: "No se encontró el cliente." };
-  const { supabase, corredor } = await sesionConCorredor();
-  const { data: propio } = await supabase.from("contactos").select("id, propiedad_interes_id").eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-  if (!propio) return { ok: false, motivo: "No se encontró el cliente." };
-  const moneda = monedaDe(datos?.moneda);
-  const ctx = await contextoCierre(corredor.id, id, (propio.propiedad_interes_id as string | null) ?? (datos?.casa ? String(datos.casa) : null));
-  const cierre = validarCon(ctx, String(datos?.precio ?? ""), String(datos?.comision ?? ""), moneda);
-  if (!cierre.ok) return { ok: false, motivo: cierre.motivo };
-  const ok = await registrarCierre(corredor, id, ctx, cierre.precio, moneda, cierre.comision, cierre.porcentaje);
-  revalidatePath("/panel/clientes");
-  revalidatePath(`/panel/clientes/${id}`);
-  return ok ? { ok: true } : { ok: false, motivo: "No se pudo guardar. Vuelve a intentarlo." };
+export async function unirCliente(f: FormData): Promise<Resultado> {
+  return conCliente(f, async (c) => {
+    const otro = await leerCliente(c.supabase, c.corredor.id, texto(f, "otro"));
+    if (!otro.ok) return mal("No encontré al otro cliente. Elígelo otra vez.", "otro");
+    if (otro.cliente.id === c.cliente.id) return mal("Ese es el mismo cliente. Elige el otro.", "otro");
+    const interesan = await Promise.all([c.cliente, otro.cliente].map((x) => casaPropia(c, x.propiedad_interes_id)));
+    const casas = new Map(interesan.flatMap((x) => (x ? [[x.id, x] as const] : [])));
+    const plan = planDeUnir(c.cliente, otro.cliente, { hoy: c.hoy, zona: c.corredor.zona_horaria, casas });
+    if (!plan.puede) return mal(plan.motivo);
+    if (!esSeguro(f)) return mal(plan.pregunta, undefined, { seguir: "Sí, unirlos" });
+    const falla = await unir(c, { ...c, cliente: otro.cliente }, plan);
+    revalidatePath("/panel", "layout");
+    return falla ? mal(falla) : bien("Listo, quedaron unidos en un solo cliente.", { ir: `/panel/clientes/${c.cliente.id}` });
+  });
 }
 
-/** Une dos clientes que son la misma persona: el de la ficha queda y el elegido se le une. */
-export async function unirCliente(f: FormData) {
-  const queda = texto(f, "id");
-  const sale = texto(f, "otro");
-  const corredor = await clientePropio(queda);
-  await clientePropio(sale);
-  const { data, error } = await createAdminClient().rpc("unir_contactos", { p_corredor: corredor.id, p_queda: queda, p_sale: sale });
-  volverA(queda, !error && data ? "Listo, quedaron unidos en este cliente." : "No se pudieron unir. Vuelve a intentarlo.");
+// ---- Deshacer
+
+/** Deja al cliente como estaba antes de la última acción. Recibe lo que esa acción devolvió en `deshacer`. */
+export async function deshacerCambio(f: FormData): Promise<Resultado> {
+  return reponer(f);
 }

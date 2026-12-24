@@ -7,15 +7,13 @@ import { SIN_PRESUPUESTO, hayPresupuestoHoy } from "@/lib/asistente/limites";
 import { ErrorDocumento, LIMITE_DOCUMENTO, mensajeDeDocumento, textoDeDocumento } from "@/lib/medios/documentos";
 import { crearTranscriptor } from "@/lib/medios/transcribir";
 import { errorSeguro } from "@/lib/monitoreo/errores";
-import { diaLargo } from "@/lib/agenda/formato";
-import type { TurnoPatty } from "@/lib/panel/patty";
+import { diaConAnio } from "@/lib/agenda/formato";
 import { preguntarComoCorredor } from "@/lib/panel/patty-preguntar";
 import { generarPdfPatty } from "@/lib/panel/pdf-patty";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { TEXTO_MAX_PATTY } from "@/lib/panel/adjuntos-limites";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-/** El corredor le escribe a Patty. La sesión dice qué corredor es; los datos se leen solo de él. */
 const TIPOS_ADJUNTO = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"]);
 // Hasta 12 archivos (10 fotos y los fotogramas de un video caben) y 4 MiB en total en base64 o en texto: margen sobre
 // lo que manda el chat (2,8 MB de archivos, lib/panel/adjuntos-limites.ts) y debajo de lo que deja pasar Vercel.
@@ -79,13 +77,14 @@ export async function leerDocumento(f: FormData) {
   }
 }
 
-export async function preguntarAPatty(historial: TurnoPatty[], mensaje: string, ruta?: string, adjuntos?: unknown) {
+/** El corredor le escribe a la asistente. La sesión dice qué corredor es; los datos se leen solo de él. */
+export async function preguntarAPatty(historial: unknown, mensaje: unknown, ruta?: unknown, adjuntos?: unknown) {
   const { corredor } = await sesionConCorredor();
   const archivos = adjuntosValidos(adjuntos);
   if (archivos === null) return { ok: false as const, motivo: `Los archivos pesan demasiado. Manda menos o más livianos (hasta ${TEXTO_MAX_PATTY} entre todos).` };
   // El mismo corazón que usa la extensión (lib/panel/patty-preguntar.ts); el backend filtra cada consulta por el corredor.
-  return preguntarComoCorredor(dependenciasPara(corredor), createAdminClient(), corredor, historial, String(mensaje ?? ""), {
-    ruta: typeof ruta === "string" && ruta.startsWith("/panel") ? ruta : "/panel",
+  return preguntarComoCorredor(dependenciasPara(corredor), createAdminClient(), corredor, historial, mensaje, {
+    ruta: typeof ruta === "string" ? ruta : "/panel",
     adjuntos: archivos,
   });
 }
@@ -101,8 +100,8 @@ export async function pdfDePatty(titulo: unknown, texto: unknown, diagramas?: un
   const t = String(titulo ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 120) || "Documento";
   const cuerpo = String(texto ?? "").slice(0, 40_000);
   if (!cuerpo.trim()) return { ok: false as const, motivo: "No hay nada que poner en el PDF." };
-  const imagenes = (Array.isArray(diagramas) ? diagramas : []).filter((d): d is string => typeof d === "string" && PNG.test(d)).slice(0, 6);
-  if (imagenes.reduce((s, d) => s + d.length, 0) > 3_500_000) return { ok: false as const, motivo: "Los diagramas pesan demasiado para el PDF." };
+  const imagenes = (Array.isArray(diagramas) ? diagramas : []).slice(0, 6).map((d) => (typeof d === "string" && PNG.test(d) ? d : null));
+  if (imagenes.reduce((s, d) => s + (d?.length ?? 0), 0) > 3_500_000) return { ok: false as const, motivo: "Los diagramas pesan demasiado para el PDF." };
   try {
     const pdf = await generarPdfPatty({
       titulo: t,
@@ -110,7 +109,7 @@ export async function pdfDePatty(titulo: unknown, texto: unknown, diagramas?: un
       diagramas: imagenes,
       marca: corredor.marca ?? null,
       corredor: corredor.nombre,
-      fecha: diaLargo(new Date(), corredor.zona_horaria),
+      fecha: diaConAnio(new Date(), corredor.zona_horaria),
       asistente: corredor.nombre_asistente || "Patty",
     });
     const nombre = nombreArchivo(t, "pdf");

@@ -1,11 +1,12 @@
 import { diaLargo, horaCorta } from "../agenda/formato";
 import { fechaIso, fechaLocal, limitesDia, minutosDe, minutosLocales } from "../agenda/tiempo";
 import type { Corredor, DatosPlan } from "../datos/tipos";
+import { acortar, plural } from "../formato";
 import type { Dependencias } from "./contexto";
 import { conversacionDelCorredor, enviarAlCorredor } from "./corredor";
 import { errorSeguro } from "../monitoreo/errores";
 import { minutosEntre } from "../agenda/zonas";
-import { hayMonto, montoExacto, sumar, type Montos } from "../crm/dinero";
+import { hayMonto, montoExacto, type Montos } from "../crm/dinero";
 import { comisiones, delMes, mesLocal } from "../crm/ganado";
 import { marcarPreguntadasEnPlan } from "../agenda/seguimiento-visitas";
 
@@ -20,8 +21,6 @@ function lista(nombres: string[], max = 5): string {
 const conResto = (nombres: string[], total: number) =>
   total > nombres.length ? `${nombres.join(", ")} y ${total - nombres.length} más` : nombres.join(", ");
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-
 /**
  * Nombres de clientes, casas y notas vienen de la base o del perfil de WhatsApp: sin `*`, `_`, `~` ni `` ` ``,
  * que WhatsApp tomaría como formato (negrita, cursiva) y emparejaría con los del plan.
@@ -35,12 +34,13 @@ const MAX_AYER = 3;
 /**
  * Hora de salida a cada visita de hoy (misma regla que "Qué hacer hoy" en Inicio): la primera desde la zona base del
  * corredor y las demás desde la visita anterior, con el traslado estimado de lib/agenda/zonas.ts. null si no se sabe
- * de dónde sale o a qué zona va.
+ * de dónde sale o a qué zona va. Si a esa hora ya había que haber salido, lo dice: "La salida era a las 3:35 p. m."
  */
 export function horasDeSalida(
   citas: Pick<DatosPlan["citasHoy"][number], "inicio" | "zona" | "fin">[],
   zonaBase: string | null | undefined,
   zonaHoraria: string,
+  ahora: Date,
 ): (string | null)[] {
   const conArticulo = (hora: string) => `${/^1:/.test(hora) ? "a la" : "a las"} ${hora}`; // "a la 1:40 p. m.", "a las 9:35 a. m."
   return citas.map((c, i) => {
@@ -55,7 +55,8 @@ export function horasDeSalida(
       return `Sales de la anterior ${conArticulo(horaCorta(antes.fin, zonaHoraria))}: llegas ${tarde} min tarde (${min} min de traslado)`;
     }
     const hora = conArticulo(horaCorta(new Date(salida), zonaHoraria));
-    return antes ? `Sal ${hora} (${min} min desde la anterior)` : `Sal de ${desde} ${hora} (${min} min)`;
+    const sal = salida > ahora.getTime() ? "Sal" : "La salida era";
+    return antes ? `${sal} ${hora} (${min} min desde la anterior)` : `${sal} de ${desde} ${hora} (${min} min)`;
   });
 }
 
@@ -95,12 +96,12 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
       datos.citasManana ? `Mañana tienes ${plural(datos.citasManana, "visita", "visitas")}.` : null,
     ]);
   } else {
-    const salidas = horasDeSalida(citas, corredor.zona_base, zona);
+    const salidas = horasDeSalida(citas, corredor.zona_base, zona, ahora);
     const lineas: string[] = [`*Visitas de hoy (${citas.length})*`];
     citas.slice(0, MAX_VISITAS).forEach((c, i) => {
       const casa = c.propiedad ? ` · ${sinFormato(c.propiedad)}${c.zona && !c.propiedad.includes(c.zona) ? `, ${sinFormato(c.zona)}` : ""}` : "";
       lineas.push(`• ${horaCorta(c.inicio, zona)} · ${sinFormato(c.cliente)}${casa} (${ESTADO[c.estado] ?? c.estado})`);
-      if (salidas[i]) lineas.push(`   _${salidas[i]}_`);
+      if (salidas[i] && c.inicio > ahora) lineas.push(`   _${salidas[i]}_`);
     });
     if (citas.length > MAX_VISITAS) lineas.push(`• y ${citas.length - MAX_VISITAS} más en tu agenda`);
     if (datos.citasManana) lineas.push(`Mañana tienes ${plural(datos.citasManana, "visita", "visitas")}.`);
@@ -123,7 +124,7 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
   const sinRespuesta = (datos.sinRespuesta ?? []).map(sinFormato);
   const nombresSeg = seguimientos.slice(0, 3).map((s) => {
     const nota = s.nota ? sinFormato(s.nota) : "";
-    return nota ? `${sinFormato(s.cliente)} (${nota.length > 40 ? `${nota.slice(0, 39)}…` : nota})` : sinFormato(s.cliente);
+    return nota ? `${sinFormato(s.cliente)} (${acortar(nota, 40)})` : sinFormato(s.cliente);
   });
   seccion([
     (totalSeg > 0 || sinRespuesta.length > 0) && "*Para hoy*",
@@ -133,26 +134,30 @@ export function armarPlan(corredor: Corredor, datos: DatosPlan, ahora: Date): st
 
   // Lo que te espera en el panel.
   const escaladas = (datos.conversacionesEscaladas ?? []).map(sinFormato);
+  const sinContestar = (datos.sinContestar ?? []).map(sinFormato);
   const dudas = datos.dudasPendientes ?? 0;
   seccion([
-    (datos.borradoresPendientes > 0 || escaladas.length > 0 || dudas > 0) && "*Te esperan*",
-    datos.borradoresPendientes > 0 && `• ${plural(datos.borradoresPendientes, "respuesta", "respuestas")} por aprobar`,
+    (escaladas.length > 0 || sinContestar.length > 0 || datos.borradoresPendientes > 0 || dudas > 0) && "*Te esperan*",
     escaladas.length > 0 && `• Quieren hablar contigo (${escaladas.length}): ${lista(escaladas, 3)}`,
+    sinContestar.length > 0 && `• Sin contestar (${sinContestar.length}): ${lista(sinContestar, 3)}`,
+    datos.borradoresPendientes > 0 && `• ${plural(datos.borradoresPendientes, "respuesta", "respuestas")} por aprobar`,
     dudas > 0 && `• ${plural(dudas, "pregunta que no supe contestar", "preguntas que no supe contestar")}`,
   ]);
 
-  // El negocio: ofertas, lo ganado en el mes, prospectos y dueños nuevos.
-  const ofertas = datos.ofertas ?? [];
-  const enOferta = sumar(ofertas);
+  // El negocio: ofertas, lo ganado en el mes, clientes y dueños nuevos.
+  const { cuentan, ventas, rentas } = datos.ofertas;
+  // Una renta es lo de un mes: se dice aparte, nunca sumada con el precio de una casa.
+  const deRentas = hayMonto(rentas) && `${porMoneda(rentas)} al mes en alquileres`;
+  const enOferta = deRentas ? [hayMonto(ventas) && `${porMoneda(ventas)} en ventas`, deRentas].filter(Boolean).join(" y ") : porMoneda(ventas);
   const ganado = ganadoDelMes(datos, ahora, zona);
   const prospectos = (datos.prospectosNuevos ?? []).map(sinFormato);
   const duenos = datos.duenosNuevos ?? 0;
   seccion([
-    (hayMonto(enOferta) || ganado.cierres > 0 || prospectos.length > 0 || duenos > 0) && "*Tu negocio*",
-    hayMonto(enOferta) && `• Ofertas en negociación (${ofertas.length}): ${porMoneda(enOferta)}`,
+    (cuentan > 0 || ganado.cierres > 0 || prospectos.length > 0 || duenos > 0) && "*Tu negocio*",
+    cuentan > 0 && `• Ofertas en negociación (${cuentan}): ${enOferta}`,
     ganado.cierres > 0 &&
       `• Ganado este mes: ${hayMonto(ganado.montos) ? `${porMoneda(ganado.montos)} (${plural(ganado.cierres, "cierre", "cierres")})` : plural(ganado.cierres, "cierre", "cierres")}`,
-    prospectos.length > 0 && `• Prospectos nuevos (${prospectos.length}): ${lista(prospectos, 3)}`,
+    prospectos.length > 0 && `• Clientes nuevos (${prospectos.length}): ${lista(prospectos, 3)}`,
     duenos > 0 && `• ${plural(duenos, "dueño directo nuevo", "dueños directos nuevos")} esta semana`,
   ]);
 
@@ -171,15 +176,15 @@ export const MAX_RESUMEN_PLAN = 300;
 export function resumenPlan(corredor: Corredor, datos: DatosPlan): string {
   const n = (x: number | undefined) => x ?? 0;
   const seg = Math.max(n(datos.seguimientosTotal), (datos.seguimientos ?? []).length);
+  const esperan = (datos.conversacionesEscaladas ?? []).length + (datos.sinContestar ?? []).length;
   const partes = [
     plural((datos.citasHoy ?? []).length, "visita hoy", "visitas hoy"),
     (datos.visitasSinResultado ?? []).length && plural(datos.visitasSinResultado.length, "visita de ayer por anotar", "visitas de ayer por anotar"),
     seg && `${seg} por llamar`,
-    (datos.sinRespuesta ?? []).length && plural(datos.sinRespuesta.length, "cliente sin contestar", "clientes sin contestar"),
+    (datos.sinRespuesta ?? []).length && plural(datos.sinRespuesta.length, "cliente que no contesta", "clientes que no contestan"),
     n(datos.borradoresPendientes) && `${datos.borradoresPendientes} por aprobar`,
-    (datos.conversacionesEscaladas ?? []).length &&
-      plural(datos.conversacionesEscaladas.length, "cliente esperando tu respuesta", "clientes esperando tu respuesta"),
-    (datos.prospectosNuevos ?? []).length && plural(datos.prospectosNuevos.length, "prospecto nuevo", "prospectos nuevos"),
+    esperan && plural(esperan, "cliente esperando tu respuesta", "clientes esperando tu respuesta"),
+    (datos.prospectosNuevos ?? []).length && plural(datos.prospectosNuevos.length, "cliente nuevo", "clientes nuevos"),
     n(datos.duenosNuevos) && plural(datos.duenosNuevos, "dueño nuevo", "dueños nuevos"),
   ].filter((x): x is string => typeof x === "string");
   const armar = (p: string[]) =>

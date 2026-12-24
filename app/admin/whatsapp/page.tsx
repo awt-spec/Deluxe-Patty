@@ -6,6 +6,8 @@ import { appsSuscritas, estadoNumero } from "@/lib/whatsapp/graph";
 import { Mensaje } from "../ui";
 import { VistaWhatsApp } from "../vistas/whatsapp";
 
+export const metadata = { title: "WhatsApp" };
+
 // Diagnóstico de la conexión con Meta, en vivo: llaves del servidor, estado de cada número y suscripción de la app.
 // Aquí se resuelven los tres bloqueos de la puesta en marcha: número sin registrar (133010), app sin suscribir a la
 // cuenta y webhook sin conectar. Las llaves nunca se muestran: solo si existen. Lo que se ve está en vistas/whatsapp.tsx.

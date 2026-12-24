@@ -4,8 +4,6 @@ import {
   confianzaDueno,
   embudoDuenos,
   enlaceParaDueno,
-  etapaElegida,
-  filtrarConocidos,
   haceCuanto,
   mensajeParaDueno,
 } from "@/lib/panel/duenos";
@@ -36,13 +34,6 @@ describe("embudo de dueños", () => {
   it("sin dueños no divide entre cero", () => {
     expect(embudoDuenos([]).every((p) => p.ahora === 0 && p.conversion === null)).toBe(true);
     expect(embudoDuenos(["publicada"]).map((p) => p.conversion)).toEqual([null, 100, 100, 100, 100, 100]);
-  });
-
-  it("abre la etapa pedida si existe; si no, la primera con dueños", () => {
-    const e = embudoDuenos(["respondio"]);
-    expect(etapaElegida("captado", e)).toBe("captado");
-    expect(etapaElegida("<script>", e)).toBe("respondio");
-    expect(etapaElegida(undefined, embudoDuenos([]))).toBe("nuevo");
   });
 });
 
@@ -79,10 +70,10 @@ describe("tarjeta de un dueño", () => {
     const m = mensajeParaDueno({ nombre: "Ana María Mora", titulo: "Casa en Escazú", zona: "Escazú", corredor: "Deluxe Properties" });
     expect(m).toMatch(/^Hola, Ana, buenas\./);
     expect(m).toContain("Deluxe Properties");
-    expect(m).toContain("«Casa en Escazú» en Escazú en Encuentra24");
+    expect(m).toContain("Vi en Encuentra24 su anuncio «Casa en Escazú». ");
     expect(m).toMatch(/no le vuelvo a escribir/);
     expect(m.replace("Encuentra24", "")).not.toMatch(/\d/);
-    expect(mensajeParaDueno({})).toMatch(/^Hola, buenas\. Soy corredora/);
+    expect(mensajeParaDueno({})).toMatch(/^Hola, buenas\. Trabajo en bienes raíces\. Vi en Encuentra24 su anuncio\. /);
   });
 
   it("qué tan seguro es que sea el dueño y hace cuánto", () => {
@@ -95,22 +86,6 @@ describe("tarjeta de un dueño", () => {
     expect(haceCuanto(new Date(ahora - 5 * DIA).toISOString(), ahora)).toBe("hace 5 días");
     expect(haceCuanto(new Date(ahora - 21 * DIA).toISOString(), ahora)).toBe("hace 3 semanas");
     expect(haceCuanto("no es fecha", ahora)).toBeNull();
-  });
-});
-
-describe("corredores conocidos: buscar", () => {
-  const lista = [
-    { nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX" },
-    { nombre: "Óscar Quesada", telefono: null, empresa: "Keller Williams" },
-    { nombre: null, telefono: "+50670001111", empresa: null },
-  ];
-  it("por nombre o empresa sin tildes ni mayúsculas, y por dígitos del teléfono", () => {
-    expect(filtrarConocidos(lista, "maria")).toHaveLength(1);
-    expect(filtrarConocidos(lista, "OSCAR")).toEqual([lista[1]]);
-    expect(filtrarConocidos(lista, "keller")).toEqual([lista[1]]);
-    expect(filtrarConocidos(lista, "7000-1111")).toEqual([lista[2]]);
-    expect(filtrarConocidos(lista, "  ")).toEqual(lista);
-    expect(filtrarConocidos(lista, "zzz")).toEqual([]);
   });
 });
 
@@ -157,6 +132,16 @@ describe("tarjeta de la extensión: lo que sigue", () => {
     expect(pasosHero({ estado: { tipo: "vieja" }, version: "1.5.2", semanal: null, vista: false })[1].texto).toBe("Falta la 1.5.2");
     // Mientras busca la extensión no dice "Al día" (antes salía un instante y después cambiaba a "Falta").
     expect(pasosHero({ estado: { tipo: "buscando" }, version: "1.7.1", semanal: null, vista: false })[1]).toMatchObject({ texto: "Revisando la versión", marca: "no_se" });
+  });
+
+  it("el texto de cada punto dice lo mismo que su signo: nunca «Instalada» con un signo de falta", () => {
+    const textos = (estado: EstadoExtension, semanal: boolean | null, vista = true) => pasosHero({ estado, version: "1.7.1", semanal, vista }).map((p) => p.texto);
+    expect(textos(conectada, true)).toEqual(["Instalada en Chrome", "Al día · 1.7.1", "Conectada a tu panel", "Busca sola cada semana"]);
+    expect(textos({ tipo: "no_instalada" }, null)).toEqual(["Falta instalarla en Chrome", "Falta la 1.7.1", "Falta conectarla a tu panel", "Al conectarla, busca sola cada semana"]);
+    expect(textos({ tipo: "sin_conectar" }, null)).toEqual(["Instalada en Chrome", "Al día · 1.7.1", "Falta conectarla a tu panel", "Al conectarla, busca sola cada semana"]);
+    expect(textos(conectada, null, false)).toEqual(["No la veo en este navegador", "Versión sin revisar", "Conectada a tu panel", "La búsqueda semanal se ve en la extensión"]);
+    expect(textos({ tipo: "buscando" }, null, false)).toEqual(["Buscándola en Chrome", "Revisando la versión", "Revisando la conexión", "Revisando la búsqueda semanal"]);
+    expect(textos(conectada, false)[3]).toBe("Búsqueda semanal apagada");
   });
 
   it("el encabezado dice el estado en una palabra", () => {

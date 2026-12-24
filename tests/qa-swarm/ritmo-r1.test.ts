@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, conAlertasReales, estado, formulario, redirigeA, supabaseFalso, type SupabaseFalso } from "../acciones/entorno";
+import { ID, conAlertasReales, estado, formulario, supabaseFalso, type SupabaseFalso } from "../acciones/entorno";
 
 // QA ronda 1: frenos por minuto (hayTurnoPorMinuto), un toque un envío (reclamarEnvio / lib/panel/una-vez.ts) y los
 // topes de cada acción. Pedido N y N+1, dobles envíos simultáneos (Promise.all) y la marca que se suelta si falla.
@@ -25,8 +25,8 @@ const envios = vi.hoisted(() => ({
   ficha: vi.fn(async (..._a: unknown[]) => ({ tipo: "pdf" as const, url: "https://x/ficha.pdf", nombreArchivo: "Ficha.pdf", leyenda: "" })),
   patty: vi.fn(async (..._a: unknown[]) => ({ ok: true as const, texto: "Hola" })),
 }));
-vi.mock("@/lib/panel/acciones", () => ({
-  MAX_NOTA_VOZ_BYTES: 4 * 1024 * 1024,
+vi.mock("@/lib/panel/acciones", async (orig) => ({
+  ...(await orig<typeof import("@/lib/panel/acciones")>()),
   escribirComoCorredor: (...a: unknown[]) => envios.escribir(...a),
   enviarAdjuntosComoCorredor: (...a: unknown[]) => envios.adjuntos(...a),
   enviarNotaDeVozComoCorredor: (...a: unknown[]) => envios.voz(...a),
@@ -50,7 +50,6 @@ const { leerAnuncio } = await import("@/lib/encuentra24/anuncio");
 const ENVIO = "6f1c2a8e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
 const OTRO_ENVIO = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 const codigo = (i: number) => `6f1c2a8e-3b4d-4e5f-8a9b-${String(i).padStart(12, "0")}`;
-const aviso = (url: string) => new URL(url, "https://x").searchParams.get("aviso");
 const T0 = new Date("2026-11-16T15:00:00Z");
 
 /** reclamar_alerta con la semántica de Postgres (ventana de p_minutos sobre enviada_at y el reloj del sistema). */
@@ -172,47 +171,48 @@ describe("reclamarEnvio (un toque, un envío)", () => {
 describe("Propuestas: Enviar (6 por minuto, un toque un envío)", () => {
   const corredor = { id: ID.deluxe, activo: true, zona_horaria: "America/Costa_Rica", whatsapp_phone_number_id: "PNID" };
   const casas = Array.from({ length: 8 }, (_, i) => `60000000-0000-4000-8000-${String(100 + i).padStart(12, "0")}`);
-  const pedido = (casa: string, extra: Record<string, string> = {}) =>
-    formulario({ contacto: ID.cliente, casa, texto: "Hola, mira esta casa.", volver: "/panel", envio: ENVIO, ...extra });
+  const pedido = (casa: string, extra: Record<string, string> = {}) => formulario({ contacto: ID.cliente, casa, texto: "Hola, mira esta casa.", envio: ENVIO, ...extra });
+  const FRENADO = { ok: false, error: "Muchos envíos seguidos. Espera un minuto." };
 
   beforeEach(() => {
+    const chat = { id: ID.conversacion, corredor_id: ID.deluxe, contacto_id: ID.cliente, estado: "abierta", ultimo_mensaje_cliente_at: "2026-11-16T10:00:00Z" };
+    const cliente = { id: ID.cliente, corredor_id: ID.deluxe, nombre: "Laura Soto", telefono: "+50688880001", es_corredor: false };
     const filas = () => ({
-      contactos: [{ id: ID.cliente, corredor_id: ID.deluxe, telefono: "+50688880001", es_corredor: false }],
+      contactos: [{ ...cliente, conversaciones: [chat] }],
       propiedades: casas.map((id, i) => ({ id, corredor_id: ID.deluxe, codigo: `DP-0${i}`, titulo: `Casa ${i}`, estado: "activa", fotos: [] })),
-      conversaciones: [{ id: ID.conversacion, corredor_id: ID.deluxe, contacto_id: ID.cliente, estado: "abierta", ultimo_mensaje_cliente_at: "2026-11-16T10:00:00Z" }],
+      conversaciones: [{ ...chat, contactos: cliente }],
     });
     estado.sesion = { corredor, usuario: { id: ID.usuario, email: "p@ejemplo.com" }, supabase: supabaseFalso(filas()) };
     estado.admin = conAlertasConReloj(supabaseFalso({ ...filas(), actividades: [] }));
   });
 
   it("6 propuestas (casas distintas) salen y la 7.ª se frena con «Muchos envíos seguidos»", async () => {
-    const avisos: (string | null)[] = [];
-    for (let i = 0; i < 7; i++) avisos.push(aviso(await redirigeA(propuestas.enviarPropuesta(pedido(casas[i], { envio: codigo(i) })))));
+    const r = [];
+    for (let i = 0; i < 7; i++) r.push(await propuestas.enviarPropuesta(pedido(casas[i], { envio: codigo(i) })));
     expect(envios.escribir).toHaveBeenCalledTimes(6);
-    expect(avisos[6]).toBe("Muchos envíos seguidos. Espera un minuto.");
+    expect(r[6]).toEqual(FRENADO);
   });
 
   it("doble toque del mismo formulario: un solo envío", async () => {
-    await Promise.all([redirigeA(propuestas.enviarPropuesta(pedido(casas[0]))), redirigeA(propuestas.enviarPropuesta(pedido(casas[0])))]);
+    await Promise.all([propuestas.enviarPropuesta(pedido(casas[0])), propuestas.enviarPropuesta(pedido(casas[0]))]);
     expect(envios.escribir).toHaveBeenCalledTimes(1);
   });
 
   it("si WhatsApp falla, se suelta la marca y el mismo formulario reintenta", async () => {
     envios.escribir.mockResolvedValueOnce({ ok: false, aviso: undefined, motivo: "WhatsApp no aceptó el mensaje." });
-    expect(aviso(await redirigeA(propuestas.enviarPropuesta(pedido(casas[0]))))).toMatch(/no aceptó/);
-    expect(aviso(await redirigeA(propuestas.enviarPropuesta(pedido(casas[0]))))).toBe("Enviado.");
+    expect(await propuestas.enviarPropuesta(pedido(casas[0]))).toEqual({ ok: false, error: "WhatsApp no aceptó el mensaje.", campo: "texto" });
+    expect(await propuestas.enviarPropuesta(pedido(casas[0]))).toEqual({ ok: true, aviso: "Enviado a Laura." });
     expect(envios.escribir).toHaveBeenCalledTimes(2);
-    expect((estado.admin.tablas.alertas ?? []).filter((a) => String(a.clave).startsWith("envio:propuesta:"))).toHaveLength(1);
+    expect((estado.admin.tablas.alertas ?? []).filter((a) => String(a.clave).startsWith("envio:"))).toHaveLength(1);
   });
 
   it("arreglado: doble toque con el 6.º turno del minuto: el segundo toque responde «Muchos envíos seguidos» aunque el mensaje salió", async () => {
     for (let i = 0; i < 5; i++) await hayTurnoPorMinuto("turno_propuesta", ID.deluxe, 6);
-    const [a, b] = await Promise.all([redirigeA(propuestas.enviarPropuesta(pedido(casas[0]))), redirigeA(propuestas.enviarPropuesta(pedido(casas[0])))]);
+    const dos = await Promise.all([propuestas.enviarPropuesta(pedido(casas[0])), propuestas.enviarPropuesta(pedido(casas[0]))]);
     expect(envios.escribir).toHaveBeenCalledTimes(1);
     // CLAUDE.md: un segundo toque del mismo formulario responde como hecho, no como error.
-    expect([aviso(a), aviso(b)]).not.toContain("Muchos envíos seguidos. Espera un minuto.");
+    expect(dos.map((r) => r.ok)).toEqual([true, true]);
   });
-
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -220,7 +220,8 @@ describe("Chat con un cliente: adjuntos y nota de voz (6 por minuto)", () => {
   const FOTO = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
   const camino = `${ID.deluxe}/chats/${ID.conversacion}/${FOTO}.jpg`;
   beforeEach(() => {
-    const filas = () => ({ conversaciones: [{ id: ID.conversacion, corredor_id: ID.deluxe }] });
+    const cliente = { id: ID.cliente, nombre: "Laura Soto", telefono: "+50688880001" };
+    const filas = () => ({ conversaciones: [{ id: ID.conversacion, corredor_id: ID.deluxe, estado: "abierta", control: "asistente", contactos: cliente }], mensajes: [] });
     estado.sesion = {
       corredor: { id: ID.deluxe, activo: true, whatsapp_phone_number_id: "PNID" },
       usuario: { id: ID.usuario, email: "p@ejemplo.com" },

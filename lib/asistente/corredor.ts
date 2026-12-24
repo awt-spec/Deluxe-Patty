@@ -1,6 +1,7 @@
 import { apartar } from "../agenda/apartar";
-import { codigoLoEntiende, pideApartarLibre } from "../agenda/apartar-ia";
-import { pideBloqueo } from "../agenda/bloquear";
+import { pideApartarLibre } from "../agenda/apartar-ia";
+import { leerPedido, pideBloqueo } from "../agenda/bloquear";
+import { contestarPorWhatsApp } from "../agenda/quitar";
 import { apartarPorWhatsApp } from "../agenda/whatsapp-apartar";
 import { anotarSeguimiento, marcarPreguntadasEnPlan } from "../agenda/seguimiento-visitas";
 import { prepararAnuncio } from "../anuncios/preparar";
@@ -244,19 +245,24 @@ export async function procesarMensajeCorredor(
     return { tipo: "corredor", accion: "reporte" };
   }
 
-  // "apartar (o bloquear) mañana en la tarde": si el código lo entiende entero, aparta ese rato como siempre. Si no
-  // ("el martes tengo dentista de 2 a 4 y el viernes no trabajo", "quita lo del viernes"), lo entiende Haiku y el
-  // código lo revisa (lib/agenda/whatsapp-apartar.ts).
+  // "apartar (o bloquear) mañana en la tarde", "borra el bloqueo del viernes": si el código lo entiende entero, lo hace;
+  // si le falta un dato, lo pregunta (lib/agenda/quitar.ts). Lo que no sabe leer ("el martes tengo dentista de 2 a 4 y el
+  // viernes no trabajo") lo entiende la IA y el código lo revisa (lib/agenda/whatsapp-apartar.ts).
   if (adjuntos.length === 0 && (pideBloqueo(texto) || pideApartarLibre(texto))) {
-    const entero = codigoLoEntiende(texto, ahora, corredor.zona_horaria);
-    if (entero) {
-      await responder((await apartar(repo, corredor.id, entero, ahora)).texto);
+    const leida = leerPedido(texto, ahora, corredor.zona_horaria);
+    if (leida?.accion === "apartar") {
+      await responder((await apartar(repo, corredor.id, leida.pedido, ahora)).texto);
       return { tipo: "corredor", accion: "bloqueo" };
     }
-    // Al tope de mensajes del mes no se llama a Haiku: queda lo que entiende el código (frases simples). El tope de
+    if (leida) {
+      const r = await contestarPorWhatsApp(repo, corredor, leida, ahora);
+      await responder(r.texto);
+      return { tipo: "corredor", accion: r.quitado ? "bloqueo" : "ayuda" };
+    }
+    // Al tope de mensajes del mes no se llama a la IA: queda lo que entiende el código (frases simples). El tope de
     // gasto lo revisa `entenderPedidoApartado`.
-    const depsApartar = alTopeMensajes ? { repo, cerebro: { ...deps.cerebro, entenderApartado: undefined } } : deps;
-    const r = await apartarPorWhatsApp(depsApartar, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
+    const cerebro = alTopeMensajes ? { ...deps.cerebro, entenderApartado: undefined } : deps.cerebro;
+    const r = await apartarPorWhatsApp({ repo, cerebro }, corredor, texto, ahora, (c) => ctx.usoClaude(1, c));
     await responder(r.texto);
     return { tipo: "corredor", accion: r.guardado ? "bloqueo" : "ayuda" };
   }

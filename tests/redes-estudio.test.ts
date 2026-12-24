@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cifrasInventadas, cifrasPermitidas, traeCifra } from "../lib/redes/cifras";
 import { mejoresReales, opcionesDeFoto } from "../lib/redes/fotos";
-import { MOTIVO_CIFRAS, revisarTextoIA, textoDemo } from "../lib/redes/texto-ia";
+import { MOTIVO_CIFRAS, cambioElTexto, revisarTextoIA, textoDemo } from "../lib/redes/texto-ia";
 import { textoPublicacion } from "../lib/redes/texto";
 import {
   DURACION_MAX,
@@ -58,7 +58,7 @@ describe("texto para redes con IA", () => {
 
   it("acepta un texto que solo usa cifras de la ficha", () => {
     const r = revisar(`Hermosa casa en Escazú 🌿\n4 habitaciones, 3,5 baños y 380 m².\n💰 $1.250.000\n📲 wa.me/50688887777 (código DP-07)`);
-    expect(r).toEqual({ ok: true, texto: expect.stringContaining("$1.250.000"), repuesto: [] });
+    expect(r).toEqual({ ok: true, texto: expect.stringContaining("$1.250.000"), repuesto: [], corregido: [] });
   });
 
   it("descarta si cambia el precio o inventa una cifra", () => {
@@ -90,6 +90,13 @@ describe("texto para redes con IA", () => {
     expect(dos).toBe(uno);
     expect(viejo).toBe(original.trim());
   });
+
+  it("si el texto quedó igual no se dice que cambió («cuéntame un chiste»)", () => {
+    const largo = `${original}\nPatio techado.\nCuarto de servicio.\nBodega.`;
+    expect(cambioElTexto(largo, textoDemo("mejorar", largo))).toBe(false);
+    expect(cambioElTexto(`${largo}\n  `, largo)).toBe(false);
+    expect(cambioElTexto(largo, textoDemo("corto", largo))).toBe(true);
+  });
 });
 
 describe("guion del video", () => {
@@ -98,6 +105,7 @@ describe("guion del video", () => {
   it("los datos de la escena los escribe el código desde la ficha", () => {
     expect(datos.precio).toBe("$1.250.000");
     expect(datos.datos).toEqual(["4 habitaciones", "3½ baños", "380 m²", "900 m² de terreno"]);
+    expect(datosDelVideo({ ...casa, m2_construccion: 1520, m2_terreno: 12000 } as never, null, "Deluxe").datos.slice(2)).toEqual(["1.520 m²", "12.000 m² de terreno"]);
     expect(datos.operacion).toBe("EN VENTA");
   });
 
