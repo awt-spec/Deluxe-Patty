@@ -79,9 +79,12 @@ export interface Liquidacion {
   alquiler: boolean;
 }
 
-/** "un mes de renta", "0,5 meses de renta" y, lo muy chico, "2 % de un mes de renta": «0,02 meses» no dice nada. */
-const comoMeses = (n: number) =>
-  Math.abs(n - 1) < 0.005 ? "un mes de renta" : n < 0.1 ? `${porcentaje(n * 100)} de un mes de renta` : `${String(Math.round(n * 100) / 100).replace(".", ",")} meses de renta`;
+/** "un mes de renta", "medio mes de renta" y, lo demás que no llega a uno, "75 % de un mes de renta": «0,75 meses» no se dice. */
+const comoMeses = (n: number) => {
+  if (Math.abs(n - 1) < 0.005) return "un mes de renta";
+  if (Math.abs(n - 0.5) < 0.005) return "medio mes de renta";
+  return n < 1 ? `${porcentaje(n * 100)} de un mes de renta` : `${String(Math.round(n * 100) / 100).replace(".", ",")} meses de renta`;
+};
 
 /**
  * La liquidación del cierre, fila por fila: precio de lista y descuento (solo si la casa está en la misma moneda),

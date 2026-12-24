@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { precio } from "@/lib/formato";
 import type { DuenosRecientes, RevisionCasas } from "@/lib/panel/herramientas-datos";
+import { porQueFallo } from "./patty-falla";
 import { duenosPatty, revisarCasasPatty } from "./patty-herramientas-acciones";
 import { MarcoTarjeta, SinCasas } from "./patty-tarjeta";
 import { BotonEnlace, Nota } from "./ui/piezas";
@@ -29,7 +30,7 @@ function usePedido<T extends { ok: true }>(pedir: () => Promise<T | { ok: false;
         if (r.ok) setDatos(r);
         else setAviso(r.motivo);
       },
-      () => vivo && setAviso(sinRed),
+      (e: unknown) => vivo && setAviso(porQueFallo(e, sinRed)),
     );
     return () => {
       vivo = false;

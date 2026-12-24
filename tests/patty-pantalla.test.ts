@@ -5,7 +5,7 @@ import { leerPedido } from "../lib/panel/agenda-vista";
 import type { AvisoPanel } from "../lib/panel/atencion-reglas";
 import { pideHerramienta } from "../lib/panel/herramientas-patty";
 import { pideCargarCasa } from "../lib/panel/casa-patty";
-import { lineaDeHoy, quienesEsperan } from "../lib/panel/patty-hoy";
+import { lineaDeHoy, menuAtrasado, quienesEsperan } from "../lib/panel/patty-hoy";
 import { pantallaDe } from "../lib/panel/patty-pantalla";
 import { contadoresDe } from "../lib/panel/secciones";
 import { pideApartarLibre } from "../lib/agenda/apartar-ia";
@@ -113,6 +113,13 @@ describe("lo de hoy en una línea", () => {
     expect(leerDireccion(new URL(llamadas, "https://x.test").searchParams).ver).toBe("atencion");
   });
   it("sin nada pendiente, vacía", () => expect(lineaDeHoy([])).toEqual([]));
+  it("se da cuenta si el menú quedó atrás de lo que se acaba de leer", () => {
+    const antes = contadoresDe(avisos.slice(1));
+    expect(menuAtrasado(contadoresDe(avisos), antes)).toBe(true);
+    // Los del menú viajan del servidor al navegador: el mismo contenido en otro objeto.
+    expect(menuAtrasado(contadoresDe(avisos), JSON.parse(JSON.stringify(contadoresDe(avisos))))).toBe(false);
+    expect(menuAtrasado(contadoresDe([]), antes)).toBe(true);
+  });
 });
 
 describe("quién espera respuesta, para lo que sabe la asistente", () => {

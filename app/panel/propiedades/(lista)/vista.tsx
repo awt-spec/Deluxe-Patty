@@ -9,7 +9,9 @@ import {
   COOKIE_VISTA_CASAS,
   contarAtencion,
   cuantasCasas,
+  cuantasFichas,
   direccionConCasas,
+  direccionConMasFichas,
   enAtencion,
   enPestana,
   leerDireccionCasas,
@@ -90,13 +92,14 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
       ir(cambios);
     },
   });
-  const [q, escribir] = useEscrito(e.q, (escrito) => {
+  const [q, escribir, yaMismo] = useEscrito(e.q, (escrito) => {
     ir({ q: escrito });
     return escrito;
   });
   const busca = useDeferredValue(q).trim();
   const [filtrando, setFiltrando] = useState(false);
   const cerrarFiltros = useCallback(() => setFiltrando(false), [setFiltrando]);
+  const verMasFichas = () => window.history.replaceState(null, "", direccionConMasFichas(window.location.search));
 
   const pestana = pestanaDe({ ...e, q: busca });
   const sinUbicar = useMemo(() => new Set(porUbicar.map((c) => c.id)), [porUbicar]);
@@ -242,7 +245,7 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
         <span className="u-oculto" role="status">
           {cuantasCasas(elegidas.length)}
         </span>
-        <section className="u-casas-lista" aria-label="Lista de casas">
+        <section className="u-casas-lista" aria-label="Lista de casas" onClickCapture={yaMismo}>
           {elegidas.length > 0 ? (
             <>
               {enTabla && (
@@ -250,7 +253,7 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
                   <TablaCasas casas={elegidas} cuales={pestana} atendiendo={e.atender} hoy={hoy} />
                 </div>
               )}
-              <Fichas key={`${pestana} ${e.atender}`} casas={elegidas} hoy={hoy} atendiendo={e.atender} className={enTabla ? "u-solo-tel" : undefined} />
+              <Fichas casas={elegidas} hoy={hoy} atendiendo={e.atender} cuantas={cuantasFichas(params)} alVerMas={verMasFichas} className={enTabla ? "u-solo-tel" : undefined} />
               <Totales casas={elegidas} cuales={pestana} />
             </>
           ) : (

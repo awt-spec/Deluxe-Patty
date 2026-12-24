@@ -226,23 +226,23 @@ const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Vier
 /** Lunes primero, el domingo al final. */
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
-/** "08:00:00" → "8:00", "13:30" → "13:30": reloj de 24 horas sin el cero de adelante ni los segundos. */
+/** "08:00:00" → "8", "13:30" → "1:30": como se dice, sin segundos ni ceros de más. */
 function hora(h: string): string {
   const [hh = "0", mm = "00"] = h.split(":");
-  return `${Number(hh)}:${mm.padStart(2, "0").slice(0, 2)}`;
+  const doce = Number(hh) % 12 || 12;
+  return Number(mm) ? `${doce}:${mm.padStart(2, "0").slice(0, 2)}` : String(doce);
 }
 
 export type DiaHorario = { dia: string; texto: string };
 
-/** Una línea por día con horario: "Lunes: 8:00–12:00 y 13:00–17:00". Los días sin horario no salen. */
+/** Una línea por día con horario: "Lunes: 8 a 12 y 1 a 5"; si solo recibe después de mediodía, "1 a 5 p. m.". Los días sin horario no salen. */
 export function resumenHorario(franjas: { dia_semana: number; hora_inicio: string; hora_fin: string }[]): DiaHorario[] {
   const salida: DiaHorario[] = [];
   for (const d of ORDEN_DIAS) {
-    const del = franjas
-      .filter((f) => f.dia_semana === d)
-      .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
-      .map((f) => `${hora(f.hora_inicio)}–${hora(f.hora_fin)}`);
-    if (del.length) salida.push({ dia: NOMBRES_DIA[d], texto: enLista(del) });
+    const del = franjas.filter((f) => f.dia_semana === d).sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio));
+    if (!del.length) continue;
+    const tarde = Number(del[0]!.hora_inicio.split(":")[0]) >= 12;
+    salida.push({ dia: NOMBRES_DIA[d], texto: `${enLista(del.map((f) => `${hora(f.hora_inicio)} a ${hora(f.hora_fin)}`))}${tarde ? " p. m." : ""}` });
   }
   return salida;
 }

@@ -34,6 +34,16 @@ export const AYUDA_ETAPA: Record<Etapa, string> = {
   perdido: "Ya no sigue",
 };
 
+/** De dónde vino un cliente, en dos palabras: igual en su ficha, en la lista, en Resultados y en los archivos de Excel. */
+export const DE_DONDE_VINO: Record<string, string> = {
+  referido: "Recomendado",
+  whatsapp: "WhatsApp",
+  anuncio: "Encuentra24",
+  correo: "Correo",
+  busqueda: "Búsqueda de dueños",
+  otro: "Llamada o en persona",
+};
+
 /** Por qué se pierde un cliente: botones para no escribir. */
 export const MOTIVOS_PERDIDA = [
   "Compró con otro corredor",

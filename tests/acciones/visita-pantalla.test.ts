@@ -21,8 +21,8 @@ vi.mock("next/server", () => import("./mocks/servidor-next"));
 vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 vi.mock("@/lib/supabase/admin", () => import("./mocks/admin"));
 
-const { default: Visita } = await import("@/app/panel/agenda/visita/[id]/page");
-const { default: MoverVisita } = await import("@/app/panel/agenda/visita/[id]/mover/page");
+const { default: Visita, generateMetadata: pestana } = await import("@/app/panel/agenda/visita/[id]/page");
+const { default: MoverVisita, generateMetadata: pestanaDeMover } = await import("@/app/panel/agenda/visita/[id]/mover/page");
 const { default: NuevaVisita } = await import("@/app/panel/agenda/nueva/page");
 const { HojaComoTeFue } = await import("@/app/panel/agenda/como-te-fue");
 
@@ -141,6 +141,18 @@ describe("Lo principal de una visita es lo que toca ahora", () => {
   it("la de otro corredor no existe, ni para verla ni para moverla", async () => {
     await expect(dibujar({}, ID.citaAjena)).rejects.toBeInstanceOf(NoEncontrado);
     await expect(MoverVisita({ params: Promise.resolve({ id: ID.citaAjena }) })).rejects.toBeInstanceOf(NoEncontrado);
+  });
+});
+
+describe("La pestaña del navegador", () => {
+  const titulo = async (de: typeof pestana, id: string) => (await de({ params: Promise.resolve({ id }), searchParams: Promise.resolve({}) })).title;
+
+  it("dice con quién es, para distinguir una visita de otra", async () => {
+    expect(await titulo(pestana, ID.cita)).toBe("Visita con Marta Ríos");
+    expect(await titulo(pestanaDeMover, ID.cita)).toBe("Mover la visita de Marta Ríos");
+  });
+  it("de otro corredor o con una dirección que no es de una visita, no dice de nadie", async () => {
+    for (const id of [ID.citaAjena, "no-existe"]) expect(await titulo(pestana, id)).toBe("Visita");
   });
 });
 

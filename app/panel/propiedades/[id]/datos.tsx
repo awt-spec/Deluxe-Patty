@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { direccionDe } from "@/lib/anuncios/pantalla";
 import { dondeSeArregla } from "@/lib/crm/casa-ficha";
 import { BLOQUES, datosDeLaCasa, NOMBRE_BLOQUE, type Bloque, type CampoCasa } from "@/lib/propiedades/datos-casa";
 import { EXPLICACION_DEL_SITIO } from "@/lib/sitio/casa-del-sitio";
@@ -112,7 +113,7 @@ function UnBloque({ bloque, abierto, campo, alCambiar, alCerrar }: { bloque: Blo
   const { f, mandaElSitio } = useFicha();
   const seCambia = seCambiaAqui(bloque, mandaElSitio) && !(bloque === "otros" && mandaElSitio);
   // Si no se anotó aquí, el de su anuncio, que lo trae la extensión al leerlo.
-  const enlaceE24 = f.ficha.url_e24 ?? f.casa.anuncio.url;
+  const enlaceE24 = f.ficha.url_e24 ?? direccionDe(f.casa.anuncio);
   const datos = datosDeLaCasa(f.ficha).filter((d) => d.bloque === bloque && d.clave !== "descripcion");
   return (
     <Tarjeta

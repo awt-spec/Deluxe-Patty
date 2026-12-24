@@ -1,5 +1,5 @@
 import { NOMBRES_AMBIGUOS, sinTildes, zonaNombrada, zonaParecida, zonaPorNombre } from "../agenda/zonas";
-import { MAXIMO_RENTA, MAXIMO_VENTA, MINIMO_RENTA, MINIMO_VENTA, PARTE_MINIMA_LISTA, montoAlto } from "../crm/cierre";
+import { MAXIMO_RENTA, MAXIMO_VENTA, MINIMO_RENTA, MINIMO_VENTA, PARTE_MINIMA_LISTA, VENTA_BAJA, montoAlto } from "../crm/cierre";
 import { montoClaro } from "../crm/contable";
 import { centavos, cifraAmbigua, leerCifra, monedaDe, type Moneda } from "../crm/dinero";
 import type { FichaParcial } from "../datos/tipos";
@@ -187,9 +187,6 @@ export type PrecioEscrito =
 
 type Operacion = DatosPropiedad["operacion"];
 const operacionDe = (v: unknown): Operacion | null => (v === "venta" || v === "alquiler" ? v : null);
-
-/** Debajo de esto, un precio de venta se pregunta: casi siempre es una renta o le faltan ceros. */
-export const VENTA_BAJA: Record<Moneda, number> = { USD: 20_000, CRC: 10_000_000 };
 
 /** "$450.000" o "$2.800 al mes". */
 export const precioEnTexto = (valor: number, moneda: string | null | undefined, operacion?: string | null): string =>

@@ -11,6 +11,7 @@
   --ad-fondo: #f0f2f5;
   --ad-tarjeta: #ffffff;
   --ad-linea: #e1e5e8;
+  --ad-campo: #87949c;
   --ad-texto: #111b21;
   --ad-suave: #54656f;
   --ad-hover: #f5f6f6;
@@ -1014,7 +1015,7 @@ form[aria-busy="true"] .ad-boton[type="submit"] {
   padding: 0 14px;
   border-radius: 10px;
   background: var(--ad-fondo);
-  border: 1px solid transparent;
+  border: 1px solid var(--ad-campo);
   color: var(--ad-suave);
 }
 .ad-buscar:focus-within {
@@ -1225,7 +1226,7 @@ form[aria-busy="true"] .ad-boton[type="submit"] {
   width: 100%;
   min-height: 46px;
   padding: 0 14px;
-  border: 1px solid #c4ccd2;
+  border: 1px solid var(--ad-campo);
   border-radius: 10px;
   background: var(--ad-tarjeta);
   color: var(--ad-texto);
@@ -1239,7 +1240,8 @@ form[aria-busy="true"] .ad-boton[type="submit"] {
   background: none;
 }
 .adm input::placeholder {
-  color: #7b8a94;
+  color: var(--ad-suave);
+  opacity: 1;
 }
 .adm input:not([type="checkbox"]):focus-visible,
 .adm select:focus-visible {

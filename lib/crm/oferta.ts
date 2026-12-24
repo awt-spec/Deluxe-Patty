@@ -1,6 +1,6 @@
 import type { FilaCliente } from "./cartera";
 import { contextoDe, type CasaDelCierre } from "./cerrar";
-import { montoAlto, validarOfertaCon } from "./cierre";
+import { montoRaro, validarOfertaCon } from "./cierre";
 import { montoClaro } from "./contable";
 import { monedaDe, type Moneda } from "./dinero";
 
@@ -37,7 +37,7 @@ export function planearOferta(e: { cliente: Interesado; casa: CasaDelCierre | nu
 
   if (nueva && (nueva.monto !== tenia?.monto || nueva.moneda !== tenia.moneda)) {
     Object.assign(cambios, { oferta_monto: nueva.monto, oferta_moneda: nueva.moneda });
-    duda = montoAlto(nueva.monto, nueva.moneda, contexto);
+    duda = montoRaro(nueva.monto, nueva.moneda, contexto);
     historia.push({ tipo: "oferta", texto: `Oferta de ${montoClaro(nueva.monto, nueva.moneda)}${casa ? ` por ${casa.titulo}` : ""}` });
     frases.push(`Anoté su oferta de ${montoClaro(nueva.monto, nueva.moneda)}${contexto.operacion === "alquiler" ? " al mes" : ""}.`);
     // Solo una oferta nueva lo mueve: si lo regresaron a mano, cambiarle la casa no lo vuelve a pasar.

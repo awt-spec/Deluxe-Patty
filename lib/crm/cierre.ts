@@ -16,6 +16,8 @@ export const PARTE_MINIMA_LISTA = 0.2;
 export const PORCENTAJE_IMPLICITO_MAX = 20;
 /** Una comisión escrita como monto que sea menos de esta parte del precio se cree un error ("5" leído como $5). */
 export const PARTE_MINIMA_COMISION = 0.005;
+/** Una venta por debajo de esto, sin precio de lista con el que comparar, casi siempre es una a la que le faltan ceros. */
+export const VENTA_BAJA: Record<Moneda, number> = { USD: 20_000, CRC: 10_000_000 };
 /** Más de estas veces el precio de lista (misma moneda) casi siempre es un cero de más. */
 export const VECES_LISTA = 3;
 /** Sin precio de lista con el que comparar: por encima de esto se confirma. */
@@ -81,6 +83,12 @@ export function montoAlto(monto: number, moneda: Moneda, c: ContextoCierre = {})
   }
   if (monto <= (alquiler ? MAXIMO_RENTA : MAXIMO_VENTA)[moneda]) return null;
   return `Entendí ${montoClaro(monto, moneda)}${alquiler ? " al mes" : ""}. Revisa que no sobre un cero.`;
+}
+
+/** Lo mismo con cualquier monto que se escribe (lo que ofrece, en lo que cerró, su presupuesto): el muy alto y la venta muy baja. */
+export function montoRaro(monto: number, moneda: Moneda, c: ContextoCierre = {}): string | null {
+  const baja = c.operacion === "venta" && listaComparable(moneda, c.lista) === null && monto < VENTA_BAJA[moneda];
+  return baja ? `Entendí ${montoClaro(monto, moneda)}. Revisa que no le falten ceros.` : montoAlto(monto, moneda, c);
 }
 
 /** De qué se saca la comisión: del precio de la casa o de lo que se paga un mes. */

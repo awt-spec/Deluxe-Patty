@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { destinoDeVolver, sumarAlRastro, ultimaVista } from "@/lib/panel/secciones";
+import { destinoDeVolver, pasosHasta, sumarAlRastro, ultimaVista } from "@/lib/panel/secciones";
 import { IconoAtras } from "../iconos";
+import { seVuelve } from "./sin-saltar";
 
 // Por dónde ha pasado el corredor en esta pestaña, para que "‹ Volver" lleve a donde estaba (con sus filtros) y no siempre al
 // mismo lugar. Solo direcciones del panel, en `sessionStorage`; sin almacén, se vuelve a la pantalla de siempre.
@@ -20,8 +21,12 @@ function leer(): string[] {
   }
 }
 
+/** Se retrocedió con un «volver» del panel, y esa pantalla se ve como estaba. */
+let alDiaAlLlegar = false;
+
 /** Anota cada pantalla. Va una vez, en el marco (dentro de un `<Suspense>` por `useSearchParams`). */
 export function Rastro() {
+  const router = useRouter();
   const ruta = usePathname();
   const busqueda = useSearchParams().toString();
   useEffect(() => {
@@ -35,6 +40,12 @@ export function Rastro() {
       // Sin almacén (navegación privada): volver usa su destino de siempre.
     }
   }, [ruta, busqueda]);
+  // Sale al instante, como se dejó, y por detrás se pide de nuevo: pudo escribir alguien mientras tanto. Si ya venía en camino, no hace falta.
+  useEffect(() => {
+    if (!alDiaAlLlegar) return;
+    alDiaAlLlegar = false;
+    if (!document.querySelector(".u-hueso")) router.refresh();
+  }, [ruta, busqueda, router]);
   return null;
 }
 
@@ -51,11 +62,31 @@ export function useVolver(porDefecto: { href: string; texto: string }): { href: 
   return destino ?? porDefecto;
 }
 
+/** Lo que se usa de `window.navigation`; los navegadores de hace unos años no la tienen. */
+type ConNavegacion = Window & { navigation?: { currentEntry: { index: number } | null; entries(): { url: string | null }[] } };
+
+/**
+ * Para el toque en un enlace que vuelve: si ya se pasó por esa pantalla, retrocede hasta ella en vez de abrirla otra vez. Queda en el mismo
+ * renglón de la lista, y el «Atrás» del teléfono no regresa a lo que se acaba de cerrar. Si no, el enlace la abre.
+ */
+export function useRegresar(href: string) {
+  return (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const { navigation } = window as ConNavegacion;
+    const pasos = navigation?.currentEntry ? pasosHasta(navigation.entries().map((x) => x.url), navigation.currentEntry.index, new URL(href, window.location.href).href) : 0;
+    if (!pasos) return seVuelve(href);
+    e.preventDefault();
+    alDiaAlLlegar = true;
+    window.history.go(pasos);
+  };
+}
+
 /** "‹ Clientes": vuelve a donde se estaba. */
 export function VolverA({ href, texto, className = "u-volver", soloFlecha }: { href: string; texto: string; className?: string; soloFlecha?: boolean }) {
   const destino = useVolver({ href, texto });
+  const regresar = useRegresar(destino.href);
   return (
-    <Link href={destino.href} className={className} aria-label={soloFlecha ? `Volver: ${destino.texto}` : undefined}>
+    <Link href={destino.href} className={className} aria-label={soloFlecha ? `Volver: ${destino.texto}` : undefined} onClick={regresar}>
       <IconoAtras tamano={20} />
       {!soloFlecha && destino.texto}
     </Link>
@@ -71,8 +102,9 @@ export function EnlaceMiga({ href, children }: { href: string; children: React.R
     window.addEventListener("panel-rastro", ver);
     return () => window.removeEventListener("panel-rastro", ver);
   }, [href]);
+  const regresar = useRegresar(destino);
   return (
-    <Link href={destino} className="u-miga">
+    <Link href={destino} className="u-miga" onClick={regresar}>
       {children}
     </Link>
   );

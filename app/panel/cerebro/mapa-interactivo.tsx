@@ -17,6 +17,7 @@ import {
   nombreEntero,
   nombreSenalado,
   paso,
+  vistaCon,
   vistaInicial,
   VISTA_SIN_MEDIR,
   type Arista,
@@ -259,10 +260,7 @@ export function MapaInteractivo({ ramas, asistente }: { ramas: Rama[]; asistente
   const alEnfocar = (e: React.FocusEvent, n: Nodo) => {
     if (!e.currentTarget.matches(":focus-visible")) return;
     setFoco(n.id);
-    const dentro = n.x > vista.x + 60 && n.x < vista.x + vista.w - 60 && n.y > vista.y + 40 && n.y < vista.y + vista.h - 40;
-    if (dentro) return;
-    auto.current = false;
-    setVista((v) => ({ ...v, x: n.x - v.w / 2, y: n.y - v.h / 2 }));
+    setVista((v) => vistaCon(v, n, porId.get(`r:${n.rama}`)));
   };
 
   const { nodos, aristas } = grafo.current;

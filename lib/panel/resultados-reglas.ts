@@ -3,8 +3,8 @@ import { fechaCierre, ganado, type Cliente, type FilaCasa, type FilaVisita } fro
 import type { Casa } from "../crm/casas";
 import { montoClaro, porcentaje } from "../crm/contable";
 import { hayMonto, montoExacto, type Moneda, type Montos } from "../crm/dinero";
-import { telefonoBonito, type Etapa } from "../crm/perfil";
-import { filasDeCierre, NOMBRE_ORIGEN, type FilaCierre, type Resultados, type Tipo, type Trato } from "../crm/resultados";
+import { DE_DONDE_VINO, telefonoBonito, type Etapa } from "../crm/perfil";
+import { filasDeCierre, type FilaCierre, type Resultados, type Tipo, type Trato } from "../crm/resultados";
 import { enLista } from "../formato";
 import { compacto, miles } from "./formato-panel";
 import { contraLista } from "./inicio-reglas";
@@ -696,7 +696,8 @@ export function cierresParaExcel(filas: FilaCierre[], zona: string): { titulos: 
   };
 }
 
-export const nombreOrigen = (c: Pick<Cliente, "origen">) => NOMBRE_ORIGEN[c.origen ?? "otro"] ?? NOMBRE_ORIGEN.otro!;
+/** De dónde vino uno, con las palabras de su ficha. */
+export const nombreOrigen = (c: Pick<Cliente, "origen">) => DE_DONDE_VINO[c.origen ?? "otro"] ?? DE_DONDE_VINO.otro!;
 
 interface TotalDeCierres {
   moneda: Moneda;

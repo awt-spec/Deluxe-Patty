@@ -175,7 +175,7 @@ describe("el interés, con su porqué", () => {
     const ofertando = interesDe({ ...base, etapa: "negociando", ofrecio: true, visitasHechas: 2, vaAVer: true, escribioHace: 0, busca: completa, casaDisponible: true });
     expect(ofertando).toEqual({ puntos: 100, nivel: "caliente", razones: ["Ofertó", "Hizo 2 visitas", "Tiene visita", "Escribió hoy"] });
     const curioso = interesDe({ ...base, etapa: "nuevo", escribioHace: 30 });
-    expect(curioso).toEqual({ puntos: 5, nivel: "frio", razones: ["Escribió hace 30 días", "No sabemos cuánto puede pagar"] });
+    expect(curioso).toEqual({ puntos: 5, nivel: "frio", razones: ["Todavía no ha visto ninguna casa", "Escribió hace 30 días", "No sabemos cuánto puede pagar"] });
     expect(interesDe({ ...base, etapa: "visita", visitasHechas: 1, escribioHace: 5, busca: completa }).nivel).toBe("tibio");
   });
 

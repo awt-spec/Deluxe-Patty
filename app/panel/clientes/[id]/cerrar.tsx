@@ -46,7 +46,8 @@ export function CerrarVenta({
   /** «Lo anoto después»: al soltarlo en Cerró sin saber en cuánto. La ventana se cierra sola. */
   despues?: () => void;
 }) {
-  const [corrige, setCorrige] = useState(false);
+  /** De quién se está corrigiendo el cierre: en la lista, la misma ventana sirve para otro cliente después. */
+  const [corrige, setCorrige] = useState<string | null>(null);
   const formulario = (d: DatosCierre) => (
     <Campos
       d={d}
@@ -68,11 +69,11 @@ export function CerrarVenta({
     />
   );
   return (
-    <Dialogo abierto={abierta} alCerrar={alCerrar} titulo={(datos ? seCorrige(datos) : corrige) ? `Cambiar el cierre de ${nombre}` : `${nombre} cerró`} ancho="grande">
+    <Dialogo abierto={abierta} alCerrar={alCerrar} titulo={(datos ? seCorrige(datos) : corrige === cliente) ? `Cambiar el cierre de ${nombre}` : `${nombre} cerró`} ancho="grande">
       {datos ? (
         formulario(datos)
       ) : (
-        <Pedido<DatosCierre> key={cliente} url={`/panel/clientes/${encodeURIComponent(cliente)}/para-cerrar`} alLlegar={(d) => setCorrige(seCorrige(d))}>
+        <Pedido<DatosCierre> key={cliente} url={`/panel/clientes/${encodeURIComponent(cliente)}/para-cerrar`} alLlegar={(d) => setCorrige(seCorrige(d) ? cliente : null)}>
           {formulario}
         </Pedido>
       )}

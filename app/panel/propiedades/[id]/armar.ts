@@ -1,6 +1,6 @@
 import { destino, enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
-import { accionesDe, accionPrincipal, cuandoVence, direccionDe, ESTADO_ANUNCIO, publicadoHace, seLlegoAPublicar, type AccionAnuncio } from "@/lib/anuncios/pantalla";
-import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, SITUACION_VISITA } from "@/lib/crm/casa-ficha";
+import { accionesDe, accionPrincipal, cuandoVence, ESTADO_ANUNCIO, publicadoHace, type AccionAnuncio } from "@/lib/anuncios/pantalla";
+import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, enlaceDelAnuncio, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, SITUACION_VISITA } from "@/lib/crm/casa-ficha";
 import type { VisitaDeCasa } from "@/lib/crm/casas-detalle";
 import { liquidacionCierre } from "@/lib/crm/contable";
 import { cerrada, datosEnUnaLinea, diaDe, fechaChica, haceCuanto, hoyEn, nombreEstado, precioDe, tipoDe } from "@/lib/crm/lista-casas";
@@ -34,7 +34,10 @@ export interface AnuncioEnPantalla {
   abierto: AnuncioAbierto;
   estado: { nombre: string; tono: "verde" | "azul" | "rojo" | "gris" };
   vence: { texto: string; tono: "ambar" | "rojo" | null };
+  /** «Publicado hace 40 días». */
   publicado: string | null;
+  /** Está escrito y todavía nadie lo ve. */
+  porPublicar: boolean;
   principal: AccionAnuncio | null;
   acciones: AccionAnuncio[];
 }
@@ -51,8 +54,6 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
   const alquiler = casa.operacion === "alquiler";
   const lugar = destino(casa);
   const suAnuncio = casa.anuncio.id ? anuncios.anuncios.find((a) => a.id === casa.anuncio.id) : undefined;
-  // Un anuncio vencido o pausado ya no se ve: su enlace llevaría a una página que no está.
-  const enE24 = ["publicado", "por_vencer", "solo_enlace"].includes(casa.anuncio.situacion) ? (casa.anuncio.url ?? casa.url_e24) : null;
   const { cierre } = casa;
 
   return {
@@ -83,7 +84,7 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
     /** Cuántas ilustrativas se guardan por foto: al hacer otra, sale la más vieja. */
     topeIlustrativas: MAX_VARIANTES,
     llegar: lugar && { lugar, waze: enlaceWaze(lugar), maps: enlaceMaps(lugar) },
-    enE24,
+    enE24: enlaceDelAnuncio(casa),
     porUbicar,
     interesados: completa.interesados.map((c) => filaDeInteresado(c, x, completa.visitas)),
     tambien: completa.tambien.map((c) => filaDeInteresado(c, x, completa.visitas)),
@@ -120,6 +121,7 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
           estado: ESTADO_ANUNCIO[suAnuncio.estado],
           vence: cuandoVence(suAnuncio),
           publicado: publicadoHace(suAnuncio.dias),
+          porPublicar: suAnuncio.estado === "borrador",
           principal: accionPrincipal(suAnuncio),
           acciones: accionesDe(suAnuncio),
         } satisfies AnuncioEnPantalla)

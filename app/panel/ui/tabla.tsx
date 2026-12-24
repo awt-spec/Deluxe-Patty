@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { IconoAbajo, IconoArriba, IconoBuscar } from "../iconos";
 import { coincide, comparar } from "@/lib/panel/formato-panel";
@@ -84,8 +84,10 @@ export function Tabla({
   const [q, setQ] = useState("");
   const [puestos, setPuestos] = useState<Record<string, string>>({});
   const [orden, setOrden] = useState(ordenInicial ?? null);
-  const [cuantas, setCuantas] = useState(porPagina);
   const consulta = useDeferredValue(q);
+  /** Cuántas se ven va en la dirección: al volver de una ficha se sigue por donde se iba, y al buscar otra cosa se empieza de nuevo. */
+  const hasta = Number(useSearchParams().get(p("hasta")));
+  const cuantas = Number.isInteger(hasta) && hasta > porPagina ? hasta : porPagina;
 
   // Lo que traiga la dirección (al volver con "Atrás" o al abrir un enlace guardado).
   useEffect(() => {
@@ -100,8 +102,6 @@ export function Tabla({
     setQ(u.get(p("q")) ?? "");
     setPuestos(iniciales);
     if (clave && columnas.some((c) => c.clave === clave && c.orden)) setOrden({ clave, direccion: direccion === "asc" ? "asc" : "desc" });
-    const hasta = Number(u.get(p("hasta")));
-    if (Number.isInteger(hasta) && hasta > porPagina) setCuantas(hasta);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir la pantalla: después manda lo que toca la persona.
   }, []);
 
@@ -132,7 +132,6 @@ export function Tabla({
   const limpiar = () => {
     setQ("");
     setPuestos({});
-    setCuantas(porPagina);
     anotar({ q: "", hasta: "", ...Object.fromEntries(filtros.map((f) => [f.clave, ""])) });
   };
   const ordenar = (c: ColumnaTabla) => {
@@ -142,12 +141,7 @@ export function Tabla({
     anotar({ orden: `${c.clave}:${direccion}` });
   };
 
-  /** Cuántas se ven va en la dirección: al volver de una ficha se sigue por donde se iba. */
-  const verMas = () => {
-    const n = cuantas + porPagina;
-    setCuantas(n);
-    anotar({ hasta: String(n) });
-  };
+  const verMas = () => anotar({ hasta: String(cuantas + porPagina) });
 
   return (
     <div className="u-tabla-todo" data-patty={dataPatty}>
@@ -166,7 +160,6 @@ export function Tabla({
                 data-patty={buscarPatty}
                 onChange={(e) => {
                   setQ(e.target.value);
-                  setCuantas(porPagina);
                   anotar({ q: e.target.value.trim(), hasta: "" });
                 }}
               />
@@ -181,7 +174,6 @@ export function Tabla({
               value={puestos[f.clave] ?? ""}
               onChange={(e) => {
                 setPuestos((x) => ({ ...x, [f.clave]: e.target.value }));
-                setCuantas(porPagina);
                 anotar({ [f.clave]: e.target.value, hasta: "" });
               }}
             >

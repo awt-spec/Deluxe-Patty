@@ -23,15 +23,25 @@ export function Anuncio({ id, dataPatty }: { id?: string; dataPatty?: string }) 
             <Chip tono={a.estado.tono} punto>
               {a.estado.nombre}
             </Chip>
-            <span className="u-casa-tono" data-tono={a.vence.tono ?? undefined}>
-              {a.vence.texto}
-            </span>
+            {/* Uno sin publicar o en pausa no tiene fecha que contar: lo dice su estado. */}
+            {a.vence.texto !== a.estado.nombre && !a.porPublicar && (
+              <span className="u-casa-tono" data-tono={a.vence.tono ?? undefined}>
+                {a.vence.texto}
+              </span>
+            )}
+            {a.publicado && <span className="u-suave">{a.publicado}</span>}
           </p>
-          <Datos columnas={2}>
-            <Dato nombre="Escribieron por él">{total === 0 ? "Nadie todavía" : total === 1 ? "1 persona" : `${total} personas`}</Dato>
-            <Dato nombre="En los últimos 30 días">{dias30}</Dato>
-          </Datos>
-          <p className="u-suave">Solo cuenta quien escribió por el enlace de WhatsApp del anuncio.</p>
+          {a.porPublicar ? (
+            <p className="u-casa-texto">Ya tiene el título y la descripción. Falta publicarlo: ese paso lo das tú en Encuentra24.</p>
+          ) : (
+            <>
+              <Datos columnas={2}>
+                <Dato nombre="Escribieron por él">{total === 0 ? "Nadie todavía" : total === 1 ? "1 persona" : `${total} personas`}</Dato>
+                <Dato nombre="En los últimos 30 días">{dias30}</Dato>
+              </Datos>
+              <p className="u-suave">Solo cuenta quien escribió por el enlace de WhatsApp del anuncio.</p>
+            </>
+          )}
           {a.principal && (
             <div className="u-casa-botones">
               <BotonAnuncio accion={a.principal} anuncio={a.abierto} tipo={a.vence.tono ? "primario" : "suave"} chico dataPatty={dataPatty} />

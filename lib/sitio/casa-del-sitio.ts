@@ -71,7 +71,7 @@ export const CAMPOS_DEL_SITIO = {
   provincia: "la provincia",
   canton: "el cantón",
   distrito: "el distrito",
-  habitaciones: "las habitaciones",
+  habitaciones: "los cuartos",
   banos: "los baños",
   m2_construccion: "los m² de construcción",
   m2_terreno: "los m² de terreno",

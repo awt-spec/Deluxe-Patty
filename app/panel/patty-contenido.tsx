@@ -226,6 +226,10 @@ function cargarMermaid(): Promise<Mermaid> {
     });
     return m;
   });
+  // Si no bajó (sin conexión), el diagrama que siga lo pide otra vez.
+  mermaidListo.catch(() => {
+    mermaidListo = null;
+  });
   return mermaidListo;
 }
 

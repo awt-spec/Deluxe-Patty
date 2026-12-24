@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { direccionDeLista } from "@/app/panel/conversaciones/lista-reglas";
 import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/crm/propuestas";
+import { cuantosSon, type AvisoPanel } from "@/lib/panel/atencion-reglas";
 import type { Chat } from "@/lib/panel/chat";
 import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
-import { abrirEnFila, altoDeCaja, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, loDeAntes, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, altoDeCaja, anclaDeCasa, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, loDeAntes, loQueSigue, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { contadoresDe } from "@/lib/panel/secciones";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
 const AHORA = new Date("2026-12-23T17:00:00Z");
@@ -45,6 +47,10 @@ describe("qué pestaña se abre", () => {
     expect(vistaDe({ ver: "respuestas" }, { respuestas: 0, casas: 3 })).toBe("respuestas");
   });
   it("la dirección de siempre (#casas-para-clientes) lleva a las casas", () => expect(vistaDe({ ancla: "#casas-para-clientes" }, hay)).toBe("casas"));
+  it("también la de una sola casa, la que enlaza Inicio", () => {
+    expect(vistaDe({ ancla: `#${anclaDeCasa("0b5a27bb")}` }, hay)).toBe("casas");
+    expect(vistaDe({ ancla: "#casado" }, hay)).toBe("respuestas");
+  });
   it("con ?chat= abre a esa persona, aunque ya no espere nada", () => expect(vistaDe({ chat: "x" }, { respuestas: 0, casas: 3 })).toBe("respuestas"));
   it("sin pedir nada: primero quien espera; si nadie espera, las casas", () => {
     expect(vistaDe({}, hay)).toBe("respuestas");
@@ -52,6 +58,26 @@ describe("qué pestaña se abre", () => {
     expect(vistaDe({}, { respuestas: 0, casas: 0 })).toBe("respuestas");
   });
   it("una pestaña que no existe no rompe nada", () => expect(vistaDe({ ver: "otra" }, hay)).toBe("respuestas"));
+});
+
+describe("lo que sigue cuando ya no queda nadie por revisar", () => {
+  const aviso = (tipo: AvisoPanel["tipo"], urgencia: AvisoPanel["urgencia"], cuantos?: number): AvisoPanel => ({ clave: `${tipo}-${urgencia}`, tipo, urgencia, titulo: tipo, href: "/panel", accion: "Ver", ...(cuantos ? { cuantos } : {}) });
+  const avisos = [
+    aviso("hablar", "ya"),
+    aviso("sin_contestar", "ya"),
+    aviso("respuesta", "ya"),
+    aviso("visita_hoy", "hoy"),
+    aviso("visita_sin_confirmar", "hoy"),
+    aviso("seguimiento", "hoy", 12),
+    aviso("visita_sin_resultado", "pronto", 3),
+  ];
+  it("ni los que esperan, que van arriba, ni las visitas de hoy ya confirmadas, que no piden nada", () =>
+    expect(loQueSigue(avisos).map((a) => a.tipo)).toEqual(["visita_sin_confirmar", "seguimiento", "visita_sin_resultado"]));
+  it("lo de hoy cuenta igual que la campana y el menú", () => {
+    const deHoy = loQueSigue(avisos).filter((a) => a.urgencia === "hoy");
+    // La campana suma además a los que esperan.
+    expect(cuantosSon(deHoy) + 3).toBe(contadoresDe(avisos).avisos?.n);
+  });
 });
 
 describe("quién sigue al resolver uno", () => {

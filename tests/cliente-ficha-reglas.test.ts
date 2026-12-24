@@ -9,6 +9,8 @@ import { pedirRecomendado, queSigue } from "@/app/panel/clientes/[id]/reglas/sig
 import { repartirVisitas, visitasSuyas } from "@/app/panel/clientes/[id]/reglas/visitas";
 import { etiquetaHorario } from "@/lib/agenda/formato";
 import type { Cliente, FilaVisita } from "@/lib/crm/cartera";
+import { ORIGENES } from "@/lib/crm/datos-cliente";
+import { nombreOrigen } from "@/lib/panel/resultados-reglas";
 
 const ZONA = "America/Costa_Rica";
 /** Miércoles 23 de diciembre de 2026, 1:00 p. m. */
@@ -297,6 +299,11 @@ describe("resumen", () => {
     expect(comoLlego("anuncio", false).corto).toBe("Encuentra24");
     expect(comoLlego("whatsapp", vinoDelSitio([{ texto: "Pidió la visita desde el sitio web" }])).frase).toBe("Llegó desde tu sitio web");
     expect(comoLlego("referido", true).corto).toBe("Recomendado");
+  });
+
+  it("de dónde vino se dice igual en su ficha, en la lista y en los cierres; por teléfono no es «en persona»", () => {
+    for (const { valor } of ORIGENES) expect([valor, nombreOrigen({ origen: valor })]).toEqual([valor, comoLlego(valor, false).corto]);
+    expect(comoLlego("otro", false)).toEqual({ corto: "Llamada o en persona", frase: "Te llamó o se conocieron" });
   });
 
   it("el interés siempre dice por qué, también el de quien no ha hecho nada", () => {

@@ -143,6 +143,8 @@ export async function ponerRespuesta(db: SupabaseClient, corredorId: string, d: 
   const tema = d.tema || propia.tema;
   if (datoDelDueno(tema, d.respuesta)) return { que: "dato_del_dueno" };
   if (propia.estado === "activo" && propia.tema === tema && propia.respuesta === d.respuesta) return { que: "igual" };
+  // Se abrió como pregunta y mientras tanto ya se contestó (en el teléfono o en otra pestaña): esa respuesta no se pisa sin preguntar.
+  if (!d.tema && !d.cambiar && propia.estado === "activo" && !mismaRespuesta(propia.respuesta, d.respuesta)) return { que: "ya_sabe", tema: propia.tema, respuesta: propia.respuesta ?? "" };
   const otras = (await delMismoTema(db, corredorId, tema)).filter((f) => f.id !== propia.id);
   const choca = otras.find((f) => f.estado === "activo" && !mismaRespuesta(f.respuesta, d.respuesta));
   if (choca && !d.cambiar) return { que: "ya_sabe", tema: choca.tema, respuesta: choca.respuesta ?? "" };

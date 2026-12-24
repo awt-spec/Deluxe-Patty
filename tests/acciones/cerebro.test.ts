@@ -161,6 +161,8 @@ describe("Olvidar, volver a usar y deshacer", () => {
 describe("¿Dónde queda esta casa?", () => {
   const PREGUNTA = "80000000-0000-4000-8000-000000000009";
   beforeEach(() => {
+    // Lo que hace falta para «Deshacer» sale firmado con la clave del backend.
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "clave de mentira para la prueba");
     const t = estado.sesion!.supabase.tablas;
     const casa = { codigo: "DP-000001", titulo: "Villa", zona: null, provincia: null, canton: null, distrito: null };
     t.propiedades = [
@@ -168,6 +170,7 @@ describe("¿Dónde queda esta casa?", () => {
       { id: ID.casaAjena, corredor_id: ID.otro, ...casa },
     ];
     t.conocimiento!.push({ id: PREGUNTA, corredor_id: ID.deluxe, tema: "Ubicación DP-000001: ¿dónde queda «Villa»? El sitio dice «nada».", respuesta: null, estado: "pendiente", updated_at: ANTES });
+    return () => vi.unstubAllEnvs();
   });
 
   it("guarda la zona en la casa y la pregunta queda contestada; con «Deshacer», vuelve a estar entre las preguntas", async () => {

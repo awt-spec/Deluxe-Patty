@@ -17,6 +17,7 @@ import {
   opcionesDeCliente,
   primerNombre,
   queDecir,
+  textoDeGuardar,
   sinPartir,
   yaTieneVisita,
   type CasaParaElegir,
@@ -177,6 +178,12 @@ describe("Avisarle al cliente", () => {
 
   it("F7: «le confirmo» solo si ya dijo que sí; al mover, siempre que se movió", () => {
     expect([queDecir(false, false), queDecir(false, true), queDecir(true, false), queDecir(true, true)]).toEqual(["proponer", "agendar_confirmada", "mover", "mover"]);
+  });
+  it("el botón dice si hay una duda y si al cliente le llega un mensaje: después de avisarle ya no se deshace", () => {
+    const dice = (conDudas: boolean, leAviso: boolean, corto = false) => textoDeGuardar("Agendar", { conDudas, leAviso, corto });
+    expect([dice(false, false), dice(false, true), dice(true, false), dice(true, true)]).toEqual(["Agendar", "Agendar y avisarle", "Agendar igual", "Agendar igual y avisarle"]);
+    expect([dice(false, true, true), dice(true, true, true)]).toEqual(["Agendar y avisar", "Agendar igual y avisar"]);
+    expect(textoDeGuardar("Moverla", { conDudas: true, leAviso: true })).toBe("Moverla igual y avisarle");
   });
 });
 

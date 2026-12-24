@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comoVa, fraseDeLaRonda, quienSigue, type Hechos } from "../app/panel/clientes/llamadas/reglas";
+import { comoVa, fraseDeLaRonda, porDondeIba, quienSigue, type Hechos } from "../app/panel/clientes/llamadas/reglas";
 
 const COLA = ["a", "b", "c", "d"];
 
@@ -21,6 +21,15 @@ describe("a quién le toca", () => {
   it("si solo queda ese, no hay a quién pasar", () => {
     expect(quienSigue(COLA, { a: "no", b: "no", c: "no", d: "salto" }, "d")).toBeNull();
     expect(quienSigue(["a"], {}, "a")).toBeNull();
+  });
+});
+
+describe("al volver de una ficha o de un chat", () => {
+  it("sigue en quien iba; si a ese ya se le anotó algo, en el primero que falta", () => {
+    expect(porDondeIba(COLA, "c")).toBe("c");
+    expect(porDondeIba(COLA, "z")).toBe("a");
+    expect(porDondeIba(COLA, null)).toBe("a");
+    expect(porDondeIba([], "c")).toBeNull();
   });
 });
 

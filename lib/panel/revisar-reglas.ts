@@ -5,7 +5,7 @@ import { resumenBusca, type Etapa } from "../crm/perfil";
 import type { CasaPropuesta, ClientePropuesta } from "../crm/propuestas";
 import { precio, textoBanos } from "../formato";
 import { esObjeto } from "./almacen";
-import { haceDias } from "./atencion-reglas";
+import { haceDias, tareasDe, type AvisoPanel } from "./atencion-reglas";
 import type { Chat, MensajeChat, PropuestaChat } from "./chat";
 import { enUnaLinea } from "./chat-reglas";
 import { paraBuscar } from "./formato-panel";
@@ -18,16 +18,21 @@ export type VistaRevisar = "respuestas" | "casas";
 
 /** La dirección de siempre para llegar a las casas (Inicio y los avisos enlazan ahí). */
 export const ANCLA_CASAS = "casas-para-clientes";
+/** Una sola de esas casas: `/panel/revisar?ver=casas#casa-<id>`. */
+export const anclaDeCasa = (id: string) => `casa-${id}`;
 /** Los que esperan y todavía no tienen respuesta lista se atienden en Chats. */
 export const CHATS_QUE_ESPERAN = "/panel/conversaciones?ver=esperan";
 
 /** La pestaña que se pide; si no se pide ninguna, la que tiene algo que hacer: primero las respuestas, porque alguien espera. */
 export function vistaDe(pedido: { ver?: string | null; chat?: string | null; ancla?: string | null }, hay: { respuestas: number; casas: number }): VistaRevisar {
   if (pedido.ver === "respuestas" || pedido.ver === "casas") return pedido.ver;
-  if (pedido.ancla === `#${ANCLA_CASAS}`) return "casas";
+  if (pedido.ancla === `#${ANCLA_CASAS}` || pedido.ancla?.startsWith(`#${anclaDeCasa("")}`)) return "casas";
   if (pedido.chat) return "respuestas";
   return hay.respuestas === 0 && hay.casas > 0 ? "casas" : "respuestas";
 }
+
+/** Lo que hay que hacer cuando ya no queda nadie por revisar: lo mismo que cuentan Inicio y la campana, sin los que esperan (van arriba). */
+export const loQueSigue = (avisos: AvisoPanel[]): AvisoPanel[] => tareasDe(avisos).filter((a) => a.urgencia !== "ya");
 
 /**
  * A quién se pasa cuando `ido` sale de la fila: el que le seguía y, si era el último, el de antes. `antes` y `ahora` son la fila en

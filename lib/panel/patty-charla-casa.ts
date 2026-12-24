@@ -187,11 +187,19 @@ export function casaDeCharla({ puertas, estado, poner, agregar, trabajar, cortar
     ponerCasa(seguida());
   }
 
-  /** La quita sin decir nada (para empezar otra). */
+  /** La quita para empezar otra. Al recuperarla vuelve en pausa, y la que se había empezado se deja. */
   function soltar() {
+    const casa = estado().casa;
+    if (!casa) return;
     if (estado().ocupada?.que === "casa") cortar();
-    puertas.fotos.sacar();
+    const fotos = puertas.fotos.sacar();
     ponerCasa(null);
+    puertas.avisar("Dejaste la otra casa a medias.", () => {
+      if (estado().ocupada?.que === "casa") cortar();
+      puertas.fotos.sacar();
+      if (fotos.length) puertas.fotos.anotar(fotos);
+      ponerCasa({ ...casa, pausada: true });
+    });
   }
 
   function dejar() {
@@ -220,7 +228,9 @@ export function casaDeCharla({ puertas, estado, poner, agregar, trabajar, cortar
       try {
         r = await puertas.guardarCasa(ficha);
       } catch (e) {
-        if (clasificarFalla(e, { enLinea: puertas.enLinea() }) === "sesion") throw e;
+        const falla = clasificarFalla(e, { enLinea: puertas.enLinea() });
+        // No llegó a guardarla.
+        if (falla === "sesion" || falla === "vieja") throw e;
         // Se cortó a medio camino y pudo quedar guardada: repetirlo a ciegas la dejaría dos veces.
         return {
           texto: "Se cortó mientras la guardaba y no sé si quedó. Míralo en Mis casas antes de guardarla otra vez.",
@@ -243,17 +253,25 @@ export function casaDeCharla({ puertas, estado, poner, agregar, trabajar, cortar
     });
   }
 
-  /** La publica en el sitio web. Ya está guardada con sus fotos: si el sitio falla, no se pierde nada y se puede repetir. */
-  async function alSitio(casaId: string, textos: Record<string, unknown>, conversacion?: string | null): Promise<FallaTarea | null> {
+  /**
+   * La publica en el sitio web. Ya está guardada con sus fotos: si el sitio falla, no se pierde nada y se puede repetir. Repetirla es el
+   * mismo `envio`: si la primera vez sí llegó y lo que se cortó fue la respuesta, no queda dos veces en el sitio.
+   */
+  async function alSitio(casaId: string, textos: Record<string, unknown>, conversacion?: string | null, envio: string = crypto.randomUUID()): Promise<FallaTarea | null> {
     const repetir = () => {
-      if (!estado().ocupada) void trabajar("guardar", () => alSitio(casaId, textos, conversacion));
+      if (!estado().ocupada) void trabajar("guardar", () => alSitio(casaId, textos, conversacion, envio));
     };
     let p: Awaited<ReturnType<typeof puertas.publicarCasa>>;
     try {
-      p = await puertas.publicarCasa({ casaId, textos, envio: crypto.randomUUID() });
+      p = await puertas.publicarCasa({ casaId, textos, envio });
     } catch (e) {
       if (clasificarFalla(e, { enLinea: puertas.enLinea() }) === "sesion") throw e;
       return { texto: "La casa quedó guardada, pero no pude publicarla en el sitio ahora.", repetir };
+    }
+    if (!p.ok && p.yaVa) {
+      decir(p.motivo, {}, conversacion);
+      puertas.refrescar();
+      return null;
     }
     if (!p.ok) return { texto: `La casa quedó guardada, pero no se publicó en el sitio: ${p.motivo}`, repetir };
     if (p.demo) {

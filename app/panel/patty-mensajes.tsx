@@ -313,13 +313,18 @@ export function LoQueFallo({ falla }: { falla: FallaPatty }) {
     <div className="u-patty-falla u-patty-ancho">
       <Nota tono={falla.suave ? undefined : "rojo"} rol={falla.suave ? "status" : "alert"}>
         {falla.texto}
-        {(reintentar || enlace || falla.sesion) && (
+        {(reintentar || enlace || falla.sesion || falla.recargar) && (
           <span className="u-patty-falla-botones">
             {falla.sesion && (
               // Recarga completa: hay que volver a entrar.
               <a className="u-boton" data-tamano="chico" href={`/entrar?aviso=sesion&volver=${aqui}`}>
                 Entrar de nuevo
               </a>
+            )}
+            {falla.recargar && (
+              <button type="button" className="u-boton" data-tamano="chico" onClick={() => window.location.reload()}>
+                Recargar
+              </button>
             )}
             {reintentar && (
               <button type="button" className="u-boton" data-tamano="chico" onClick={reintentar}>

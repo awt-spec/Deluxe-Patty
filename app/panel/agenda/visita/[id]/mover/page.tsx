@@ -4,7 +4,6 @@ import { activa } from "@/lib/agenda/estado-visita";
 import { duracionTexto, horaCorta } from "@/lib/agenda/formato";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
-import { leerVisita } from "@/lib/panel/agenda-datos";
 import { diaDe, tituloDeDia } from "@/lib/panel/agenda-vista";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { nuevoEnvio } from "@/lib/panel/una-vez";
@@ -13,21 +12,25 @@ import { comoAvisar, enTitulo, primerNombre } from "@/lib/panel/visita-reglas";
 import { IconoAgenda } from "../../../../iconos";
 import { BotonEnlace, Cabecera, Pagina, Tarjeta, Vacio } from "../../../../ui/piezas";
 import { claveDeHoras } from "../../duraciones";
+import { pestanaDe, visitaDe } from "../../leer";
 import "../../agendar.css";
 import { Mover } from "./mover";
 
 // Mover una visita: con quién y qué casa no cambian; se elige la hora nueva, se ve cómo queda ese día y qué le llega al cliente.
 
-export const metadata: Metadata = { title: "Mover la visita" };
+interface Props {
+  params: Promise<{ id: string }>;
+}
 
-export default async function MoverVisita({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const { supabase, corredor } = await sesionConCorredor();
-  const ahora = new Date();
-  const leida = await leerVisita(supabase, corredor, id, ahora);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: await pestanaDe((await params).id, "Mover la visita de") };
+}
+
+export default async function MoverVisita({ params }: Props) {
+  const leida = await visitaDe((await params).id);
   if (!leida) notFound();
-  const v = leida.visita;
+  const { visita: v, ahora } = leida;
+  const { corredor } = await sesionConCorredor();
   const zona = corredor.zona_horaria;
   const [inicio, fin] = [new Date(v.inicio), new Date(v.fin)];
   const minutos = Math.round((fin.getTime() - inicio.getTime()) / 60_000);

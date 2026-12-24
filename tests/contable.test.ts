@@ -96,7 +96,7 @@ describe("liquidacionCierre", () => {
     expect(l.filas[3].detalle).toBe("un mes de renta");
     expect(l.alquiler).toBe(true);
     const media = liquidacionCierre({ precioFinal: 2_000, moneda: "USD", comision: 1_000, comisionPct: 5, operacion: "alquiler" });
-    expect(media.filas.find((f) => f.concepto === "Tu comisión")!.detalle).toBe("0,5 meses de renta");
+    expect(media.filas.find((f) => f.concepto === "Tu comisión")!.detalle).toBe("medio mes de renta");
   });
 
   it("comisión sin anotar (null): se estima como al guardar el cierre y se dice que es estimada", () => {

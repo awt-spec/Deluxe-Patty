@@ -6,7 +6,7 @@ import { mensajeVisita } from "@/lib/agenda/mensaje-visita";
 import { instanteLocal } from "@/lib/agenda/tiempo";
 import { normalizarTelefono } from "@/lib/panel/formularios";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import { comoAvisar, primerNombre, queDecir, type CasaParaElegir, type ClienteParaElegir, type VisitaPorDelante } from "@/lib/panel/visita-reglas";
+import { comoAvisar, primerNombre, queDecir, textoDeGuardar, type CasaParaElegir, type ClienteParaElegir, type VisitaPorDelante } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../boton-enviar";
 import { CampoArea, CampoFichas } from "../../ui/campos";
 import { Formulario } from "../../ui/formulario";
@@ -14,7 +14,7 @@ import { AccionesFijas, Columna, Rejilla, Tarjeta } from "../../ui/piezas";
 import { agendarVisita, deshacerVisita } from "../acciones";
 import { AvisoAlCliente } from "../visita/aviso-al-cliente";
 import { Cuando, type HorasIniciales } from "../visita/cuando";
-import { ComoQueda, useDiaPrevisto } from "../visita/dia";
+import { ComoQueda, DudasEnLaBarra, useDiaPrevisto } from "../visita/dia";
 import { ElegirCasa } from "../visita/elegir-casa";
 import { ElegirCliente } from "./elegir-cliente";
 
@@ -86,8 +86,8 @@ export function Agendar({
   const mensaje = inicio && mensajeVisita(queDecir(false, dijoQueSi), { inicio, casa: suCasa?.titulo ?? null, zona, quien: contacto });
   const leAviso = avisar && como?.puede === true;
   // Lo que se iba a preguntar al guardar ya está a la vista: un toque alcanza.
-  const conDudas = dia_.alDia && !!dia_.dia?.dudas.length && !dia_.dia.problema;
-  const boton = conDudas ? "Agendar igual" : leAviso ? "Agendar y avisarle" : "Agendar";
+  const dudas = dia_.alDia && !dia_.dia?.problema ? (dia_.dia?.dudas ?? []) : [];
+  const conDudas = dudas.length > 0;
   // En la barra del teléfono cabe poco: solo lo primero que falta y el día corto, para que nunca se corte.
   const falta = quien ? "Falta la hora" : "Falta con quién";
   const [diaCorto, horaElegida] = inicio ? etiquetaCorta(inicio, zona).split(" · ") : [];
@@ -172,24 +172,23 @@ export function Agendar({
             alDecirQueSi={setDijoQueSi}
           />
           <div className="u-solo-pc">
-            <BotonEnviar texto={boton} pendiente="Agendando…" tipo="primario" ancho="todo" />
+            <BotonEnviar texto={textoDeGuardar("Agendar", { conDudas, leAviso })} pendiente="Agendando…" tipo="primario" ancho="todo" />
           </div>
         </Columna>
       </Rejilla>
       <AccionesFijas etiqueta="Agendar">
+        {conDudas && <DudasEnLaBarra dudas={dudas} />}
         <p className="u-visita-armar-resumen">
           {inicio && quien ? (
             <>
               <strong>{diaCorto}</strong>
-              <span className="u-suave">
-                {horaElegida} · {duracionTexto(minutos)}
-              </span>
+              <span className="u-suave">{conDudas && leAviso ? horaElegida : `${horaElegida} · ${duracionTexto(minutos)}`}</span>
             </>
           ) : (
             <span className="u-suave">{falta}</span>
           )}
         </p>
-        <BotonEnviar texto={leAviso && !conDudas ? "Agendar y avisar" : boton} pendiente="Agendando…" tipo="primario" />
+        <BotonEnviar texto={textoDeGuardar("Agendar", { conDudas, leAviso, corto: true })} pendiente="Agendando…" tipo="primario" />
       </AccionesFijas>
     </Formulario>
   );

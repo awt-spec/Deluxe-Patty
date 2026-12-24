@@ -96,6 +96,7 @@
   min-height: 44px;
   padding: 11px 14px;
   border-radius: var(--u-radio-chico);
+  white-space: nowrap;
 }
 /* Una raya entre días: sin ella, el guion de un día sin visitas parecía del siguiente. Junto al elegido ya separa su borde. */
 .u-agenda-tira-dia:not([aria-current]) + .u-agenda-tira-dia:not([aria-current])::before {
@@ -120,7 +121,6 @@
   font-size: var(--u-letra-mini);
   font-weight: 600;
   color: var(--u-tinta-2);
-  white-space: nowrap;
 }
 .u-agenda-tira-cuantas[data-cero] {
   font-weight: 400;
@@ -129,6 +129,26 @@
 @container agenda-tira (max-width: 1040px) {
   .u-agenda-tira-cuantas > span {
     display: none;
+  }
+}
+/* Donde no caben en un renglón (el teléfono, o una ventana angosta con el menú abierto), cada día en su columna: ahí no hace falta la raya. */
+@container agenda-tira (max-width: 699px) {
+  .u-agenda-tira-dia {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    min-height: 58px;
+    padding: 4px 0;
+    line-height: 1.3;
+  }
+  .u-agenda-tira-dia::before {
+    display: none;
+  }
+  .u-agenda-tira-corto {
+    font-size: var(--u-letra-mini);
+  }
+  .u-agenda-tira-cuantas {
+    margin-left: 0;
   }
 }
 .u-agenda-tira-dia[data-paso] > .u-agenda-tira-numero {
@@ -216,6 +236,7 @@
 .u-agenda-dura {
   font-size: var(--u-letra-mini);
   color: var(--u-tinta-3);
+  white-space: nowrap;
 }
 .u-agenda-visita-cuerpo {
   grid-column: 3;
@@ -1200,24 +1221,6 @@
   }
   .u-agenda-tira {
     gap: 2px;
-  }
-  .u-agenda-tira-dia {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 0;
-    min-height: 58px;
-    padding: 4px 0;
-    line-height: 1.3;
-  }
-  /* Cada día en su columna, centrado: no hace falta la raya. */
-  .u-agenda-tira-dia::before {
-    display: none;
-  }
-  .u-agenda-tira-corto {
-    font-size: var(--u-letra-mini);
-  }
-  .u-agenda-tira-cuantas {
-    margin-left: 0;
   }
 
   /* Una columna: la ruta, la pregunta de mañana, lo que falta anotar, los ratos libres y lo apartado. */

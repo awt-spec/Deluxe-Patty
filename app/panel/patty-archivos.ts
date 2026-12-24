@@ -2,6 +2,7 @@ import { MAX_ARCHIVOS_PATTY, MAX_BASE64_PATTY, MAX_BYTES_PATTY, TEXTO_MAX_PATTY 
 import type { ArchivoListo } from "@/lib/panel/patty-charla";
 import { nuevoId } from "@/lib/panel/patty-conversaciones";
 import { leerDocumento } from "./patty-acciones";
+import { porQueFallo } from "./patty-falla";
 
 // Los archivos que se le mandan a la asistente, preparados en el teléfono: las fotos se achican, un video se vuelve unos
 // cuantos cuadros (no se manda el video) y Word, Excel o texto se leen en el servidor. Nada de esto queda guardado.
@@ -152,8 +153,8 @@ async function preparar(archivo: File, cupo: number): Promise<ArchivoListo[] | s
     try {
       const r = await leerDocumento(fd);
       return r.ok ? [{ id: nuevoId(), tipo: "texto", nombre: r.nombre, mediaType: "text/plain", datos: r.texto, tamano: r.texto.length }] : r.motivo;
-    } catch {
-      return "No pude leer uno de los archivos.";
+    } catch (e) {
+      return porQueFallo(e, `No pude leer "${nombre}". Revisa la conexión y vuelve a adjuntarlo.`);
     }
   }
   return "Puedo leer fotos, videos cortos, PDF, Word (.docx), Excel (.xlsx) y texto (.txt, .csv).";

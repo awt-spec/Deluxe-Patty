@@ -152,19 +152,16 @@ export async function cerrarVenta(f: FormData): Promise<Resultado> {
     if (!hecho) return mal(NO_SE_GUARDO);
     if (plan.tipo !== "igual") await anotarEn(c, hecho, "cierre", plan.historia);
     const cancelar = marcado(f, "cancelar_visitas");
-    return listo(
-      c,
-      hecho,
-      juntar(
-        plan.aviso,
-        cliente.seguimiento_fecha && columnas.seguimiento_fecha === null && "Quité su recordatorio.",
-        // «Te lo recuerdo» no dice qué: aquí no se acaba de escribir la nota.
-        proximo && (nota.valor ? avisoRecordatorio(proximo, c.hoy) : `El ${nombreDelDia(proximo, c.hoy)} te recuerdo pedirle que te recomiende.`),
-        marcado(f, "casa_cerrada") && casa && (await marcarCasa(c, hecho, casa, casa.operacion === "alquiler" ? "alquilada" : "vendida")),
-        anterior?.id !== casa?.id && avisoCasaSigue(anterior),
-        (plan.tipo === "nuevo" || cancelar) && (await visitasAlTerminar(c, hecho, { cancelar, casa: casa?.id ?? null })),
-      ),
+    const ademas = juntar(
+      cliente.seguimiento_fecha && columnas.seguimiento_fecha === null && "Quité su recordatorio.",
+      // «Te lo recuerdo» no dice qué: aquí no se acaba de escribir la nota.
+      proximo && (nota.valor ? avisoRecordatorio(proximo, c.hoy) : `El ${nombreDelDia(proximo, c.hoy)} te recuerdo pedirle que te recomiende.`),
+      marcado(f, "casa_cerrada") && casa && (await marcarCasa(c, hecho, casa, casa.operacion === "alquiler" ? "alquilada" : "vendida")),
+      anterior?.id !== casa?.id && avisoCasaSigue(anterior),
+      (plan.tipo === "nuevo" || cancelar) && (await visitasAlTerminar(c, hecho, { cancelar, casa: casa?.id ?? null })),
     );
+    // Si solo se marcó la casa, que el cierre ya estaba así no viene al caso.
+    return listo(c, hecho, juntar(plan.tipo === "igual" && ademas ? "Listo." : plan.aviso, ademas));
   });
 }
 

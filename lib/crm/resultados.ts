@@ -5,6 +5,7 @@ import { listaComparable } from "./cierre";
 import { redondear } from "./contable";
 import { monedaDe, sumar, type Moneda, type Montos } from "./dinero";
 import { delMes, ultimosMeses } from "./ganado";
+import { DE_DONDE_VINO } from "./perfil";
 
 // "Resultados": lo ganado, lo que puede entrar, hasta dónde llegan los clientes, de dónde vienen y por qué se pierden. Sale de la
 // misma cartera y de las mismas funciones que Inicio y Clientes, para que ningún número cambie de una pantalla a otra. Dólares y
@@ -54,15 +55,13 @@ export const PASOS = ["llego", "vio", "negocio", "cerro"] as const;
 export type PasoLogrado = (typeof PASOS)[number];
 const NOMBRE_PASO: Record<PasoLogrado, string> = { llego: "Llegaron", vio: "Vieron una casa", negocio: "Negociaron", cerro: "Cerraron" };
 
-/** `sitio` no lo guarda la base: sirve si quien llama separa a los que llegaron por el sitio web. */
+/** Los de cada origen, juntos. `sitio` no lo guarda la base: sirve si quien llama separa a los que llegaron por el sitio web. */
 export const NOMBRE_ORIGEN: Record<string, string> = {
-  anuncio: "Encuentra24",
+  ...DE_DONDE_VINO,
   sitio: "Tu sitio web",
+  // De un anuncio también se escribe por WhatsApp.
   whatsapp: "WhatsApp directo",
   referido: "Recomendados",
-  correo: "Correo",
-  busqueda: "Búsqueda de dueños",
-  otro: "Otro medio",
 };
 
 /** Con menos anotados, el motivo más repetido es casualidad. */

@@ -3,7 +3,7 @@ import { NIVEL_INTERES } from "@/lib/crm/lista-clientes";
 import { montoClaro } from "@/lib/crm/contable";
 import { monedaDe } from "@/lib/crm/dinero";
 import type { Busca } from "@/lib/crm/perfil";
-import { encaja } from "@/lib/crm/perfil";
+import { DE_DONDE_VINO, encaja } from "@/lib/crm/perfil";
 import { contraLista } from "@/lib/panel/inicio-reglas";
 import { buscaCuartos } from "../opciones";
 import type { CasaCompleta, FilaChat } from "./filas";
@@ -11,21 +11,24 @@ import { corto } from "./palabras";
 
 // Lo que se dice de un cliente de una mirada: de dónde llegó, qué quiere, qué falta saber y qué repasar antes de llamarlo. Puro.
 
-/** Las mismas palabras de la lista de Clientes. */
-const ORIGEN: Record<string, { corto: string; frase: string }> = {
-  referido: { corto: "Recomendado", frase: "Llegó recomendado" },
-  whatsapp: { corto: "WhatsApp", frase: "Llegó por WhatsApp" },
-  anuncio: { corto: "Encuentra24", frase: "Llegó por Encuentra24" },
-  correo: { corto: "Correo", frase: "Llegó por correo" },
-  busqueda: { corto: "Búsqueda de dueños", frase: "Llegó de la búsqueda de dueños" },
-  otro: { corto: "En persona", frase: "Llegó en persona" },
+const LLEGO: Record<string, string> = {
+  referido: "Llegó recomendado",
+  whatsapp: "Llegó por WhatsApp",
+  anuncio: "Llegó por Encuentra24",
+  correo: "Llegó por correo",
+  busqueda: "Llegó de la búsqueda de dueños",
+  otro: "Te llamó o se conocieron",
 };
 const DEL_SITIO = { corto: "Tu sitio web", frase: "Llegó desde tu sitio web" };
 const SIN_ORIGEN = { corto: "No se sabe de dónde llegó", frase: "Llegó" };
 
 /** El sitio web no tiene un origen propio en la base: se sabe porque pidió allá su visita. */
 export const vinoDelSitio = (actividades: { texto: string }[]): boolean => actividades.some((a) => /desde el sitio web/iu.test(a.texto));
-export const comoLlego = (origen: string | null, delSitio: boolean) => (delSitio && (origen === "whatsapp" || !origen) ? DEL_SITIO : (ORIGEN[origen ?? ""] ?? SIN_ORIGEN));
+export function comoLlego(origen: string | null, delSitio: boolean): { corto: string; frase: string } {
+  if (delSitio && (origen === "whatsapp" || !origen)) return DEL_SITIO;
+  const corto = DE_DONDE_VINO[origen ?? ""];
+  return corto ? { corto, frase: LLEGO[origen!] ?? "Llegó" } : SIN_ORIGEN;
+}
 
 export const TONO_INTERES = { caliente: "verde", tibio: "ambar", frio: "gris" } as const;
 /** Sin razones es que todavía no ha hecho nada: también se dice, o «ver por qué» abriría una lista vacía. */

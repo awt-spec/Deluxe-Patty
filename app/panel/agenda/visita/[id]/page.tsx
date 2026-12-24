@@ -6,7 +6,7 @@ import { destino } from "@/lib/agenda/mapas";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
-import { leerVisita, type VisitaAgenda } from "@/lib/panel/agenda-datos";
+import type { VisitaAgenda } from "@/lib/panel/agenda-datos";
 import { camino, diaDe, enlaceAgenda, estadoDeVisita, plantones, tituloDeDia } from "@/lib/panel/agenda-vista";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { leerPreparacion } from "@/lib/panel/preparar-visita";
@@ -16,6 +16,7 @@ import { avisarleDe, comoSeLlama, enTitulo, momentoDe, primerNombre, sinPartir }
 import { IconoAlerta, IconoReloj } from "../../../iconos";
 import { AccionesFijas, BotonEnlace, Cabecera, Chip, Columna, Enlace, Pagina, Rejilla, Tarjeta } from "../../../ui/piezas";
 import { ComoTeFue } from "../../como-te-fue";
+import { ES_ID, pestanaDe, visitaDe } from "../leer";
 import { AnotarAlLlegar, CambiarCasa, ComoLlegar, ConfirmarVisita, MasDeLaVisita, NotaDeLaVisita, RecuperarVisita } from "../piezas";
 import { ComoSalio, ConQuien, Contactar, LoQueYaVio, LoUltimo, LoUltimoQuePaso, PlanB, QueCasa, quienLaVe } from "./partes";
 import "../visita.css";
@@ -23,18 +24,22 @@ import "../visita.css";
 // La hoja para prepararse antes de una visita, casi siempre desde el teléfono y en el carro: a qué hora salir, con quién, qué casa y qué
 // decir si esa no le gusta. Arriba, lo único que toca hacer ahora: confirmarla, ir, o contar cómo fue.
 
-export const metadata: Metadata = { title: "La visita" };
+interface Props {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ anotar?: string }>;
+}
 
-const ES_ID = /^[0-9a-f-]{36}$/;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: await pestanaDe((await params).id, "Visita con") };
+}
 
-export default async function Visita({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ anotar?: string }> }) {
+export default async function Visita({ params, searchParams }: Props) {
   const [{ id }, { anotar }] = await Promise.all([params, searchParams]);
   if (!ES_ID.test(id)) notFound();
   const { supabase, corredor } = await sesionConCorredor();
-  const ahora = new Date();
-  const [leida, ficha] = await Promise.all([leerVisita(supabase, corredor, id, ahora), leerFichaDeVisita(supabase, corredor, id)]);
+  const [leida, ficha] = await Promise.all([visitaDe(id), leerFichaDeVisita(supabase, corredor, id)]);
   if (!leida) notFound();
-  const { visita: v, parada, historia } = leida;
+  const { visita: v, parada, historia, ahora } = leida;
   const preparacion = leerPreparacion(supabase, corredor, v, ahora).catch((e: unknown) => {
     reportarFalla("error_preparar_visita", { corredorId: corredor.id, error: errorSeguro(e) });
     return null;

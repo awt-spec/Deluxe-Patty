@@ -1,13 +1,16 @@
 import { redirect } from "next/navigation";
 import { encaja, resumenBusca, telefonoBonito, type Busca } from "@/lib/crm/perfil";
 import type { Foto, Propiedad } from "@/lib/datos/tipos";
+import { todas } from "@/lib/datos/todas";
 import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { ordenarFotos } from "@/lib/panel/formularios";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { enPalabras, esencialesQueFaltan, resumenBloque } from "@/lib/propiedades/datos-casa";
+import { BotonAccion } from "../../conversaciones/boton-accion";
 import { IconoAgregar, IconoAlerta, IconoMegafono, IconoPersonas } from "../../iconos";
 import { IconoImagen } from "../../redes/iconos";
 import { BotonEnlace, Cabecera, CajaIcono, Chip, Columna, Fila, FotoRedonda, Lista, Nota, Pagina, Rejilla, Tarjeta } from "../../ui/piezas";
+import { deshacerCiclo, reactivarCasa } from "../ciclo-acciones";
 import { SubirFotos } from "../subir-fotos";
 import { FichaGuardada } from "./ficha-viva";
 import { CompletarCasa, FichaEnPdf } from "./lo-que-sigue";
@@ -23,18 +26,19 @@ type ClienteQueBusca = { id: string; nombre: string | null; telefono: string; bu
 export async function RecienAgregada({ id }: { id: string }) {
   const { supabase, corredor } = await sesionConCorredor();
   if (!ES_ID.test(id)) redirect("/panel/propiedades/nueva");
-  const [deLaCasa, deClientes] = await Promise.all([
+  const [deLaCasa, clientes] = await Promise.all([
     supabase.from("propiedades").select(COLUMNAS).eq("corredor_id", corredor.id).eq("id", id).maybeSingle(),
-    supabase.from("contactos").select("id, nombre, telefono, busca").eq("corredor_id", corredor.id).eq("es_corredor", false).not("etapa", "in", "(cerrado,perdido)").limit(500),
+    todas<ClienteQueBusca>("leer_casa_nueva_clientes", (desde, hasta) =>
+      supabase.from("contactos").select("id, nombre, telefono, busca").eq("corredor_id", corredor.id).eq("es_corredor", false).not("etapa", "in", "(cerrado,perdido)").order("id").range(desde, hasta),
+    ),
   ]);
-  const error = deLaCasa.error ?? deClientes.error;
-  if (error) throw new ErrorDatos("leer_casa_nueva", error.code, "");
+  if (deLaCasa.error) throw new ErrorDatos("leer_casa_nueva", deLaCasa.error.code, "");
   if (!deLaCasa.data) redirect("/panel/propiedades/nueva");
   const { fotos: suyas, ...casa } = deLaCasa.data as unknown as Propiedad & { fotos: Foto[] | null };
   const fotos = ordenarFotos(suyas ?? []);
   const faltan = esencialesQueFaltan(casa);
   const enOferta = casa.estado === "activa";
-  const lesSirve = enOferta ? ((deClientes.data ?? []) as unknown as ClienteQueBusca[]).filter((c) => encaja(c.busca ?? {}, casa)) : [];
+  const lesSirve = enOferta ? clientes.filter((c) => encaja(c.busca ?? {}, casa)) : [];
   const ficha = `/panel/propiedades/${casa.id}`;
   const asistente = corredor.nombre_asistente ?? "Patty";
   return (
@@ -55,13 +59,24 @@ export async function RecienAgregada({ id }: { id: string }) {
       />
       <Rejilla columnas="lateral">
         <Columna>
-          {casa.estado === "inactiva" && faltan.length > 0 && (
+          {casa.estado === "inactiva" && (
             <Nota tono="ambar" Icono={IconoAlerta}>
               <div className="u-casanueva-nota">
-                <p className="u-casanueva-dice">
-                  Quedó pausada: le falta {enPalabras(faltan)}. Sin eso, {asistente} no se la ofrece a nadie.
-                </p>
-                <CompletarCasa casa={casa} faltan={faltan} />
+                {faltan.length > 0 ? (
+                  <>
+                    <p className="u-casanueva-dice">
+                      Quedó pausada: le falta {enPalabras(faltan)}. Sin eso, {asistente} no se la ofrece a nadie.
+                    </p>
+                    <CompletarCasa casa={casa} faltan={faltan} />
+                  </>
+                ) : (
+                  <>
+                    <p className="u-casanueva-dice">Quedó pausada: {asistente} no se la ofrece a nadie hasta que la pongas en oferta.</p>
+                    <BotonAccion accion={reactivarCasa} datos={{ id: casa.id }} alDeshacer={deshacerCiclo} pendiente="Guardando…" chico dataPatty="casa-nueva-ofrecer">
+                      Ponerla en oferta
+                    </BotonAccion>
+                  </>
+                )}
               </div>
             </Nota>
           )}
@@ -75,7 +90,10 @@ export async function RecienAgregada({ id }: { id: string }) {
         <Columna>
           <Tarjeta titulo="Lo que sigue" sinRelleno>
             <Lista>
-              <Fila href={`${ficha}?hacer=anunciar`} izquierda={<CajaIcono Icono={IconoMegafono} tono="verde" />} titulo="Preparar su anuncio" detalle="Título y descripción para Encuentra24" dataPatty="casa-nueva-anuncio" />
+              {/* De una pausada no se prepara anuncio: primero, ponerla en oferta. */}
+              {enOferta && (
+                <Fila href={`${ficha}?hacer=anunciar`} izquierda={<CajaIcono Icono={IconoMegafono} tono="verde" />} titulo="Preparar su anuncio" detalle="Título y descripción para Encuentra24" dataPatty="casa-nueva-anuncio" />
+              )}
               <FichaEnPdf id={casa.id} />
               <Fila href={`${ficha}/redes?ver=imagen`} izquierda={<CajaIcono Icono={IconoImagen} tono="morado" />} titulo="Imagen para redes" detalle="Post e historia con su foto y su precio" dataPatty="casa-nueva-redes" />
             </Lista>

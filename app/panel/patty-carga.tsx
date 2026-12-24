@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { accionAsistente } from "@/lib/panel/barra";
-import { avisar } from "./ui/aviso-flotante";
+import { avisarFalla } from "./ui/aviso-flotante";
 
 type Props = { nombre: string; corredor: string };
 
@@ -22,11 +22,11 @@ export function PattyCarga(props: Props) {
       pidiendo.current = true;
       import("./patty").then(
         (m) => setChat(() => m.Patty),
-        () => {
-          // Sin conexión, o hay una versión nueva del panel: se dice, y se puede pedir otra vez.
+        (e: unknown) => {
+          // Se puede pedir otra vez.
           pidiendo.current = false;
           cola.current = [];
-          avisar({ texto: `No pude abrir el chat con ${props.nombre}. Revisa la conexión y toca otra vez.`, tono: "mal" });
+          avisarFalla(e, `No pude abrir el chat con ${props.nombre}. Revisa la conexión y toca otra vez.`);
         },
       );
     };

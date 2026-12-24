@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TEXTO_MAXIMO } from "@/lib/crm/actividades";
 import { NIVEL_INTERES, porPartes, razonesEnFrase } from "@/lib/crm/lista-clientes";
@@ -18,7 +19,7 @@ import { Cabecera, ChipEtapa, Dato, Datos, FotoRedonda, Medidor, Tarjeta, Vacio 
 import { useAccion } from "../../ui/usar-accion";
 import { anotarActividad, cumplirSeguimiento, deshacerCambio, guardarSeguimiento } from "../acciones";
 import type { Dicho } from "./datos";
-import { comoVa, fraseDeLaRonda, quienSigue, type ComoFue, type Hechos } from "./reglas";
+import { comoVa, fraseDeLaRonda, porDondeIba, quienSigue, type ComoFue, type Hechos } from "./reglas";
 
 export interface Llamada {
   id: string;
@@ -48,11 +49,14 @@ export function Ronda({ llamadas, hoy }: { llamadas: Llamada[]; /** AAAA-MM-DD *
   const [cola] = useState(llamadas);
   const ids = cola.map((l) => l.id);
   const [hechos, setHechos] = useState<Hechos>({});
-  const [actual, setActual] = useState<string | null>(ids[0] ?? null);
+  const params = useSearchParams();
+  const [actual, setActual] = useState(() => porDondeIba(ids, params.get("va")));
   const va = comoVa(ids, hechos);
 
   const ver = useCallback((id: string | null) => {
     setActual(id);
+    // En la dirección, para que «Atrás» desde su ficha o su chat vuelva a esta misma persona.
+    window.history.replaceState(null, "", id ? `?va=${id}` : window.location.pathname);
     window.scrollTo({ top: 0 });
   }, []);
   const paso = (id: string, como: ComoFue) => {

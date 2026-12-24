@@ -92,7 +92,7 @@
     min-width: 0;
     height: 40px;
     padding: 0 8px 0 13px;
-    border: 1px solid var(--u-borde-fuerte);
+    border: 1px solid var(--u-borde-campo);
     border-radius: 10px;
     background: var(--u-superficie);
     color: var(--u-tinta-3);
@@ -100,7 +100,7 @@
     transition: border-color 0.14s;
   }
   .u-barra-buscar:hover {
-    border-color: #a9b7af;
+    border-color: #5f707a;
     color: var(--u-tinta-2);
   }
   .u-barra-buscar > svg {
@@ -134,10 +134,12 @@
   .u-barra-avisos {
     position: relative;
   }
+  /* Crece hacia los dos lados: con «99+» no se sale de un teléfono angosto. */
   .u-barra-numero {
     position: absolute;
     top: 2px;
-    left: calc(50% + 2px);
+    left: calc(50% + 11px);
+    transform: translateX(-50%);
     display: inline-grid;
     place-items: center;
     min-width: 17px;
@@ -447,6 +449,13 @@
     font-size: var(--u-letra-chica);
     color: var(--u-tinta-3);
     overflow-wrap: anywhere;
+  }
+  .u-aviso-estado {
+    font-weight: 600;
+    color: var(--u-rojo-tinta);
+  }
+  .u-aviso-estado[data-tono="ambar"] {
+    color: var(--u-ambar-tinta);
   }
   .u-aviso-derecha {
     display: grid;

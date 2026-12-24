@@ -143,6 +143,14 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     expect(m.cliente()).toMatchObject({ cierre_precio: 3_720_000, cierre_comision: 558_000 });
   });
 
+  it("sin precio con qué comparar, una venta a la que le faltan ceros se pregunta", async () => {
+    const m = montar({ busca: { operacion: "venta" } });
+    expect(await cerrar({ precio: "3.720", moneda: "USD" })).toEqual({ ok: false, error: "Entendí $3.720. Revisa que no le falten ceros.", seguir: "Sí, guardarlo así" });
+    expect(await con(acciones.guardarOportunidad)({ oferta: "3.720", oferta_moneda: "USD" })).toMatchObject({ ok: false, error: "Entendí $3.720. Revisa que no le falten ceros." });
+    expect(m.escrituras()).toEqual([]);
+    expect(await cerrar({ precio: "3.720", moneda: "USD", seguro: "si" })).toMatchObject({ ok: true });
+  });
+
   it("lo que está mal se dice en su campo y no se guarda nada", async () => {
     const m = montar();
     const base = { casa: ID.casa, precio: "372000", moneda: "USD" };
@@ -191,6 +199,17 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     expect(m.escrituras()).toHaveLength(escritas);
     await deshacer(r);
     expect(m.cliente()).toMatchObject(CERRO);
+  });
+
+  it("marcar vendida la casa de un cierre ya anotado dice solo eso, no toca el cierre, y Deshacer la vuelve a ofrecer", async () => {
+    const m = montar(CERRO);
+    const antes = { ...m.cliente() };
+    const r = await cerrar({ casa: ID.casa, precio: "372000", moneda: "USD", comision: "$18600", casa_cerrada: "si" });
+    expect(r).toMatchObject({ ok: true, aviso: "Listo. La casa quedó como vendida." });
+    expect([m.tablas.propiedades![0]!.estado, m.historia()]).toEqual(["vendida", []]);
+    expect({ ...m.cliente(), updated_at: null }).toEqual({ ...antes, updated_at: null });
+    await deshacer(r);
+    expect(m.tablas.propiedades![0]!.estado).toBe("activa");
   });
 
   it("al corregir, la comisión vacía se queda si no cambió el precio y se recalcula si cambió la moneda o la renta", async () => {

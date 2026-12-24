@@ -16,6 +16,7 @@ import {
   nombreSenalado,
   paso,
   ramasDelMapa,
+  vistaCon,
   vistaInicial,
   VISTA_SIN_MEDIR,
   type Nodo,
@@ -30,7 +31,7 @@ const ramas: Rama[] = [
   { clave: "casas", nombre: "Casas", tono: "verde", hojas: hojas(8) },
   { clave: "sabe", nombre: "Lo que sabe", tono: "azul", hojas: hojas(13) },
   { clave: "dudas", nombre: "Preguntas", tono: "ambar", hojas: hojas(2) },
-  { clave: "temas", nombre: "Te los pasa", tono: "gris", hojas: hojas(4) },
+  { clave: "temas", nombre: "Te pasa a ti", tono: "gris", hojas: hojas(4) },
 ];
 const todas = new Set(ramas.map((r) => r.clave));
 const seis: Rama[] = [...ramas, { clave: "horario", nombre: "Horario", tono: "gris", hojas: hojas(7) }, { clave: "correcciones", nombre: "Correcciones", tono: "morado", hojas: hojas(5) }];
@@ -124,7 +125,7 @@ describe("Las ramas", () => {
     expect(new URL(de.sabe![0]!.href, "http://x").searchParams.get("q")).toBe("¿Aceptan mascotas?");
     expect(de.sabe![1]!.href).toBe("/panel/propiedades/c1");
     expect(de.dudas!.map((h) => h.texto)).toEqual(["¿Hay gimnasio?", "¿Dónde queda Finca?"]);
-    expect(de.horario!.map((h) => h.texto)).toEqual(["Lunes 8–12"]);
+    expect(de.horario!.map((h) => h.texto)).toEqual(["Lunes 8 a 12"]);
     expect(de.temas!.map((h) => h.texto)).toEqual(["Ofertas formales"]);
     for (const h of Object.values(de).flat()) expect(h.href.startsWith("/panel/")).toBe(true);
   });
@@ -176,7 +177,8 @@ describe("Armar y acomodar", () => {
   });
 });
 
-describe("Qué se ve al abrir", () => {
+// Acomoda decenas de mapas de verdad: con la cobertura prendida y la máquina ocupada pasa de los 5 segundos de siempre.
+describe("Qué se ve al abrir", { timeout: 60_000 }, () => {
   const g = armar(ramas, "Patty", todas, new Set());
   acomodar(g);
 
@@ -283,6 +285,28 @@ describe("Qué se ve al abrir", () => {
     // Si no, un renglón más abajo, y arriba si está al borde.
     expect(nombreSenalado({ ...hoja, x: 900 }, 1, v)).toMatchObject({ y: 28 });
     expect(nombreSenalado({ ...hoja, x: 900, y: 480 }, 1, v)).toMatchObject({ y: -17 });
+  });
+
+  it("con el teclado, lo que ya se ve no mueve el mapa; lo que no, lo corre lo justo", () => {
+    for (const [ancho, alto] of [LIENZOS[1], LIENZOS[6]]) {
+      const { nodos } = en(seis, ancho, alto);
+      const fuente = (n: Nodo) => nodos.find((r) => r.id === `r:${n.rama}`);
+      const v = vistaInicial(nodos, ancho, alto);
+      for (const n of nodos) expect(vistaCon(v, n, fuente(n))).toBe(v);
+      // Con el mapa acercado, cada uno llega entero a la vista sin cambiar el tamaño de la letra.
+      const cerca = { x: -120, y: -80, w: 420, h: (420 * alto) / ancho };
+      let sinMover = 0;
+      for (const n of nodos) {
+        const va = vistaCon(cerca, n, fuente(n));
+        expect([va.w, va.h]).toEqual([cerca.w, cerca.h]);
+        const mide = n.tipo === "hoja" ? 14 + 7 * nombreCorto(n.texto, n.letras!).length : DIBUJO[n.tipo];
+        const [desde, hasta] = n.tipo !== "hoja" ? [n.x - mide, n.x + mide] : haciaLaDerecha(n, fuente(n)) ? [n.x, n.x + mide] : [n.x - mide, n.x];
+        expect([n.id, desde > va.x, hasta < va.x + va.w, n.y > va.y, n.y < va.y + va.h]).toEqual([n.id, true, true, true, true]);
+        if (va === cerca) sinMover++;
+      }
+      expect(sinMover).toBeGreaterThan(0);
+      expect(sinMover).toBeLessThan(nodos.length);
+    }
   });
 
   it("en un lienzo donde no cabe nada más, solo las fuentes", () => {

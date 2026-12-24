@@ -261,6 +261,8 @@ describe("Mi día en una línea", () => {
     expect(hechos([anoche, tarde], "2026-12-31").slice(0, 1)).toEqual(["1 visita"]);
     expect(hechos([anoche, tarde], "2026-12-31")).toContain("1 sin confirmar");
     expect(hechos([anoche], "2026-12-30")).toEqual(["1 visita", "1 sin confirmar"]);
+    // Sola, no se dice «Sin visitas» con ella debajo.
+    expect(hechos([anoche], "2026-12-31")).toEqual(["Sin más visitas"]);
   });
   it("sin visitas, y sin hora de salida si no se sabe la zona", () => {
     expect(hechos([], "2026-12-26")).toEqual(["Sin visitas"]);

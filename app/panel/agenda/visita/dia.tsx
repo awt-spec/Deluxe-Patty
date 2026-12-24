@@ -80,3 +80,6 @@ export function ComoQueda({ dia: { dia, hay, alDia, falla, reintentar }, quien }
     </Tarjeta>
   );
 }
+
+/** En la barra del teléfono: ese día queda más arriba, fuera de la vista, y sin esto el botón diría «igual» sin decir igual que qué. */
+export const DudasEnLaBarra = ({ dudas }: { dudas: string[] }) => <div className="u-nota u-visita-armar-dudas" data-tono="ambar">{dudas.join(" ")}</div>;

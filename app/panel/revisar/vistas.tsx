@@ -1,30 +1,18 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { ANCLA_CASAS, vistaDe, type HechoDeArriba } from "@/lib/panel/revisar-reglas";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Cabecera, Pagina, Pestanas } from "../ui/piezas";
+import { useAncla } from "./ancla";
 
 // Las dos partes de Revisar: quiénes esperan y las casas nuevas que le sirven a alguien. Se pasa de una a otra sin pedirle nada al
 // servidor, y lo que se llevaba a medias en cada una sigue ahí.
 
-const oirAncla = (f: () => void) => {
-  window.addEventListener("hashchange", f);
-  window.addEventListener("popstate", f);
-  return () => {
-    window.removeEventListener("hashchange", f);
-    window.removeEventListener("popstate", f);
-  };
-};
-
 export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { resumen: HechoDeArriba[]; esperan: number; casas: number; porRevisar: ReactNode; paraClientes: ReactNode }) {
   const q = useSearchParams();
-  const ancla = useSyncExternalStore(
-    oirAncla,
-    () => window.location.hash,
-    () => "",
-  );
+  const ancla = useAncla();
   const pedido = { ver: q.get("ver"), chat: q.get("chat"), ancla };
   const clave = Object.values(pedido).join("|");
   // Se decide al llegar o al pedir otra: que se resuelva la última respuesta no la saca de donde está.

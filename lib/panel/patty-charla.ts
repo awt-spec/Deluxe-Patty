@@ -58,7 +58,7 @@ export type PuertasPatty = {
   >;
   guardarCasa: (ficha: FichaParcial) => Promise<{ id: string; titulo: string } | { error: string }>;
   publicarCasa: (p: { casaId: string; textos: Textos; envio: string }) => Promise<
-    { ok: true; demo: boolean; codigo: string | null; urlCasa: string | null; fotos: string[]; aviso?: string } | { ok: false; motivo: string }
+    { ok: true; demo: boolean; codigo: string | null; urlCasa: string | null; fotos: string[]; aviso?: string } | { ok: false; motivo: string; yaVa?: boolean }
   >;
   /** Las fotos de la casa que se está cargando: los archivos viven solo en la memoria de la página. */
   fotos: {
@@ -89,6 +89,8 @@ export type FallaPatty = {
   conversacion: string | null;
   /** Se cerró la sesión: hay que volver a entrar. */
   sesion?: boolean;
+  /** El panel se publicó de nuevo con esta página abierta: repetirlo no sirve, recargarla sí. */
+  recargar?: boolean;
   /** No es un error («Detuve la respuesta»). */
   suave?: boolean;
   /** Dónde se comprueba o se arregla. */
@@ -134,7 +136,7 @@ export type Nucleo = {
 };
 export type Vuelta = { vigente: () => boolean; corte: AbortSignal };
 /** `repetir`: qué hacer con «Intentar de nuevo» (por defecto, la misma tarea); null si repetirla puede hacer daño. */
-export type FallaTarea = Pick<FallaPatty, "texto" | "sesion" | "enlace"> & { repetir?: (() => void) | null };
+export type FallaTarea = Pick<FallaPatty, "texto" | "sesion" | "recargar" | "enlace"> & { repetir?: (() => void) | null };
 
 /** Fotos sueltas (ni PDF ni cuadros de un video): las únicas que se le pueden poner a una casa. */
 export const soloFotos = (archivos: ArchivoListo[]) => archivos.every((a) => a.tipo === "imagen" && !a.grupo);
@@ -268,12 +270,12 @@ export function crearCharla(corredor: string, puertas: PuertasPatty) {
       mal = await tarea({ vigente, corte: corte.signal });
     } catch (e) {
       const f = clasificarFalla(e, { enLinea: puertas.enLinea(), conArchivos });
-      mal = { texto: mensajeDeFalla(f, AL_CORTARSE[que]), sesion: f === "sesion" };
+      mal = { texto: mensajeDeFalla(f, AL_CORTARSE[que]), sesion: f === "sesion", recargar: f === "vieja" };
     }
     if (!vigente()) return;
     if (mal) {
       const { repetir: otra, ...dicho } = mal;
-      const reintentar = mal.sesion || otra === null ? null : (otra ?? repetir);
+      const reintentar = mal.sesion || mal.recargar || otra === null ? null : (otra ?? repetir);
       poner({ ocupada: null, falla: { ...dicho, conversacion, ...(reintentar ? { reintentar } : {}) } });
     } else poner({ ocupada: null });
   };

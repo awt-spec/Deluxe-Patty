@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accionDeSigue, apoyoDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
+import { accionDeSigue, apoyoDeSigue, cifrasDeLaCasa, cuandoDeVisita, dondeSeArregla, enlaceDelAnuncio, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, mensajeConEnlace, textoConFicha, TOPE_PIE } from "@/lib/crm/casa-ficha";
 import type { Casa } from "@/lib/crm/casas";
 import type { Foto } from "@/lib/datos/tipos";
 import { ordenarFotos } from "@/lib/panel/formularios";
@@ -112,8 +112,27 @@ describe("las cifras de arriba", () => {
     expect(limpio(c[0].nota)).toBe("6 % menos que el de lista");
     // Los días que tardó dicen de cuándo a cuándo: no son los mismos que «en venta» si el anuncio es más nuevo que la casa.
     expect(c[2].nota).toMatch(/^Del \d+ [a-z]{3}( \d{4})? al 18 dic$/);
+    // Con el anuncio más nuevo, también los de Encuentra24: los que decía «en venta» y los que dice el informe para el dueño.
+    const conAnuncio = cifrasDeLaCasa(una({ casas: [vendida], anuncios: [anuncio({ publicado_en: dia(40) })], clientes: [cliente("a", { etapa: "cerrado", cierre_propiedad_id: "k1", cierre_precio: 470_000, cierre_at: hace(5) })] }), HOY);
+    expect(conAnuncio[2]).toMatchObject({ valor: "95", nota: expect.stringMatching(/ al 18 dic · 35 en Encuentra24$/) });
     // Sin decir a quién: lo que se sabe, sin inventar un cierre.
     expect(cifrasDeLaCasa(una({ casas: [vendida] }), HOY).map((x) => x.id)).toEqual(["lista", "dias", "visitas", "interesados"]);
+  });
+});
+
+describe("el enlace para pasarle a un cliente", () => {
+  const de = (e: Entrada) => enlaceDelAnuncio(una(e));
+  const suyo = "https://www.encuentra24.com/costa-rica-es/bienes-raices/123";
+  const portada = "https://www.encuentra24.com/costa-rica-es";
+  it("es el de su anuncio mientras se ve", () => {
+    expect(de({ anuncios: [anuncio({ url: suyo })] })).toBe(suyo);
+    expect(de({ casas: [casa({ url_e24: suyo })] })).toBe(suyo);
+    for (const x of [{ estado: "vencido", vence_en: dia(3) }, { estado: "pausado" }, { estado: "borrador", url: null }] as const) expect(de({ casas: [casa({ url_e24: suyo })], anuncios: [anuncio({ url: suyo, ...x })] })).toBeNull();
+    expect(de({})).toBeNull();
+  });
+  it("la portada de Encuentra24 no es el anuncio de nadie", () => {
+    expect(de({ anuncios: [anuncio({ url: portada })] })).toBeNull();
+    expect(de({ casas: [casa({ url_e24: suyo })], anuncios: [anuncio({ url: portada })] })).toBe(suyo);
   });
 });
 

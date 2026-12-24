@@ -245,6 +245,7 @@ describe("qué sigue con una pausada, vendida o alquilada", () => {
     expect(situacion(e)).toEqual({ texto: "Vendida el 12 de diciembre en $480.000", tono: "gris" });
     const alquilada = { casas: de("alquilada", { operacion: "alquiler", precio: 900 }), clientes: [{ ...comprador, cierre_precio: 900 }] };
     expect(comoVa(alquilada)!.texto).toBe("Se alquiló en $900 al mes (lo que pedía), en 89 días");
+    expect(situacion(alquilada)!.texto).toBe("Alquilada el 12 de diciembre en $900 al mes");
   });
 });
 

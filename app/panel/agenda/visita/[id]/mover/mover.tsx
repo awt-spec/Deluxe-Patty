@@ -4,14 +4,14 @@ import { useState } from "react";
 import { etiquetaCorta } from "@/lib/agenda/formato";
 import { mensajeVisita } from "@/lib/agenda/mensaje-visita";
 import { instanteLocal } from "@/lib/agenda/tiempo";
-import type { ComoAvisar } from "@/lib/panel/visita-reglas";
+import { textoDeGuardar, type ComoAvisar } from "@/lib/panel/visita-reglas";
 import { BotonEnviar } from "../../../../boton-enviar";
 import { Formulario } from "../../../../ui/formulario";
 import { AccionesFijas, Columna, Rejilla, Tarjeta } from "../../../../ui/piezas";
 import { deshacerVisita, moverLaVisita } from "../../../acciones";
 import { AvisoAlCliente } from "../../aviso-al-cliente";
 import { Cuando, type HorasIniciales } from "../../cuando";
-import { ComoQueda, useDiaPrevisto } from "../../dia";
+import { ComoQueda, DudasEnLaBarra, useDiaPrevisto } from "../../dia";
 
 export function Mover({
   visita,
@@ -43,10 +43,10 @@ export function Mover({
   const dia = useDiaPrevisto({ fecha, hora, minutos: visita.minutos, casa, visita: visita.id });
   const inicio = instanteLocal(fecha, hora, zona);
   const mensaje = inicio && mensajeVisita("mover", { inicio, antes: new Date(visita.inicio), casa: visita.casa?.titulo ?? null, zona, quien: contacto });
-  const conDudas = dia.alDia && !!dia.dia?.dudas.length && !dia.dia.problema;
+  const dudas = dia.alDia && !dia.dia?.problema ? (dia.dia?.dudas ?? []) : [];
+  const conDudas = dudas.length > 0;
   const [diaCorto, horaElegida] = inicio ? etiquetaCorta(inicio, zona).split(" · ") : [];
   const leAviso = avisar && como.puede;
-  const boton = conDudas ? "Moverla igual" : leAviso ? "Moverla y avisarle" : "Moverla";
   return (
     <Formulario
       accion={async (f) => {
@@ -70,11 +70,12 @@ export function Mover({
           <ComoQueda dia={dia} quien={quien} />
           <AvisoAlCliente quien={quien} como={como} telefono={telefono} mensaje={mensaje} avisar={avisar} alAvisar={setAvisar} />
           <div className="u-solo-pc">
-            <BotonEnviar texto={boton} pendiente="Moviendo…" tipo="primario" ancho="todo" />
+            <BotonEnviar texto={textoDeGuardar("Moverla", { conDudas, leAviso })} pendiente="Moviendo…" tipo="primario" ancho="todo" />
           </div>
         </Columna>
       </Rejilla>
       <AccionesFijas etiqueta="Mover la visita">
+        {conDudas && <DudasEnLaBarra dudas={dudas} />}
         <p className="u-visita-armar-resumen">
           {inicio ? (
             <>
@@ -85,7 +86,7 @@ export function Mover({
             <span className="u-suave">Falta la hora</span>
           )}
         </p>
-        <BotonEnviar texto={leAviso && !conDudas ? "Mover y avisar" : boton} pendiente="Moviendo…" tipo="primario" />
+        <BotonEnviar texto={textoDeGuardar("Moverla", { conDudas, leAviso, corto: true })} pendiente="Moviendo…" tipo="primario" />
       </AccionesFijas>
     </Formulario>
   );

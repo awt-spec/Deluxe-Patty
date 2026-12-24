@@ -1,5 +1,6 @@
 import { horaCorta } from "../agenda/formato";
 import { diasEntreFechas } from "../agenda/tiempo";
+import { direccionDe } from "../anuncios/pantalla";
 import type { EstadoCasa } from "../sitio/casa-del-sitio";
 import { fechaCorta } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
@@ -188,11 +189,25 @@ export function cifrasDeLaCasa(c: Casa, x: Hoy): CifraDeCasa[] {
       nota: comision === null || !precio || alquiler ? null : `${porcentaje((comision / precio) * 100)} del precio final`,
       ancla: "cierre",
     },
-    // Se cuentan desde que entró o desde que se publicó, lo primero que pasó: con el anuncio más nuevo que la casa, son más que «en venta».
-    { id: "dias", etiqueta: "Días que tardó", valor: String(dias), nota: `Del ${fechaChica([c.enPanel.desde, c.publicada.desde].sort()[0], x.hoy)} al ${fechaChica(diaDe(fecha, x.zona), x.hoy)}`, ancla: "historia" },
+    // Se cuentan desde que entró o desde que se publicó, lo primero que pasó. Si salió al anuncio después, se dicen también esos: son los
+    // que llevaba «en venta» y los que lleva el informe para el dueño.
+    {
+      id: "dias",
+      etiqueta: "Días que tardó",
+      valor: String(dias),
+      nota: `Del ${fechaChica([c.enPanel.desde, c.publicada.desde].sort()[0], x.hoy)} al ${fechaChica(diaDe(fecha, x.zona), x.hoy)}${c.publicada.dias < dias ? ` · ${c.publicada.dias} en Encuentra24` : ""}`,
+      ancla: "historia",
+    },
     visitas,
   ];
 }
+
+/**
+ * El enlace que se le puede pasar a un cliente: el de su anuncio mientras se ve. Uno vencido o pausado ya no está, y la portada de
+ * Encuentra24 no es el de esta casa.
+ */
+export const enlaceDelAnuncio = (c: Pick<Casa, "anuncio" | "url_e24">): string | null =>
+  ["publicado", "por_vencer", "solo_enlace"].includes(c.anuncio.situacion) ? (direccionDe(c.anuncio) ?? direccionDe({ url: c.url_e24 })) : null;
 
 // ---------- Qué sigue ----------
 

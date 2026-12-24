@@ -1,6 +1,6 @@
 import { normalizarZona, sinTildes, zonaConocida } from "../agenda/zonas";
 import { limpiarTexto, textoLibre } from "../panel/texto-libre";
-import { ambigua, montoAlto, precioIncreible } from "./cierre";
+import { ambigua, montoRaro, precioIncreible } from "./cierre";
 import { centavos, cifraAmbigua, leerCifra, monedaDe, noEntendi, type Moneda } from "./dinero";
 import type { Busca } from "./perfil";
 
@@ -80,7 +80,7 @@ export function leerBusca(f: FormData, actual: Busca): BuscaLeida {
     poner("presupuesto_max", tope.valor);
     poner("moneda", tope.valor === null ? null : moneda);
     const nuevo = tope.valor !== actual.presupuesto_max || moneda !== monedaDe(actual.moneda) || busca.operacion !== actual.operacion;
-    if (tope.valor !== null && nuevo) duda = montoAlto(tope.valor, moneda, { operacion: busca.operacion });
+    if (tope.valor !== null && nuevo) duda = montoRaro(tope.valor, moneda, { operacion: busca.operacion });
   }
   const campoCuartos = f.has("cuartos") ? "cuartos" : f.has("habitaciones") ? "habitaciones" : null;
   if (campoCuartos) {

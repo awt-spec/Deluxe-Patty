@@ -146,6 +146,15 @@ describe("qué busca", () => {
     await buscar({ presupuesto: "450.000.000", moneda: "USD", seguro: "si" });
     expect(busca(m)).toMatchObject({ presupuesto_max: 450_000_000 });
   });
+
+  it("para comprar, uno al que le faltan ceros también se pregunta; para alquilar es normal", async () => {
+    const m = montar({ busca: TENIA });
+    expect(await buscar({ presupuesto: "1300", moneda: "USD" })).toEqual({ ok: false, error: "Entendí $1.300. Revisa que no le falten ceros.", seguir: "Sí, guardarlo así" });
+    expect(busca(m)).toEqual(TENIA);
+    expect(await buscar({ operacion: "alquiler", presupuesto: "1300", moneda: "USD" })).toMatchObject({ ok: true });
+    expect(busca(m)).toMatchObject({ operacion: "alquiler", presupuesto_max: 1_300 });
+    expect(await buscar({ operacion: "venta", presupuesto: "1300", moneda: "USD", seguro: "si" })).toMatchObject({ ok: true });
+  });
 });
 
 describe("su nombre y su correo", () => {

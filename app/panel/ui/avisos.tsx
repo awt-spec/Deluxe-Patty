@@ -21,6 +21,7 @@ import {
 } from "../iconos";
 import { AccionesRecordatorio } from "./acciones-recordatorio";
 import { EVENTO } from "./aviso-flotante";
+import { NOMBRE_ESTADO_CHAT } from "./chats";
 import { EnlaceRapido } from "./enlace-rapido";
 import { Hoja } from "./hoja";
 import { CajaIcono, Numero, Vacio, type Icono, type Tono } from "./piezas";
@@ -43,16 +44,41 @@ export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono }> = {
   duenos: { Icono: IconoLlave, tono: "gris" },
 };
 
+/** En el teléfono, en qué está quien espera, con la palabra de Chats: «Te busca». */
+const enQueEsta = ({ quien, tipo }: AvisoPanel) => (quien && (tipo === "hablar" || tipo === "sin_contestar" || tipo === "respuesta") ? NOMBRE_ESTADO_CHAT[tipo] : null);
+
 /** Un aviso como fila (en la campana y en Inicio). Lo que se puede, se resuelve ahí mismo sin abrir otra pantalla: a quien hay que
     llamar, el teléfono de la izquierda lo llama. */
 export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void }) {
   const { Icono, tono } = ICONO_AVISO[a.tipo];
+  const estado = enQueEsta(a);
   const dentro = (
     <>
       {!a.telefono && <CajaIcono Icono={Icono} tono={tono} />}
       <span className="u-fila-texto">
-        <span className="u-aviso-titulo">{a.titulo}</span>
-        {a.detalle && <span className="u-aviso-detalle">{a.detalle}</span>}
+        <span className="u-aviso-titulo">
+          {estado ? (
+            <>
+              <span className="u-solo-pc">{a.titulo}</span>
+              <span className="u-solo-tel">{a.quien}</span>
+            </>
+          ) : (
+            a.titulo
+          )}
+        </span>
+        {(a.detalle || estado) && (
+          <span className="u-aviso-detalle">
+            {estado && (
+              <span className="u-solo-tel">
+                <b className="u-aviso-estado" data-tono={estado.tono}>
+                  {estado.corto ?? estado.texto}
+                </b>
+                {a.detalle && " · "}
+              </span>
+            )}
+            {a.detalle}
+          </span>
+        )}
       </span>
       <span className="u-aviso-derecha">
         {a.cuando && <span className="u-aviso-cuando">{a.cuando}</span>}

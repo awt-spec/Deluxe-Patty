@@ -219,7 +219,8 @@ describe("publicarCasaEnSitio", () => {
 
   it("un segundo toque no la publica dos veces", async () => {
     await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
-    await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO });
+    // Contesta que ya va: el chat no lo cuenta como una falla.
+    expect(await acciones.publicarCasaEnSitio({ casaId: ID.casa, textos: TEXTOS, envio: ENVIO })).toMatchObject({ ok: false, yaVa: true });
     expect(fetchSitio).toHaveBeenCalledTimes(1);
   });
 });

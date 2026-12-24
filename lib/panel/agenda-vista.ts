@@ -271,8 +271,8 @@ const visitasDe = (ruta: RutaAgenda, zona: string) => ruta.cuantas + noLlegaronE
 export function hechosDelDia(ruta: RutaAgenda, ahora: Date, zona: string): string[] {
   const noLlegaron = noLlegaronEn(ruta, zona);
   const total = visitasDe(ruta, zona);
-  if (!total) return ["Sin visitas"];
-  // La que viene de la noche anterior ya se contó ese día.
+  // La que viene de la noche anterior ya se contó ese día, pero ahí está.
+  if (!total) return [ruta.paradas.length ? "Sin más visitas" : "Sin visitas"];
   const deEseDia = (v: VisitaAgenda) => diaDe(v.inicio, zona) === ruta.fecha;
   const hechos = [cuantas(total, "visita", "visitas")];
   if (ruta.fecha < diaDe(ahora, zona)) {

@@ -13,6 +13,7 @@ import {
 } from "@/lib/panel/herramientas-patty";
 import { IconoDocumento } from "./iconos";
 import { Miniatura } from "./miniatura";
+import { porQueFallo } from "./patty-falla";
 import { casasParaPatty, fichaDeCasaPatty, fotosDeCasaPatty } from "./patty-herramientas-acciones";
 import { MarcoTarjeta, RenglonCasa, SinCasas } from "./patty-tarjeta";
 import { mejorarFotoRedes } from "./propiedades/[id]/redes/acciones";
@@ -69,8 +70,8 @@ export function TarjetaHerramienta({
       if (yo !== pedido.current) return;
       if (!r.ok) setAviso(r.motivo);
       else setResultado("fotos" in r ? { tipo: "fotos", fotos: r.fotos } : { tipo: "ficha", url: r.url, nombre: r.nombre });
-    } catch {
-      if (yo === pedido.current) setAviso(SIN_RED);
+    } catch (e) {
+      if (yo === pedido.current) setAviso(porQueFallo(e, SIN_RED));
     }
     if (yo === pedido.current) setTrabajando(false);
   }
@@ -84,8 +85,8 @@ export function TarjetaHerramienta({
       setCasas(r.casas);
       const nombrada = casaNombrada(texto, r.casas);
       if (nombrada) void elegir(nombrada, herramienta);
-    } catch {
-      if (sigue()) setAviso("No pude leer tus casas. Revisa la conexión.");
+    } catch (e) {
+      if (sigue()) setAviso(porQueFallo(e, "No pude leer tus casas. Revisa la conexión."));
     }
   }
 
@@ -132,8 +133,8 @@ export function TarjetaHerramienta({
     try {
       const r = await mejorarFotoRedes(casa.id, url);
       poner(r.ok ? { url: r.url } : { falla: r.motivo });
-    } catch {
-      poner({ falla: "No pude mejorar la foto ahora. Inténtalo de nuevo en un rato." });
+    } catch (e) {
+      poner({ falla: porQueFallo(e, "No pude mejorar la foto ahora. Inténtalo de nuevo en un rato.") });
     }
   }
 

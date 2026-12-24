@@ -1,6 +1,6 @@
 import { aUtc, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { FilaCliente } from "./cartera";
-import { comisionAlCorregir, comisionRara, montoAlto, SIN_RECORDATORIO, validarCierre } from "./cierre";
+import { comisionAlCorregir, comisionRara, montoRaro, SIN_RECORDATORIO, validarCierre } from "./cierre";
 import { montoClaro, porcentaje } from "./contable";
 import { comisionEstimada, monedaDe, type Moneda } from "./dinero";
 import { nombreDelDia } from "./seguimiento";
@@ -99,7 +99,7 @@ export function planearCierre(e: {
 
   const alMes = operacion === "alquiler" ? " al mes" : "";
   const dudas = [
-    mismoPrecio ? null : montoAlto(precio, moneda, contexto),
+    mismoPrecio ? null : montoRaro(precio, moneda, contexto),
     mismoPrecio && antes.comision === comision ? null : comisionRara(comision, precio, moneda, operacion, e.comisionPct),
   ].filter(Boolean);
   const pct = leido.porcentaje === null ? "" : ` (${porcentaje(leido.porcentaje)})`;

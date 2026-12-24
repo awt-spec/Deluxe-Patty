@@ -39,6 +39,22 @@ beforeEach(() => {
   estado.sesion = { supabase: db, corredor, usuario: { id: ID.usuario, email: "demo@ejemplo.test" } };
 });
 
+/** Esa tabla no se deja leer, y el mensaje del error trae el nombre de un cliente. */
+async function sinPoderLeer<T>(tabla: string, hacer: () => Promise<T>): Promise<{ r: T; registro: string }> {
+  const db = estado.sesion!.supabase;
+  const normal = db.from;
+  const espia = vi.spyOn(console, "error").mockImplementation(() => {});
+  db.from = (t) => {
+    const q = normal(t);
+    if (t === tabla) (q as unknown as { then: unknown }).then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: null, error: { code: "57014", message: "Laura Méndez" } }).then(ok);
+    return q;
+  };
+  const r = await hacer();
+  const registro = JSON.stringify(espia.mock.calls);
+  espia.mockRestore();
+  return { r, registro };
+}
+
 describe("buscador del panel", () => {
   it("trae clientes, casas, visitas y dueños del corredor, y nada del otro", async () => {
     const r = await indiceDelPanel();
@@ -51,6 +67,12 @@ describe("buscador del panel", () => {
     estado.sesion!.supabase.tablas.contactos![0]!.es_corredor = true;
     const r = await indiceDelPanel();
     expect(r.ok && r.entradas.some((e) => e.tipo === "cliente")).toBe(false);
+  });
+  it("si no se pudo leer algo, lo dice en vez de esconderlo; al registro va el código, nunca el mensaje", async () => {
+    const { r, registro } = await sinPoderLeer("leads_duenos", indiceDelPanel);
+    expect(r).toEqual({ ok: false });
+    expect(registro).toContain("57014");
+    expect(registro).not.toMatch(/Laura/);
   });
   it("sin sesión manda a entrar", async () => {
     estado.sesion = null;
@@ -67,19 +89,11 @@ describe("avisos del panel", () => {
     expect(JSON.stringify(r)).not.toMatch(/Ajen/);
     expect(estado.sesion!.supabase.escrituras).toEqual([]);
   });
-  it("si no se pudo leer, no dice que está al día", async () => {
-    const db = estado.sesion!.supabase;
-    const normal = db.from;
-    const espia = vi.spyOn(console, "error").mockImplementation(() => {});
-    db.from = (tabla) => {
-      const q = normal(tabla);
-      if (tabla === "citas") (q as unknown as { then: unknown }).then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: null, error: { code: "57014", message: "Laura Méndez" } }).then(ok);
-      return q;
-    };
-    expect(await avisosDelPanel()).toEqual({ ok: false });
-    // Al registro va el código, nunca el mensaje.
-    expect(JSON.stringify(espia.mock.calls)).not.toMatch(/Laura/);
-    espia.mockRestore();
+  it("si no se pudo leer, no dice que está al día; al registro va el código, nunca el mensaje", async () => {
+    const { r, registro } = await sinPoderLeer("citas", avisosDelPanel);
+    expect(r).toEqual({ ok: false });
+    expect(registro).toContain("57014");
+    expect(registro).not.toMatch(/Laura/);
   });
   it("sin sesión manda a entrar", async () => {
     estado.sesion = null;

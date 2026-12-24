@@ -230,7 +230,15 @@ export function MenuLateral({
 
       <div className="lat-pie">
         <EnergiaMenu estado={energia} asistente={asistente} />
-        <details className="lat-cuenta" ref={cuenta} onToggle={() => setTip(null)}>
+        <details
+          className="lat-cuenta"
+          ref={cuenta}
+          onToggle={() => setTip(null)}
+          onBlur={(e) => {
+            // Al salir con Tab también se cierra: abierto taparía las secciones.
+            if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+          }}
+        >
           <summary data-patty="nav-cuenta" data-tip={nombreCuenta}>
             <span className="u-oculto">
               Tu cuenta: {nombreCuenta}, {correo}

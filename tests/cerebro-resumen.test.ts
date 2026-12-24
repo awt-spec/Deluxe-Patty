@@ -109,11 +109,16 @@ describe("listaPuesta (mismo conteo que la puesta en marcha)", () => {
 describe("resumenHorario", () => {
   const f = (dia_semana: number, hora_inicio: string, hora_fin: string) => ({ dia_semana, hora_inicio, hora_fin });
 
-  it("una línea por día, lunes primero, en orden de hora y sin segundos", () => {
+  it("una línea por día, lunes primero, en orden de hora y con las horas como se dicen", () => {
     const dias = resumenHorario([f(0, "09:00:00", "12:00:00"), f(1, "13:00:00", "17:00:00"), f(1, "08:00:00", "12:00:00")]);
     expect(dias).toEqual([
-      { dia: "Lunes", texto: "8:00–12:00 y 13:00–17:00" },
-      { dia: "Domingo", texto: "9:00–12:00" },
+      { dia: "Lunes", texto: "8 a 12 y 1 a 5" },
+      { dia: "Domingo", texto: "9 a 12" },
+    ]);
+    // Si solo recibe después de mediodía, lo dice.
+    expect(resumenHorario([f(3, "13:30", "17:00"), f(6, "18:00", "20:00")])).toEqual([
+      { dia: "Miércoles", texto: "1:30 a 5 p. m." },
+      { dia: "Sábado", texto: "6 a 8 p. m." },
     ]);
   });
 

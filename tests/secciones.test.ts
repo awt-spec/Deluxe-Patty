@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AvisoPanel, TipoAviso, Urgencia } from "../lib/panel/atencion-reglas";
-import { contadoresDe, destinoDeVolver, nombreParaVolver, seccionDe, sumarAlRastro, ultimaVista } from "../lib/panel/secciones";
+import { contadoresDe, destinoDeVolver, nombreParaVolver, pasosHasta, seccionDe, sumarAlRastro, ultimaVista } from "../lib/panel/secciones";
 
 describe("a qué sección pertenece cada pantalla", () => {
   it("siempre hay una marcada, también en las de adentro", () => {
@@ -81,6 +81,29 @@ describe("volver a donde se estaba", () => {
   it("las migas abren la lista como se dejó", () => {
     expect(ultimaVista(pila("/panel/propiedades?ver=alquiler", "/panel/propiedades/1"), "/panel/propiedades")).toBe("/panel/propiedades?ver=alquiler");
     expect(ultimaVista([], "/panel/propiedades")).toBe("/panel/propiedades");
+  });
+});
+
+describe("cuántos pasos atrás está una pantalla", () => {
+  const P = "https://panel.test";
+  const historial = [`${P}/panel`, `${P}/panel/clientes?orden=valor`, `${P}/panel/clientes/1`, `${P}/panel/clientes?orden=valor`, `${P}/panel/clientes/2`, `${P}/panel/clientes/2?ver=historia`];
+
+  it("la más cercana, con los mismos filtros, aunque adentro se haya cambiado de pestaña", () => {
+    expect(pasosHasta(historial, 5, `${P}/panel/clientes?orden=valor`)).toBe(-2);
+    expect(pasosHasta(historial, 2, `${P}/panel/clientes?orden=valor`)).toBe(-1);
+    expect(pasosHasta(historial, 5, `${P}/panel`)).toBe(-5);
+  });
+
+  it("sin pasar por ella no se retrocede: ni con otros filtros, ni en otro sitio, ni hacia adelante", () => {
+    expect(pasosHasta(historial, 5, `${P}/panel/clientes`)).toBe(0);
+    expect(pasosHasta(historial, 5, "https://otro.test/panel")).toBe(0);
+    expect(pasosHasta(historial, 1, `${P}/panel/clientes/1`)).toBe(0);
+    expect(pasosHasta(historial, 1, `${P}/panel/clientes?orden=valor`)).toBe(0);
+  });
+
+  it("lo que el navegador no deja ver se pasa por alto", () => {
+    expect(pasosHasta([`${P}/panel/clientes`, null, "about:blank", `${P}/panel/clientes/1`], 3, `${P}/panel/clientes`)).toBe(-3);
+    expect(pasosHasta([], -1, `${P}/panel`)).toBe(0);
   });
 });
 

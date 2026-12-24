@@ -65,8 +65,8 @@ export function ramasDelMapa(d: {
       hojas: d.preguntas.map((p) => ({ texto: p.ubicacion ? `¿Dónde queda ${p.ubicacion.casa?.titulo ?? p.ubicacion.titulo}?` : p.tema, href: "/panel/cerebro?ver=necesita" })),
     },
     { clave: "correcciones", nombre: "Correcciones", tono: "morado", hojas: d.correcciones.map((texto) => ({ texto, href: "/panel/cerebro?ver=errores" })) },
-    { clave: "horario", nombre: "Horario", tono: "gris", hojas: resumenHorario(d.franjas).map((h) => ({ texto: `${h.dia} ${h.texto.replaceAll(":00", "")}`, href: "/panel/agenda/horario" })) },
-    { clave: "temas", nombre: "Te los pasa", tono: "gris", hojas: d.temas.map((t) => ({ texto: nombreDeTema(t), href: "/panel/cerebro?ver=contesta#reglas" })) },
+    { clave: "horario", nombre: "Horario", tono: "gris", hojas: resumenHorario(d.franjas).map((h) => ({ texto: `${h.dia} ${h.texto}`, href: "/panel/agenda/horario" })) },
+    { clave: "temas", nombre: "Te pasa a ti", tono: "gris", hojas: d.temas.map((t) => ({ texto: nombreDeTema(t), href: "/panel/cerebro?ver=contesta#reglas" })) },
   ];
   return ramas.filter((r) => r.hojas.length > 0);
 }
@@ -375,4 +375,12 @@ export function vistaInicial(nodos: Nodo[], ancho: number, alto: number, abierta
     }
   }
   return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+/** Con el teclado: la vista corrida lo justo para que un elemento se vea con su nombre. Si ya se ve, la misma: el mapa no brinca con cada paso. */
+export function vistaCon(vista: Vista, nodo: Nodo, rama: Nodo | undefined): Vista {
+  const c = caja(nodo, rama);
+  const corrida = (desde: number, mide: number, min: number, max: number) => Math.min(Math.max(desde, max + AIRE.texto - mide), min - AIRE.texto);
+  const [x, y] = [corrida(vista.x, vista.w, c.x0, c.x1), corrida(vista.y, vista.h, c.y0, c.y1)];
+  return x === vista.x && y === vista.y ? vista : { ...vista, x, y };
 }

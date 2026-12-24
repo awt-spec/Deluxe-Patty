@@ -16,6 +16,7 @@ import {
   paraLlamar,
   pasaFiltro,
   porMoneda,
+  SOLO_POR_ENLACE,
   totalesActivos,
   totalesCerrados,
   type Elegido,
@@ -53,6 +54,7 @@ const NADIE: Record<Ver, { titulo: string; texto?: string }> = {
   cerrados: { titulo: "Todavía no has anotado cierres", texto: "Cuando uno compre o alquile, muévelo a Cerró y anota en cuánto." },
   perdidos: { titulo: "No has perdido a nadie" },
   atencion: { titulo: "Hoy no hay a quién llamar" },
+  nuevos: { titulo: "Este mes no ha llegado nadie nuevo" },
 };
 
 const cuantos = (n: number) => `${n} ${n === 1 ? "cliente" : "clientes"}`;
@@ -144,10 +146,7 @@ function Contenido({ filas, repetidos, guardada }: Omit<Props, "hoy">) {
   const n = useMemo(() => contar(buscadas, ""), [buscadas]);
   const elegidas = useMemo(() => ordenar(buscadas.filter((f) => pasaFiltro(f, { ver: e.ver, etapa: e.etapa, falta: e.falta, q: busca })), e.orden), [buscadas, e, busca]);
   // En el tablero, además, los que cerraron o se perdieron este mes. Con un filtro puesto («Para hoy») quedan solo los suyos.
-  const enColumnas = useMemo(
-    () => buscadas.filter((f) => (f.cierre ? !e.ver && f.cierre.esteMes : f.perdida ? !e.ver && f.perdida.esteMes : f.filtros.includes(e.ver))),
-    [buscadas, e.ver],
-  );
+  const enColumnas = useMemo(() => buscadas.filter((f) => (e.ver ? f.filtros.includes(e.ver) : f.c.activo || !!(f.cierre ?? f.perdida)?.esteMes)), [buscadas, e.ver]);
   const llamar = useMemo(() => paraLlamar(filas).length, [filas]);
   const clientes = useMemo(() => filas.map((f) => ({ id: f.c.id, nombre: f.nombre, telefono: f.c.telefono })), [filas]);
 
@@ -286,9 +285,9 @@ function Contenido({ filas, repetidos, guardada }: Omit<Props, "hoy">) {
             </Link>
           )}
           <nav className="u-clientes-filtros-todos" aria-label="Filtros">
-            {(e.etapa || e.falta || e.ver === "atencion") && (
+            {(e.etapa || e.falta || SOLO_POR_ENLACE.includes(e.ver)) && (
               <a className="u-clientes-filtro" aria-current="page" {...enlace({ ver: "", etapa: "", falta: "" })}>
-                {e.falta ? FALTAS.find((x) => x.falta === e.falta)!.nombre : e.etapa ? `En ${NOMBRE_ETAPA[e.etapa]}` : "Por llamar"}
+                {e.falta ? FALTAS.find((x) => x.falta === e.falta)!.nombre : e.etapa ? `En ${NOMBRE_ETAPA[e.etapa]}` : FILTROS.find((x) => x.ver === e.ver)!.nombre}
                 <span className="u-clientes-filtro-numero">{elegidas.length}</span>
                 <IconoCerrar tamano={15} />
                 <span className="u-oculto">Quitar este filtro</span>
@@ -298,7 +297,7 @@ function Contenido({ filas, repetidos, guardada }: Omit<Props, "hoy">) {
               const puesto = !e.etapa && !e.falta && e.ver === x.ver;
               const hay = x.ver === "" && busca ? buscadas.length : n[x.ver];
               // Los que no tienen a nadie no estorban; en el tablero, los que ya son una columna tampoco.
-              if (x.ver === "atencion" || (!puesto && !hay && x.ver !== "") || (enTablero && DE_UNA_ETAPA.includes(x.ver))) return null;
+              if (SOLO_POR_ENLACE.includes(x.ver) || (!puesto && !hay && x.ver !== "") || (enTablero && DE_UNA_ETAPA.includes(x.ver))) return null;
               return (
                 <a
                   key={x.ver}

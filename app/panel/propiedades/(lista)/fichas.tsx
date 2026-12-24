@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { Casa } from "@/lib/crm/casas";
 import { cerrada, datosCortos, enFicha, medidasCortas, nombreEstado, TONO_ESTADO, type Atender, type Hoy } from "@/lib/crm/lista-casas";
 import { IconoCamara, IconoMas } from "../../iconos";
@@ -12,11 +11,8 @@ import { useAccionesDeCasa } from "./acciones-casa";
 // Las casas en fichas: la foto con su estado, en cuánto está, qué pasa con ella y tres números. En el teléfono, la misma ficha acostada:
 // cuatro a la vista. Tocar en cualquier parte abre la casa; los tres puntos hacen lo demás.
 
-/** De cuántas en cuántas: con 300 casas, dibujarlas todas de una vez se siente en el teléfono. */
-const POR_VEZ = 30;
-
-export function Fichas({ casas, hoy, atendiendo, className }: { casas: Casa[]; hoy: Hoy; atendiendo: Atender | ""; className?: string }) {
-  const [cuantas, setCuantas] = useState(POR_VEZ);
+/** `cuantas` se ven y `alVerMas` van en la dirección: al volver de una casa la lista sigue igual de larga. */
+export function Fichas({ casas, hoy, atendiendo, cuantas, alVerMas, className }: { casas: Casa[]; hoy: Hoy; atendiendo: Atender | ""; cuantas: number; alVerMas: () => void; className?: string }) {
   return (
     <div className={className}>
       <ul className="u-casas-fichas">
@@ -29,7 +25,7 @@ export function Fichas({ casas, hoy, atendiendo, className }: { casas: Casa[]; h
           <span className="u-tabla-van">
             Se ven {cuantas} de {casas.length}
           </span>
-          <button type="button" className="u-boton" data-tamano="chico" onClick={() => setCuantas((n) => n + POR_VEZ)}>
+          <button type="button" className="u-boton" data-tamano="chico" onClick={alVerMas}>
             Ver más
           </button>
         </div>

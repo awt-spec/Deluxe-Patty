@@ -445,7 +445,7 @@ describe("los cierres para Excel", () => {
       "Comisión anotada": "12400",
       "Comisión %": "5",
       "Días hasta cerrar": 31,
-      "De dónde vino": "Recomendados",
+      "De dónde vino": "Recomendado",
     });
   });
   it("lo que no se sabe va vacío, no en cero", () => {

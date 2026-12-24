@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { ACCIONES, buscarEnPanel, FICHAS_A_LA_VISTA, pantallas, ultimasFichas, type Entrada, type TipoHallazgo } from "@/lib/panel/buscador";
 import { leerFichas } from "@/lib/panel/ultimas-fichas";
 import { abrirPatty } from "../abrir-patty";
@@ -58,9 +58,8 @@ const ICONO_PANTALLA: [string, Icono][] = [
 const iconoDe = (e: Entrada): { Icono: Icono; tono: Tono } =>
   e.tipo === "pantalla" ? { Icono: ICONO_PANTALLA.find(([r]) => e.href.startsWith(r))?.[1] ?? IconoInicio, tono: "gris" } : ICONO[e.tipo];
 
-/** Lo que trajo el servidor se usa de una vez y se refresca por detrás si ya tiene medio minuto. */
-let guardado: { corredor: string; en: number; entradas: Entrada[] } | null = null;
-const FRESCO_MS = 30_000;
+/** Lo que trajo el servidor se usa de una vez y se refresca por detrás: el cliente que se acaba de agregar también sale. */
+let guardado: { corredor: string; entradas: Entrada[] } | null = null;
 
 const claveDe = (e: Entrada) => `${e.tipo}-${e.id}`;
 const PREGUNTAR = "preguntar";
@@ -79,16 +78,17 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   /** La elegida con las flechas o el cursor; sin elegir, la primera. Por su clave: la lista crece al llegar los clientes. */
   const [activa, setActiva] = useState<string | null>(null);
   const [fichas, setFichas] = useState<string[]>([]);
+  /** Se tocó Enter antes de que llegara la lista: se cumple en cuanto llega. */
+  const enEspera = useRef(false);
 
   const cargar = useCallback(async () => {
     const util = guardado?.corredor === corredor ? guardado : null;
     if (util) setIndice(util.entradas);
-    if (util && Date.now() - util.en < FRESCO_MS) return;
     setFalla(false);
     try {
       const r = await indiceDelPanel();
       if (!r.ok) return setFalla(!util);
-      guardado = { corredor, en: Date.now(), entradas: r.entradas };
+      guardado = { corredor, entradas: r.entradas };
       setIndice(r.entradas);
     } catch {
       // Sin conexión: se busca con lo que ya había; si no había nada, se dice.
@@ -135,11 +135,35 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   /** Lo último que se abrió necesita la lista: mientras llega se le guarda el lugar, para que nada se corra al tocarlo. */
   const porLlegar = q.trim() || indice || falla ? 0 : Math.min(FICHAS_A_LA_VISTA, fichas.filter((f) => f !== ruta).length);
 
-  const cerrar = () => setAbierto(false);
+  const cerrar = () => {
+    enEspera.current = false;
+    setAbierto(false);
+  };
   const fondo = useTocarElFondo(dialogo, cerrar);
+  const irA = (e: Entrada) => {
+    cerrar();
+    router.push(e.href);
+  };
   const preguntar = () => {
     cerrar();
     abrirPatty(pregunta ?? undefined);
+  };
+  // Solo si hay algo que abrir: preguntarle a la asistente gasta, y eso se toca viéndolo.
+  const alLlegar = useEffectEvent(() => {
+    const primera = planas[cual];
+    if (enEspera.current && primera) irA(primera);
+    enEspera.current = false;
+  });
+  useEffect(() => {
+    if (indice) alLlegar();
+  }, [indice]);
+  const alCerrarse = () => {
+    cerrar();
+    // En el teléfono las barras se esconden mientras se escribe, y el foco no puede volver a un botón que no se ve.
+    const foco = document.activeElement;
+    if (foco && foco !== document.body && !dialogo.current?.contains(foco)) return;
+    delete document.documentElement.dataset.teclado;
+    document.querySelector<HTMLElement>('[data-patty="nav-buscar"]')?.focus({ preventScroll: true });
   };
   const mover = (a: number) => {
     const n = (a + total) % Math.max(1, total);
@@ -148,7 +172,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   };
 
   return (
-    <dialog ref={dialogo} className="u-buscador" aria-label="Buscar en el panel" onClose={cerrar} {...fondo}>
+    <dialog ref={dialogo} className="u-buscador" aria-label="Buscar en el panel" onClose={alCerrarse} {...fondo}>
       <div className="u-buscador-cabeza">
         <IconoBuscar tamano={20} />
         <input
@@ -165,6 +189,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
           maxLength={120}
           value={q}
           onChange={(e) => {
+            enEspera.current = false;
             setQ(e.target.value);
             setActiva(null);
           }}
@@ -179,11 +204,9 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
             } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               const elegida = planas[cual];
-              if (buscando) return;
-              if (elegida) {
-                cerrar();
-                router.push(elegida.href);
-              } else if (pregunta) preguntar();
+              if (buscando && !activa) enEspera.current = true;
+              else if (elegida) irA(elegida);
+              else if (pregunta) preguntar();
             }
           }}
         />

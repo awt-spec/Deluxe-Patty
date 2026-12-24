@@ -161,7 +161,7 @@ export function cambioEntre(actual: number, antes: number, opciones: { menosEsMe
   if (opciones.dinero) return { ...base, texto: `${montoExacto(Math.abs(actual - antes), opciones.dinero)} ${sube ? "más" : "menos"}` };
   if (antes === 0 || Math.max(actual, antes) < 10) return { ...base, texto: `${miles(Math.abs(actual - antes))} ${sube ? "más" : "menos"}` };
   const pct = Math.round((Math.abs(actual - antes) / antes) * 100);
-  return pct === 0 ? { texto: "casi igual", tono: "igual", contra } : { ...base, texto: `${miles(pct)} %` };
+  return pct === 0 ? { texto: "casi igual", tono: "igual", contra } : { ...base, texto: `${miles(pct)} % ${sube ? "más" : "menos"}` };
 }
 
 export interface Casilla {

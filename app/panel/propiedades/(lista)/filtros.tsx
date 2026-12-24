@@ -33,16 +33,22 @@ export function useEscrito(enDireccion: string, aplicar: (texto: string) => stri
   const [caja, setCaja] = useState({ texto: enDireccion, vista: enDireccion, propia: enDireccion });
   if (caja.vista !== enDireccion) setCaja({ texto: enDireccion === caja.propia ? caja.texto : enDireccion, vista: enDireccion, propia: enDireccion });
   const reloj = useRef<number | undefined>(undefined);
+  const falta = useRef<(() => void) | null>(null);
   useEffect(() => () => window.clearTimeout(reloj.current), []);
   const escribir = (texto: string) => {
     setCaja((c) => ({ ...c, texto }));
     window.clearTimeout(reloj.current);
-    reloj.current = window.setTimeout(() => {
+    falta.current = () => {
+      window.clearTimeout(reloj.current);
+      falta.current = null;
       const propia = aplicar(texto.trim());
       setCaja((c) => ({ ...c, propia }));
-    }, espera);
+    };
+    reloj.current = window.setTimeout(falta.current, espera);
   };
-  return [caja.texto, escribir] as const;
+  /** Sin esperar: quien escribe y abre una casa enseguida encuentra su búsqueda al volver con «Atrás». */
+  const yaMismo = () => falta.current?.();
+  return [caja.texto, escribir, yaMismo] as const;
 }
 
 /** Un botón que abre su cajita. Con `<details>`: la guía de la asistente lo abre para señalar lo de adentro. Se cierra al tocar fuera o con Escape. */

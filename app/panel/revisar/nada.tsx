@@ -1,6 +1,6 @@
 import type { AvisoPanel } from "@/lib/panel/atencion-reglas";
 import { aQuien } from "@/lib/panel/chat-reglas";
-import { CHATS_QUE_ESPERAN, type CasaDeRevisar } from "@/lib/panel/revisar-reglas";
+import { anclaDeCasa, CHATS_QUE_ESPERAN, loQueSigue, type CasaDeRevisar } from "@/lib/panel/revisar-reglas";
 import { IconoCasa, IconoChats, IconoCheck } from "../iconos";
 import { Miniatura } from "../miniatura";
 import { BotonEnlace, Columna, Enlace, Fila, Lista, Rejilla, Tarjeta, Vacio } from "../ui/piezas";
@@ -12,7 +12,7 @@ const CASAS_A_LA_VISTA = 3;
 
 export function Nada({ avisos, casas }: { avisos: AvisoPanel[]; casas: CasaDeRevisar[] }) {
   const sinContestar = avisos.filter((a) => a.tipo === "sin_contestar").length;
-  const sigue = avisos.filter((a) => a.tipo !== "sin_contestar" && a.tipo !== "respuesta" && a.tipo !== "hablar");
+  const sigue = loQueSigue(avisos);
   const hayMas = sigue.length > 0 || casas.length > 0;
   return (
     <>
@@ -39,7 +39,8 @@ export function Nada({ avisos, casas }: { avisos: AvisoPanel[]; casas: CasaDeRev
         <Rejilla columnas={sigue.length > 0 && casas.length > 0 ? "2" : "ancha"}>
           {sigue.length > 0 && (
             <Columna>
-              <Tarjeta titulo="Lo que sigue" numero={sigue.length} sinRelleno>
+              {/* Sin número, como en Inicio: cada grupo de adentro trae el suyo, el mismo de la campana. */}
+              <Tarjeta titulo="Lo que sigue" sinRelleno>
                 <Tareas avisos={sigue} />
               </Tarjeta>
             </Columna>
@@ -51,7 +52,7 @@ export function Nada({ avisos, casas }: { avisos: AvisoPanel[]; casas: CasaDeRev
                   {casas.slice(0, CASAS_A_LA_VISTA).map(({ casa, precio, clientes }) => (
                     <Fila
                       key={casa.id}
-                      href="/panel/revisar?ver=casas"
+                      href={`/panel/revisar?ver=casas#${anclaDeCasa(casa.id)}`}
                       izquierda={<span className="u-revisar-nada-foto">{casa.foto ? <Miniatura src={casa.foto} ancho={160} loading="lazy" /> : <IconoCasa tamano={20} />}</span>}
                       titulo={casa.titulo}
                       detalle={`${precio} · ${clientes.length === 1 ? `Le sirve a ${aQuien(clientes[0]!)}` : `Le sirve a ${clientes.length} clientes`}`}

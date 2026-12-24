@@ -291,7 +291,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
                     etiqueta="Con visita"
                     Icono={IconoAgenda}
                     valor={cifras.conVisita}
-                    nota={cifras.conVisita ? "Hecha o agendada" : "Ninguna todavía"}
+                    nota={cifras.conVisita ? "De ellos, hecha o agendada" : "Ninguna todavía"}
                     href={cifras.conVisita ? "/panel/anuncios?lista=visitas" : undefined}
                   />
                   <Cifra

@@ -1,12 +1,20 @@
 import { cuantosSon, type AvisoPanel } from "./atencion-reglas";
 import { CHATS_QUE_ESPERAN } from "./revisar-reglas";
-import { contadoresDe } from "./secciones";
+import { contadoresDe, type Contadores } from "./secciones";
 
 // Lo de hoy en una línea, para abrir el chat con la asistente: "2 clientes te esperan · 1 visita hoy · 3 llamadas". La arma
 // el código con los mismos avisos de la campana y el Inicio y con los mismos números del menú (nunca dicen cosas distintas), y
 // cada parte lleva a su lugar. De esos avisos sale también quién espera, para cuando se lo preguntan.
 
 export type ParteDeHoy = { texto: string; href: string; urgente?: boolean };
+/** Lo que contesta /panel/patty/hoy. `numeros`: los del menú en ese mismo momento. */
+export type LoDeHoy = { partes: ParteDeHoy[]; numeros: Contadores };
+
+/**
+ * El menú muestra lo que había cuando se dibujó la pantalla y la línea de hoy se acaba de leer: si alguien escribió entre tanto, dirían
+ * números distintos uno al lado del otro.
+ */
+export const menuAtrasado = (leidos: Contadores, delMenu: Contadores) => JSON.stringify(leidos) !== JSON.stringify(delMenu);
 
 const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const tipos = (avisos: AvisoPanel[], ...cuales: AvisoPanel["tipo"][]) => avisos.filter((a) => cuales.includes(a.tipo));

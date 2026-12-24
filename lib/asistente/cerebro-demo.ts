@@ -107,6 +107,14 @@ function intencionDemo(mensaje: string): Intencion {
   return "otro";
 }
 
+/** De qué escribió: sale en el aviso al corredor («escribió sobre el precio, que te toca a ti»). */
+const TEMAS_DEMO: [RegExp, string][] = [
+  [/queja|reclamo/i, "una queja"],
+  [/comisi/i, "la comisión"],
+  [/oferta/i, "una oferta"],
+  [/descuento|rebaj|negoci/i, "el precio"],
+];
+
 /**
  * Envuelve el cerebro de un corredor inactivo (la demo): si la IA falla, contesta con una muestra en vez de romperse.
  * Las demás funciones pasan tal cual.
@@ -130,7 +138,7 @@ export function cerebroDemo(real: Cerebro, alFallar: (causa: CausaFallaIA, error
     clasificar: (corredor, historial, mensaje, op) =>
       respaldo<Clasificacion>(
         () => real.clasificar(corredor, historial, mensaje, op),
-        () => ({ intencion: intencionDemo(mensaje), tema: "demostración", busca: {}, consumo: SIN_CONSUMO }),
+        () => ({ intencion: intencionDemo(mensaje), tema: TEMAS_DEMO.find(([re]) => re.test(mensaje))?.[1] ?? "algo que quiere ver contigo", busca: {}, consumo: SIN_CONSUMO }),
       ),
     responder: (corredor, propiedades, historial, mensaje, correcciones, conocimiento, op) =>
       respaldo<Respuesta>(

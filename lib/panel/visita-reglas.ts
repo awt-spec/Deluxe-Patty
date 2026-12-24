@@ -202,6 +202,10 @@ export function avisarleDe(
 /** Qué dice el mensaje al agendar o al mover. */
 export const queDecir = (mueve: boolean, yaDijoQueSi: boolean): QueDecir => (mueve ? "mover" : yaDijoQueSi ? "agendar_confirmada" : "proponer");
 
+/** Lo que dice el botón de guardar: con una duda a la vista, «igual»; si al cliente le llega un mensaje, también. `corto`: en la barra del teléfono. */
+export const textoDeGuardar = (verbo: "Agendar" | "Moverla", { conDudas, leAviso, corto = false }: { conDudas: boolean; leAviso: boolean; corto?: boolean }): string =>
+  `${verbo}${conDudas ? " igual" : ""}${leAviso ? ` y ${corto ? "avisar" : "avisarle"}` : ""}`;
+
 // --- La visita ------------------------------------------------------------------------------------
 
 /** Lo que toca hacer con ella, según su estado y la hora. */

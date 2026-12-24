@@ -151,6 +151,8 @@ export function interesDe(c: {
     puntos -= 10;
     razones.push("No llegó a la última visita");
   }
+  // Sin esto, «Frío: escribió hoy» no dice por qué.
+  if (!c.visitasHechas && !c.vaAVer && !c.falto && !c.ofrecio) razones.push("Todavía no ha visto ninguna casa");
   if (c.escribioHace !== null) {
     puntos += c.escribioHace <= 2 ? 20 : c.escribioHace <= 7 ? 14 : c.escribioHace <= 14 ? 7 : 0;
     razones.push(c.escribioHace === 0 ? "Escribió hoy" : c.escribioHace === 1 ? "Escribió ayer" : `Escribió hace ${c.escribioHace} días`);

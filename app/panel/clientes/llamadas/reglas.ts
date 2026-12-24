@@ -14,6 +14,9 @@ export function quienSigue(cola: string[], hechos: Hechos, desde: string): strin
   return enOrden.find((id) => !hechos[id]) ?? enOrden.find((id) => hechos[id] === "salto") ?? null;
 }
 
+/** Con quién iba (`va`, de la dirección) al volver de su ficha o de su chat; si ya no le toca, con el primero. */
+export const porDondeIba = (cola: string[], va: string | null): string | null => (va && cola.includes(va) ? va : (cola[0] ?? null));
+
 export interface ComoVa {
   total: number;
   /** Resueltos: contestaron, no contestaron o quedaron para otro día. */

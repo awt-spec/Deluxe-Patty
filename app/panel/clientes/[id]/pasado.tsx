@@ -87,10 +87,12 @@ export function Pasado({ f }: { f: Pick<Ficha, "id" | "historia" | "recordatorio
 
 function Detalle({ texto }: { texto: string }) {
   const [entero, setEntero] = useState(false);
-  if (texto.length <= LARGO) return texto;
+  // Por letras: `slice` parte un emoji en dos y deja un «�».
+  const letras = Array.from(texto);
+  if (letras.length <= LARGO) return texto;
   return (
     <>
-      {entero ? texto : `${texto.slice(0, LARGO).trimEnd()}… `}
+      {entero ? texto : `${letras.slice(0, LARGO).join("").replace(/\s+\S*$/, "")}… `}
       {!entero && (
         <button type="button" className="u-enlace" onClick={() => setEntero(true)}>
           Ver todo

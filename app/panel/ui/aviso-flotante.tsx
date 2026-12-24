@@ -44,6 +44,9 @@ export function AvisosFlotantes() {
   const router = useRouter();
   const cuenta = useRef(0);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const puesta = useRef<HTMLDivElement>(null);
+  /** Dónde estaba el foco antes de entrar al aviso. */
+  const antes = useRef<Element | null>(null);
 
   const parar = useCallback(() => {
     if (reloj.current) clearTimeout(reloj.current);
@@ -57,9 +60,19 @@ export function AvisosFlotantes() {
     [parar],
   );
 
+  // Con el teclado, al irse el aviso el foco vuelve a donde estaba; si no, el siguiente Tab empieza desde arriba de la página. Con el dedo no:
+  // volver a un campo abriría el teclado del teléfono.
+  const devolverFoco = useCallback(() => {
+    const suyo = document.activeElement;
+    if (!suyo || !puesta.current?.contains(suyo) || !suyo.matches(":focus-visible")) return;
+    const a = antes.current;
+    (a instanceof HTMLElement && a.isConnected ? a : document.getElementById("contenido"))?.focus({ preventScroll: true });
+  }, []);
+
   useEffect(() => {
     const llega = (e: Event) => {
       const a = (e as CustomEvent<Aviso>).detail;
+      devolverFoco();
       setTrabajando(false);
       setVentana(ventanaAbierta());
       setAviso({ ...a, n: ++cuenta.current });
@@ -70,7 +83,7 @@ export function AvisosFlotantes() {
       window.removeEventListener(EVENTO, llega);
       parar();
     };
-  }, [correr, parar]);
+  }, [correr, parar, devolverFoco]);
 
   // La ventana puede cerrarse (o abrirse otra) con el aviso puesto: lo sigue.
   const puesto = aviso !== null;
@@ -95,20 +108,29 @@ export function AvisosFlotantes() {
     }
   };
 
+  const cerrar = () => {
+    devolverFoco();
+    setAviso(null);
+  };
+
   const caja = aviso && (
     <div
       key={aviso.n}
+      ref={puesta}
       className="u-flotante-aviso"
       data-tono={aviso.tono ?? "bien"}
       onPointerEnter={parar}
       onPointerLeave={() => correr(aviso)}
-      onFocus={parar}
+      onFocus={(e) => {
+        parar();
+        if (!e.currentTarget.contains(e.relatedTarget)) antes.current = e.relatedTarget;
+      }}
       onBlur={() => correr(aviso)}
     >
       {aviso.tono !== "mal" && <IconoCheck tamano={18} />}
       <span className="u-flotante-texto">{aviso.texto}</span>
       {aviso.deshacer && (
-        <button type="button" className="u-flotante-boton" onClick={deshacer} disabled={trabajando}>
+        <button type="button" className="u-flotante-boton" onClick={deshacer} aria-disabled={trabajando || undefined}>
           {trabajando ? "Un momento…" : "Deshacer"}
         </button>
       )}
@@ -117,7 +139,7 @@ export function AvisosFlotantes() {
           Recargar
         </button>
       )}
-      <button type="button" className="u-flotante-cerrar" aria-label="Cerrar el aviso" onClick={() => setAviso(null)}>
+      <button type="button" className="u-flotante-cerrar" aria-label="Cerrar el aviso" onClick={cerrar}>
         <IconoCerrar tamano={16} />
       </button>
     </div>

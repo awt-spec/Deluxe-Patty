@@ -158,8 +158,11 @@ function fichaDeFila(c: FilaCasa): FichaParcial {
   return fichaLimpia({ ...c, amenidades: c.amenidades ?? [] });
 }
 
-/** `aviso`: algo que la persona tiene que saber aunque se publicó (por ejemplo, que en el sitio quedó disponible y aquí no). */
-export type ResultadoPublicar = { ok: true; demo: boolean; codigo: string | null; urlCasa: string | null; fotos: string[]; aviso?: string } | Fallo;
+/**
+ * `aviso`: algo que la persona tiene que saber aunque se publicó (por ejemplo, que en el sitio quedó disponible y aquí no).
+ * `yaVa`: no se mandó otra vez porque ya está allá o va en camino (se repitió después de un corte).
+ */
+export type ResultadoPublicar = { ok: true; demo: boolean; codigo: string | null; urlCasa: string | null; fotos: string[]; aviso?: string } | (Fallo & { yaVa?: true });
 
 /**
  * "Sí, guardar y publicar en el sitio": la casa ya está guardada en el portal (con sus fotos). Se manda firmada a
@@ -178,7 +181,7 @@ export async function publicarCasaEnSitio(p: { casaId: unknown; textos: unknown;
   if (error) throw noSeLeyo(error);
   if (!data) return { ok: false, motivo: "No encontré la casa." };
   const casa = data as FilaCasa;
-  if (/^DP-/i.test(casa.codigo)) return { ok: false, motivo: "Esa casa ya está en el sitio." };
+  if (/^DP-/i.test(casa.codigo)) return { ok: false, motivo: "Esa casa ya está en el sitio.", yaVa: true };
   // El sitio la publica siempre como disponible, y desde ahí la importación la pondría en oferta también aquí.
   if (casa.estado !== "activa") {
     return { ok: false, motivo: `Esta casa está ${ETIQUETA_ESTADO[casa.estado].toLowerCase()} y al sitio solo van las que están en oferta. Ponla en oferta en Mis casas y vuelve a intentarlo.` };
@@ -208,7 +211,7 @@ export async function publicarCasaEnSitio(p: { casaId: unknown; textos: unknown;
   const admin = createAdminClient();
   const envio = typeof p.envio === "string" && /^[0-9a-f-]{36}$/i.test(p.envio) ? p.envio.toLowerCase() : null;
   const turno = await reclamarEnvio(admin, "sitio_casa", corredor.id, envio, casa.id);
-  if (!turno.primero) return { ok: false, motivo: "Esa casa ya se está publicando. Revisa el sitio en un momento." };
+  if (!turno.primero) return { ok: false, motivo: "Esa casa ya se está publicando. Revisa el sitio en un momento.", yaVa: true };
 
   const pedido = armarPedidoCasa({ ficha: fichaDeFila(casa), textos, fotos: fotos.map((f) => f.url), secreto: config.secreto });
   const r = await enviarAlSitio(url, pedido);

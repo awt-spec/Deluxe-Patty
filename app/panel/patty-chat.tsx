@@ -22,7 +22,7 @@ import { HerramientasPatty, type AccionMenu } from "./patty-menu";
 import { esTelefono, useTelefono } from "./patty-medidas";
 import { MAX_FOTOS_SITIO } from "./patty-sitio";
 import { VisorPatty, type Documento } from "./patty-visor";
-import { avisar } from "./ui/aviso-flotante";
+import { avisar, avisarFalla } from "./ui/aviso-flotante";
 import "./patty.css";
 
 // El chat con la asistente: el mismo en el panel de la derecha y en /panel/patty. Aquí se juntan las piezas y vive lo que es solo
@@ -196,8 +196,8 @@ export function ChatPatty({
         const png = await laminaPng(contenido, titulo, marca.current, diaConAnio(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone));
         mostrar(archivoDe(png.slice(png.indexOf(",") + 1), nombreArchivo(titulo, "png", "Imagen"), "image/png"));
       }
-    } catch {
-      avisar({ texto: falla, tono: "mal" });
+    } catch (e) {
+      avisarFalla(e, falla);
     }
     armandoYa.current = false;
     setArmando(null);

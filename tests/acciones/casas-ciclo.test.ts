@@ -116,6 +116,8 @@ describe("vender a un interesado", () => {
     expect(db.de("contactos", MARCO)).toMatchObject({ etapa: "cerrado", cierre_propiedad_id: CASA, cierre_precio: 480_000, cierre_comision: 24_000, cierre_moneda: "USD", seguimiento_fecha: null });
     expect(db.historia(MARCO)).toEqual(["Cerró Casa en Escazú en $480.000 · comisión $24.000"]);
     expect(r.aviso).toMatch(/quedó en \$480\.000 y tu comisión es de \$24\.000/);
+    // El recordatorio que tenía era de otra cosa (contestarle la oferta): se quita, y se dice de quién.
+    expect(r.aviso).toMatch(/Quité el recordatorio de Marco Solís\./);
     // No pidió nada más: las visitas y el anuncio siguen y se dice.
     expect(r.aviso).toMatch(/Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano/);
     expect(r.aviso).toMatch(/El anuncio sigue publicado/);
@@ -543,6 +545,13 @@ describe("pausar y volver a ofrecer", () => {
     expect(db.casa(APARTAMENTO).estado).toBe("inactiva");
     expect(db.marcas).toEqual([claveMarca(ID.deluxe, APARTAMENTO, "pausa.precio")]);
     expect((await sale(mandar(reactivarCasa, { id: CASA }))).aviso).toMatch(/ya estaba en oferta/);
+  });
+
+  it("si le falta lo esencial se ofrece igual, y dice qué le falta", async () => {
+    Object.assign(db.de("propiedades", APARTAMENTO)!, { estado: "inactiva", precio: null, zona: null, distrito: null, canton: null });
+    const r = await sale(mandar(reactivarCasa, { id: APARTAMENTO }));
+    expect(db.casa(APARTAMENTO).estado).toBe("activa");
+    expect(r.aviso).toBe("Listo, la casa vuelve a estar en oferta. Le falta la zona y el precio: a los clientes se les dice que lo confirmas tú.");
   });
 
   it("una vendida con la venta anotada pregunta antes, y la venta no se borra", async () => {

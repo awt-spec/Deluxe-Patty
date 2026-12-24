@@ -10,7 +10,7 @@ import { casaYaCerrada, enJuego, estaSinPaso, fechaCierre, ganado, valoresDe, ty
 import { montoClaro } from "./contable";
 import { monedaDe, sumar, type Moneda, type Montos } from "./dinero";
 import { mesLocal } from "./ganado";
-import { encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "./perfil";
+import { DE_DONDE_VINO, encaja, NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "./perfil";
 
 // La lista de Clientes: qué dice cada fila, en qué filtros está, en qué orden sale, cuánto suman y qué lleva el archivo de Excel.
 // La cuenta de cada cliente (valor, interés, qué sigue) viene hecha de cartera.ts; aquí solo se arma para verla. Puro.
@@ -41,10 +41,14 @@ export const FILTROS = [
   { ver: "negociando", nombre: "Negociando" },
   { ver: "cerrados", nombre: "Cerrados" },
   { ver: "perdidos", nombre: "Perdidos" },
-  // Solo llega por un enlace (el plan del día de la asistente): los de hoy y los que se enfrían, juntos.
+  // Estos dos solo llegan por un enlace. Del plan del día de la asistente: los de hoy y los que se enfrían, juntos.
   { ver: "atencion", nombre: "Por llamar" },
+  // De la cifra de Inicio: los que llegaron este mes, estén en la etapa que estén.
+  { ver: "nuevos", nombre: "Nuevos este mes" },
 ] as const;
 export type Ver = (typeof FILTROS)[number]["ver"];
+/** Los que no se ofrecen entre los filtros: se ven solo mientras están puestos. */
+export const SOLO_POR_ENLACE: readonly Ver[] = ["atencion", "nuevos"];
 
 export const FALTAS = [
   { falta: "repetidos", nombre: "Posibles repetidos", ayuda: "Mismo nombre o mismo correo. Compáralos y, si son la misma persona, únelos." },
@@ -100,9 +104,13 @@ export function leerDireccion(p: { get(clave: string): string | null }): Elegido
   };
 }
 
-/** La dirección con esos cambios. Lo demás (el orden de la tabla) se queda. */
+/** Cuántas filas se piden con «Ver más»: lo escribe la tabla del kit, con el prefijo `t-` de esta pantalla. */
+const HASTA = "t-hasta";
+
+/** La dirección con esos cambios. Lo demás (el orden de la tabla) se queda; con otros clientes en la lista se empieza por los primeros. */
 export function direccionCon(actual: string, cambios: Partial<Elegido>): string {
   const p = new URLSearchParams(actual);
+  if (Object.keys(cambios).some((k) => k !== "vista")) p.delete(HASTA);
   // Un filtro reemplaza a otro: el de la etapa vieja, el del dato que falta y el de siempre son el mismo lugar.
   if (cambios.ver !== undefined || cambios.falta !== undefined || cambios.etapa !== undefined) for (const k of ["ver", "etapa", "falta"]) p.delete(k);
   for (const [k, v] of Object.entries(cambios)) {
@@ -193,14 +201,6 @@ export const sinPartirHora = (t: string): string => t.replace(/(\d) ([ap])\. m\.
 /** «hasta $520.000 · 3 cuartos» se parte solo en el punto: el «3» no queda en un renglón y «cuartos» en otro. */
 export const porPartes = (t: string): string => t.split(" · ").map((x) => x.replaceAll(" ", "\u00a0")).join(" · ");
 
-const ORIGEN: Record<string, string> = {
-  referido: "Recomendado",
-  whatsapp: "WhatsApp",
-  anuncio: "Encuentra24",
-  correo: "Correo",
-  busqueda: "Búsqueda de dueños",
-  otro: "En persona",
-};
 export const NIVEL_INTERES = { caliente: "Caliente", tibio: "Tibio", frio: "Frío" } as const;
 /** Para seguir a «Tibio:»: «tiene visita, escribió ayer». */
 export const razonesEnFrase = (i: Pick<Interes, "razones">) => i.razones.map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join(", ");
@@ -305,7 +305,7 @@ export function armarLista(d: DatosLista): FilaLista[] {
       nombre: nombres.get(c.id)!,
       telefono: telefonoBonito(c.telefono),
       email: m.email,
-      origen: ORIGEN[c.origen ?? ""] ?? null,
+      origen: DE_DONDE_VINO[c.origen ?? ""] ?? null,
       enEtapa: hace(c.etapa_at),
       busca: resumenBusca(c.busca) || null,
       pide: loQuePide(c.busca),
@@ -333,12 +333,13 @@ export function armarLista(d: DatosLista): FilaLista[] {
             const alMes = (suya?.operacion ?? c.operacion) === "alquiler";
             const moneda = monedaDe(c.cierre_moneda);
             const precio = Number(c.cierre_precio ?? 0);
-            const comision = Number(c.cierre_comision ?? 0);
+            // Cero es una comisión anotada (un favor); solo la que nunca se escribió está por anotar.
+            const comision = c.cierre_comision === null ? null : Number(c.cierre_comision);
             const tardo = diasEntreFechas(dia(c.created_at), dia(cerroEn));
             return {
               casa: suya && { id: suya.id, titulo: suya.titulo },
               precio: precio > 0 ? montoClaro(precio, moneda) : null,
-              comision: comision > 0 ? montoClaro(comision, moneda) : null,
+              comision: comision === null ? null : montoClaro(comision, moneda),
               alMes,
               dia: dia(cerroEn),
               fecha: fechaDeTabla(dia(cerroEn), hoy),
@@ -346,7 +347,7 @@ export function armarLista(d: DatosLista): FilaLista[] {
               tardo: tardo >= 0 ? tardo : null,
               esteMes: mesLocal(cerroEn, zona) === mes,
               ordenPrecio: precio > 0 ? ordenDinero(precio, moneda, alMes) : null,
-              ordenComision: comision > 0 ? ordenDinero(comision, moneda, false) : null,
+              ordenComision: comision === null ? null : ordenDinero(comision, moneda, false),
             };
           })()
         : null,
@@ -376,11 +377,12 @@ export function armarLista(d: DatosLista): FilaLista[] {
           ...(c.atencion ? ["atencion" as const] : []),
         ]
       : [c.etapa === "cerrado" ? "cerrados" : "perdidos"];
+    if (mesLocal(c.created_at, zona) === mes) filtros.push("nuevos");
     const faltas: Falta[] = [
       ...(repetidos.has(c.id) ? ["repetidos" as const] : []),
       ...(!c.nombre?.trim() && c.etapa !== "perdido" ? ["nombre" as const] : []),
       ...(c.activo && !c.busca.presupuesto_max && !(Number(c.oferta_monto ?? 0) > 0) ? ["presupuesto" as const] : []),
-      ...(c.etapa === "cerrado" && !(Number(c.cierre_comision ?? 0) > 0) ? ["comision" as const] : []),
+      ...(c.etapa === "cerrado" && c.cierre_comision === null ? ["comision" as const] : []),
       ...(c.etapa === "perdido" && !c.motivo_perdida ? ["motivo" as const] : []),
     ];
     return {

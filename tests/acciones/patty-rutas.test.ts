@@ -16,6 +16,7 @@ vi.mock("@/lib/panel/atencion", () => ({ atencionDe }));
 const { hablarConPatty } = await import("@/lib/panel/patty");
 const { POST } = await import("@/app/panel/patty/preguntar/route");
 const { GET } = await import("@/app/panel/patty/hoy/route");
+const { contadoresDe } = await import("@/lib/panel/secciones");
 
 const corredor = { id: ID.deluxe, activo: true, nombre_asistente: "Patty", zona_horaria: "America/Costa_Rica" };
 const pedir = (cuerpo: unknown, cabeceras: Record<string, string> = { "content-type": "application/json" }) =>
@@ -74,6 +75,8 @@ describe("la línea de hoy", () => {
         { texto: "2 clientes te esperan", href: "/panel/conversaciones?ver=esperan", urgente: true },
         { texto: "1 llamada", href: "/panel/clientes/c" },
       ],
+      // Los del menú, leídos en el mismo momento: así el chat se da cuenta si el menú quedó atrás.
+      numeros: contadoresDe(await atencionDe.mock.results[0]!.value),
     });
     expect(atencionDe).toHaveBeenCalledWith(estado.sesion!.supabase, corredor);
     expect(r.headers.get("cache-control")).toBe("private, no-store");

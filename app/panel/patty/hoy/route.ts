@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { errorSeguro } from "@/lib/monitoreo/errores";
 import { atencionDe } from "@/lib/panel/atencion";
-import { lineaDeHoy } from "@/lib/panel/patty-hoy";
+import { lineaDeHoy, type LoDeHoy } from "@/lib/panel/patty-hoy";
+import { contadoresDe } from "@/lib/panel/secciones";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 
 const SIN_GUARDAR = { "Cache-Control": "private, no-store" };
@@ -10,7 +11,9 @@ const SIN_GUARDAR = { "Cache-Control": "private, no-store" };
 export async function GET() {
   const { supabase, corredor } = await sesionConCorredor();
   try {
-    return NextResponse.json({ ok: true, partes: lineaDeHoy(await atencionDe(supabase, corredor)) }, { headers: SIN_GUARDAR });
+    const avisos = await atencionDe(supabase, corredor);
+    const hoy: LoDeHoy = { partes: lineaDeHoy(avisos), numeros: contadoresDe(avisos) };
+    return NextResponse.json({ ok: true, ...hoy }, { headers: SIN_GUARDAR });
   } catch (e) {
     console.error(JSON.stringify({ evento: "error_hoy_patty", corredorId: corredor.id, error: errorSeguro(e) }));
     return NextResponse.json({ ok: false }, { status: 503, headers: SIN_GUARDAR });

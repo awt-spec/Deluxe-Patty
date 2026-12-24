@@ -25,6 +25,7 @@ import {
   type MasDelCliente,
 } from "../lib/crm/lista-clientes";
 import { coincide } from "../lib/panel/formato-panel";
+import { cifrasInicio } from "../lib/panel/inicio-reglas";
 
 const ZONA = "America/Costa_Rica";
 /** Miércoles 23 de diciembre, 9:00 a. m. en Costa Rica. */
@@ -102,6 +103,13 @@ describe("la dirección de la lista", () => {
     expect(direccionCon("ver=hoy", { falta: "nombre" })).toBe("/panel/clientes?falta=nombre");
     expect(direccionCon("falta=nombre", { ver: "" })).toBe("/panel/clientes");
   });
+
+  it("al buscar, filtrar u ordenar se empieza de nuevo por las primeras filas; al pasar al tablero y volver, no", () => {
+    const conMas = "t-hasta=150&t-orden=valor%3Adesc";
+    for (const cambio of [{ ver: "hoy" }, { falta: "nombre" }, { etapa: "" }, { tipo: "compras" }, { q: "ana" }, { orden: "nuevos" }] as const) expect(direccionCon(conMas, cambio)).not.toContain("hasta");
+    expect(direccionCon(conMas, { q: "ana" })).toBe("/panel/clientes?t-orden=valor%3Adesc&q=ana");
+    expect(direccionCon(conMas, { vista: "tablero" })).toBe("/panel/clientes?t-hasta=150&t-orden=valor%3Adesc&vista=tablero");
+  });
 });
 
 describe("el orden y los filtros", () => {
@@ -134,6 +142,23 @@ describe("el orden y los filtros", () => {
     const hoy = armar([fila("1"), fila("2"), fila("3")], { chats: [espera("1")], visitas: [visita("1", hace(0, -4)), visita("2", hace(1)), visita("3", hace(-3))] });
     expect(ids(hoy.filter((f) => f.filtros.includes("hoy")))).toEqual(["1", "2"]);
     expect(ids(hoy.filter((f) => f.filtros.includes("visita"))).sort()).toEqual(["1", "3"]);
+  });
+
+  it("nuevos este mes: los que cuenta Inicio, también si ya cerraron o se perdieron, y por la hora de Costa Rica", () => {
+    // El 1 de diciembre a las 5:30 a. m. en Londres todavía es 30 de noviembre en Costa Rica.
+    const clientes = [
+      fila("1", { created_at: "2026-12-01T06:30:00Z" }),
+      fila("2", { created_at: "2026-12-01T05:30:00Z" }),
+      fila("3", { created_at: "2026-12-10T15:00:00Z", etapa: "perdido", motivo_perdida: "Compró otra" }),
+      fila("4", { created_at: "2026-12-11T15:00:00Z", etapa: "cerrado", cierre_precio: 400_000, cierre_at: "2026-12-20T15:00:00Z" }),
+      fila("5", { created_at: "2026-11-10T15:00:00Z", etapa: "perdido" }),
+    ];
+    const lista = armar(clientes);
+    const nuevos = lista.filter((f) => pasaFiltro(f, elegido("ver=nuevos")));
+    expect(ids(nuevos).sort()).toEqual(["1", "3", "4"]);
+    expect(contar(lista, "").nuevos).toBe(3);
+    const cartera = armarCartera({ clientes, casas: CASAS, visitas: [], chats: [], comisionPct: 5, zona: ZONA, ahora: AHORA });
+    expect(cifrasInicio(cartera, [], AHORA, ZONA).nuevos.valor).toBe("3");
   });
 
   it("al buscar se mira en todas las etapas; con un filtro puesto, solo en ese", () => {
@@ -218,6 +243,10 @@ describe("lo que dice cada fila", () => {
     const conDos = una({}, { visitas: [{ ...visita("1", hace(-5)), id: "v-otra" }, visita("1", hace(-1))] });
     expect(conDos).toMatchObject({ irAlPaso: "/panel/agenda/visita/v-1", visita: "v-1", vienen: ["jueves 24 de diciembre, 9:00 a. m.", "lunes 28 de diciembre, 9:00 a. m."] });
     expect(una({ seguimiento_fecha: "2026-12-23", seguimiento_nota: "Mandarle el plano" })).toMatchObject({ irAlPaso: null, paso: { texto: "Mandarle el plano", detalle: "hoy" } });
+  });
+
+  it("dice de dónde vino con las palabras de su ficha", () => {
+    expect([una({ origen: "referido" }).origen, una({ origen: "otro" }).origen]).toEqual(["Recomendado", "Llamada o en persona"]);
   });
 
   it("la hora no se parte en dos renglones", () => {
@@ -321,6 +350,13 @@ describe("datos por completar", () => {
     // A un perdido ya no hace falta averiguarle el nombre, ni el presupuesto a quien ya ofreció.
     expect(falta).toEqual({ "1": ["nombre", "presupuesto"], "2": [], "3": ["comision"], "4": ["motivo"], "5": [] });
     expect(contarFaltas(f)).toEqual({ repetidos: 0, nombre: 1, presupuesto: 1, comision: 1, motivo: 1 });
+  });
+
+  it("una comisión de cero ya está anotada, igual que en Resultados: no se vuelve a pedir", () => {
+    const f = una({ etapa: "cerrado", cierre_at: hace(5), cierre_precio: 372_000, cierre_comision: 0, cierre_moneda: "USD", cierre_propiedad_id: "k1" });
+    expect(f.faltas).toEqual([]);
+    expect(f.cierre).toMatchObject({ precio: "$372.000", comision: "$0" });
+    expect(paraExcel([f])).toContain("372000;0;Dólares");
   });
 
   it("repetidos: el mismo correo o el mismo nombre completo; se queda la ficha de quien va más adelante", () => {

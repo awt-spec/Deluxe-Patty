@@ -5,7 +5,7 @@ import { haceDias } from "../panel/atencion-reglas";
 import { MIN_FOTOS_BUENAS } from "../panel/herramientas-patty";
 import type { Cliente } from "./cartera";
 import type { CasaSinFrases, VisitaCorta } from "./casas";
-import { montoExacto } from "./dinero";
+import { montoExacto, type Moneda } from "./dinero";
 import { telefonoBonito } from "./perfil";
 
 // Qué sigue con una casa, cómo va y su línea en la lista. Son reglas, no opiniones: cada frase sale de cifras que están a la vista
@@ -291,12 +291,15 @@ function faltaLoPrimero(c: CasaSinFrases): string | null {
 
 const cerroOtro = (c: CasaSinFrases) => `La ${c.estado === "alquilada" ? "alquiló" : "vendió"} otro corredor`;
 
+/** «$450.000», o «$3.400 al mes» si se alquiló. */
+const enCuantoCerro = (c: CasaSinFrases, precio: number, moneda: Moneda) => `${montoExacto(precio, moneda)}${c.estado === "alquilada" ? " al mes" : ""}`;
+
 function comoCerro(c: CasaSinFrases): Frase {
   if (c.cerroOtro) return { texto: cerroOtro(c), tono: "gris" };
   if (!c.cierre) return { texto: `Falta anotar a quién y en cuánto ${seCerro(c)}`, tono: "ambar" };
   const { precio, moneda, dias } = c.cierre;
   const contra = precio !== null && moneda === c.moneda ? contraElPrecio(precio, c.precio) : null;
-  const enCuanto = precio === null ? "" : ` en ${montoExacto(precio, moneda)}${c.estado === "alquilada" ? " al mes" : ""}${contra ? ` (${contra.replace("que pide", "que pedía")})` : ""},`;
+  const enCuanto = precio === null ? "" : ` en ${enCuantoCerro(c, precio, moneda)}${contra ? ` (${contra.replace("que pide", "que pedía")})` : ""},`;
   const visitas = c.visitas.hechas > 0 ? ` y con ${cuantos(c.visitas.hechas, "visita", "visitas")}` : "";
   return { texto: `S${seCerro(c).slice(1)}${enCuanto} en ${cuantos(dias, "día", "días")}${visitas}`, tono: "verde" };
 }
@@ -369,7 +372,7 @@ export function situacionDeLaCasa(c: CasaSinFrases, x: ContextoCasa): Frase | nu
     if (!c.cierre) return { texto: c.estado === "alquilada" ? "Falta anotar el alquiler" : "Falta anotar la venta", tono: "ambar" };
     const { precio, moneda, fecha } = c.cierre;
     const el = fechaCorta(fechaIso(fechaLocal(new Date(fecha), x.zona)));
-    return { texto: `${c.estado === "alquilada" ? "Alquilada" : "Vendida"} el ${el}${precio === null ? "" : ` en ${montoExacto(precio, moneda)}`}`, tono: "gris" };
+    return { texto: `${c.estado === "alquilada" ? "Alquilada" : "Vendida"} el ${el}${precio === null ? "" : ` en ${enCuantoCerro(c, precio, moneda)}`}`, tono: "gris" };
   }
   const viene = c.visitas.proxima && cuandoEs(c.visitas.proxima, x);
   if (viene && viene.dias <= 1) return { texto: `Visita ${viene.texto}`, tono: "azul" };

@@ -309,6 +309,19 @@ describe("una casa a medias no se come las preguntas", () => {
     expect(p.puertas.conversarCasa.mock.lastCall![0]).toEqual([{ autor: "corredor", texto: "agrega esta casa: lote en Atenas" }]);
   });
 
+  it("empezar otra se puede deshacer: vuelve la de antes, con sus fotos, en pausa", async () => {
+    const p = await conCasa();
+    p.escribe("", [foto(), foto()]);
+    p.charla.casaNueva();
+    p.charla.elegirCasa(p.e().turnos.at(-1)!.id, "otra");
+    p.escribe("", [foto()]);
+    expect(p.e().casa).toMatchObject({ ficha: null, fotos: 1 });
+    p.avisos.at(-1)!.deshacer!();
+    expect(p.e().casa).toMatchObject({ ficha: FICHA, fotos: 2, pausada: true });
+    expect(p.puertas.fotos.cuantas()).toBe(2);
+    expect(leerCasa(p.puertas.almacen, C)).toMatchObject({ ficha: FICHA, pausada: true });
+  });
+
   it("dejarla se puede deshacer, con sus fotos", async () => {
     const p = await conCasa();
     p.escribe("", [foto(), foto()]);
@@ -430,6 +443,33 @@ describe("guardar la casa", () => {
     expect(p.puertas.guardarCasa).toHaveBeenCalledTimes(1);
     expect(p.puertas.publicarCasa).toHaveBeenCalledTimes(2);
     expect(p.textos().at(-1)).toMatch(/DP-1A2B3C/);
+  });
+
+  it("si se cortó mientras la publicaba, repetirlo es el mismo envío: no queda dos veces en el sitio", async () => {
+    const p = await porConfirmar();
+    p.puertas.publicarCasa.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    p.charla.casa.confirmar(true);
+    await p.listo();
+    // La primera vez sí llegó: el servidor dice que ya está, y eso no es una falla.
+    p.puertas.publicarCasa.mockResolvedValueOnce({ ok: false, motivo: "Esa casa ya está en el sitio.", yaVa: true });
+    p.e().falla!.reintentar!();
+    await p.listo();
+    const [primero, segundo] = p.puertas.publicarCasa.mock.calls.map(([c]) => c.envio);
+    expect(segundo).toBe(primero);
+    expect(p.e().falla).toBeNull();
+    expect(p.textos().at(-1)).toBe("Esa casa ya está en el sitio.");
+  });
+
+  it("si el panel se publicó de nuevo con la página abierta, no se guardó: se recarga y la casa sigue ahí", async () => {
+    const p = await porConfirmar();
+    p.puertas.guardarCasa.mockRejectedValueOnce(Object.assign(new Error("not found"), { name: "UnrecognizedActionError" }));
+    p.charla.casa.confirmar();
+    await p.listo();
+    expect(p.e().falla).toMatchObject({ recargar: true, texto: expect.stringMatching(/quedó vieja/) });
+    // Repetirlo en esta página volvería a fallar.
+    expect(p.e().falla).not.toHaveProperty("reintentar");
+    expect(p.e().falla).not.toHaveProperty("enlace");
+    expect(pagina(p.puertas).e().casa?.tarjeta).toBe(p.e().casa!.tarjeta);
   });
 
   it("lo que el sitio avisa se dice", async () => {

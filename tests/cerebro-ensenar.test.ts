@@ -88,6 +88,15 @@ describe("Contestar una pregunta o cambiar lo que sabe", () => {
     expect(fila(MASCOTAS)).toMatchObject({ respuesta: "Sí, una mascota pequeña.", estado: "activo" });
   });
 
+  it("si esa pregunta ya se contestó en otra pestaña, dice con qué y pregunta antes de cambiarla", async () => {
+    await ponerRespuesta(base(), ID.deluxe, { id: PISCINA, respuesta: "Sí, de 7 a 21." });
+    const antes = { ...fila(PISCINA) };
+    expect(await ponerRespuesta(base(), ID.deluxe, { id: PISCINA, respuesta: "No se usa." })).toEqual({ que: "ya_sabe", tema: antes.tema, respuesta: "Sí, de 7 a 21." });
+    expect(fila(PISCINA)).toEqual(antes);
+    expect(await ponerRespuesta(base(), ID.deluxe, { id: PISCINA, respuesta: "No se usa.", cambiar: true })).toMatchObject({ que: "guardado" });
+    expect(fila(PISCINA)).toMatchObject({ respuesta: "No se usa.", estado: "activo" });
+  });
+
   it("guardar sin cambiar nada no escribe", async () => {
     expect(await ponerRespuesta(base(), ID.deluxe, { id: MASCOTAS, tema: "¿Aceptan mascotas?", respuesta: "Sí, una mascota pequeña." })).toEqual({ que: "igual" });
     expect(db.escrituras).toEqual([]);

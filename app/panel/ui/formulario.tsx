@@ -131,6 +131,10 @@ export function Formulario({
           // Si ese campo no está en la pantalla, el motivo va al pie: que nunca falle en silencio.
           const esta = !!r.campo && !!ref.current?.elements.namedItem(r.campo);
           setError({ texto: r.error, campo: esta ? r.campo : undefined, seguir: r.seguir, enlace: r.enlace });
+          // Si la página nueva se lleva este formulario (esa visita ya se canceló en otra parte), el motivo no se va con él.
+          void paginaAlDia().then(() => {
+            if (!ref.current) avisar({ texto: r.error, tono: "mal" });
+          });
           return;
         }
         if (limpiar) ref.current?.reset();

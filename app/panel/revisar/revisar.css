@@ -598,6 +598,7 @@
 }
 .u-revisar-casa {
   overflow: clip;
+  scroll-margin-top: calc(var(--u-barra-alto) + 12px);
 }
 .u-revisar-casa-cabeza {
   position: relative;

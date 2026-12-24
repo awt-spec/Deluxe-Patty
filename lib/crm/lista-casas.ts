@@ -1,4 +1,5 @@
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
+import { direccionDe } from "../anuncios/pantalla";
 import { enLista, textoBanos } from "../formato";
 import { haceDias } from "../panel/atencion-reglas";
 import { ETIQUETA_ESTADO, ETIQUETA_TIPO } from "../panel/formularios";
@@ -97,9 +98,23 @@ export function leerDireccionCasas(p: { get(clave: string): string | null }): El
   };
 }
 
-/** La dirección con esos cambios. Lo demás (el orden de los títulos de la tabla) se queda. */
+/** De cuántas en cuántas van las fichas: con 300 casas, dibujarlas todas de una vez se siente en el teléfono. */
+export const FICHAS_POR_VEZ = 30;
+/** Cuántas se piden con «Ver más»: la misma clave que escribe la tabla del kit, con el prefijo `t-` de esta pantalla. */
+const HASTA = "t-hasta";
+/** Cuántas fichas se ven: las primeras o, al volver de una casa, las que ya se habían pedido. */
+export const cuantasFichas = (p: { get(clave: string): string | null }): number => Math.max(FICHAS_POR_VEZ, positivo(p.get(HASTA)) ?? 0);
+/** La dirección con más fichas a la vista. */
+export function direccionConMasFichas(actual: string): string {
+  const p = new URLSearchParams(actual);
+  p.set(HASTA, String(cuantasFichas(p) + FICHAS_POR_VEZ));
+  return `/panel/propiedades?${p}`;
+}
+
+/** La dirección con esos cambios. Lo demás (el orden de los títulos de la tabla) se queda; con otras casas en la lista se empieza por las primeras. */
 export function direccionConCasas(actual: string, cambios: Partial<ElegidoCasas>): string {
   const p = new URLSearchParams(actual);
+  if (Object.keys(cambios).some((k) => k !== "vista" && k !== "u")) p.delete(HASTA);
   const e = { ...leerDireccionCasas(p), ...cambios };
   // La pestaña y lo que pide atención son el mismo lugar: una reemplaza a la otra.
   if (cambios.atender) e.ver = "";
@@ -585,7 +600,8 @@ const COLUMNAS: Columna[] = [
   { titulo: "Días que tardó", solo: cerrada, de: (c) => c.cierre?.dias },
   { titulo: "Por qué está pausada", solo: (c) => c.estado === "inactiva", de: (c) => (c.pausa ? motivoDePausa(c) : null) },
   { titulo: "Pausada desde", solo: (c) => c.estado === "inactiva", de: (c) => fechaDeExcel(c.pausa?.desde) },
-  { titulo: "Enlace de Encuentra24", de: (c) => c.anuncio.url ?? c.url_e24 },
+  // El de su anuncio: la portada de Encuentra24, que queda cuando se publicó sin pegar el enlace, no es el de nadie.
+  { titulo: "Enlace de Encuentra24", de: (c) => direccionDe(c.anuncio) ?? direccionDe({ url: c.url_e24 }) },
 ];
 
 /** Las casas que se están viendo, para abrirlas en Excel. Solo lleva las columnas que aplican. */

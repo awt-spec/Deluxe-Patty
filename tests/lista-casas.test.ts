@@ -9,7 +9,9 @@ import {
   datosCortos,
   datosEnUnaLinea,
   diasDe,
+  cuantasFichas,
   direccionConCasas,
+  direccionConMasFichas,
   enFicha,
   enPestana,
   faltaCorta,
@@ -83,6 +85,24 @@ describe("lo que pide la dirección", () => {
     // La moneda sola no filtra nada: no estorba en la dirección.
     expect(direccionConCasas("", { moneda: "CRC" })).toBe("/panel/propiedades");
     expect(leer(direccionConCasas("", { moneda: "CRC", hasta: 95_000_000 }).split("?")[1]!)).toMatchObject({ moneda: "CRC", hasta: 95_000_000 });
+  });
+});
+
+describe("cuántas fichas se ven", () => {
+  const hasta = (q: string) => cuantasFichas(new URLSearchParams(q));
+  it("de 30 en 30, y va en la dirección para que «Atrás» vuelva a una lista igual de larga", () => {
+    expect(hasta("")).toBe(30);
+    const una = direccionConMasFichas("ver=todas&q=casa");
+    expect(una).toBe("/panel/propiedades?ver=todas&q=casa&t-hasta=60");
+    expect(hasta(una.split("?")[1]!)).toBe(60);
+    expect(direccionConMasFichas(una.split("?")[1]!)).toMatch(/t-hasta=90$/);
+    // Una dirección rara no deja la lista vacía.
+    for (const q of ["t-hasta=0", "t-hasta=-5", "t-hasta=x", "t-hasta=10"]) expect(hasta(q)).toBe(30);
+  });
+  it("con otras casas en la lista se empieza por las primeras; cambiar de vista o de pregunta no cambia la lista", () => {
+    for (const cambio of [{ q: "belén" }, { ver: "todas" }, { atender: "fria" }, { orden: "precio" }, { zona: "Escazú" }] as const) expect(direccionConCasas("t-hasta=60", cambio)).not.toMatch(/t-hasta/);
+    expect(direccionConCasas("t-hasta=60", { vista: "tabla" })).toBe("/panel/propiedades?t-hasta=60&vista=tabla");
+    expect(direccionConCasas("atender=ubicacion&t-hasta=60", { u: 1 })).toMatch(/t-hasta=60/);
   });
 });
 
@@ -434,5 +454,17 @@ describe("el archivo de Excel", () => {
     const i = titulos!.indexOf("Precio final");
     expect([a![i], b![i]]).toEqual(["480000", ""]);
     expect(a![titulos!.indexOf("Cerró el")]).toBe("18/12/2026");
+  });
+
+  it("el enlace es el de su anuncio, nunca la portada de Encuentra24", () => {
+    const suyo = "https://www.encuentra24.com/costa-rica-es/bienes-raices/7";
+    const enlace = (e: Parameters<typeof una>[0]) => {
+      const [titulos, fila] = filas(casasParaExcel([una(e)], x));
+      return fila![titulos!.indexOf("Enlace de Encuentra24")];
+    };
+    const portada = anuncio({ url: "https://www.encuentra24.com/costa-rica-es" });
+    expect(enlace({ anuncios: [anuncio({ url: suyo })] })).toBe(suyo);
+    expect(enlace({ anuncios: [portada] })).toBe("");
+    expect(enlace({ casas: [casa({ url_e24: suyo })], anuncios: [portada] })).toBe(suyo);
   });
 });

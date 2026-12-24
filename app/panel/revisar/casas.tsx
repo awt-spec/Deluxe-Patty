@@ -5,7 +5,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { MAX_FOTOS_PROPUESTA, mensajePropuesta } from "@/lib/crm/propuestas";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import { LIMITES } from "@/lib/panel/texto-libre";
-import { conEscrito, listaDeCodigos, parDe, siguienteDe, textosPorChat, type CasaDeRevisar, type ClienteDeCasa, type Escritos } from "@/lib/panel/revisar-reglas";
+import { anclaDeCasa, conEscrito, listaDeCodigos, parDe, siguienteDe, textosPorChat, type CasaDeRevisar, type ClienteDeCasa, type Escritos } from "@/lib/panel/revisar-reglas";
 import { BotonEnviar } from "../boton-enviar";
 import { EnlaceWhatsApp } from "../conversaciones/enlace-whatsapp";
 import { IconoAlerta, IconoCasa, IconoCheck, IconoDesplegar } from "../iconos";
@@ -14,6 +14,7 @@ import { CampoArea } from "../ui/campos";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Formulario } from "../ui/formulario";
 import { BotonEnlace, ChipEtapa, FotoRedonda, Nota, Tarjeta, Vacio } from "../ui/piezas";
+import { useAncla } from "./ancla";
 import { cerrarTeclado, useDudaLeida, useUnaVez, type Accion } from "./envio";
 import { useGuardado } from "./guardado";
 
@@ -103,14 +104,21 @@ export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: str
 
 function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children: (x: ClienteDeCasa) => React.ReactNode }) {
   const { casa, clientes } = c;
-  // En el teléfono cada casa llega plegada; en la computadora se ven todas abiertas.
-  const [abierta, setAbierta] = useState(sola);
+  const pedida = useAncla() === `#${anclaDeCasa(casa.id)}`;
+  // En el teléfono cada casa llega plegada, menos la que se pidió desde Inicio; en la computadora se ven todas abiertas.
+  const [tocada, setTocada] = useState<boolean | null>(null);
+  const abierta = tocada ?? (sola || pedida);
+  const renglon = useRef<HTMLLIElement>(null);
+  // Al llegar, lo primero que se dibuja es el esqueleto: la casa todavía no existía y el navegador no la encontró.
+  useEffect(() => {
+    if (pedida) renglon.current?.scrollIntoView();
+  }, [pedida]);
   const [todos, setTodos] = useState(false);
   const lista = useId();
   const visibles = todos || clientes.length <= CLIENTES_A_LA_VISTA + 1 ? clientes : clientes.slice(0, CLIENTES_A_LA_VISTA);
   const aCuantos = clientes.length === 1 ? `Le sirve a ${aQuien(clientes[0]!)}` : `Le sirve a ${clientes.length} clientes`;
   return (
-    <li className="u-tarjeta u-revisar-casa" data-casa={casa.id} data-abierta={abierta ? "si" : undefined}>
+    <li ref={renglon} id={anclaDeCasa(casa.id)} className="u-tarjeta u-revisar-casa" data-casa={casa.id} data-abierta={abierta ? "si" : undefined}>
       <div className="u-revisar-casa-cabeza">
         <span className="u-revisar-casa-foto">{casa.foto ? <Miniatura src={casa.foto} ancho={320} loading="lazy" /> : <IconoCasa tamano={26} />}</span>
         <div className="u-revisar-casa-texto">
@@ -131,7 +139,7 @@ function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children
             <span className="u-suave">Entró {c.entro}</span>
           </span>
         </div>
-        <button type="button" className="u-boton-icono u-revisar-casa-flecha u-solo-tel" aria-expanded={abierta} aria-controls={lista} aria-label={`${casa.titulo}. ${aCuantos}`} onClick={() => setAbierta((a) => !a)}>
+        <button type="button" className="u-boton-icono u-revisar-casa-flecha u-solo-tel" aria-expanded={abierta} aria-controls={lista} aria-label={`${casa.titulo}. ${aCuantos}`} onClick={() => setTocada(!abierta)}>
           <IconoDesplegar tamano={18} />
         </button>
       </div>

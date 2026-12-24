@@ -98,6 +98,17 @@ export function destinoDeVolver(pila: string[], porDefecto: { href: string; text
 /** La última dirección con que se vio esa pantalla en esta pestaña (con sus filtros), o la misma `href`. */
 export const ultimaVista = (pila: string[], href: string): string => pila.findLast((p) => sinBusqueda(p) === sinBusqueda(href)) ?? href;
 
+/**
+ * Cuántos pasos hay que retroceder en el historial del navegador para llegar a esa pantalla tal como se dejó (−2: la penúltima); 0 si no se
+ * pasó por ella. `entradas`: las direcciones del historial, y `actual`, cuál de ellas se está viendo.
+ */
+export function pasosHasta(entradas: (string | null)[], actual: number, href: string): number {
+  const igual = (a: URL, b: URL) => a.origin === b.origin && a.pathname === b.pathname && a.searchParams.toString() === b.searchParams.toString();
+  const va = new URL(href);
+  const i = entradas.slice(0, Math.max(0, actual)).findLastIndex((x) => !!x && URL.canParse(x) && igual(new URL(x), va));
+  return i < 0 ? 0 : i - actual;
+}
+
 export interface Contador {
   n: number;
   /** Para lectores de pantalla: "2 clientes te esperan". */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { clasificarFalla } from "@/lib/panel/fallas";
 import {
   filtrarCasas,
   moverFotoEnvio,
@@ -17,6 +18,7 @@ import {
 import { IconoAbajo, IconoArriba } from "./iconos";
 import { Miniatura } from "./miniatura";
 import { achicar } from "./patty-casa";
+import { porQueFallo } from "./patty-falla";
 import { casasDelSitio, mejorarFotoSitio, prepararFotosSitio, subirFotosAlSitio } from "./patty-sitio-acciones";
 import { MarcoTarjeta, RenglonCasa } from "./patty-tarjeta";
 import { BotonEnlace, Nota } from "./ui/piezas";
@@ -51,6 +53,8 @@ export function SubirAlSitio({
   const [nota, setNota] = useState<string | null>(null);
   const [trabajando, setTrabajando] = useState<string | null>(null);
   const envioId = useRef<string | null>(null);
+  /** Se cortó mientras las mandaba: pueden haber llegado. */
+  const quizaLlegaron = useRef(false);
   const [e, setE] = useState<EnvioSitio>(() => ({
     paso: "casa",
     casa: null,
@@ -74,20 +78,24 @@ export function SubirAlSitio({
     };
   }, []);
 
+  async function traerCasas(sigue: () => boolean) {
+    setNota(null);
+    try {
+      const r = await casasDelSitio();
+      if (!sigue()) return;
+      if (!r.ok) return alTerminar({ texto: r.motivo });
+      setCasas(r.casas);
+      setPropuesta(proponerCasa(texto, r.casas));
+      setE((x) => ({ ...x, demo: r.demo }));
+    } catch (falla) {
+      // La tarjeta no se cierra: las fotos que se eligieron siguen aquí.
+      if (sigue()) setNota(porQueFallo(falla, "No pude leer tus casas del sitio. Revisa la conexión."));
+    }
+  }
+
   useEffect(() => {
     let vivo = true;
-    void (async () => {
-      try {
-        const r = await casasDelSitio();
-        if (!vivo) return;
-        if (!r.ok) return alTerminar({ texto: r.motivo });
-        setCasas(r.casas);
-        setPropuesta(proponerCasa(texto, r.casas));
-        setE((x) => ({ ...x, demo: r.demo }));
-      } catch {
-        if (vivo) alTerminar({ texto: "No pude leer tus casas del sitio. Revisa la conexión e inténtalo de nuevo." });
-      }
-    })();
+    void Promise.resolve().then(() => traerCasas(() => vivo));
     return () => {
       vivo = false;
     };
@@ -132,8 +140,8 @@ export function SubirAlSitio({
       const fallaron = e.fotos.length - listas.length;
       if (fallaron) setNota(`${fallaron === 1 ? "Una foto no se pudo preparar" : `${fallaron} fotos no se pudieron preparar`}: sigo con ${listas.length === 1 ? "la otra" : `las otras ${listas.length}`}.`);
       setE((x) => ({ ...x, fotos: listas, paso: "mejorar" }));
-    } catch {
-      setNota("No pude preparar las fotos. Revisa la conexión e inténtalo de nuevo.");
+    } catch (falla) {
+      setNota(porQueFallo(falla, "No pude preparar las fotos. Revisa la conexión e inténtalo de nuevo."));
       setE((x) => ({ ...x, casa: null, paso: "casa" }));
     } finally {
       setTrabajando(null);
@@ -168,8 +176,13 @@ export function SubirAlSitio({
             break;
           }
         }
-      } catch {
+      } catch (falla) {
         fallas++;
+        // Con la página vieja fallarían todas.
+        if (clasificarFalla(falla) === "vieja") {
+          setNota(porQueFallo(falla, ""));
+          break;
+        }
       }
     }
     if (fallas) setNota((n) => n ?? `${fallas === 1 ? "Una foto no se pudo mejorar" : `${fallas} fotos no se pudieron mejorar`}: van las originales.`);
@@ -192,6 +205,7 @@ export function SubirAlSitio({
     setTrabajando("Subiendo al sitio…");
     try {
       const r = await subirFotosAlSitio({ casaId: e.casa.id, fotos: pedido?.fotos ?? [], portada: pedido?.portada ?? 0, envio: envioId.current });
+      quizaLlegaron.current = false;
       if (!r.ok) {
         setNota(r.motivo);
         setE((x) => ({ ...x, paso: "confirmar" }));
@@ -200,15 +214,16 @@ export function SubirAlSitio({
       const final: EnvioSitio = { ...e, paso: "listo", resultado: { fotos: r.fotos, urlCasa: r.urlCasa }, demo: r.demo };
       setE(final);
       alTerminar({ texto: textoResultado(final), sitio: r.demo ? undefined : { fotos: r.fotos, url: r.urlCasa } });
-    } catch {
-      setNota("No pude subir las fotos. Revisa la conexión e inténtalo de nuevo.");
+    } catch (falla) {
+      quizaLlegaron.current = clasificarFalla(falla) !== "vieja";
+      setNota(porQueFallo(falla, "Se cortó mientras las subía. Revisa la conexión e inténtalo de nuevo."));
       setE((x) => ({ ...x, paso: "confirmar" }));
     } finally {
       setTrabajando(null);
     }
   }
 
-  const cancelar = () => alTerminar({ texto: "Listo, no subí nada al sitio." });
+  const cancelar = () => alTerminar({ texto: quizaLlegaron.current ? "Listo. Se cortó mientras las subía: mira en el sitio si alcanzaron a llegar." : "Listo, no subí nada al sitio." });
   const usar = (id: string, version: FotoEnvio["usar"]) => setE((x) => ({ ...x, fotos: x.fotos.map((f) => (f.id === id ? { ...f, usar: version } : f)) }));
   const verFoto = (f: FotoEnvio) => (f.usar === "mejorada" && f.mejorada ? f.mejorada.url : f.mini);
   const portada = portadaDe(e);
@@ -222,7 +237,7 @@ export function SubirAlSitio({
     >
       {sobran > 0 && e.paso === "casa" && <p className="u-suave">Uso las primeras {MAX_FOTOS_SITIO}: las demás súbelas en otro envío.</p>}
 
-      {e.paso === "casa" && casas === null && <p className="u-suave">Buscando tus casas del sitio…</p>}
+      {e.paso === "casa" && casas === null && !nota && <p className="u-suave">Buscando tus casas del sitio…</p>}
 
       {e.paso === "casa" && casas && propuesta && (
         <>
@@ -385,6 +400,13 @@ export function SubirAlSitio({
         <Nota tono="ambar" rol="status">
           {nota}
         </Nota>
+      )}
+      {nota && casas === null && (
+        <div className="u-patty-tarjeta-botones" data-lado="fin">
+          <button type="button" className="u-patty-accion" onClick={() => void traerCasas(() => montada.current)}>
+            Intentar de nuevo
+          </button>
+        </div>
       )}
       {!ocupada && casas && <p className="u-patty-chiquito">{nombre} no manda nada al sitio hasta que tocas «Sí, subir al sitio».</p>}
     </MarcoTarjeta>

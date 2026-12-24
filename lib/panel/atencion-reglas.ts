@@ -42,6 +42,8 @@ export interface AvisoPanel {
   urgencia: Urgencia;
   titulo: string;
   detalle?: string;
+  /** El cliente que espera: en el teléfono el título es solo su nombre, y debajo va en qué está, como en Chats. */
+  quien?: string;
   /** A la derecha: "hace 3 h", "hace 3 días", "10:00 a. m.". */
   cuando?: string;
   href: string;
@@ -169,6 +171,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
         tipo: "hablar",
         urgencia: "ya",
         titulo: `${quien} quiere hablar contigo`,
+        quien,
         detalle: p.dijo ? `«${corta(p.dijo)}»` : undefined,
         cuando: haceRato(p.desde, d.ahora, d.zona),
         href: `/panel/conversaciones/${p.conversacionId}`,
@@ -180,6 +183,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
         tipo: "respuesta",
         urgencia: "ya",
         titulo: `Respuesta lista para ${quien}`,
+        quien,
         detalle: p.dijo ? `Dijo: «${corta(p.dijo)}»` : undefined,
         cuando: haceRato(p.desde, d.ahora, d.zona),
         href: `/panel/conversaciones/${p.conversacionId}`,
@@ -193,6 +197,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
     tipo: "sin_contestar",
     urgencia: "ya",
     titulo: `${nombreDe(c.cliente)} sigue sin respuesta`,
+    quien: nombreDe(c.cliente),
     detalle: [c.cuantos > 1 ? `${c.cuantos} mensajes.` : "", c.dijo ? `«${corta(c.dijo)}»` : ""].filter(Boolean).join(" ") || undefined,
     cuando: haceRato(c.desde, d.ahora, d.zona),
     href: `/panel/conversaciones/${c.conversacionId}`,

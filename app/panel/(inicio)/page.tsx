@@ -147,7 +147,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       <Cifras etiqueta="Cómo va el mes">
         <Cifra etiqueta="Ganado este mes" Icono={IconoResumen} href="/panel/negocio" {...ganado} />
         <Cifra etiqueta="En negociación" Icono={IconoPersonas} href="/panel/clientes?etapa=negociando" {...negociando} />
-        <Cifra etiqueta="Clientes nuevos este mes" Icono={IconoChats} href="/panel/clientes?orden=nuevos" {...nuevos} />
+        <Cifra etiqueta="Clientes nuevos este mes" Icono={IconoChats} href="/panel/clientes?ver=nuevos" {...nuevos} />
         <Cifra
           etiqueta="Visitas hechas este mes"
           Icono={IconoAgenda}
