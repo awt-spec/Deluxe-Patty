@@ -69,7 +69,7 @@ export function Globos({ p, asistente, corredor, zona, elegida, alVerUso, alEnse
             </button>
           )}
         </div>
-        <QueAprendio calificacion={c} ocupado={p.ocupado} alRepetir={() => void p.mandar(l.pregunta)} />
+        <QueAprendio calificacion={c} ocupado={p.ocupado || p.llena} alRepetir={() => void p.mandar(l.pregunta)} />
       </div>
     );
   };

@@ -125,6 +125,15 @@ function loDelComprador(c: CasoCasa, { persona, plan }: Comprador): [Record<stri
   return [{ ...plan.cambios, ...(persona.cliente ? {} : { propiedad_interes_id: c.casa.id }) }, [{ tipo: "cierre", texto: plan.historia }]];
 }
 
+/** A quién quedó anotada, siempre con su nombre: si en la ventana estaba elegido otro, aquí se nota. */
+function aQuien({ persona, plan }: Comprador, alquiler: boolean): string {
+  const { cliente, frase } = persona;
+  const nombre = cliente && nombreCliente(cliente);
+  const sinRecordatorio = !!cliente?.seguimiento_fecha && plan.cambios.seguimiento_fecha === null;
+  if (!frase) return `Se la ${alquiler ? "alquilaste" : "vendiste"} a ${nombre}${sinRecordatorio ? " y quité su recordatorio" : ""}.`;
+  return juntar(frase, sinRecordatorio && `Quité el recordatorio de ${nombre}.`);
+}
+
 /**
  * La vende (o la alquila, según la casa) en un solo paso. `id`, `envio` y `quien`: "cliente" con `cliente` (id); "otra" con `nombre` y
  * `telefono`; o "corredor", si la cerró otro. `precio`, `moneda`, `comision` (monto o %, vacía = la de siempre) y `fecha` (vacía = hoy).
@@ -163,8 +172,7 @@ export async function venderCasa(f: FormData): Promise<Resultado> {
       juntar(
         venta ? venta.plan.aviso : `La casa quedó como ${quedaComo}${quien === "corredor" ? ", por otro corredor" : ""}.`,
         leido && "sinAnotar" in leido && `${alquiler ? "El alquiler no quedó anotado" : "La venta no quedó anotada"}. ${leido.sinAnotar}`,
-        venta?.persona.frase,
-        venta?.persona.cliente?.seguimiento_fecha && venta.plan.cambios.seguimiento_fecha === null && `Quité el recordatorio de ${nombreCliente(venta.persona.cliente)}.`,
+        venta && aQuien(venta, alquiler),
         avisoDeVisitas({ canceladas, fallaron, quedan: cancelar ? [] : visitas, suyas }),
         recordatorios ? avisoDeRecordatorios(recordatorios) : "No pude ponerles el recordatorio: hazlo en la ficha de cada uno.",
         !marcada && quien === "corredor" && "No pude guardar que la cerró otro corredor: te voy a seguir pidiendo la venta.",

@@ -49,9 +49,13 @@ async function esperarElemento(lugar: string, seguir: () => boolean, ms = 6000):
   return puerta;
 }
 
-/** Enlaces, pestañas, secciones plegables y botones que solo abren algo: nunca los que guardan, envían o borran. */
+/**
+ * Enlaces del panel, pestañas, secciones plegables y botones que solo abren algo: nunca los que guardan, envían o borran, ni un enlace que
+ * sale a otra parte (a WhatsApp con un mensaje escrito, a Encuentra24) o descarga algo.
+ */
 function sePuedeTocar(e: HTMLElement): boolean {
-  if (e.tagName === "A" || e.tagName === "SUMMARY") return true;
+  if (e instanceof HTMLAnchorElement) return e.origin === window.location.origin && !e.target && !e.hasAttribute("download");
+  if (e.tagName === "SUMMARY") return true;
   if (e.closest("form")) return false;
   return e.getAttribute("role") === "tab" || (e.tagName === "BUTTON" && (e.hasAttribute("aria-haspopup") || e.hasAttribute("aria-expanded")));
 }
@@ -256,8 +260,13 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
           await apuntar(e, dice || (adentro ? "Está aquí adentro" : null));
           await esperar(1200);
         } else if (p.tipo === "tocar") {
-          await apuntar(e, null);
-          if (!sigue() || !sePuedeTocar(e)) continue;
+          const puede = sePuedeTocar(e);
+          await apuntar(e, puede ? null : "Este lo tocas tú");
+          if (!sigue()) return;
+          if (!puede) {
+            await esperar(1200);
+            continue;
+          }
           setMarca((m) => m && { ...m, clic: true });
           await esperar(250);
           if (!sigue()) return;

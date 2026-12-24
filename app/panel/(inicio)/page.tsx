@@ -6,11 +6,11 @@ import { hayMonto, montoExacto } from "@/lib/crm/dinero";
 import { totalesCartera } from "@/lib/crm/cartera";
 import { ETAPAS, NOMBRE_ETAPA, telefonoBonito } from "@/lib/crm/perfil";
 import { enlaceAgenda } from "@/lib/panel/agenda-vista";
-import { tareasDe } from "@/lib/panel/atencion-reglas";
+import { lugarDe, tareasDe } from "@/lib/panel/atencion-reglas";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { datosInicio, type VisitaInicio } from "@/lib/panel/inicio";
-import { aQuienes, cuandoCorto, partesDinero, saludo } from "@/lib/panel/inicio-reglas";
+import { aQuienes, cuandoCorto, partesDinero, porPartes, saludo } from "@/lib/panel/inicio-reglas";
 import { PASOS_PUESTA } from "@/lib/panel/puesta";
 import { contadoresDe } from "@/lib/panel/secciones";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -57,7 +57,13 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
       <span className="u-inicio-hora">{hora(v.inicio, zona)}</span>
       <div className="u-inicio-visita-texto">
         <Enlace href={`/panel/agenda/visita/${v.id}`}>{nombre(v.cliente)}</Enlace>
-        {v.casa && <span className="u-suave">{[v.casa.titulo, v.casa.zona].filter(Boolean).join(" · ")}</span>}
+        {v.casa && (
+          <span className="u-suave">
+            <span className="u-solo-pc">{lugarDe(v.casa)}</span>
+            {/* Media pantalla corta el nombre de la casa: primero la zona. Con «Anotar» al lado, solo cabe ella. */}
+            <span className="u-solo-tel">{!v.casa.zona ? v.casa.titulo : hecha || paso ? v.casa.zona : `${v.casa.zona} · ${v.casa.titulo}`}</span>
+          </span>
+        )}
         {v.salida && <span className="u-inicio-salida">{v.salida}</span>}
         {!hecha && !paso && lugar && (
           <span className="u-inicio-mapas">
@@ -145,14 +151,15 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       )}
 
       <Cifras etiqueta="Cómo va el mes">
-        <Cifra etiqueta="Ganado este mes" Icono={IconoResumen} href="/panel/negocio" {...ganado} />
-        <Cifra etiqueta="En negociación" Icono={IconoPersonas} href="/panel/clientes?etapa=negociando" {...negociando} />
-        <Cifra etiqueta="Clientes nuevos este mes" Icono={IconoChats} href="/panel/clientes?ver=nuevos" {...nuevos} />
+        <Cifra etiqueta="Ganado este mes" Icono={IconoResumen} href="/panel/negocio" {...ganado} nota={porPartes(ganado.nota)} />
+        <Cifra etiqueta="En negociación" Icono={IconoPersonas} href="/panel/clientes?etapa=negociando" {...negociando} nota={porPartes(negociando.nota)} />
+        <Cifra etiqueta="Clientes nuevos este mes" Icono={IconoChats} href="/panel/clientes?ver=nuevos" {...nuevos} nota={porPartes(nuevos.nota)} />
         <Cifra
           etiqueta="Visitas hechas este mes"
           Icono={IconoAgenda}
           href={visitas.valor === "0" ? "/panel/agenda?vista=mes" : enlaceAgenda({ vista: "lista", ver: "pasadas", mes: fechaIso(hoy).slice(0, 7), estado: "realizada" })}
           {...visitas}
+          nota={porPartes(visitas.nota)}
         />
       </Cifras>
 

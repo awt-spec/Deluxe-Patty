@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cuentasCerebro, datosProbarla } from "@/lib/panel/cerebro-datos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { CabeceraCerebro } from "../cerebro/marco";
@@ -7,6 +7,8 @@ import { Probarla } from "./probarla";
 import "./probar.css";
 
 export const metadata: Metadata = { title: `Probarla · ${NOMBRE_CEREBRO}` };
+/** Donde el navegador sabe, el teclado del teléfono achica la pantalla en vez de taparla: la caja queda justo encima. */
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 // Cada turno llama a la IA una o dos veces.
 export const maxDuration = 300;
 

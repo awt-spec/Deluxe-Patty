@@ -788,6 +788,21 @@ a.u-resultados-mes-zona:hover {
     white-space: nowrap;
   }
 
+  /* La comisión, pegada a la orilla, toma lo que necesite («100,01 % de un mes») y el nombre se queda con el resto: en tercios se tocaban. */
+  .u-resultados-cierres .u-tabla-fila {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .u-resultados-cierres .u-tabla-celda {
+    flex: 1 1 calc(50% - 7px);
+  }
+  .u-resultados-cierres .u-tabla-celda:first-child {
+    padding-right: 0;
+  }
+  .u-resultados-cierres .u-tabla-celda[data-tel="arriba"] {
+    flex: none;
+    text-align: right;
+  }
   /* Los tres últimos cierres; los demás, en «Ver los N». */
   .u-resultados-cierres .u-tabla-fila:nth-child(n + 4),
   .u-resultados-cierres .u-tabla-barra,

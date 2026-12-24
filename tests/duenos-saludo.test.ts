@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ETAPAS_DUENO, mensajeParaDueno, mensajeSegunEtapa } from "@/lib/panel/duenos";
-import { datosParaMensaje, mensajesDeCodigo } from "@/lib/panel/mensaje-dueno";
+import { datosParaMensaje, mensajesDeCodigo, suAnuncio } from "@/lib/panel/mensaje-dueno";
 
 // Cómo empieza cada mensaje a un dueño. Lo lee alguien que no conoce a Patricia: «Hola, Doña, buenas.» no puede salir.
 
@@ -32,5 +32,26 @@ describe("con qué nombre se saluda al dueño", () => {
 
   it("una palabra larguísima no es un nombre", () => {
     expect(datosParaMensaje({ ...anuncio("vendodirectosinintermediariosaqui"), precio: null }, corredor).nombreDueno).toBeNull();
+  });
+});
+
+describe("lo demás del mensaje", () => {
+  it("la zona no se repite si el título ya la dice", () => {
+    expect(suAnuncio("Vendo casa en Escazú, trato directo", "Escazú")).toBe("su anuncio «Vendo casa en Escazú, trato directo»");
+    expect(suAnuncio("VENDO CASA EN ESCAZU", "Escazú, San Rafael")).toBe("su anuncio «VENDO CASA EN ESCAZU»");
+    expect(suAnuncio("Casa con piscina", "Escazú, San Rafael")).toBe("su anuncio «Casa con piscina» en Escazú, San Rafael");
+    expect(suAnuncio(null, "Escazú")).toBe("su anuncio en Escazú");
+    expect(suAnuncio("  ", null)).toBe("su anuncio");
+  });
+
+  it("sirve igual para un corredor que para una corredora", () => {
+    const solo = { nombre: "Carlos Rojas", nombre_contacto: null };
+    const todos = [
+      ...textos("Rebeca"),
+      mensajeParaDueno({}),
+      ...mensajesDeCodigo(datosParaMensaje({ ...anuncio("Rebeca"), precio: null }, solo)).map((m) => m.texto),
+      ...ETAPAS_DUENO.map((e) => mensajeSegunEtapa(e.clave, anuncio("Rebeca"), solo)),
+    ];
+    for (const t of todos) expect(t).not.toMatch(/corredora|\batent[ao]\b|encantad[ao]|\bagradecid[ao]\b/i);
   });
 });

@@ -117,7 +117,8 @@ describe("vender a un interesado", () => {
     expect(db.historia(MARCO)).toEqual(["Cerró Casa en Escazú en $480.000 · comisión $24.000"]);
     expect(r.aviso).toMatch(/quedó en \$480\.000 y tu comisión es de \$24\.000/);
     // El recordatorio que tenía era de otra cosa (contestarle la oferta): se quita, y se dice de quién.
-    expect(r.aviso).toMatch(/Quité el recordatorio de Marco Solís\./);
+    // Con su nombre: si en la ventana quedó elegido otro, aquí se nota.
+    expect(r.aviso).toMatch(/Se la vendiste a Marco Solís y quité su recordatorio\./);
     // No pidió nada más: las visitas y el anuncio siguen y se dice.
     expect(r.aviso).toMatch(/Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano/);
     expect(r.aviso).toMatch(/El anuncio sigue publicado/);
@@ -225,7 +226,7 @@ describe("vender a un interesado", () => {
     const r = await sale(mandar(venderCasa, { id: APARTAMENTO, quien: "cliente", cliente: ANA, precio: "1450", moneda: "USD" }));
     expect(db.casa(APARTAMENTO).estado).toBe("alquilada");
     expect(db.de("contactos", ANA)).toMatchObject({ cierre_precio: 1_450, cierre_comision: 1_450 });
-    expect(r.aviso).toMatch(/\$1\.450 al mes/);
+    expect(r.aviso).toMatch(/\$1\.450 al mes.* Se la alquilaste a Ana Mora/);
   });
 
   it("precio que no se cree, comisión imposible y montos raros", async () => {

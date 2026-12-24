@@ -21,12 +21,14 @@ export const COLUMNAS_POR_UBICAR = "id, codigo, titulo, provincia, canton, distr
  */
 export async function guardarZona(supabase: SupabaseClient, corredorId: string, c: CasaPorUbicar, zona: string): Promise<boolean> {
   const prefijo = `${PREFIJO_UBICACION}${c.codigo}`;
-  const { data: preguntas } = await supabase
+  const { data: preguntas, error: errorPreguntas } = await supabase
     .from("conocimiento")
     .select("id, tema")
     .eq("corredor_id", corredorId)
     .like("tema", `${prefijo}%`)
     .limit(10);
+  // Sin saber si ya se preguntó, se anotaría otra igual y la suya seguiría pendiente.
+  if (errorPreguntas) return false;
   const pregunta = ((preguntas ?? []) as { id: string; tema: string }[]).find((p) => p.tema.startsWith(`${prefijo}:`));
   const contestada = { respuesta: zona, estado: "activo" };
   const enElSitio = [c.distrito, c.canton].filter(Boolean).join(", ") || "nada";

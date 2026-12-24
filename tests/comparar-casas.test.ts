@@ -107,6 +107,13 @@ describe("lado a lado", () => {
     expect(notaDePrecios(elegir(["k1"], ["k5"]).map((e) => e.casa))).toBeNull();
   });
 
+  it("dos a la par arriba se marcan las dos, sin decir que una es «la que más»", () => {
+    const c = comparar(elegir(["k1"], ["k4"], ["k2"]));
+    expect(renglon(c, "Cuartos")!.celdas).toEqual([{ texto: "3", detalle: null }, { texto: "3", detalle: null }, { texto: "4", detalle: "La que más tiene", mejor: true }]);
+    const par = comparar(elegir(["k2"], ["k1"], ["k5"]));
+    expect(renglon(par, "Terreno")!.celdas).toEqual([{ texto: "350 m²", detalle: "50 m² menos" }, { texto: "400 m²", detalle: null, mejor: true }, { texto: "400 m²", detalle: null, mejor: true }]);
+  });
+
   it("sin el dato lo dice, y no gana nadie si solo una lo trae", () => {
     const c = comparar(elegir(["k1"], ["k5"]));
     expect(renglon(c, "Precio")!.celdas).toEqual([{ texto: "$500.000" }, { texto: null }]);
@@ -183,6 +190,12 @@ describe("el mensaje para WhatsApp", () => {
         "¿Cuál te gustaría ver primero?",
       ].join("\n\n"),
     );
+  });
+
+  it("las comodidades van en minúscula, menos las siglas y los nombres", () => {
+    const t = textoParaWhatsapp(elegir(["k1", ["Piscina", "Terraza techada", "A/C"]], ["k2", ["BBQ", "WiFi"]]), null);
+    expect(t).toContain("• Solo esta tiene: piscina, terraza techada y A/C\n");
+    expect(t).toContain("• Solo esta tiene: BBQ y WiFi\n");
   });
 
   it("nunca cuenta quién preguntó, cuántas visitas lleva ni manda una pausada o vendida", () => {

@@ -44,12 +44,17 @@ async function usuarioPorCorreo(db: SupabaseClient, correo: string) {
 
 // --- IA y topes --------------------------------------------------------------------------------------
 
+/** Al revés suelen ser los dos montos cambiados de lugar. Con 0 en el mes la IA está apagada y el del día da igual. */
+const alReves = (dia: number | null, mes: number | null) => !!dia && !!mes && dia > mes;
+const DIA_MAYOR = "El tope del día no puede ser mayor que el del mes.";
+
 export async function guardarTopesPlataforma(f: FormData): Promise<Falla> {
   await sesionSuperadmin();
   const dia = monto(f.get("tope_dia"), false);
   const mes = monto(f.get("tope_mes"), false);
   if (dia === "error" || mes === "error" || dia === null || mes === null)
     return falla("Revisa los montos: números en dólares, de 0 a 10.000.", dia === "error" || dia === null ? "tope_dia" : "tope_mes");
+  if (alReves(dia, mes)) return falla(DIA_MAYOR, "tope_dia");
   const { error } = await createAdminClient()
     .from("plataforma")
     .update({ tope_ia_dia_usd: dia, tope_ia_mes_usd: mes, updated_at: new Date().toISOString() })
@@ -68,6 +73,7 @@ export async function guardarTopesCorredor(f: FormData): Promise<Falla> {
   const mes = monto(f.get("tope_mes"), true);
   if (dia === "error" || mes === "error")
     return falla("Revisa los montos: números en dólares, de 0 a 10.000, o vacío para usar el de la plataforma.", dia === "error" ? "tope_dia" : "tope_mes");
+  if (alReves(dia, mes)) return falla(DIA_MAYOR, "tope_dia");
   // Topes de mensajes de WhatsApp del mes: al llegar al tope la IA no contesta (el chat queda para el corredor).
   const tope = Number(texto(f, "tope_mensajes"));
   const aviso = Number(texto(f, "aviso_mensajes"));

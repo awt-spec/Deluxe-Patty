@@ -261,7 +261,8 @@ Lugares que existen:
 - Agregar casa (/panel/propiedades/nueva; ve primero ahí), tres formas: casa-nueva-contar, casa-nueva-pegar-texto y casa-nueva-llenar.
   Contarla: casa-nueva-texto (campo), casa-nueva-voz; pegar un texto (?modo=texto): casa-nueva-pegar (campo). En todas:
   casa-nueva-ficha (cómo va), casa-nueva-guardar, casa-nueva-otra (Empezar de nuevo). Recién guardada: casa-nueva-completar (lo que
-  le falta), casa-nueva-anuncio, casa-nueva-ficha-pdf, casa-nueva-redes, casa-nueva-proponer (a quiénes les sirve)
+  le falta), casa-nueva-ofrecer (si quedó pausada, ponerla en oferta), casa-nueva-anuncio, casa-nueva-ficha-pdf, casa-nueva-redes,
+  casa-nueva-proponer (a quiénes les sirve)
 - Ficha de una casa (cada lugar abre solo su pestaña). En Cómo va: casa-clientes (a quién más le sirve). En Fotos: casa-fotos-elegir
   (subirle fotos), casa-foto-ia ("Con IA": mejorarla, amueblarla o quitarle cosas). En Promoción: casa-redes (cambiar la foto o el
   texto del post y la historia), casa-estrategia (Estrategia de redes), casa-publicar-anuncio, casa-modo-corredor (enlace de la casa

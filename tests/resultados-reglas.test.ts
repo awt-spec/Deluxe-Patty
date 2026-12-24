@@ -444,7 +444,7 @@ describe("los cierres para Excel", () => {
       "Diferencia %": "-2,75",
       "Comisión anotada": "12400",
       "Comisión %": "5",
-      "Días hasta cerrar": 31,
+      "Días desde que llegó": 31,
       "De dónde vino": "Recomendado",
     });
   });

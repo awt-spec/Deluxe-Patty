@@ -172,7 +172,18 @@ export function TarjetaHerramienta({
           {casas?.length !== 0 && <p className="u-patty-pregunta">¿De qué casa?</p>}
           {casas === null && !aviso && <p className="u-suave">Buscando tus casas…</p>}
           {casas && casas.length > 6 && (
-            <input type="search" className="u-entrada" placeholder="Busca por zona, título o código" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} aria-label="Buscar casa" />
+            <input
+              type="search"
+              className="u-entrada"
+              placeholder="Busca por zona, título o código"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              // Con una sola que coincide, Enter la elige.
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && encontradas.length === 1) void elegir(encontradas[0]!, que);
+              }}
+              aria-label="Buscar casa"
+            />
           )}
           {casas?.length === 0 && <SinCasas />}
           {casas !== null && casas.length > 0 && encontradas.length === 0 && <p className="u-suave">Ninguna de tus casas coincide con «{busqueda.trim()}».</p>}

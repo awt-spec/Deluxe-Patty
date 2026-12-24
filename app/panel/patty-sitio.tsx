@@ -260,7 +260,18 @@ export function SubirAlSitio({
         <>
           <p className="u-patty-pregunta">¿A qué casa del sitio?</p>
           {casas.length > 6 && (
-            <input type="search" className="u-entrada" placeholder="Busca por zona, título o código" value={buscar} onChange={(ev) => setBuscar(ev.target.value)} aria-label="Buscar la casa" />
+            <input
+              type="search"
+              className="u-entrada"
+              placeholder="Busca por zona, título o código"
+              value={buscar}
+              onChange={(ev) => setBuscar(ev.target.value)}
+              // Con una sola que coincide, Enter la elige.
+              onKeyDown={(ev) => {
+                if (ev.key === "Enter" && visibles.length === 1) void elegir(visibles[0]!);
+              }}
+              aria-label="Buscar la casa"
+            />
           )}
           {visibles.length === 0 ? (
             <p className="u-suave">Ninguna casa del sitio coincide con «{buscar.trim()}».</p>

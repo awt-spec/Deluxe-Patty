@@ -68,6 +68,10 @@ describe("decidirSinSesion", () => {
     const r = decidirSinSesion({ ...base, method: "POST", headers: new Headers({ "next-action": "7f00" }) });
     expect(r).toEqual({ tipo: "accion", destino: "/entrar?aviso=sesion&volver=%2Fpanel%2Fajustes" });
   });
+  it("una acción siempre dice que la sesión se cerró: tenía el panel abierto (salió en otra pestaña y ya no hay cookie)", () => {
+    const r = decidirSinSesion({ ...base, method: "POST", headers: new Headers({ "next-action": "7f00" }), pathname: "/panel", cookies: [] });
+    expect(r).toEqual({ tipo: "accion", destino: "/entrar?aviso=sesion" });
+  });
   it("un formulario sin JavaScript (POST normal) va con 303 para que el navegador pida /entrar con GET", () => {
     expect(decidirSinSesion({ ...base, method: "POST" })).toMatchObject({ tipo: "redirigir", estado: 303 });
   });

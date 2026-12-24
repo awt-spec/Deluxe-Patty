@@ -4,6 +4,8 @@
 /* Se acomoda según el ancho que le queda, no el de la ventana: en una tableta acostada, el menú abierto o la asistente se llevan la mitad. */
 .u-inicio {
   container: inicio / inline-size;
+  /* En una sola columna las cifras bajan: así el teclado y los lectores de pantalla también empiezan por lo que hay que hacer. */
+  reading-flow: grid-order;
 }
 .u-inicio-dia {
   container: dia / inline-size;
@@ -182,11 +184,11 @@
 }
 
 /* En una tarjeta angosta cada cifra dice qué es, porque el encabezado de la tabla no se ve. */
-.u-inicio-trato-rotulo {
+.u-inicio-trato .u-inicio-trato-rotulo {
   display: none;
 }
 @container tratos (max-width: 599px) {
-  .u-inicio-trato-rotulo {
+  .u-inicio-trato .u-inicio-trato-rotulo {
     display: block;
   }
   .u-inicio-tratos,
@@ -262,10 +264,11 @@
   font-weight: 700;
   color: var(--u-tinta);
 }
-/* Dólares y colones, cada uno en su renglón. */
+/* Dólares y colones, cada uno en su renglón. Del mismo ancho en todas las etapas: así los números de clientes quedan en línea. */
 .u-inicio-montos {
   display: grid;
   justify-items: end;
+  min-width: 92px;
 }
 .u-inicio-preguntas {
   display: flex;
@@ -284,6 +287,10 @@
   }
   .u-inicio-dia {
     order: 2;
+  }
+  /* Con algo por hacer, terminar de preparar a la asistente espera a lo del día. */
+  .u-inicio:has(.u-tareas-grupo) > .u-empezar-tarjeta {
+    order: 3;
   }
   .u-inicio-negociando {
     order: 4;
@@ -326,11 +333,36 @@
   .u-inicio > .u-cifras {
     order: 3;
   }
+  /* En media pantalla el nombre de la cifra necesita el ancho del dibujo. */
+  .u-inicio > .u-cifras .u-cifra-etiqueta > svg {
+    display: none;
+  }
   .u-inicio-chats:not(:target),
   .u-inicio-trabajos .u-grafico,
   .u-inicio-casas .u-lista-item:nth-child(n + 3),
   .u-inicio-casas .u-tarjeta-apoyo {
     display: none;
+  }
+  /* El nombre de la casa usa todo el ancho; el precio va debajo, al lado de a quién le sirve. */
+  .u-inicio-casas .u-fila {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1px 12px;
+    align-content: center;
+  }
+  .u-inicio-casas .u-fila-texto {
+    display: contents;
+  }
+  .u-inicio-casa-foto {
+    grid-row: span 2;
+  }
+  .u-inicio-casas .u-fila-titulo {
+    grid-column: 2 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.3;
+    white-space: normal;
   }
   .u-inicio-visita {
     padding-block: 11px;

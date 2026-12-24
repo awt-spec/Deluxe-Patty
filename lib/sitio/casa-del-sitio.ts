@@ -76,7 +76,7 @@ export const CAMPOS_DEL_SITIO = {
   m2_construccion: "los m² de construcción",
   m2_terreno: "los m² de terreno",
   descripcion: "la descripción",
-  amenidades: "las amenidades",
+  amenidades: "las comodidades",
   url_e24: "el enlace de Encuentra24",
 } as const satisfies Partial<Record<keyof DatosPropiedad, string>>;
 
@@ -85,7 +85,7 @@ export type CampoDelSitio = keyof typeof CAMPOS_DEL_SITIO;
 /** La explicación para la ficha de una casa del sitio: qué se pone al día solo y qué sí se cambia aquí. */
 export const EXPLICACION_DEL_SITIO = {
   titulo: "Los datos de esta casa vienen de tu sitio",
-  seCambiaAlla: "El título, el precio, la descripción, las medidas, la ubicación, las amenidades y las fotos con su orden se ponen al día solos cada 10 minutos: cámbialos en tu sitio.",
+  seCambiaAlla: "El título, el precio, la descripción, las medidas, la ubicación, las comodidades y las fotos con su orden se ponen al día solos cada 10 minutos: cámbialos en tu sitio.",
   seCambiaAqui: "Aquí puedes cambiar el estado y la zona, y subir más fotos (quedan al final).",
 } as const;
 

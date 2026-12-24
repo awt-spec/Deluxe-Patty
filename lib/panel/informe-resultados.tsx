@@ -419,7 +419,7 @@ function Cierres({ tema, filas, dia }: { tema: Tema; filas: FilaCierre[]; dia: (
         monto(f.lista, f),
         { dato: monto(f.precio, f), abajo: contraLoQuePide(f.diferencia) },
         f.comision === null ? "Falta" : { dato: montoClaro(f.comision, f.moneda), abajo: f.comisionPct === null ? null : f.operacion === "alquiler" ? `${porcentaje(f.comisionPct)} de un mes` : porcentaje(f.comisionPct) },
-        { dato: nombreOrigen(f.cliente), abajo: f.dias === null ? null : `Tardó ${cuantos(f.dias, "día", "días")}` },
+        { dato: nombreOrigen(f.cliente), abajo: f.dias === null ? null : `${cuantos(f.dias, "día", "días")} desde que llegó` },
       ])}
     />
   );

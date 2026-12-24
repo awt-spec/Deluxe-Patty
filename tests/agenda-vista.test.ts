@@ -263,6 +263,9 @@ describe("Mi día en una línea", () => {
     expect(hechos([anoche], "2026-12-30")).toEqual(["1 visita", "1 sin confirmar"]);
     // Sola, no se dice «Sin visitas» con ella debajo.
     expect(hechos([anoche], "2026-12-31")).toEqual(["Sin más visitas"]);
+    // En la semana se dice igual.
+    expect(encabezadoDelDia(ruta([anoche], "2026-12-31"), CR).cuenta).toBe("Sin más visitas");
+    expect(encabezadoDelDia(ruta([anoche, tarde], "2026-12-31"), CR).cuenta).toBe("1 visita");
   });
   it("sin visitas, y sin hora de salida si no se sabe la zona", () => {
     expect(hechos([], "2026-12-26")).toEqual(["Sin visitas"]);
@@ -382,7 +385,7 @@ describe("La semana", () => {
     const apretado = ruta([visita("a", "2026-12-31T14:00", "Curridabat"), visita("b", "2026-12-31T15:15", "Escazú")], "2026-12-31");
     expect(encabezadoDelDia(apretado, CR)).toMatchObject({ visitas: 2, noDa: true, carro: expect.stringMatching(/^\d+ (min|h)/) });
     expect(encabezadoDelDia(ruta([visita("a", "2026-12-24T10:00", "Escazú"), visita("b", "2026-12-24T14:00", null)], "2026-12-24"), CR).carro).toMatch(/^al menos /);
-    expect(encabezadoDelDia(ruta([], "2026-12-26"), CR)).toEqual({ visitas: 0, carro: null, noDa: false });
+    expect(encabezadoDelDia(ruta([], "2026-12-26"), CR)).toEqual({ visitas: 0, cuenta: "Sin visitas", carro: null, noDa: false });
   });
 });
 

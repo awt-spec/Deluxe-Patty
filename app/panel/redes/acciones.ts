@@ -88,8 +88,11 @@ async function sumarConsumo(deps: ReturnType<typeof dependenciasPara>, corredorI
   await deps.repo.registrarUso(corredorId, { llamadasClaude: 1, tokensEntrada: c.tokensEntrada, tokensSalida: c.tokensSalida, costoClaudeUsd: c.costoUsd });
 }
 
+/** Lo que estaba haciendo, para decir qué no salió. */
+const HACIENDO = { redes_post: "mejorar el post", redes_pauta: "armar la pauta", redes_estrategia: "armar la estrategia", redes_fotos: "analizar las fotos" } as const;
+
 /** Falla de la IA: lo que ya se pagó suma, la causa va a los registros (sin contenido) y el corredor lee qué pasó. */
-async function falla(deps: ReturnType<typeof dependenciasPara>, corredor: Corredor, donde: string, e: unknown): Promise<{ ok: false; motivo: string }> {
+async function falla(deps: ReturnType<typeof dependenciasPara>, corredor: Corredor, donde: keyof typeof HACIENDO, e: unknown): Promise<{ ok: false; motivo: string }> {
   if (e instanceof RechazoModelo) {
     await sumarConsumo(deps, corredor.id, e.consumo).catch((err: unknown) =>
       console.error(JSON.stringify({ evento: "error_registrar_uso", donde, corredorId: corredor.id, error: errorSeguro(err) })),
@@ -98,7 +101,7 @@ async function falla(deps: ReturnType<typeof dependenciasPara>, corredor: Corred
   }
   const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde }, e);
   console.error(JSON.stringify({ evento: `error_${donde}`, corredorId: corredor.id, causa, error: errorSeguro(e) }));
-  return { ok: false, motivo: mensajeFallaIA(causa, corredor.nombre_asistente) };
+  return { ok: false, motivo: mensajeFallaIA(causa, corredor.nombre_asistente, HACIENDO[donde]) };
 }
 
 const quitadasAviso = (n: number, que: string) =>

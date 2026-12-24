@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comisionAlCorregir, comisionRara, etiquetaComision, leerComision, precioIncreible, previaComision, validarCierre } from "../lib/crm/cierre";
+import { comisionAlCorregir, comisionRara, etiquetaComision, leerComision, montoRaro, precioIncreible, previaComision, validarCierre } from "../lib/crm/cierre";
 import { cifraAmbigua, comisionEstimada, leerCifra, leerPorcentaje, MONTO_MAXIMO, montoExacto, plata, validarOferta } from "../lib/crm/dinero";
 import { comisiones, delMes, mesLocal, ultimosMeses } from "../lib/crm/ganado";
 import { leerNumero } from "../lib/panel/formularios";
@@ -237,6 +237,15 @@ describe("cierre: precios absurdos no se guardan", () => {
   it("la lista en otra moneda no se compara (dólares y colones nunca se mezclan)", () => {
     expect(validarCierre("130.000.000", "", "CRC", casa)).toMatchObject({ ok: true, precio: 130_000_000 });
     expect(precioIncreible(130_000_000, "CRC", casa)).toBeNull();
+  });
+
+  it("en una moneda la casa y en la otra el monto: se pregunta con los dos a la vista, no se rechaza", () => {
+    expect(montoRaro(95_000_000, "CRC", casa)).toBe("La casa pide $1.250.000 y esto va en colones: ₡95.000.000.");
+    expect(montoRaro(360_000, "USD", { operacion: "venta", lista: { precio: 185_000_000, moneda: "CRC" } })).toBe("La casa pide ₡185.000.000 y esto va en dólares: $360.000.");
+    expect(montoRaro(1_450_000, "CRC", { operacion: "alquiler", lista: { precio: 2_800, moneda: "USD" } })).toBe("La casa pide $2.800 y esto va en colones: ₡1.450.000.");
+    // En la misma moneda, o con una casa sin precio, no hay nada que confirmar.
+    expect(montoRaro(1_180_000, "USD", casa)).toBeNull();
+    expect(montoRaro(95_000_000, "CRC", { operacion: "venta", lista: { precio: null, moneda: "USD" } })).toBeNull();
   });
 
   it("venta por debajo de $1.000 o ₡500.000 sin lista se rechaza; en alquiler el mínimo es otro", () => {

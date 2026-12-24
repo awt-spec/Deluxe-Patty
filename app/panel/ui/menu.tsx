@@ -20,7 +20,7 @@ function acomodar(lista: HTMLElement, boton: HTMLElement) {
   if (alto > cabe) lista.style.maxHeight = `${Math.max(160, cabe)}px`;
 }
 
-/** Botón que abre una lista corta de opciones. Se cierra con Escape, al tocar fuera, al elegir o al cambiar de pantalla. */
+/** Botón que abre una lista corta de opciones. Se cierra con Escape, al tocar fuera, al salir con Tab, al elegir o al cambiar de pantalla. */
 export function Menu({
   boton,
   etiqueta,
@@ -84,7 +84,14 @@ export function Menu({
   }, [abierto]);
 
   return (
-    <span className="u-menu" ref={caja}>
+    <span
+      className="u-menu"
+      ref={caja}
+      onBlur={(e) => {
+        // Se salió con Tab. Si el foco no pasó a ningún lado (se tocó algo que no lo recibe), decide `fuera`.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAbierto(false);
+      }}
+    >
       <button
         ref={disparador}
         type="button"

@@ -152,7 +152,7 @@ function Gasto({
           <label className="u-campo-nombre" htmlFor={`${id}-diario`}>
             Por día, en dólares
           </label>
-          <input id={`${id}-diario`} className="u-entrada" inputMode="decimal" autoComplete="off" maxLength={12} value={gasto.diario} onChange={(e) => cambiar({ ...gasto, diario: e.target.value })} />
+          <input id={`${id}-diario`} className="u-entrada" inputMode="decimal" autoComplete="off" maxLength={24} value={gasto.diario} onChange={(e) => cambiar({ ...gasto, diario: e.target.value })} />
         </div>
         <div className="u-campo">
           <label className="u-campo-nombre" htmlFor={`${id}-dias`}>

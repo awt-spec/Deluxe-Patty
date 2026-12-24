@@ -838,10 +838,7 @@
   padding: 5px 0 5px var(--u-tarjeta-relleno);
 }
 .u-agenda-del-dia-nombre > .u-suave {
-  overflow: hidden;
   font-size: var(--u-letra-chica);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .u-agenda-del-dia-cabeza > .u-enlace {
   flex: none;
@@ -870,6 +867,11 @@
 }
 .u-agenda-renglon > .u-fila-hora {
   min-width: 86px;
+}
+/* A 360 px la zona salía a la mitad («Currida…»): baja de renglón. */
+.u-agenda-renglon :is(.u-fila-titulo, .u-fila-detalle) {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .u-agenda-renglon > svg {
   flex: none;
@@ -1033,16 +1035,18 @@
     display: none;
   }
 }
-/* En la columna de al lado, el estado y la zona bajan de renglón en vez de cortarse. */
-.u-agenda-mes-lista .u-fila-detalle {
-  white-space: normal;
-}
 .u-agenda-mes-lista .u-tarjeta-cabeza .u-enlace {
   white-space: nowrap;
 }
 @media (min-width: 900px) {
   .u-agenda-mes ~ .u-cifras {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+/* A media pantalla, la lista del día va debajo: al lado, el mes quedaba tan angosto que no cabían ni las horas. */
+@media (min-width: 900px) and (max-width: 1010px) {
+  .u-agenda-mes {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1077,7 +1081,9 @@
 .u-agenda-todas .u-tabla {
   table-layout: fixed;
 }
-.u-agenda-zona-aqui {
+.u-agenda-zona-aqui,
+.u-agenda-casa-aqui,
+.u-agenda-estado-aqui {
   display: none;
 }
 @media (min-width: 900px) {
@@ -1133,6 +1139,31 @@
     }
     .u-agenda-todas[data-vienen] .u-tabla-titulo:nth-child(6) {
       width: 168px;
+    }
+  }
+  /* A media pantalla no caben cinco columnas: la casa va debajo de quien la visita, y el estado, encima de lo que falta. */
+  @container agenda-todas (max-width: 709px) {
+    .u-agenda-todas :is(.u-tabla-titulo, .u-tabla-celda):is(:nth-child(3), :nth-child(5)) {
+      display: none;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(1) {
+      width: 110px;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(2) {
+      width: auto;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(6) {
+      width: 36%;
+    }
+    .u-agenda-todas .u-tabla-titulo:nth-child(7) {
+      width: 58px;
+    }
+    .u-agenda-casa-aqui {
+      display: block;
+    }
+    .u-agenda-estado-aqui {
+      display: block;
+      margin-bottom: 4px;
     }
   }
 }
@@ -1403,7 +1434,8 @@
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]::before {
     display: none;
   }
-  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]:is(:empty, :has(> .u-solo-pc)) {
+  /* Sin nada que decir en el teléfono, no ocupa su renglón. */
+  .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="todo"]:not(:has(> :not(.u-solo-pc))) {
     display: none;
   }
   .u-agenda-todas .u-tabla[data-movil="tarjetas"] .u-tabla-celda[data-tel="arriba"] {

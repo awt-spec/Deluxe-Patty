@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import { Aparte } from "./aparte";
 import { IconoBuscar } from "./panel/iconos";
 
 // Página que no existe (fuera del panel), en español en vez de la de Next en inglés.
+
+export const metadata: Metadata = { title: "No encontré esa página" };
+
 export default function NoEncontrado() {
   return (
     <Aparte

@@ -25,16 +25,16 @@
 }
 /* Recogida: una pestaña pegada al borde, del ancho del margen, con la cara completa y el número. Al acercarse (o con el teclado)
    sale entera, y no se vuelve a recoger mientras el ratón esté entre ella y la orilla (::after): si no, entraría y saldría sin parar. */
-.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) {
+.u-mascota[data-puesto="recogida"]:not(:hover, :has(:focus-visible)) {
   display: grid;
   align-items: center;
   width: var(--recogida);
   transform: translate(calc(var(--x) + 80px - var(--recogida)), var(--y));
 }
-.u-mascota[data-puesto="recogida"][data-lado="izq"]:not(:hover, :focus-within) {
+.u-mascota[data-puesto="recogida"][data-lado="izq"]:not(:hover, :has(:focus-visible)) {
   transform: translate(calc(var(--x) - 16px), var(--y));
 }
-.u-mascota[data-puesto="recogida"]:is(:hover, :focus-within) {
+.u-mascota[data-puesto="recogida"]:is(:hover, :has(:focus-visible)) {
   z-index: 40;
 }
 .u-mascota[data-puesto="recogida"]:hover::after {
@@ -46,7 +46,7 @@
 .u-mascota[data-puesto="recogida"][data-lado="izq"]:hover::after {
   inset: 0 0 0 -20px;
 }
-.u-mascota[data-puesto="aparte"]:not(:focus-within) {
+.u-mascota[data-puesto="aparte"]:not(:has(:focus-visible)) {
   visibility: hidden;
   opacity: 0;
 }
@@ -97,7 +97,7 @@
   right: -5px;
 }
 
-.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) .u-mascota-boton {
+.u-mascota[data-puesto="recogida"]:not(:hover, :has(:focus-visible)) .u-mascota-boton {
   display: grid;
   justify-items: center;
   gap: 3px;
@@ -110,11 +110,11 @@
   background: var(--u-superficie);
   box-shadow: var(--u-sombra);
 }
-.u-mascota[data-puesto="recogida"][data-lado="izq"]:not(:hover, :focus-within) .u-mascota-boton {
+.u-mascota[data-puesto="recogida"][data-lado="izq"]:not(:hover, :has(:focus-visible)) .u-mascota-boton {
   border-width: 1px 1px 1px 0;
   border-radius: 0 12px 12px 0;
 }
-.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) .u-mascota-cuerpo {
+.u-mascota[data-puesto="recogida"]:not(:hover, :has(:focus-visible)) .u-mascota-cuerpo {
   width: calc(var(--recogida) - 3px);
   height: calc(var(--recogida) - 3px);
   overflow: hidden;
@@ -123,7 +123,7 @@
   filter: none;
   animation: none;
 }
-.u-mascota[data-puesto="recogida"]:not(:hover, :focus-within) .u-mascota-numero {
+.u-mascota[data-puesto="recogida"]:not(:hover, :has(:focus-visible)) .u-mascota-numero {
   position: static;
   order: -1;
   min-width: calc(var(--recogida) - 9px);
@@ -157,7 +157,7 @@
   left: -8px;
 }
 .u-mascota:hover .u-mascota-esconder,
-.u-mascota:focus-within .u-mascota-esconder {
+.u-mascota:has(:focus-visible) .u-mascota-esconder {
   opacity: 1;
 }
 .u-mascota-esconder:hover {

@@ -93,7 +93,9 @@ function contraLaMejor(valores: (number | null)[], cual: "menor" | "mayor", gana
   const con = valores.filter((v): v is number => v !== null && v > 0);
   if (con.length < 2 || new Set(con).size === 1) return valores.map(() => ({}));
   const tope = cual === "menor" ? Math.min(...con) : Math.max(...con);
-  return valores.map((v) => (v === null || v <= 0 ? {} : v === tope ? { mejor: true, detalle: gana } : { detalle: laOtra(Math.abs(v - tope)) }));
+  // Entre dos a la par, ninguna es «la más grande».
+  const sola = con.filter((v) => v === tope).length === 1;
+  return valores.map((v) => (v === null || v <= 0 ? {} : v === tope ? { mejor: true, detalle: sola ? gana : null } : { detalle: laOtra(Math.abs(v - tope)) }));
 }
 
 /** ¿Se pueden comparar sus precios? Las que no tienen no estorban. */
@@ -263,10 +265,8 @@ export const lasQueSeOfrecen = (elegidas: CasaElegida[]): CasaElegida[] => elegi
 export function textoParaWhatsapp(elegidas: CasaElegida[], saludo: string | null): string {
   const van = lasQueSeOfrecen(elegidas);
   const { solo, algunas, todas } = repartir(van.map((e) => e.comodidades));
-  const frase = (x: string[]) => {
-    const junta = enLista(x);
-    return junta.charAt(0).toLowerCase() + junta.slice(1);
-  };
+  // «Piscina» va en minúscula en medio de la frase; «BBQ», «A/C» y «WiFi» se quedan como están.
+  const frase = (x: string[]) => enLista(x.map((y) => (/^\p{Lu}\p{Ll}+(?!\p{L})/u.test(y) ? y.charAt(0).toLowerCase() + y.slice(1) : y)));
   const deCada = van.map(({ casa: c }, i) => {
     const p = precioDe(c);
     const medidas = [

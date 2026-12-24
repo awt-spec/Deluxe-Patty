@@ -87,6 +87,14 @@ describe("Topes", () => {
     expect((await acciones.guardarTopesPlataforma(formulario({ tope_dia: "", tope_mes: "150" }))).error).toMatch(/Revisa los montos/);
     expect(estado.admin.escrituras).toEqual([]);
   });
+
+  it("los montos cambiados de lugar (el del día mayor que el del mes) no se guardan; apagado, sí", async () => {
+    const alReves = { error: "El tope del día no puede ser mayor que el del mes.", campo: "tope_dia" };
+    expect(await acciones.guardarTopesCorredor(formulario({ id: ID.deluxe, tope_dia: "150", tope_mes: "10", tope_mensajes: "100", aviso_mensajes: "90" }))).toEqual(alReves);
+    expect(await acciones.guardarTopesPlataforma(formulario({ tope_dia: "150", tope_mes: "10" }))).toEqual(alReves);
+    expect(estado.admin.escrituras).toEqual([]);
+    expect(mensaje(await redirigeA(acciones.guardarTopesPlataforma(formulario({ tope_dia: "10", tope_mes: "0" }))))).toMatch(/guardados/);
+  });
 });
 
 describe("Accesos", () => {

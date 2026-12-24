@@ -22,7 +22,8 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
-@container botones (min-width: 500px) {
+/* Con menos, «Mañana» no cabía en un renglón. */
+@container botones (min-width: 600px) {
   .u-horario-tira {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
@@ -204,5 +205,9 @@
   }
   .u-horario-enviar > .u-boton {
     flex: 1 1 100%;
+  }
+  /* Con el teclado abierto tapaba lo que se escribe: espera en su sitio, justo debajo, y vuelve al cerrarlo. */
+  html[data-teclado="abierto"] .u-horario-enviar {
+    position: static;
   }
 }

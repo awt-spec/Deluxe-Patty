@@ -48,7 +48,7 @@ export function Anotar({ cliente, recordatorio, enHoja = false, alListo }: { cli
           {ANOTAR.map((a) => (
             <label key={a.tipo} className="u-ficha">
               <input type="checkbox" className="u-ficha-marca" checked={tipo === a.tipo} onChange={() => setTipo(tipo === a.tipo ? "" : a.tipo)} />
-              <span className="u-ficha-texto">{a.nombre}</span>
+              <span className="u-ficha-texto">{a.boton}</span>
             </label>
           ))}
         </span>

@@ -6,12 +6,12 @@ import type { Chat } from "@/lib/panel/chat";
 import { aQuien } from "@/lib/panel/chat-reglas";
 import { telefonoE164 } from "@/lib/whatsapp/telefono";
 import { abrirPatty } from "../abrir-patty";
-import { IconoAgenda, IconoAsistente, IconoAtras, IconoChats, IconoCheck, IconoDocumento, IconoInfo, IconoMas, IconoPersonas, IconoTelefono } from "../iconos";
+import { IconoAgenda, IconoAsistente, IconoChats, IconoCheck, IconoDocumento, IconoInfo, IconoMas, IconoPersonas, IconoTelefono } from "../iconos";
 import { PattyDibujo } from "../patty-dibujo";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { ChipEtapa, FotoRedonda } from "../ui/piezas";
-import { useVolver } from "../ui/rastro";
+import { VolverA } from "../ui/rastro";
 import { useAccion } from "../ui/usar-accion";
 import { archivar, deshacerChat, devolver, tomar } from "./acciones";
 import { BotonAccion, conDuda } from "./boton-accion";
@@ -41,7 +41,6 @@ export function Cabecera({
   const { id, cliente, quien } = chat;
   const persona = aQuien(cliente);
   const telefono = telefonoBonito(cliente.telefono);
-  const volver = useVolver({ href: RUTA_CHATS, texto: "Chats" });
   const llamar = telefonoE164(cliente.telefono);
   const espera = quien.valor === "hablar" || !!chat.sinContestar;
   const agendar = `/panel/agenda/nueva?${new URLSearchParams({ cliente: cliente.id, ...(chat.casa && { casa: chat.casa.id }), conversacion: id })}`;
@@ -57,9 +56,7 @@ export function Cabecera({
   return (
     <header className="u-chat-cabeza">
       <div className="u-chat-cabeza-quien">
-        <Link href={volver.href} className="u-boton-icono u-chat-volver" aria-label={`Volver: ${volver.texto}`} scroll={false}>
-          <IconoAtras tamano={22} />
-        </Link>
+        <VolverA href={RUTA_CHATS} texto="Chats" className="u-boton-icono u-chat-volver" soloFlecha />
         <FotoRedonda nombre={cliente.nombre} telefono={cliente.telefono} />
         <div className="u-chat-cabeza-nombres">
           <h1 className="u-chat-cabeza-nombre">

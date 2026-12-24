@@ -60,16 +60,15 @@ export function MarcoAdmin({ correo, children }: { correo: string; children: Rea
           </span>
           <span className="ad-marca-insignia">Administración</span>
         </div>
-        <details className="ad-menu-cuenta">
-          <summary aria-label="Tu cuenta">
-            <Avatar nombre={correo} tamano={36} tono="verde" />
-          </summary>
-          <div className="ad-menu-cuenta-caja">
-            <strong title={correo}>{correo}</strong>
-            <small>Superadministrador</small>
-            <Cuenta />
-          </div>
-        </details>
+        {/* `popover`: el navegador la cierra al tocar afuera y con Escape. */}
+        <button type="button" className="ad-menu-cuenta" popoverTarget="ad-tu-cuenta" aria-label="Tu cuenta">
+          <Avatar nombre={correo} tamano={36} tono="verde" />
+        </button>
+        <div className="ad-menu-cuenta-caja" id="ad-tu-cuenta" popover="auto">
+          <strong title={correo}>{correo}</strong>
+          <small>Superadministrador</small>
+          <Cuenta />
+        </div>
       </header>
 
       <main className="ad-cuerpo" id="contenido" tabIndex={-1}>

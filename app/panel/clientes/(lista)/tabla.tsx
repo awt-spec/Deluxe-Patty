@@ -33,7 +33,7 @@ const COLUMNAS: Record<Cuales, ColumnaTabla[]> = {
     { clave: "precio", titulo: "Precio final", orden: "desc", lado: "derecha", tel: "no" },
     { clave: "comision", titulo: "Tu comisión", orden: "desc", lado: "derecha", tel: "no" },
     { clave: "fecha", titulo: "Cerró", orden: "desc", tel: "no" },
-    { clave: "tardo", titulo: "Tardó", orden: "asc", tel: "no" },
+    { clave: "tardo", titulo: "Desde que llegó", orden: "asc", tel: "no" },
     { clave: "mas", titulo: "Más", tel: "no" },
   ],
   perdidos: [

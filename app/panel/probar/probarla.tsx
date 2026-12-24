@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { conCodigo } from "@/lib/simulador/casa";
 import { MAX_TEXTO_SIMULACION } from "@/lib/simulador/estado";
 import type { LineaRespuesta } from "@/lib/simulador/guardado";
@@ -47,6 +47,19 @@ function Comienzo({ p, asistente, sola }: { p: Prueba; asistente: string; sola: 
 
 function Caja({ p, asistente }: { p: Prueba; asistente: string }) {
   const puede = p.texto.trim().length > 0 && !p.ocupado;
+  const caja = useRef<HTMLTextAreaElement>(null);
+  const vacia = p.prueba.lineas.length === 0;
+  const antes = useRef<string | null>(null);
+  // Una idea, una pregunta, un horario o «Empezar otra» se apagan o se van al tocarlos: en la computadora el cursor pasa a la caja. En
+  // el teléfono no, que subiría el teclado.
+  useEffect(() => {
+    if (!p.cargada) return;
+    const ahora = `${p.ocupado} ${vacia}`;
+    const cambio = antes.current !== null && antes.current !== ahora;
+    antes.current = ahora;
+    const foco = document.activeElement;
+    if (cambio && (!foco || foco === document.body || foco.matches(":disabled")) && window.matchMedia("(pointer: fine)").matches) caja.current?.focus({ preventScroll: true });
+  }, [p.cargada, p.ocupado, vacia]);
   if (p.llena)
     return (
       <div className="u-probar-caja u-probar-llena">
@@ -70,6 +83,7 @@ function Caja({ p, asistente }: { p: Prueba; asistente: string }) {
         </p>
       )}
       <textarea
+        ref={caja}
         className="u-entrada u-probar-texto"
         rows={1}
         aria-label="Lo que escribe el cliente"
@@ -96,7 +110,7 @@ function Caja({ p, asistente }: { p: Prueba; asistente: string }) {
 
 export function Probarla({ datos, asistente, corredorId, corredor, sola, zona }: { datos: DatosProbarla; asistente: string; corredorId: string; corredor: string; sola: boolean; zona: string }) {
   const p = usePrueba({ corredorId, asistente, casas: datos.casas });
-  useBorradorTexto("probar", p.texto, p.setTexto);
+  useBorradorTexto("probar", p.sinPerder, p.setTexto);
   const [hoja, setHoja] = useState<"lado" | "uso" | null>(null);
   const [ensenando, setEnsenando] = useState<LineaRespuesta | null>(null);
   /** Se deja de ver al llegar otra respuesta: manda la última. */

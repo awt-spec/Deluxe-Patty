@@ -2,9 +2,8 @@
 
 import { useLinkStatus } from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NOMBRE_ETAPA, telefonoBonito } from "@/lib/crm/perfil";
-import { almacenSesion } from "@/lib/panel/almacen";
 import { haceRato } from "@/lib/panel/atencion-reglas";
 import type { ChatEncontrado } from "@/lib/panel/bandeja";
 import { esperaAlgo, LETRAS_NOMBRE, pasaFiltro, repartirChats, type ChatEnLista, type FiltroChat, type Trozo } from "@/lib/panel/bandeja-reglas";
@@ -24,8 +23,6 @@ import "./chats.css";
 // que se estaba buscando.
 
 const TELEFONO = "(max-width: 899px)";
-/** Dónde iba la lista en el teléfono cuando se abrió un chat: ahí la página entera se desplaza y al volver empezaría arriba. */
-const LUGAR = "chats-lugar";
 
 const VACIO: Record<Exclude<FiltroChat, "todos">, { titulo: string; texto: string }> = {
   esperan: { titulo: "Nadie te espera", texto: "Cuando alguien pida hablar contigo, o haya una respuesta por revisar, sale aquí." },
@@ -58,7 +55,6 @@ function Renglon({
   ahora,
   zona,
   asistente,
-  alAbrir,
 }: {
   chat: ChatEnLista;
   /** Si sale por algo que se dijo: ese pedazo, en vez de lo último. */
@@ -68,7 +64,6 @@ function Renglon({
   ahora: Date;
   zona: string;
   asistente: string;
-  alAbrir: () => void;
 }) {
   const { contacto, ultimo, sinContestar } = chat;
   const urge = esperaAlgo(chat);
@@ -82,9 +77,8 @@ function Renglon({
         href={direccionDeChat(chat.id, { ver, mensaje: hallado?.mensaje })}
         className="u-chat-item"
         aria-current={actual ? "page" : undefined}
-        // La página no salta: el chat se abre solo en lo último, y la lista guarda su lugar.
+        // La página no salta: el chat se abre solo en lo último, y la lista no pierde su lugar (ui/sin-saltar.tsx).
         scroll={false}
-        onClick={alAbrir}
       >
         <FotoRedonda nombre={contacto.nombre} telefono={contacto.telefono} />
         <span className="u-chat-item-cuerpo">
@@ -208,28 +202,6 @@ export function ListaDeChats({
     window.history.replaceState(null, "", sola ? direccionDeLista(nuevo) : direccionDeChat(abierto, { ver: nuevo }));
   };
 
-  // En el teléfono se guarda el lugar al abrir un chat y se recupera al volver.
-  const alAbrir = () => {
-    if (!window.matchMedia(TELEFONO).matches) return;
-    try {
-      almacenSesion()?.setItem(LUGAR, String(Math.round(window.scrollY)));
-    } catch {
-      // Sin almacén, la lista abre arriba.
-    }
-  };
-  useLayoutEffect(() => {
-    if (!sola || !window.matchMedia(TELEFONO).matches) return;
-    const almacen = almacenSesion();
-    const y = Number(almacen?.getItem(LUGAR) ?? NaN);
-    if (!Number.isFinite(y)) return;
-    almacen?.removeItem(LUGAR);
-    const ir = () => window.scrollTo({ top: y, behavior: "instant" });
-    ir();
-    // Al ir «Atrás», el navegador pone después el suyo.
-    const otra = requestAnimationFrame(ir);
-    return () => cancelAnimationFrame(otra);
-  }, [sola]);
-
   // En la computadora, el chat abierto queda a la vista en la lista aunque se haya llegado a él por otro lado.
   const rollo = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
@@ -247,14 +219,14 @@ export function ListaDeChats({
   const renglones = (lista: ChatEnLista[]) => (
     <ul className="u-chat-items">
       {lista.map((c) => (
-        <Renglon key={c.id} chat={c} actual={c.id === abierto} ver={ver} ahora={ahora} zona={zona} asistente={asistente} alAbrir={alAbrir} />
+        <Renglon key={c.id} chat={c} actual={c.id === abierto} ver={ver} ahora={ahora} zona={zona} asistente={asistente} />
       ))}
     </ul>
   );
   const deBusqueda = (lista: Hallado[]) => (
     <ul className="u-chat-items">
       {lista.map((h) => (
-        <Renglon key={h.chat.id} chat={h.chat} hallado={h} actual={h.chat.id === abierto} ver={ver} ahora={ahora} zona={zona} asistente={asistente} alAbrir={alAbrir} />
+        <Renglon key={h.chat.id} chat={h.chat} hallado={h} actual={h.chat.id === abierto} ver={ver} ahora={ahora} zona={zona} asistente={asistente} />
       ))}
     </ul>
   );

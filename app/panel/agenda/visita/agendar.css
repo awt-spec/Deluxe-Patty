@@ -204,13 +204,14 @@
     order: 2;
     flex-wrap: wrap;
   }
-  /* Por qué el botón dice «igual». Con el teclado abierto no cabe: vuelve al cerrarlo. */
+  /* Por qué el botón dice «igual». */
   .u-visita-armar-dudas {
     flex: 1 1 100%;
     padding: 8px 12px;
   }
-  html[data-teclado="abierto"] .u-visita-armar-dudas {
-    display: none;
+  /* Con el teclado abierto tapaba el campo donde se escribe: espera al final y vuelve al cerrarlo. */
+  html[data-teclado="abierto"] .u-visita-armar > .u-acciones-fijas {
+    position: static;
   }
   /* El botón, lo que pida su texto («Agendar y avisar»); lo demás es del día y la hora. */
   .u-visita-armar > .u-acciones-fijas > .u-boton {

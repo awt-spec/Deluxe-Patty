@@ -97,7 +97,7 @@ export function AccionesDeClientes({ hoy, alMover, children }: { /** AAAA-MM-DD 
         {anotar && (
           <Formulario accion={anotarActividad} alDeshacer={deshacerCambio} alListo={cerrar} className="u-clientes-form">
             <input type="hidden" name="cliente" value={anotar.c.id} />
-            <CampoFichas nombre="tipo" etiqueta="Qué hiciste" opciones={ANOTAR.map((a) => ({ valor: a.tipo, nombre: a.nombre }))} valor="llamada" />
+            <CampoFichas nombre="tipo" etiqueta="Qué hiciste" opciones={ANOTAR.map((a) => ({ valor: a.tipo, nombre: a.boton }))} valor="llamada" />
             <CampoArea nombre="texto" etiqueta="Cuéntalo en una frase" opcional maximo={TEXTO_MAXIMO} marcador="Quiere verla otra vez con la esposa" />
             <CampoFichas nombre="siguiente" etiqueta="¿Cuándo le vuelves a hablar?" opciones={cuandoVolver(!!anotar.c.seguimiento_fecha)} valor={[""]} />
             <BotonesDialogo alCerrar={cerrar} texto="Anotar" pendiente="Anotando…" />

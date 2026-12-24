@@ -33,7 +33,7 @@ export function Cierre() {
         <Dato nombre={alquiler ? "Inquilino" : "Comprador"}>
           <Enlace href={`/panel/clientes/${cierre.clienteId}`}>{cierre.cliente}</Enlace>
         </Dato>
-        <Dato nombre="Tardó">{cierre.dias === 1 ? "1 día" : `${cierre.dias} días`}</Dato>
+        <Dato nombre="La casa tardó">{cierre.dias === 1 ? "1 día" : `${cierre.dias} días`}</Dato>
         <Dato nombre="Visitas">{cierre.visitas}</Dato>
       </Datos>
       {cierre.cuenta ? (

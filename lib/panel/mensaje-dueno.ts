@@ -5,6 +5,7 @@
 // y la revisión de lo que devuelve la IA (ninguna cifra que no esté en esos datos).
 
 import { nombreParaSaludar } from "../crm/como-saludar";
+import { paraBuscar } from "./formato-panel";
 
 export const CANALES_MENSAJE = [
   { clave: "whatsapp", titulo: "Por WhatsApp", ayuda: "Corto y cercano, para el primer saludo." },
@@ -59,24 +60,32 @@ export function datosParaMensaje(
   };
 }
 
-/** Los mensajes armados por código: los de la demo y el respaldo de uno que la IA trajo mal. Sin cifras ni promesas. */
+/** «su anuncio «Casa con piscina» en Escazú»; si el título ya dice dónde, la zona no se repite. */
+export function suAnuncio(titulo: string | null | undefined, zona: string | null | undefined): string {
+  const t = (titulo ?? "").trim();
+  const z = (zona ?? "").trim();
+  const yaLoDice = z.split(",").some((parte) => !!parte.trim() && paraBuscar(t).includes(paraBuscar(parte)));
+  return `su anuncio${t ? ` «${t}»` : ""}${z && !yaLoDice ? ` en ${z}` : ""}`;
+}
+
+/** Los mensajes armados por código: los de la demo y el respaldo de uno que la IA trajo mal. Sin cifras ni promesas, y sirven igual para
+    un corredor que para una corredora. */
 export function mensajesDeCodigo(d: DatosMensajeDueno): MensajeDueno[] {
   const saludo = d.nombreDueno ? `Hola, ${d.nombreDueno}, buenas.` : "Hola, buenas.";
-  const yo = d.empresa ? `Soy ${d.corredor}, de ${d.empresa}.` : `Soy ${d.corredor}, corredora de bienes raíces.`;
-  const casa = d.titulo ? `su anuncio «${d.titulo}»` : "su anuncio";
-  const donde = d.zona ? ` en ${d.zona}` : "";
+  const yo = d.empresa ? `Soy ${d.corredor}, de ${d.empresa}.` : `Soy ${d.corredor} y trabajo en bienes raíces.`;
+  const anuncio = suAnuncio(d.titulo, d.zona);
   return [
     {
       canal: "whatsapp",
-      texto: `${saludo} ${yo} Vi ${casa}${donde} en Encuentra24 y me gustó mucho. ¿Me permite contarle cómo le podría ayudar a venderla? Si prefiere venderla usted, con gusto no le vuelvo a escribir.`,
+      texto: `${saludo} ${yo} Vi en Encuentra24 ${anuncio} y me gustó mucho. ¿Me permite contarle cómo le podría ayudar a venderla? Si prefiere venderla usted, con gusto no le vuelvo a escribir.`,
     },
     {
       canal: "formulario",
-      texto: `${saludo} ${yo} Vi ${casa}${donde} y trabajo con compradores que buscan en la zona. Si le parece, le cuento cómo trabajo, sin ningún compromiso. Quedo atenta. ¡Gracias!`,
+      texto: `${saludo} ${yo} Vi ${anuncio} y trabajo con compradores que buscan en la zona. Si le parece, le cuento cómo trabajo, sin ningún compromiso. Quedo pendiente. ¡Gracias!`,
     },
     {
       canal: "seguimiento",
-      texto: `${saludo} Le escribí hace unos días por ${casa}. ¿Sigue disponible? Si le interesa que le ayude a venderla, aquí estoy. Si no, no se preocupe y muchos éxitos con la venta.`,
+      texto: `${saludo} Le escribí hace unos días por ${suAnuncio(d.titulo, null)}. ¿Sigue disponible? Si le interesa que le ayude a venderla, aquí estoy. Si no, no se preocupe y muchos éxitos con la venta.`,
     },
   ];
 }

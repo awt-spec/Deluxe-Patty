@@ -238,7 +238,9 @@ describe("Qué datos pisa la importación", () => {
     f.set("precio", "1.200.000");
     f.set("amenidades", "Piscina");
     expect(cambiosQuePisaElSitio(f, guardada)).toEqual(["precio", "amenidades"]);
-    expect(motivoDatosDelSitio(["precio", "amenidades"])).toMatch(/Cambia allá el precio y las amenidades/);
+    expect(motivoDatosDelSitio(["precio", "amenidades"])).toMatch(/Cambia allá el precio y las comodidades/);
+    // Con la palabra del resto del panel.
+    expect(motivoDatosDelSitio(["habitaciones", "banos"])).toMatch(/Cambia allá los cuartos y los baños/);
   });
 
   it("estado: el sitio solo cede ante la marca si la casa sigue disponible allá", () => {

@@ -496,7 +496,7 @@
     width: 110px;
   }
   [data-cuales="cerrados"] .u-tabla-titulo:nth-child(6) {
-    width: 104px;
+    width: 142px;
   }
   [data-cuales="cerrados"] :is(.u-tabla-titulo, .u-tabla-celda):nth-child(5) {
     padding-left: 26px;

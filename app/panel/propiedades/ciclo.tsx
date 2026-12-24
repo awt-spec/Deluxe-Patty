@@ -212,10 +212,9 @@ export function UnoDeSuLista({ alElegir, etiqueta = "¿Cuál?" }: { alElegir: (i
         }}
       />
     );
-  // Mientras llegan, el campo ya está en su lugar: lo que sigue no se mueve.
+  // Mientras llegan, el campo ya está en su lugar (lo que sigue no se mueve) y es el mismo: lo que ya se escribió no se pierde.
   return (
     <CampoElegir
-      key={opciones ? "listo" : "espera"}
       nombre="cliente"
       etiqueta={etiqueta}
       opciones={opciones ?? []}

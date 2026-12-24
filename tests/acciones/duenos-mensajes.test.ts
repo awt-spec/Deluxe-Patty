@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BaseMemoria } from "./base-memoria";
 import { ID, conAlertasReales, estado, supabaseFalso } from "./entorno";
 
 // "Crear mensaje con Patty" (app/panel/duenos/acciones.ts): tres primeros mensajes para un dueño. Solo con un dueño del
@@ -63,6 +64,16 @@ describe("Crear mensaje con Patty", () => {
     expect(mensajesDueno).not.toHaveBeenCalled();
   });
 
+  it("si la base falla al leerlo, dice eso y no que no existe", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const base = new BaseMemoria({ leads_duenos: [lead] }, ID.deluxe);
+    base.falla["select leads_duenos"] = { code: "57014", message: "canceling statement" };
+    estado.sesion!.supabase = base.sesion;
+    expect(await crearMensajesDueno(LEAD)).toEqual({ ok: false, motivo: "No se pudo leer. Vuelve a intentarlo." });
+    expect(mensajesDueno).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("a la IA solo van título, zona, precio y nombres (nunca la descripción); suma el gasto y no escribe nada", async () => {
     const r = await crearMensajesDueno(LEAD);
     expect(r).toMatchObject({ ok: true, demo: false, aviso: null });
@@ -81,7 +92,7 @@ describe("Crear mensaje con Patty", () => {
     const r = await crearMensajesDueno(LEAD);
     if (!r.ok) throw new Error();
     expect(r.mensajes[0].texto).not.toMatch(/30|3 %/);
-    expect(r.mensajes[0].texto).toContain("Vi su anuncio");
+    expect(r.mensajes[0].texto).toContain("Vi en Encuentra24 su anuncio");
     expect(r.aviso).toMatch(/Un mensaje traía/);
   });
 
@@ -110,7 +121,7 @@ describe("Crear mensaje con Patty", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     mensajesDueno.mockRejectedValueOnce(new Error("Ana Mora +50688881234"));
     const r = await crearMensajesDueno(LEAD);
-    expect(r).toEqual({ ok: false, motivo: "No pude contestar ahora. Inténtalo de nuevo en un momento." });
+    expect(r).toEqual({ ok: false, motivo: "No pude escribir los mensajes ahora. Inténtalo de nuevo en un momento." });
     const registrado = error.mock.calls.map((c) => String(c[0])).join(" ");
     expect(registrado).toContain("error_mensaje_dueno");
     expect(registrado).not.toMatch(/Ana|8888/);

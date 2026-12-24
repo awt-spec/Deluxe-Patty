@@ -122,8 +122,8 @@ export function FichaDeCasa({ f, sitio: preguntado, children }: { f: Ficha; /** 
   const enElSitio = casa.delSitio && casa.estado === "activa" && sitio?.enElSitio !== "no_esta";
   const [primeroQueSirve] = f.sirve.filter((c) => !c.propuesta);
   const pedir = useCallback(
-    (p: Pedido) => {
-      if (p === "proponer") void mandar(primeroQueSirve?.id);
+    (p: Pedido, cliente: string | null = null) => {
+      if (p === "proponer") void mandar(cliente ?? primeroQueSirve?.id);
       else if (p === "anunciar") preparar();
       else if (p === "precio") cambiarPrecio(true);
       else abrir(p);
@@ -166,9 +166,8 @@ export function FichaDeCasa({ f, sitio: preguntado, children }: { f: Ficha; /** 
 
   return (
     <Contexto value={ficha}>
-      <div className="u-casa-todo" onClickCapture={alTocar}>
-        {children}
-      </div>
+      {/* Con su caja (nada de `display: contents`): de ella saca Next si la ficha tiene que abrirse desde arriba. */}
+      <div onClickCapture={alTocar}>{children}</div>
       {preguntado && (
         <Suspense fallback={null}>
           <AlContestar sitio={preguntado} anotar={setSitio} />

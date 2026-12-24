@@ -34,6 +34,11 @@
       padding-inline: 22px;
     }
   }
+  /* Al recorrer con el teclado, lo que tiene el foco no queda detrás de las barras fijas (con la pantalla al 200 %, la computadora
+     también usa la barra de abajo). */
+  .marco.tema > .panel :where(a, button, summary) {
+    scroll-margin-block: calc(var(--u-barra-alto) + 8px) calc(var(--nav-alto) + var(--nav-saliente) + 8px);
+  }
 
   /* Pantalla de trabajo a todo el ancho y alto (los chats): sus columnas se desplazan cada una por su cuenta. La pide un
      <div className="u-lienzo"> que sea hijo directo de <main> (lo mejor, en el layout de la sección). En el teléfono solo quita
@@ -450,12 +455,12 @@
     color: var(--u-tinta-3);
     overflow-wrap: anywhere;
   }
-  .u-aviso-estado {
+  .u-aviso-breve {
     font-weight: 600;
-    color: var(--u-rojo-tinta);
+    color: var(--u-tinta-2);
   }
-  .u-aviso-estado[data-tono="ambar"] {
-    color: var(--u-ambar-tinta);
+  .u-aviso-breve[data-tono="rojo"] {
+    color: var(--u-rojo-tinta);
   }
   .u-aviso-derecha {
     display: grid;

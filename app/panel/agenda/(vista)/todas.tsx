@@ -177,9 +177,12 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
         </span>
       ),
       cliente: (
-        <EnlaceRapido href={`/panel/clientes/${v.cliente.id}`} className="u-agenda-fila-enlace">
-          {nombre}
-        </EnlaceRapido>
+        <span className="u-agenda-fila">
+          <EnlaceRapido href={`/panel/clientes/${v.cliente.id}`} className="u-agenda-fila-enlace">
+            {nombre}
+          </EnlaceRapido>
+          <span className="u-fila-detalle u-agenda-casa-aqui">{dondeEs(v)}</span>
+        </span>
       ),
       casa: v.casa ? (
         <span className="u-agenda-fila">
@@ -197,23 +200,30 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
       zona: donde ?? <span className="u-suave">{v.casa ? "Falta la zona" : ""}</span>,
       estado: <ChipVisita v={v} ahora={ahora} />,
       // En el teléfono, un botón por fila deja la lista a la mitad: se confirman y se anotan en su pestaña, o al abrirlas.
-      salio: anotar ? (
-        <span className={ver === "sin_anotar" ? undefined : "u-solo-pc"}>
-          <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} tipo="suave" chico />
-        </span>
-      ) : faltaConfirmar(v, ahora) ? (
-        <span className={ver === "sin_confirmar" ? undefined : "u-solo-pc"}>
-          <BotonConfirmar id={v.id} nombre={nombre} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />
-        </span>
-      ) : v.comoFue && !activa(v.estado) ? (
-        <span className="u-agenda-como-fue">{v.comoFue}</span>
-      ) : v.estado === "realizada" ? (
-        <span className="u-solo-pc">
-          <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-enlace" etiqueta={`¿Qué le pareció? Visita con ${nombre}`}>
-            ¿Qué le pareció?
-          </ComoTeFue>
-        </span>
-      ) : null,
+      salio: (
+        <>
+          <span className="u-solo-pc u-agenda-estado-aqui">
+            <ChipVisita v={v} ahora={ahora} />
+          </span>
+          {anotar ? (
+            <span className={ver === "sin_anotar" ? undefined : "u-solo-pc"}>
+              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} tipo="suave" chico />
+            </span>
+          ) : faltaConfirmar(v, ahora) ? (
+            <span className={ver === "sin_confirmar" ? undefined : "u-solo-pc"}>
+              <BotonConfirmar id={v.id} nombre={nombre} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />
+            </span>
+          ) : v.comoFue && !activa(v.estado) ? (
+            <span className="u-agenda-como-fue">{v.comoFue}</span>
+          ) : v.estado === "realizada" ? (
+            <span className="u-solo-pc">
+              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-enlace" etiqueta={`¿Qué le pareció? Visita con ${nombre}`}>
+                ¿Qué le pareció?
+              </ComoTeFue>
+            </span>
+          ) : null}
+        </>
+      ),
       mas: <MenuVisita v={opcionesDe(v, corredor, ahora)} />,
     },
   };

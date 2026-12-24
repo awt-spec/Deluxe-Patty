@@ -122,6 +122,8 @@ function useTeclas(guardado: string[], fijas: number, ordenar: (orden: string[])
     ordenar(ultimo);
   };
   const alTeclear = (e: React.KeyboardEvent, url: string) => {
+    // Alt y flecha es «Atrás» en el navegador.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const ahora = orden ?? guardado;
     const de = ahora.indexOf(url);
     const a = { ArrowLeft: de - 1, ArrowUp: de - 1, ArrowRight: de + 1, ArrowDown: de + 1, Home: fijas, End: ahora.length - 1 }[e.key];
@@ -135,12 +137,12 @@ function useTeclas(guardado: string[], fijas: number, ordenar: (orden: string[])
     setOrden(nuevo);
     setDicho(destino === 0 ? "Quedó de principal." : `Lugar ${destino + 1} de ${ahora.length}.`);
   };
-  useEffect(
-    () => () => {
-      if (pendiente.current) clearTimeout(pendiente.current.reloj);
-    },
-    [],
-  );
+  // Si se va a otra pantalla antes de que pare, el orden se guarda igual.
+  const alIrse = useRef(guardar);
+  useEffect(() => {
+    alIrse.current = guardar;
+  });
+  useEffect(() => () => alIrse.current(), []);
   return { orden, dicho, alTeclear, guardar };
 }
 

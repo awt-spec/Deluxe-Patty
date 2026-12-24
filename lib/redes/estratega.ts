@@ -393,7 +393,7 @@ export function pasosInstagram(p: Pauta | null, casa: CasaEstratega | null, pres
           `Para ${conY(vivienda)} haz otra promoción aparte: cuando pregunte si el anuncio es de una categoría especial, marca «Vivienda» (Meta la exige ahí para anuncios de casas) y elige el país completo, porque con ella no deja escoger edad ni un radio chico.`,
         ]
       : []),
-    "A los 3 o 4 días revisa en «Ver estadísticas» cuántos mensajes llegaron. Si casi no hay, cambia la foto o el gancho, no el presupuesto.",
+    "A los 3 o 4 días revisa en «Ver estadísticas» cuántos mensajes llegaron. Si casi no hay, cambia la foto o la primera frase, no el presupuesto.",
   ];
 }
 

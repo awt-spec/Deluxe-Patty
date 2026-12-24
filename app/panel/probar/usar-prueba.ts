@@ -23,6 +23,7 @@ import {
   type PruebaGuardada,
 } from "@/lib/simulador/guardado";
 import { sinConexion } from "../conservar-borrador";
+import { porQueFallo } from "../patty-falla";
 import { avisar } from "../ui/aviso-flotante";
 import { probarTurno } from "./acciones";
 
@@ -48,6 +49,8 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
   const [prueba, setPrueba] = useState<PruebaGuardada>(PRUEBA_VACIA);
   const [anteriores, setAnteriores] = useState<PruebaAnterior[]>([]);
   const [texto, setTexto] = useState("");
+  /** Lo que mandó desde la caja y todavía no le contestan. */
+  const [enCamino, setEnCamino] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargada, setCargada] = useState(false);
@@ -93,10 +96,13 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
   async function mandar(mensaje: string, { opcion, escrito = false }: { opcion?: string; escrito?: boolean } = {}) {
     const limpio = mensaje.trim();
     if (!limpio || ocupado) return;
-    if (sinConexion()) return setError("No hay conexión. Lo que escribiste sigue aquí: vuelve a intentarlo.");
+    if (sinConexion()) return setError(`No hay conexión. ${escrito ? "Lo que escribiste sigue aquí: vuelve a intentarlo." : "Vuelve a intentarlo cuando regrese."}`);
     setError(null);
     setOcupado(true);
-    if (escrito) setTexto("");
+    if (escrito) {
+      setTexto("");
+      setEnCamino(limpio);
+    }
     setPrueba((p) => ({ ...p, lineas: [...p.lineas, { tipo: "cliente", texto: limpio, en: Date.now() }] }));
     const noSePudo = (motivo: string) => {
       setError(motivo);
@@ -107,10 +113,11 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
       const r = await probarTurno(prueba.estado, { texto: limpio, opcion, cliente: prueba.quien });
       if ("error" in r) noSePudo(r.error);
       else setPrueba((p) => ({ ...p, estado: r.estado, lineas: [...p.lineas, ...lineasDeTurno(r.turno, limpio, ultimoIdRespuesta(p.lineas), Date.now(), asistente)] }));
-    } catch {
-      noSePudo("No se pudo conectar. Vuelve a intentarlo.");
+    } catch (e) {
+      noSePudo(porQueFallo(e, "No se pudo conectar. Vuelve a intentarlo."));
     } finally {
       setOcupado(false);
+      setEnCamino("");
     }
   }
 
@@ -141,6 +148,8 @@ export function usePrueba({ corredorId, asistente, casas }: { corredorId: string
     anteriores,
     texto,
     setTexto,
+    /** Lo de la caja que no se puede perder: si recarga antes de que le contesten, lo que mandó vuelve a la caja. */
+    sinPerder: [enCamino, texto].filter(Boolean).join("\n"),
     ocupado,
     error,
     cargada,

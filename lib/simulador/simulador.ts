@@ -1,6 +1,7 @@
 import type { Cerebro } from "../asistente/cerebro";
 import { procesarMensaje } from "../asistente/procesar";
 import { mensajeFallaIA, type CausaFallaIA } from "../asistente/falla-ia";
+import { seDijo } from "../asistente/texto-seguro";
 import type { Repositorio } from "../datos/repositorio";
 import type { Corredor, EstadoCita, Propiedad } from "../datos/tipos";
 import type { EnviadorWhatsApp } from "../whatsapp/enviar";
@@ -214,7 +215,7 @@ export async function simularTurno(p: {
   const estado = structuredClone(p.estado);
   const cliente = p.cliente ?? null;
   if (cliente && estado.mensajes.length === 0) estado.citas = cliente.citas.map((c, i) => ({ ...c, id: `sim-cita-${i + 1}` }));
-  const antes = [...(cliente?.historial ?? []), ...estado.mensajes].filter((m) => !m.borrador).map((m) => m.contenido);
+  const antes = [...(cliente?.historial ?? []), ...estado.mensajes].filter((m) => seDijo({ estado_borrador: m.borrador ?? null })).map((m) => m.contenido);
   const turno: TurnoSimulado = { respuestas: [], porRevisar: null, fotos: [], opciones: [], avisos: [], intencion: null, resultado: "", accionAgenda: null, uso: null, error: false };
   const corredor: Corredor = {
     ...p.corredor,

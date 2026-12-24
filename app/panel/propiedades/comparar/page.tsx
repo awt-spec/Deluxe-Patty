@@ -52,7 +52,7 @@ export default async function Comparar({ searchParams }: { searchParams: Promise
             partes={partes}
             todas={todas}
             nota={nota}
-            cliente={quien?.id ?? null}
+            quien={quien}
           />
         )}
         <div className="u-comparar-lado">

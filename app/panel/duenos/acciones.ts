@@ -65,21 +65,16 @@ export type ResultadoMensajes =
  * A la IA solo van título, zona y precio del anuncio (nunca la descripción) y nada de eso va a los registros.
  */
 export async function crearMensajesDueno(leadId: unknown): Promise<ResultadoMensajes> {
-  const { supabase, corredor } = await sesionConCorredor();
-  if (typeof leadId !== "string" || !/^[0-9a-f-]{36}$/i.test(leadId)) return { ok: false, motivo: "No encontré ese dueño." };
-  const { data: lead } = await supabase
-    .from("leads_duenos")
-    .select("id, titulo, zona, precio, moneda, nombre_anunciante")
-    .eq("corredor_id", corredor.id)
-    .eq("id", leadId)
-    .maybeSingle();
-  if (!lead) return { ok: false, motivo: "No encontré ese dueño." };
+  const s = await sesionConCorredor();
+  const { corredor } = s;
+  const { lead, motivo } = await leerLead(s, String(leadId));
+  if (!lead) return { ok: false, motivo };
   const datos = datosParaMensaje(
     {
-      titulo: lead.titulo as string | null,
-      zona: lead.zona as string | null,
-      precio: lead.precio ? formatoPrecio(Number(lead.precio), lead.moneda as string | null) : null,
-      nombre_anunciante: lead.nombre_anunciante as string | null,
+      titulo: lead.titulo,
+      zona: lead.zona,
+      precio: lead.precio ? formatoPrecio(Number(lead.precio), lead.moneda) : null,
+      nombre_anunciante: lead.nombre_anunciante,
     },
     corredor,
   );
@@ -122,7 +117,7 @@ export async function crearMensajesDueno(leadId: unknown): Promise<ResultadoMens
     }
     const causa = registrarFallaIA(deps.registrar, { corredorId: corredor.id, donde: "mensaje_dueno" }, e);
     console.error(JSON.stringify({ evento: "error_mensaje_dueno", corredorId: corredor.id, causa, error: errorSeguro(e) }));
-    return { ok: false, motivo: mensajeFallaIA(causa, asistente) };
+    return { ok: false, motivo: mensajeFallaIA(causa, asistente, "escribir los mensajes") };
   }
 }
 

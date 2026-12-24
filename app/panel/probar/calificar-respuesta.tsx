@@ -6,6 +6,7 @@ import { temaParaEnsenar, type CasaDePrueba } from "@/lib/simulador/casa";
 import { acumularPlan, enlacesCerebro, type CalificacionEnPrueba, type Calificaciones, type LineaRespuesta } from "@/lib/simulador/guardado";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { sinConexion } from "../conservar-borrador";
+import { porQueFallo } from "../patty-falla";
 import { IconoEstrella, IconoPulgarAbajo, IconoPulgarArriba } from "../iconos";
 import { CampoFichas } from "../ui/campos";
 import { Hoja } from "../ui/hoja";
@@ -73,6 +74,16 @@ export function QueAprendio({ calificacion: c, ocupado, alRepetir }: { calificac
   );
 }
 
+/** Lo que lleva escrito en la hoja. */
+interface AMedias {
+  motivo: Motivo | null;
+  texto: string;
+  tema: string;
+  enLoQueSabe: boolean;
+  /** Ya se lo enseñó, y desde entonces no ha cambiado nada. */
+  ensenado?: boolean;
+}
+
 /** «No me gustó»: qué estuvo mal y cómo lo dirías tú. De ahí aprende. */
 export function HojaNoMeGusto({
   linea,
@@ -90,15 +101,26 @@ export function HojaNoMeGusto({
   alCerrar: () => void;
   alListo: (c: CalificacionEnPrueba) => void;
 }) {
+  /** Cerrar la hoja no borra lo escrito: al volver a abrir esa respuesta, sigue ahí (a medias, o ya enseñado y por corregir). */
+  const [aMedias, setAMedias] = useState<Record<string, AMedias>>({});
+  // El número de una respuesta se repite de una prueba a otra; con su hora, no.
+  const cual = linea ? `${linea.id} ${linea.en ?? ""}` : "";
   return (
     <Hoja abierta={linea !== null} alCerrar={alCerrar} titulo="¿Qué estuvo mal?">
       {linea && (
         <NoMeGusto
-          key={linea.id}
+          key={cual}
           linea={linea}
-          casa={casa}
           asistente={asistente}
-          motivoInicial={calificacion?.motivo}
+          inicial={
+            aMedias[cual] ?? {
+              motivo: calificacion?.motivo ?? null,
+              texto: linea.texto.slice(0, MAX_TEXTO_CALIFICACION),
+              tema: temaParaEnsenar(linea.pregunta, casa).slice(0, LIMITES.tema),
+              enLoQueSabe: true,
+            }
+          }
+          alCambiar={(d) => setAMedias((x) => ({ ...x, [cual]: d }))}
           alListo={(c) => {
             // Lo ya guardado no se deshace al cambiar de motivo: se suma.
             alListo({ ...c, ensenadas: (calificacion?.ensenadas ?? 0) + (c.ensenadas ?? 0), plan: c.plan ? acumularPlan(calificacion?.plan, c.plan) : calificacion?.plan });
@@ -110,22 +132,29 @@ export function HojaNoMeGusto({
   );
 }
 
-function NoMeGusto({ linea, casa, asistente, motivoInicial, alListo }: { linea: LineaRespuesta; casa: CasaDePrueba | null; asistente: string; motivoInicial: Motivo | undefined; alListo: (c: CalificacionEnPrueba) => void }) {
+function NoMeGusto({ linea, asistente, inicial, alCambiar, alListo }: { linea: LineaRespuesta; asistente: string; inicial: AMedias; alCambiar: (d: AMedias) => void; alListo: (c: CalificacionEnPrueba) => void }) {
   const id = useId();
-  const [motivo, setMotivo] = useState<Motivo | null>(motivoInicial ?? null);
-  const [texto, setTexto] = useState(linea.texto.slice(0, MAX_TEXTO_CALIFICACION));
-  const [tema, setTema] = useState(temaParaEnsenar(linea.pregunta, casa).slice(0, LIMITES.tema));
-  const [enLoQueSabe, setEnLoQueSabe] = useState(true);
+  const [d, setD] = useState(inicial);
+  const { motivo, texto, tema, enLoQueSabe, ensenado = false } = d;
+  const [motivoDeAntes] = useState(inicial.motivo ?? undefined);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Ya le había enseñado otra respuesta para ese tema: se decide antes de guardar. */
   const [yaSabe, setYaSabe] = useState<{ tema: string; respuesta: string } | null>(null);
+  const poner = (cambio: Partial<AMedias>) => {
+    const nuevo = { ...d, ...cambio, ensenado: false };
+    setD(nuevo);
+    alCambiar(nuevo);
+    // La pregunta era por lo que había antes.
+    setYaSabe(null);
+    setError(null);
+  };
   const escribio = escribioSuVersion(linea.texto, texto);
   const dato = motivoDeDato(motivo);
   const conTema = dato && (escribio ? enLoQueSabe : true);
 
   async function ensenar({ cambiar = false, guardarlo = true } = {}) {
-    if (guardando) return;
+    if (guardando || ensenado) return;
     if (!motivo) return setError("Elige qué estuvo mal.");
     if (conTema && guardarlo && !tema.trim()) return setError("Escribe de qué se trata, para que lo encuentre cuando pregunten.");
     if (sinConexion()) return setError("No hay conexión. Lo que escribiste sigue aquí: vuelve a intentarlo.");
@@ -135,9 +164,10 @@ function NoMeGusto({ linea, casa, asistente, motivoInicial, alListo }: { linea: 
     try {
       const r = await calificarRespuesta({ motivo, pregunta: tema, original: linea.texto, texto, guardarEnLoQueSabe: dato && escribio && enLoQueSabe && guardarlo, cambiar });
       if (!r.ok) return "yaSabe" in r ? setYaSabe(r.yaSabe) : setError(r.error);
+      alCambiar({ ...d, ensenado: true });
       alListo({ valor: "mal", motivo, ensenadas: cosasEnsenadas(r.plan), plan: r.plan, frase: fraseGuardado(r.plan, asistente) });
-    } catch {
-      setError("No se pudo conectar. Lo que escribiste sigue aquí: vuelve a intentarlo.");
+    } catch (e) {
+      setError(porQueFallo(e, "No se pudo conectar. Lo que escribiste sigue aquí: vuelve a intentarlo."));
     } finally {
       setGuardando(false);
     }
@@ -149,7 +179,7 @@ function NoMeGusto({ linea, casa, asistente, motivoInicial, alListo }: { linea: 
         <p className="u-campo-nombre">Le preguntaron</p>
         <p className="u-probar-cita">{linea.pregunta}</p>
       </div>
-      <CampoFichas nombre="motivo" etiqueta="Qué pasó" opciones={MOTIVOS.map((m) => ({ valor: m.id, nombre: m.texto }))} valor={motivoInicial} alCambiar={(m) => setMotivo(m as Motivo)} dataPatty="probar-motivos" />
+      <CampoFichas nombre="motivo" etiqueta="Qué pasó" opciones={MOTIVOS.map((m) => ({ valor: m.id, nombre: m.texto }))} valor={motivoDeAntes} alCambiar={(m) => poner({ motivo: m as Motivo })} dataPatty="probar-motivos" />
 
       {motivo === "pasarmelo" ? (
         <>
@@ -177,12 +207,12 @@ function NoMeGusto({ linea, casa, asistente, motivoInicial, alListo }: { linea: 
               ¿Cómo lo habrías dicho tú?
               <span className="u-campo-opcional"> (si quieres)</span>
             </label>
-            <textarea id={`${id}-texto`} className="u-entrada u-probar-version" value={texto} maxLength={MAX_TEXTO_CALIFICACION} data-patty="probar-como-lo-dirias" onChange={(e) => setTexto(e.target.value)} />
+            <textarea id={`${id}-texto`} className="u-entrada u-probar-version" value={texto} maxLength={MAX_TEXTO_CALIFICACION} data-patty="probar-como-lo-dirias" onChange={(e) => poner({ texto: e.target.value })} />
             <p className="u-campo-ayuda">Es lo que contestó {asistente}: cámbialo aquí mismo.</p>
           </div>
           {dato && escribio && (
             <label className="u-casilla">
-              <input type="checkbox" className="u-casilla-marca" checked={enLoQueSabe} onChange={(e) => setEnLoQueSabe(e.target.checked)} />
+              <input type="checkbox" className="u-casilla-marca" checked={enLoQueSabe} onChange={(e) => poner({ enLoQueSabe: e.target.checked })} />
               <span className="u-casilla-texto">
                 <span className="u-casilla-nombre">Guardarlo también en lo que sabe</span>
                 <span className="u-suave">Para cuando otro cliente pregunte lo mismo.</span>
@@ -194,7 +224,7 @@ function NoMeGusto({ linea, casa, asistente, motivoInicial, alListo }: { linea: 
               <label htmlFor={`${id}-tema`} className="u-campo-nombre">
                 De qué se trata
               </label>
-              <input id={`${id}-tema`} className="u-entrada" value={tema} maxLength={LIMITES.tema} autoComplete="off" onChange={(e) => setTema(e.target.value)} />
+              <input id={`${id}-tema`} className="u-entrada" value={tema} maxLength={LIMITES.tema} autoComplete="off" onChange={(e) => poner({ tema: e.target.value })} />
             </div>
           )}
           {dato && !escribio && <p className="u-suave">Si no cambias la respuesta, queda como pregunta para ti en el Resumen y la contestas luego.</p>}
@@ -218,8 +248,8 @@ function NoMeGusto({ linea, casa, asistente, motivoInicial, alListo }: { linea: 
           )}
           {!yaSabe && (
             <div className="u-cabecera-acciones">
-              <button type="button" className="u-boton" data-tipo="primario" aria-disabled={guardando} data-patty="probar-ensenar" onClick={() => void ensenar()}>
-                {guardando ? "Guardando…" : "Enseñárselo"}
+              <button type="button" className="u-boton" data-tipo="primario" aria-disabled={guardando || ensenado} data-patty="probar-ensenar" onClick={() => void ensenar()}>
+                {guardando ? "Guardando…" : ensenado ? "Ya se lo enseñaste" : "Enseñárselo"}
               </button>
             </div>
           )}

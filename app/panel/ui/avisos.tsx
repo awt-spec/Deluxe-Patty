@@ -26,38 +26,40 @@ import { EnlaceRapido } from "./enlace-rapido";
 import { Hoja } from "./hoja";
 import { CajaIcono, Numero, Vacio, type Icono, type Tono } from "./piezas";
 
-export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono }> = {
-  respuesta: { Icono: IconoChats, tono: "verde" },
-  hablar: { Icono: IconoTelefono, tono: "rojo" },
-  sin_contestar: { Icono: IconoReloj, tono: "rojo" },
-  no_llego: { Icono: IconoAlerta, tono: "rojo" },
+const comoEnChats = (estado: "respuesta" | "hablar" | "sin_contestar") => NOMBRE_ESTADO_CHAT[estado]?.corto ?? NOMBRE_ESTADO_CHAT[estado]?.texto;
+
+/** `breve`: en el teléfono el título es solo el nombre del cliente (`quien`) y esto va debajo, antes del detalle: cada aviso cabe en dos renglones. */
+export const ICONO_AVISO: Record<TipoAviso, { Icono: Icono; tono: Tono; breve?: string }> = {
+  respuesta: { Icono: IconoChats, tono: "verde", breve: comoEnChats("respuesta") },
+  hablar: { Icono: IconoTelefono, tono: "rojo", breve: comoEnChats("hablar") },
+  sin_contestar: { Icono: IconoReloj, tono: "rojo", breve: comoEnChats("sin_contestar") },
+  no_llego: { Icono: IconoAlerta, tono: "rojo", breve: "No le llegó un mensaje" },
   visita_hoy: { Icono: IconoAgenda, tono: "morado" },
-  visita_sin_confirmar: { Icono: IconoAgenda, tono: "ambar" },
-  visita_manana: { Icono: IconoAgenda, tono: "ambar" },
+  visita_sin_confirmar: { Icono: IconoAgenda, tono: "ambar", breve: "Confirma su visita de hoy" },
+  visita_manana: { Icono: IconoAgenda, tono: "ambar", breve: "Confirma su visita de mañana" },
   visita_sin_resultado: { Icono: IconoAgenda, tono: "morado" },
-  seguimiento: { Icono: IconoTelefono, tono: "ambar" },
-  oferta_quieta: { Icono: IconoReloj, tono: "ambar" },
+  seguimiento: { Icono: IconoTelefono, tono: "ambar", breve: "Llamar" },
+  oferta_quieta: { Icono: IconoReloj, tono: "ambar", breve: "La negociación está quieta" },
   anuncio: { Icono: IconoAnuncio, tono: "ambar" },
-  correo: { Icono: IconoCorreo, tono: "verde" },
+  correo: { Icono: IconoCorreo, tono: "verde", breve: "Respuesta por correo lista" },
   duda: { Icono: IconoIdea, tono: "azul" },
   google: { Icono: IconoEnlace, tono: "rojo" },
   duenos: { Icono: IconoLlave, tono: "gris" },
 };
 
-/** En el teléfono, en qué está quien espera, con la palabra de Chats: «Te busca». */
-const enQueEsta = ({ quien, tipo }: AvisoPanel) => (quien && (tipo === "hablar" || tipo === "sin_contestar" || tipo === "respuesta") ? NOMBRE_ESTADO_CHAT[tipo] : null);
-
 /** Un aviso como fila (en la campana y en Inicio). Lo que se puede, se resuelve ahí mismo sin abrir otra pantalla: a quien hay que
     llamar, el teléfono de la izquierda lo llama. */
 export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void }) {
-  const { Icono, tono } = ICONO_AVISO[a.tipo];
-  const estado = enQueEsta(a);
+  const { Icono, tono, breve } = ICONO_AVISO[a.tipo];
+  // La nota de un recordatorio ya dice qué hacer («Llamarla con la respuesta del dueño»): ahí basta con el nombre.
+  const soloNombre = !!a.quien && !!breve;
+  const enBreve = soloNombre && !(a.recordatorioDe && a.detalle) && breve;
   const dentro = (
     <>
       {!a.telefono && <CajaIcono Icono={Icono} tono={tono} />}
       <span className="u-fila-texto">
         <span className="u-aviso-titulo">
-          {estado ? (
+          {soloNombre ? (
             <>
               <span className="u-solo-pc">{a.titulo}</span>
               <span className="u-solo-tel">{a.quien}</span>
@@ -66,12 +68,12 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
             a.titulo
           )}
         </span>
-        {(a.detalle || estado) && (
+        {(a.detalle || enBreve) && (
           <span className="u-aviso-detalle">
-            {estado && (
+            {enBreve && (
               <span className="u-solo-tel">
-                <b className="u-aviso-estado" data-tono={estado.tono}>
-                  {estado.corto ?? estado.texto}
+                <b className="u-aviso-breve" data-tono={tono}>
+                  {enBreve}
                 </b>
                 {a.detalle && " · "}
               </span>
@@ -94,7 +96,7 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
         </a>
       )}
       {a.visitaDe ? (
-        <ComoTeFue visita={a.visitaDe} className="u-fila u-aviso-fila" etiqueta={[a.titulo, a.detalle, a.cuando].filter(Boolean).join(". ")}>
+        <ComoTeFue visita={a.visitaDe} className="u-fila u-aviso-fila">
           {dentro}
         </ComoTeFue>
       ) : a.href.startsWith("https:") ? (

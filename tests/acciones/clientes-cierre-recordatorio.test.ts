@@ -143,6 +143,16 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     expect(m.cliente()).toMatchObject({ cierre_precio: 3_720_000, cierre_comision: 558_000 });
   });
 
+  it("en otra moneda que la de la casa se pregunta con los dos montos; corregir después la comisión no lo vuelve a preguntar", async () => {
+    const m = montar();
+    const escrito = { casa: ID.casa, precio: "190.000.000", moneda: "CRC" };
+    expect(await cerrar(escrito)).toEqual({ ok: false, error: "La casa pide $385.000 y esto va en colones: ₡190.000.000.", seguir: "Sí, guardarlo así" });
+    expect(m.escrituras()).toEqual([]);
+    expect(await cerrar({ ...escrito, seguro: "si" })).toMatchObject({ ok: true });
+    expect(await cerrar({ ...escrito, comision: "4 %" })).toMatchObject({ ok: true });
+    expect(m.cliente()).toMatchObject({ cierre_precio: 190_000_000, cierre_moneda: "CRC", cierre_comision: 7_600_000 });
+  });
+
   it("sin precio con qué comparar, una venta a la que le faltan ceros se pregunta", async () => {
     const m = montar({ busca: { operacion: "venta" } });
     expect(await cerrar({ precio: "3.720", moneda: "USD" })).toEqual({ ok: false, error: "Entendí $3.720. Revisa que no le falten ceros.", seguir: "Sí, guardarlo así" });
@@ -216,7 +226,7 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     let m = montar({ ...CERRO, cierre_comision: 14_500 });
     await cerrar({ precio: "372000", moneda: "USD", comision: "", fecha: "2026-08-11" });
     expect(m.cliente()).toMatchObject({ cierre_comision: 14_500, cierre_at: "2026-08-11T18:00:00.000Z" });
-    await cerrar({ precio: "190000000", moneda: "CRC", comision: "" });
+    await cerrar({ precio: "190000000", moneda: "CRC", comision: "", seguro: "si" });
     expect(m.cliente()).toMatchObject({ cierre_moneda: "CRC", cierre_comision: 9_500_000 });
     m = montar({ ...CERRO, cierre_propiedad_id: OTRA_CASA, cierre_precio: 2_800, cierre_comision: 2_800 });
     await cerrar({ precio: "2600", moneda: "USD", comision: "" });
@@ -324,6 +334,15 @@ describe("la casa que le interesa y su oferta", () => {
     expect(m.escrituras()).toEqual([]);
     expect(await oferta({ ...escrita, seguro: "si" })).toMatchObject({ ok: true });
     expect(m.cliente().oferta_monto).toBe(3_600_000);
+  });
+
+  it("en otra moneda que la de la casa se pregunta con los dos montos, y con el sí se guarda", async () => {
+    const m = montar();
+    const escrita = { casa: ID.casa, oferta: "190.000.000", oferta_moneda: "CRC" };
+    expect(await oferta(escrita)).toMatchObject({ ok: false, seguir: "Sí, guardarlo así", error: "La casa pide $385.000 y esto va en colones: ₡190.000.000." });
+    expect(m.escrituras()).toEqual([]);
+    expect(await oferta({ ...escrita, seguro: "si" })).toMatchObject({ ok: true });
+    expect(m.cliente()).toMatchObject({ oferta_monto: 190_000_000, oferta_moneda: "CRC" });
   });
 
   it("vacía, a propósito, la quita; sin el campo no la toca; igual no escribe", async () => {

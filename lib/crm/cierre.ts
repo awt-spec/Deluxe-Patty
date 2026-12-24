@@ -85,8 +85,22 @@ export function montoAlto(monto: number, moneda: Moneda, c: ContextoCierre = {})
   return `Entendí ${montoClaro(monto, moneda)}${alquiler ? " al mes" : ""}. Revisa que no sobre un cero.`;
 }
 
-/** Lo mismo con cualquier monto que se escribe (lo que ofrece, en lo que cerró, su presupuesto): el muy alto y la venta muy baja. */
+const EN_QUE: Record<Moneda, string> = { USD: "dólares", CRC: "colones" };
+
+/**
+ * La casa pide en una moneda y el monto va en la otra: no hay con qué compararlo, así que se pregunta con los dos a la vista. Nunca es un
+ * error: cerrar en colones una casa en dólares es normal.
+ */
+function enOtraMoneda(monto: number, moneda: Moneda, lista: ContextoCierre["lista"]): string | null {
+  const pide = Number(lista?.precio ?? 0);
+  if (!lista?.moneda || pide <= 0 || monedaDe(lista.moneda) === moneda) return null;
+  return `La casa pide ${montoClaro(pide, monedaDe(lista.moneda))} y esto va en ${EN_QUE[moneda]}: ${montoClaro(monto, moneda)}.`;
+}
+
+/** Lo mismo con cualquier monto que se escribe (lo que ofrece, en lo que cerró, su presupuesto): en otra moneda, muy alto o una venta muy baja. */
 export function montoRaro(monto: number, moneda: Moneda, c: ContextoCierre = {}): string | null {
+  const otra = enOtraMoneda(monto, moneda, c.lista);
+  if (otra) return otra;
   const baja = c.operacion === "venta" && listaComparable(moneda, c.lista) === null && monto < VENTA_BAJA[moneda];
   return baja ? `Entendí ${montoClaro(monto, moneda)}. Revisa que no le falten ceros.` : montoAlto(monto, moneda, c);
 }

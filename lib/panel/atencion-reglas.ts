@@ -5,6 +5,7 @@ import { telefonoBonito } from "../crm/perfil";
 import type { PendienteAnuncio } from "../anuncios/que-hacer";
 import type { EstadoCita } from "../datos/tipos";
 import { porAnotar, type VisitaPorAnotar } from "./como-te-fue";
+import { paraBuscar } from "./formato-panel";
 import type { EnCola } from "./pendientes";
 
 // Qué pide atención y en qué orden, con el texto que se ve. Puro: lo que se lee de la base viene en `DatosAtencion`.
@@ -42,7 +43,7 @@ export interface AvisoPanel {
   urgencia: Urgencia;
   titulo: string;
   detalle?: string;
-  /** El cliente que espera: en el teléfono el título es solo su nombre, y debajo va en qué está, como en Chats. */
+  /** De qué cliente es. En el teléfono el título es solo su nombre, y debajo va qué pasa con él (`ICONO_AVISO`). */
   quien?: string;
   /** A la derecha: "hace 3 h", "hace 3 días", "10:00 a. m.". */
   cuando?: string;
@@ -103,7 +104,9 @@ const sinAnotar = (dias: number) => `/panel/agenda?vista=lista&ver=sin_anotar${d
 /** Ahí queda la respuesta de cada correo: nunca se manda sola. */
 export const BORRADORES_GMAIL = "https://mail.google.com/mail/u/0/#drafts";
 const nombreDe = (p: Persona | null) => (p ? (p.nombre ?? telefonoBonito(p.telefono)) : "un cliente");
-const lugarDe = (casa: { titulo: string; zona?: string | null } | null) => (casa ? [casa.titulo, casa.zona].filter(Boolean).join(" · ") : undefined);
+/** La casa con su zona, que no se repite si el título ya la dice («Casa nueva en Río Oro»). */
+export const lugarDe = (casa: { titulo: string; zona?: string | null } | null) =>
+  casa ? (casa.zona && !paraBuscar(casa.titulo).includes(paraBuscar(casa.zona)) ? `${casa.titulo} · ${casa.zona}` : casa.titulo) : undefined;
 const corta = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n).trimEnd()}…` : t);
 
 /** "hoy", "ayer", "hace 5 días", "mañana", "en 3 días". */
@@ -218,6 +221,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       tipo: "no_llego",
       urgencia: "hoy",
       titulo: `Un mensaje no le llegó a ${nombreDe(m.cliente)}`,
+      quien: m.cliente ? nombreDe(m.cliente) : undefined,
       cuando: haceDias(diasEntreFechas(dia(m.cuando), d.hoyIso)),
       href: `/panel/conversaciones/${m.conversacionId}`,
       accion: "Ver el chat",
@@ -251,6 +255,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       tipo: !hoy ? "visita_manana" : c.estado === "agendada" ? "visita_sin_confirmar" : "visita_hoy",
       urgencia: "hoy",
       titulo: !hoy ? `Confirma la visita de mañana con ${quien}` : c.estado === "agendada" ? `Confirma la visita de hoy con ${quien}` : `Visita con ${quien}`,
+      quien: c.cliente ? quien : undefined,
       detalle: lugarDe(c.casa),
       cuando: horaCorta(inicio, d.zona),
       href: `/panel/agenda/visita/${c.id}`,
@@ -297,6 +302,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       tipo: "seguimiento",
       urgencia: "hoy",
       titulo: `Llamar a ${nombreDe(s)}`,
+      quien: nombreDe(s),
       detalle: s.seguimiento_nota ? corta(s.seguimiento_nota) : undefined,
       cuando: dias > 0 ? (dias === 1 ? "era para ayer" : `atrasado ${dias} días`) : undefined,
       href: `/panel/clientes/${s.id}`,
@@ -326,6 +332,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       tipo: "correo",
       urgencia: "hoy",
       titulo: `Respuesta por correo lista para ${c.remitente ?? "un cliente"}`,
+      quien: c.remitente ?? undefined,
       detalle: c.resumen ? corta(c.resumen) : undefined,
       href: BORRADORES_GMAIL,
       accion: "Abrir Gmail",
@@ -340,6 +347,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
       tipo: "oferta_quieta",
       urgencia: "pronto",
       titulo: `La negociación con ${nombreDe(o)} está quieta`,
+      quien: nombreDe(o),
       detalle: o.oferta_monto ? `Ofreció ${montoExacto(Number(o.oferta_monto), monedaDe(o.oferta_moneda))}` : undefined,
       cuando: `${dias} días`,
       href: `/panel/clientes/${o.id}`,

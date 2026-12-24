@@ -15,6 +15,9 @@ export function partesDinero(m: Montos): { moneda: Moneda; principal: string; ad
   return { moneda, principal: montoExacto(m[moneda], moneda), ademas: moneda === "USD" && m.CRC > 0 ? montoExacto(m.CRC, "CRC") : null };
 }
 
+/** «4 sin anotar · 8 más en agenda» en una tarjeta angosta: se parte después del punto, nunca entre el número y lo que cuenta. */
+export const porPartes = (nota: string | null) => nota && nota.replaceAll(" · ", "\u00a0· ").replace(/(\d) /g, "$1\u00a0");
+
 export interface CifraInicio {
   valor: string;
   nota: string | null;

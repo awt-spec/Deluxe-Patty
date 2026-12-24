@@ -1,6 +1,6 @@
 import { montoExacto } from "@/lib/crm/dinero";
 import { telefonoBonito } from "@/lib/crm/perfil";
-import { haceRato } from "@/lib/panel/atencion-reglas";
+import { haceRato, lugarDe } from "@/lib/panel/atencion-reglas";
 import { contraLista, type Trato } from "@/lib/panel/inicio-reglas";
 import { textoPaso } from "@/lib/panel/paso";
 import { Chip, Enlace } from "../ui/piezas";
@@ -37,7 +37,7 @@ export function Tratos({ tratos, ahora, zona }: { tratos: Trato[]; ahora: Date; 
             <tr key={c.id} className="u-inicio-trato">
               <th scope="row" className="u-inicio-trato-quien">
                 <Enlace href={`/panel/clientes/${c.id}`}>{c.nombre ?? telefonoBonito(c.telefono)}</Enlace>
-                <span className="u-suave">{casa ? [casa.titulo, casa.zona].filter(Boolean).join(" · ") : "Falta anotar por cuál casa"}</span>
+                <span className="u-suave">{lugarDe(casa) ?? "Falta anotar por cuál casa"}</span>
                 {(estado || c.compiten.length > 0) && (
                   <span className="u-inicio-trato-chips">
                     {estado && <Chip tono={estado.tono}>{estado.texto}</Chip>}

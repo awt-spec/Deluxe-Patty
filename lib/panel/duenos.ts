@@ -3,7 +3,7 @@ import { nombreParaSaludar } from "../crm/como-saludar";
 import { sumar, type Montos } from "../crm/dinero";
 import { mesLocal } from "../crm/ganado";
 import { diaEn, fechaCorta } from "../formato";
-import { datosParaMensaje, mensajesDeCodigo } from "./mensaje-dueno";
+import { datosParaMensaje, mensajesDeCodigo, suAnuncio } from "./mensaje-dueno";
 
 // Dueños directos (app/panel/duenos): el embudo de captación, la tarjeta de cada dueño y los mensajes que el
 // corredor le manda él mismo por WhatsApp. Reglas puras, sin base ni navegador, para poder probarlas.
@@ -206,10 +206,8 @@ export function haceCuanto(iso: string | null, ahora: number, zona?: string): st
 export function mensajeParaDueno({ nombre, titulo, zona, corredor }: { nombre?: string | null; titulo?: string | null; zona?: string | null; corredor?: string | null }): string {
   const conQue = nombreParaSaludar(nombre);
   const saludo = conQue ? `Hola, ${conQue}, buenas.` : "Hola, buenas.";
-  const quien = (corredor ?? "").trim() ? ` Le escribo de ${(corredor ?? "").trim()}, corredores de bienes raíces.` : " Soy corredora de bienes raíces.";
-  const casa = (titulo ?? "").trim() ? `su anuncio «${(titulo ?? "").trim().slice(0, 80)}»` : "su anuncio";
-  const donde = (zona ?? "").trim() ? ` en ${(zona ?? "").trim()}` : "";
-  return `${saludo}${quien} Vi ${casa}${donde} en Encuentra24. ¿Le puedo contar cómo le ayudaríamos a venderla? Si no le interesa, con gusto no le vuelvo a escribir. ¡Gracias!`;
+  const quien = (corredor ?? "").trim() ? ` Le escribo de ${(corredor ?? "").trim()}, corredores de bienes raíces.` : " Trabajo en bienes raíces.";
+  return `${saludo}${quien} Vi en Encuentra24 ${suAnuncio(titulo?.trim().slice(0, 80), zona)}. ¿Le puedo contar cómo le ayudaríamos a venderla? Si no le interesa, con gusto no le vuelvo a escribir. ¡Gracias!`;
 }
 
 /** El mensaje que toca según en qué va: a quien ya contestó no se le vuelve a hablar como si fuera la primera vez. Sin cifras. */

@@ -207,7 +207,7 @@ describe("Casa del sitio: no se deja perder lo que se escribe", () => {
   it.each([
     [{ precio: "850000" }, "el precio"],
     [{ precio: "850.000", descripcion: "Otra descripción" }, "el precio y la descripción"],
-    [{ titulo: "Título de la corredora", banos: "4", amenidades: "piscina" }, "el título, los baños y las amenidades"],
+    [{ titulo: "Título de la corredora", banos: "4", amenidades: "piscina" }, "el título, los baños y las comodidades"],
   ])("un dato que pone el sitio no se guarda: dice cuál y dónde se cambia (%o)", async (cambios, nombres) => {
     expect(await guardarBloqueCasa(comoSeVe({ ...cambios, estado: "vendida" }))).toEqual({
       ok: false,

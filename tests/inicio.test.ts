@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { armarCartera, totalesCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
-import { aQuienes, cifrasInicio, contraLista, cuandoCorto, partesDinero, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
+import { aQuienes, cifrasInicio, contraLista, cuandoCorto, partesDinero, porPartes, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
 import { hora } from "../lib/panel/formato-panel";
 
 const ZONA = "America/Costa_Rica";
@@ -68,6 +68,13 @@ describe("las cifras de Inicio", () => {
     expect(c.visitas).toMatchObject({ valor: "1", nota: "2 sin anotar · 2 más en agenda" });
     expect(c.visitas.cambio).toMatchObject({ sentido: "baja", texto: "1 menos" });
     expect(cifrasInicio(cartera([{}]), [v("2026-12-10", "agendada")], AHORA, ZONA).visitas).toMatchObject({ valor: "0", nota: "1 sin anotar" });
+  });
+
+  it("en una tarjeta angosta la nota se parte después del punto, nunca entre el número y lo que cuenta", () => {
+    const renglones = (nota: string) => porPartes(nota)!.split(" ").map((t) => t.replaceAll("\u00a0", " "));
+    expect(renglones("4 sin anotar · 8 más en agenda")).toEqual(["4 sin", "anotar ·", "8 más", "en", "agenda"]);
+    expect(renglones("y ₡172.000.000 · 3 clientes")).toEqual(["y", "₡172.000.000 ·", "3 clientes"]);
+    expect(porPartes(null)).toBeNull();
   });
 
   it("sin nada que mostrar no dibuja tendencias ni comparaciones de dinero", () => {

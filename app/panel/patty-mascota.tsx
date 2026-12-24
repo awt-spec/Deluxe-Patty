@@ -119,8 +119,8 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
     setLimites((antes) => (antes && antes.minX === l.minX && antes.maxX === l.maxX && antes.minY === l.minY && antes.maxY === l.maxY ? antes : l));
     // Con una ventana abierta no se puede medir: lo de atrás no responde y todo parece libre. Se queda como estaba, sin globo.
     if (document.querySelector("dialog[open]")) return setCabeGlobo(false);
-    // Con el ratón o el teclado encima está entera porque la están usando.
-    if (gesto.current || yo?.matches(":hover, :focus-within")) return;
+    // Con el ratón encima o el teclado en ella está entera porque la están usando. Recién soltada también tiene el foco, pero ya no.
+    if (gesto.current || yo?.matches(":hover, :has(:focus-visible)")) return;
     const { posicion } = leerMascota();
     const p = aPixeles(posicion, l);
     const orilla = anchoRecogida(orillaDerecha(l));
@@ -311,6 +311,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
       ref={nodo}
       className="u-mascota"
       aria-label={`${nombre} flotante`}
+      onPointerLeave={() => setTimeout(revisar, 220)}
       data-patty="mascota"
       data-lado={lado}
       data-puesto={arrastre ? "entera" : puesto}

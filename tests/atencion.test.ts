@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diasEntreFechas } from "../lib/agenda/tiempo";
 import { leerPedido } from "../lib/panel/agenda-vista";
-import { armarAtencion, cuantosSon, GRUPOS_AVISOS, haceDias, haceRato, tareasDe, type DatosAtencion } from "../lib/panel/atencion-reglas";
+import { armarAtencion, cuantosSon, GRUPOS_AVISOS, haceDias, haceRato, lugarDe, tareasDe, type DatosAtencion } from "../lib/panel/atencion-reglas";
 import { contadoresDe } from "../lib/panel/secciones";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
@@ -57,7 +57,8 @@ describe("lo que pide atención", () => {
     ]);
     expect(avisos[0]!.cuando).toBe("hace 20 min");
     expect(avisos[1]).toMatchObject({ titulo: "Respuesta lista para +506 8800 0002", cuando: "ayer" });
-    expect(avisos[2]).toMatchObject({ titulo: "Llamar a Luis", cuando: "atrasado 3 días", detalle: "Mandarle opciones" });
+    // En el teléfono el título es solo «Luis»: la nota ya dice qué hacer.
+    expect(avisos[2]).toMatchObject({ titulo: "Llamar a Luis", quien: "Luis", cuando: "atrasado 3 días", detalle: "Mandarle opciones" });
   });
 
   it("quien escribió y nadie le contestó también espera: el que más lleva, primero, y sin repetir a quien ya está en la cola", () => {
@@ -74,6 +75,7 @@ describe("lo que pide atención", () => {
       ["sin_contestar", "Cliente v4 sigue sin respuesta", undefined, "hace 1 min"],
     ]);
     expect(avisos.every((a) => a.urgencia === "ya")).toBe(true);
+    expect(avisos.map((a) => a.quien), "en el teléfono el título es solo el nombre").toEqual(["Ana Solís", "Cliente v2", "Cliente v3", "Cliente v4"]);
   });
 
   it("cuánto lleva esperando, en palabras", () => {
@@ -254,6 +256,13 @@ describe("lo que pide atención", () => {
     expect(new Set(avisos.map((a) => a.clave)).size).toBe(avisos.length);
     expect(avisos.map((a) => a.titulo)).toContain("Patty tiene una pregunta para ti");
     expect(avisos.map((a) => a.titulo)).toContain("Hay un dueño nuevo sin escribirle");
+  });
+
+  it("la casa con su zona, sin repetirla si el título ya la dice", () => {
+    expect(lugarDe({ titulo: "Casa con jardín", zona: "Escazú" })).toBe("Casa con jardín · Escazú");
+    expect(lugarDe({ titulo: "Casa nueva de dos plantas en Río Oro", zona: "Rio Oro" })).toBe("Casa nueva de dos plantas en Río Oro");
+    expect(lugarDe({ titulo: "Casa con jardín", zona: null })).toBe("Casa con jardín");
+    expect(lugarDe(null)).toBeUndefined();
   });
 
   it("días de calendario en palabras", () => {

@@ -6,12 +6,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const TIPOS_ACTIVIDAD = ["llamada", "mensaje", "visita", "nota", "correo", "etapa", "oferta", "cierre", "otro"] as const;
 export type TipoActividad = (typeof TIPOS_ACTIVIDAD)[number];
 
-/** Lo que el corredor anota a mano, con botones. */
-export const ANOTAR: { tipo: TipoActividad; nombre: string }[] = [
-  { tipo: "llamada", nombre: "Lo llamé" },
-  { tipo: "mensaje", nombre: "Le escribí" },
-  { tipo: "visita", nombre: "Lo vi en persona" },
-  { tipo: "nota", nombre: "Otra cosa" },
+/** Lo que el corredor anota a mano, con botones. `nombre` es lo que queda guardado; en el botón, algo que sirva igual para una clienta. */
+export const ANOTAR: { tipo: TipoActividad; boton: string; nombre: string }[] = [
+  { tipo: "llamada", boton: "Llamé", nombre: "Lo llamé" },
+  { tipo: "mensaje", boton: "Escribí", nombre: "Le escribí" },
+  { tipo: "visita", boton: "Nos vimos", nombre: "Lo vi en persona" },
+  { tipo: "nota", boton: "Otra cosa", nombre: "Otra cosa" },
 ];
 
 /** Lo que admite la base en un renglón de la Historia. */

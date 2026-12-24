@@ -266,15 +266,18 @@ type RutaAgenda = RutaDelDia<VisitaAgenda>;
 const noLlegaronEn = (ruta: RutaAgenda, zona: string) => ruta.otras.filter((v) => v.estado === "no_asistio" && diaDe(v.inicio, zona) === ruta.fecha).length;
 /** Las mismas que cuentan la tira de días y el mes: todas las que empiezan ese día menos las canceladas. */
 const visitasDe = (ruta: RutaAgenda, zona: string) => ruta.cuantas + noLlegaronEn(ruta, zona);
+/** "3 visitas". La que viene de la noche anterior ya se contó ese día, pero ahí está: «Sin más visitas». */
+function cuentaDelDia(ruta: RutaAgenda, zona: string): string {
+  const total = visitasDe(ruta, zona);
+  return total ? cuantas(total, "visita", "visitas") : ruta.paradas.length ? "Sin más visitas" : "Sin visitas";
+}
 
 /** El día en una línea. Con lo que falta si es de hoy en adelante; con cómo salió si ya pasó. */
 export function hechosDelDia(ruta: RutaAgenda, ahora: Date, zona: string): string[] {
   const noLlegaron = noLlegaronEn(ruta, zona);
-  const total = visitasDe(ruta, zona);
-  // La que viene de la noche anterior ya se contó ese día, pero ahí está.
-  if (!total) return [ruta.paradas.length ? "Sin más visitas" : "Sin visitas"];
+  const hechos = [cuentaDelDia(ruta, zona)];
+  if (!visitasDe(ruta, zona)) return hechos;
   const deEseDia = (v: VisitaAgenda) => diaDe(v.inicio, zona) === ruta.fecha;
-  const hechos = [cuantas(total, "visita", "visitas")];
   if (ruta.fecha < diaDe(ahora, zona)) {
     const hechas = ruta.paradas.filter((p) => p.visita.estado === "realizada" && !p.vieneDeAyer).length;
     if (hechas) hechos.push(cuantas(hechas, "se hizo", "se hicieron"));
@@ -470,9 +473,9 @@ export function marcaDeHora(minutos: number): string {
 }
 
 /** Lo que dice cada día de la semana: cuántas visitas, cuánto rato de carro y si algo no da tiempo. */
-export function encabezadoDelDia(ruta: RutaAgenda, zona: string): { visitas: number; carro: string | null; noDa: boolean } {
+export function encabezadoDelDia(ruta: RutaAgenda, zona: string): { visitas: number; cuenta: string; carro: string | null; noDa: boolean } {
   const { carro } = ruta;
-  return { visitas: visitasDe(ruta, zona), carro: carro ? `${carro.completo ? "" : "al menos "}${rato(carro.minutos)}` : null, noDa: ruta.tarde.length > 0 };
+  return { visitas: visitasDe(ruta, zona), cuenta: cuentaDelDia(ruta, zona), carro: carro ? `${carro.completo ? "" : "al menos "}${rato(carro.minutos)}` : null, noDa: ruta.tarde.length > 0 };
 }
 
 // --- Todas --------------------------------------------------------------------------------------------

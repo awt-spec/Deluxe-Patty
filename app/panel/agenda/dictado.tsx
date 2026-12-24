@@ -75,7 +75,7 @@ export function CampoDictado({
           value={texto}
           placeholder={marcador}
           aria-invalid={malo ? true : undefined}
-          aria-describedby={malo ? `${id}-error` : `${id}-ayuda`}
+          aria-describedby={malo || fallo ? `${id}-error` : `${id}-ayuda`}
           onChange={(e) => alEscribir(e.target.value)}
           onKeyDown={(e) => {
             if (!enterManda || e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(pointer: fine)").matches) return;
@@ -112,13 +112,13 @@ export function CampoDictado({
           </button>
         )}
       </div>
-      {malo && (
+      {(malo || fallo) && (
         <p className="u-campo-error" id={`${id}-error`} role="alert">
-          {malo}
+          {malo ?? fallo}
         </p>
       )}
       <p className="u-campo-ayuda" id={`${id}-ayuda`} role="status">
-        {voz.estado === "pasando" ? "Pasando tu voz a texto…" : (fallo ?? ayuda)}
+        {voz.estado === "pasando" ? "Pasando tu voz a texto…" : ayuda}
       </p>
     </div>
   );

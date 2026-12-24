@@ -2,13 +2,20 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { almacenSesion, leerAlmacen } from "@/lib/panel/almacen";
 
 // La pantalla no pierde su lugar: ni al guardar algo ni al volver a una lista larga.
 
-/** Por dónde iba cada pantalla de esta pestaña: su dirección y hasta dónde se había bajado. */
-const lugares = new Map<string, number>();
+const CLAVE = "panel-lugares";
+const CUANTOS = 40;
+/** Por dónde iba cada pantalla de esta pestaña: su dirección y hasta dónde se había bajado. La última que se movió, al final. */
+let lugares = new Map<string, number>();
 /** A dónde se está volviendo, y su lugar. */
 let vuelta: { a: string; top: number } | null = null;
+/** La pantalla a la que se retrocedió: si no se sabe por dónde iba, decide el navegador. */
+let atras = "";
+
+const esLugar = (x: unknown): x is [string, number] => Array.isArray(x) && typeof x[0] === "string" && Number.isFinite(x[1]);
 
 const direccion = ({ pathname, search }: { pathname: string; search: string }) => pathname + search;
 
@@ -19,6 +26,25 @@ export function seVuelve(href: string) {
   vuelta = top === undefined ? null : { a, top };
 }
 
+/** Si la página se cargó entera (se recargó, o «Atrás» vuelve a otra carga), los lugares quedaron guardados en la pestaña. */
+function recordar() {
+  const guardados = leerAlmacen(almacenSesion(), CLAVE, (x) => (Array.isArray(x) && x.every(esLugar) ? x : null));
+  if (!guardados) return;
+  lugares = new Map(guardados);
+  const [carga] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  if (carga?.type === "back_forward" || carga?.type === "reload") seVuelve(window.location.href);
+}
+
+function guardar() {
+  try {
+    almacenSesion()?.setItem(CLAVE, JSON.stringify([...lugares].slice(-CUANTOS)));
+  } catch {
+    // Sin almacén: al recargar se empieza desde arriba.
+  }
+}
+
+/** Hasta aquí, Next cree que el principio de la pantalla se ve; lo tapa la barra de arriba. */
+const CASI_ARRIBA = 130;
 const TOCAR = ["wheel", "touchstart", "pointerdown", "keydown"];
 const DIBUJADA_MS = 400;
 const ESPERA_MS = 10_000;
@@ -63,15 +89,22 @@ export function SinSaltar({ vez }: { vez: unknown }) {
   useEffect(() => {
     const anotar = () => {
       lugar.current = window.scrollY;
-      lugares.set(direccion(window.location), window.scrollY);
+      const aqui = direccion(window.location);
+      lugares.delete(aqui);
+      lugares.set(aqui, window.scrollY);
     };
-    const alVolver = () => seVuelve(window.location.href);
-    anotar();
+    const alVolver = () => {
+      seVuelve(window.location.href);
+      atras = direccion(window.location);
+    };
     window.addEventListener("scroll", anotar, { passive: true });
-    window.addEventListener("popstate", alVolver);
+    // En la captura, para que vaya antes que Next: él dibuja la pantalla ahí mismo, y abajo ya tiene que saberse a dónde se vuelve.
+    window.addEventListener("popstate", alVolver, true);
+    window.addEventListener("pagehide", guardar);
     return () => {
       window.removeEventListener("scroll", anotar);
-      window.removeEventListener("popstate", alVolver);
+      window.removeEventListener("popstate", alVolver, true);
+      window.removeEventListener("pagehide", guardar);
     };
   }, []);
 
@@ -83,11 +116,20 @@ export function SinSaltar({ vez }: { vez: unknown }) {
     if (window.scrollY === 0 && lugar.current > 0) window.scrollTo({ top: lugar.current, behavior: "instant" });
   }, [vez, ruta, busqueda]);
 
-  // Va después del anterior: ya se sabe en qué pantalla se está. Con un ancla («#historia») manda ella.
+  const pantalla = useRef<string | null>(null);
   useLayoutEffect(() => {
-    const v = vuelta;
+    const previa = pantalla.current;
+    pantalla.current = ruta;
+    if (previa === null) recordar();
+    const aqui = direccion(window.location);
+    const [v, retrocede] = [vuelta, atras === aqui];
     vuelta = null;
-    if (v && v.a === direccion(window.location) && !window.location.hash) return bajarA(v.top);
+    atras = "";
+    // Con un ancla («#historia») manda ella.
+    if (window.location.hash) return;
+    if (v?.a === aqui) return bajarA(v.top);
+    // Una pantalla nueva empieza por su título.
+    if (previa !== null && previa !== ruta && !retrocede && window.scrollY > 0 && window.scrollY < CASI_ARRIBA) window.scrollTo({ top: 0, behavior: "instant" });
   }, [ruta, busqueda]);
 
   return null;

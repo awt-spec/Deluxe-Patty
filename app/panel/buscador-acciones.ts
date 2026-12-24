@@ -4,6 +4,7 @@ import { horaCorta } from "@/lib/agenda/formato";
 import { montoExacto, monedaDe } from "@/lib/crm/dinero";
 import { NOMBRE_ETAPA, resumenBusca, telefonoBonito, type Busca, type Etapa } from "@/lib/crm/perfil";
 import { todas } from "@/lib/datos/todas";
+import { lugarDe } from "@/lib/panel/atencion-reglas";
 import type { Entrada } from "@/lib/panel/buscador";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { errorSeguro } from "@/lib/monitoreo/errores";
@@ -109,7 +110,7 @@ export async function indiceDelPanel(): Promise<{ ok: true; entradas: Entrada[] 
       tipo: "visita",
       id: v.id,
       titulo: `${quien}, ${dia} ${horaCorta(inicio, zona)}`,
-      detalle: casa ? [casa.titulo, casa.zona].filter(Boolean).join(" · ") : "Sin casa",
+      detalle: lugarDe(casa) ?? "Sin casa",
       href: `/panel/agenda/visita/${v.id}`,
       texto: paraBuscar(`visita ${quien} ${dia} ${casa?.titulo ?? ""} ${casa?.codigo ?? ""} ${casa?.zona ?? ""}`),
     });

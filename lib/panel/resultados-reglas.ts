@@ -676,7 +676,7 @@ export function cierresParaExcel(filas: FilaCierre[], zona: string): { titulos: 
     return `${String(f.dia).padStart(2, "0")}/${String(f.mes).padStart(2, "0")}/${f.anio}`;
   };
   return {
-    titulos: ["Fecha", "Cliente", "Teléfono", "Casa", "Código", "Venta o alquiler", "Moneda", "Precio de lista (hoy)", "Precio final", "Diferencia %", "Comisión anotada", "Comisión %", "Días hasta cerrar", "De dónde vino"],
+    titulos: ["Fecha", "Cliente", "Teléfono", "Casa", "Código", "Venta o alquiler", "Moneda", "Precio de lista (hoy)", "Precio final", "Diferencia %", "Comisión anotada", "Comisión %", "Días desde que llegó", "De dónde vino"],
     filas: filas.map((f) => [
       fecha(f.fecha),
       f.cliente.nombre,

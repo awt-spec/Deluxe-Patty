@@ -13,8 +13,11 @@ function anotarEnDireccion(cambiar: (u: URL) => void) {
   window.history.replaceState(null, "", u);
 }
 
-/** Qué pestaña se ve y cómo se llega a una parte de la ficha (`#interesados`, `#fotos`…) o a una ventana (`?hacer=`) desde un enlace. */
-export function usePestanas(alPedir: (p: Pedido) => void) {
+/**
+ * Qué pestaña se ve y cómo se llega a una parte de la ficha (`#interesados`, `#fotos`…) o a una ventana (`?hacer=`) desde un enlace.
+ * `?cliente=`: para quién es lo que se pide.
+ */
+export function usePestanas(alPedir: (p: Pedido, cliente: string | null) => void) {
   const direccion = useSearchParams();
   const pedida = leerVista(direccion.get("ver"));
   const [ver, setVer] = useState(pedida);
@@ -65,14 +68,18 @@ export function usePestanas(alPedir: (p: Pedido) => void) {
   );
 
   const pedido = leerPedido(direccion.get("hacer"));
+  const paraQuien = direccion.get("cliente");
   useEffect(() => {
     if (!pedido) return;
     const alLlegar = requestAnimationFrame(() => {
-      anotarEnDireccion((u) => u.searchParams.delete("hacer"));
-      alPedir(pedido);
+      anotarEnDireccion((u) => {
+        u.searchParams.delete("hacer");
+        u.searchParams.delete("cliente");
+      });
+      alPedir(pedido, paraQuien);
     });
     return () => cancelAnimationFrame(alLlegar);
-  }, [pedido, alPedir]);
+  }, [pedido, paraQuien, alPedir]);
 
   useEffect(() => {
     const atender = () => {
@@ -108,7 +115,7 @@ export function usePestanas(alPedir: (p: Pedido) => void) {
       const suyo = leerPedido(u.searchParams.get("hacer"));
       if (!ancla && !suyo && !u.searchParams.has("ver")) return;
       e.preventDefault();
-      if (suyo) alPedir(suyo);
+      if (suyo) alPedir(suyo, u.searchParams.get("cliente"));
       else if (ancla) irA(ancla);
       else mostrar(leerVista(u.searchParams.get("ver")));
     },

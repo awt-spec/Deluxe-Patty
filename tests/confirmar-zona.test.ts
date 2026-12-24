@@ -39,6 +39,20 @@ describe("la zona de una casa", () => {
     expect(String(k.tema)).toMatch(/^Ubicación DP-LHD6L0: /);
   });
 
+  it("si no se pudo leer si ya había pregunta, no guarda nada: anotaría otra igual y la suya seguiría pendiente", async () => {
+    db.tablas.conocimiento.push({ id: "k1", corredor_id: ID.deluxe, tema: "Ubicación DP-LHD6L0: Casa La Escondida", respuesta: null, estado: "pendiente" });
+    const desde = db.from;
+    db.from = (tabla) => {
+      const q = desde(tabla);
+      const leer = q.select!;
+      if (tabla === "conocimiento") q.select = (...a) => Object.assign(leer(...a) as object, { then: (ok: (r: unknown) => unknown) => ok({ data: null, error: { code: "57014" } }) });
+      return q;
+    };
+    expect(await guardar("Santa Ana")).toBe(false);
+    expect(db.tablas.conocimiento).toHaveLength(1);
+    expect(db.tablas.propiedades[0].zona).toBe("Escazú");
+  });
+
   it("si no se puede guardar la respuesta, no toca la casa (la importación la devolvería)", async () => {
     db.errorEn.conocimiento = { code: "XX000" };
     expect(await guardar("Santa Ana")).toBe(false);

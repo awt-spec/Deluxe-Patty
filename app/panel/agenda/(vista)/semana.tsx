@@ -99,7 +99,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
     <div className="u-agenda-cuadricula" style={{ "--desde": vista.desde, "--hasta": vista.hasta } as CSSProperties}>
       <span className="u-agenda-esquina" />
       {dias.map(({ fecha, ruta }) => {
-        const { visitas, carro, noDa } = encabezadoDelDia(ruta, zona);
+        const { cuenta, carro, noDa } = encabezadoDelDia(ruta, zona);
         return (
           <EnlaceRapido
             key={fecha}
@@ -113,7 +113,7 @@ function Cuadricula({ dias, horarios, hoy, ahora, zona }: { dias: DiaDeSemana[];
               {mayuscula(diaCorto(fecha))}
               {fecha === hoy && <span className="u-oculto"> (hoy)</span>}
             </span>
-            <span className="u-agenda-encabezado-visitas">{visitas === 0 ? "Sin visitas" : visitas === 1 ? "1 visita" : `${visitas} visitas`}</span>
+            <span className="u-agenda-encabezado-visitas">{cuenta}</span>
             {carro && (
               <span className="u-agenda-encabezado-carro">
                 <IconoCarro tamano={14} /> {carro}
@@ -245,9 +245,8 @@ function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: Visi
 }
 
 function PorDia({ d, hoy, ahora, zona }: { d: DiaDeSemana; hoy: string; ahora: Date; zona: string }) {
-  const { visitas, noDa } = encabezadoDelDia(d.ruta, zona);
-  // Las del día, también la que viene de anoche; la que solo termina de madrugada ya salió en el día en que empezó.
-  const suyas = [...d.trozos.map((t) => t.visita), ...d.aparte].filter((v) => !d.ruta.paradas.some((p) => p.visita.id === v.id && p.vieneDeAyer)).sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
+  const { visitas, cuenta, noDa } = encabezadoDelDia(d.ruta, zona);
+  const suyas = [...d.trozos.map((t) => t.visita), ...d.aparte].filter((v) => diaDe(v.inicio, zona) === d.fecha).sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
   const zonas = [...new Set(suyas.filter((v) => v.estado !== "cancelada").flatMap((v) => (v.casa ? (zonaDeCasa(v.casa) ?? []) : [])))];
   const libre = cuantoLibre(d.ruta.huecos);
   const dia = tituloDeDia(d.fecha, hoy, zona, false);
@@ -256,7 +255,7 @@ function PorDia({ d, hoy, ahora, zona }: { d: DiaDeSemana; hoy: string; ahora: D
       <div className="u-agenda-del-dia-cabeza">
         <EnlaceRapido href={enlaceAgenda({ vista: "dia", fecha: d.fecha })} className="u-agenda-del-dia-nombre">
           <strong>{dia}</strong>
-          <span className="u-suave">{visitas === 0 ? "Sin visitas" : [visitas === 1 ? "1 visita" : `${visitas} visitas`, zonas.join(", ")].filter(Boolean).join(" · ")}</span>
+          <span className="u-suave">{[cuenta, visitas > 0 && zonas.join(", ")].filter(Boolean).join(" · ")}</span>
         </EnlaceRapido>
         {libre && (
           <EnlaceRapido href={enlaceNueva(d.ruta.huecos[0]!.horas[0]!.inicio, zona)} className="u-enlace">
@@ -270,6 +269,14 @@ function PorDia({ d, hoy, ahora, zona }: { d: DiaDeSemana; hoy: string; ahora: D
           <IconoAlerta tamano={16} /> No da tiempo de llegar a una visita
         </p>
       )}
+      {/* La que empezó anoche ya salió en su día, con su hora: aquí, hasta cuándo sigue. */}
+      {d.ruta.paradas
+        .filter((p) => p.vieneDeAyer)
+        .map(({ visita: v }) => (
+          <p key={v.id} className="u-agenda-del-dia-apartado">
+            Hasta {horaConArticulo(new Date(v.fin), zona)} sigue la visita con {nombreDe(v.cliente)}, de la noche anterior.
+          </p>
+        ))}
       {suyas.length > 0 && (
         <Lista>
           {suyas.map((v) => (

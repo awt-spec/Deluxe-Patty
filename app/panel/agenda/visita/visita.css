@@ -291,6 +291,10 @@
   .u-visita-foto {
     aspect-ratio: 4 / 3;
   }
+  /* Con el teclado abierto tapaba la nota: espera al final y vuelve al cerrarlo. */
+  html[data-teclado="abierto"] .u-visita > .u-acciones-fijas {
+    position: static;
+  }
   /* Abren hacia arriba: la barra está pegada abajo. */
   .u-visita > .u-acciones-fijas .u-menu-caja {
     top: auto;

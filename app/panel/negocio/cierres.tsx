@@ -128,7 +128,7 @@ const COLUMNAS: ColumnaTabla[] = [
   { clave: "fecha", titulo: "Cerró", orden: "desc" },
   { clave: "lista", titulo: "Pedía", lado: "derecha", orden: "desc", tel: "no" },
   { clave: "precio", titulo: "Precio final", lado: "derecha", orden: "desc" },
-  { clave: "dias", titulo: "Tardó", lado: "derecha", orden: "asc", tel: "no" },
+  { clave: "dias", titulo: "Desde que llegó", lado: "derecha", orden: "asc", tel: "no" },
   { clave: "origen", titulo: "De dónde vino", orden: "asc", tel: "no" },
 ];
 

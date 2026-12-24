@@ -6,6 +6,7 @@ import { IconoCamara, IconoCerrar, IconoCheck } from "../../iconos";
 import { Miniatura } from "../../miniatura";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
 import { Chip, Nota } from "../../ui/piezas";
+import type { Quien } from "./elegir";
 
 const COMO_CUMPLE = { si: "Sí", casi: "Casi", no: "No", "no-se": "No se sabe" } as const;
 
@@ -20,7 +21,7 @@ interface CasaEnColumna {
  * Una columna por casa y un renglón por dato. En el teléfono el nombre del renglón va encima de sus valores: así las columnas usan todo
  * el ancho. Como ahí el CSS cambia la forma de la tabla, cada pieza dice qué es para quien oye la pantalla.
  */
-export function LadoALado({ casas, partes, todas, nota, cliente }: { casas: CasaEnColumna[]; partes: ParteComparada[]; todas: string[]; nota: string | null; cliente: string | null }) {
+export function LadoALado({ casas, partes, todas, nota, quien }: { casas: CasaEnColumna[]; partes: ParteComparada[]; todas: string[]; nota: string | null; quien: Quien | null }) {
   return (
     <section className="u-comparar-caja" aria-label="Las casas lado a lado">
       <div className="u-comparar-marco" data-varias={casas.length > 2 ? "si" : undefined} tabIndex={casas.length > 2 ? 0 : undefined} role={casas.length > 2 ? "region" : undefined} aria-label={casas.length > 2 ? "Tabla: se desliza hacia los lados" : undefined}>
@@ -32,7 +33,7 @@ export function LadoALado({ casas, partes, todas, nota, cliente }: { casas: Casa
                 <th key={c.id} role="columnheader" scope="col" className="u-comparar-casa">
                   <span className="u-comparar-foto">
                     {c.portada ? <Miniatura src={c.portada} ancho={480} decoding="async" /> : <IconoCamara tamano={24} />}
-                    <EnlaceRapido href={rutaDeComparar(sin, cliente)} replace scroll={false} className="u-comparar-quitar" title="Quitarla de la comparación">
+                    <EnlaceRapido href={rutaDeComparar(sin, quien?.id)} replace scroll={false} className="u-comparar-quitar" title="Quitarla de la comparación">
                       <IconoCerrar tamano={16} />
                       <span className="u-oculto">Quitar {c.titulo}</span>
                     </EnlaceRapido>
@@ -80,9 +81,9 @@ export function LadoALado({ casas, partes, todas, nota, cliente }: { casas: Casa
                 {casas.map(({ casa: c }) => (
                   <td key={c.id} role="cell" className="u-comparar-valor">
                     {c.enOferta && (
-                      <EnlaceRapido href={`/panel/propiedades/${c.id}?hacer=proponer`} className="u-boton u-comparar-mandar" data-tamano="chico">
+                      <EnlaceRapido href={`/panel/propiedades/${c.id}?hacer=proponer${quien ? `&cliente=${quien.id}` : ""}`} className="u-boton u-comparar-mandar" data-tamano="chico">
                         <span>
-                          Mandársela a un cliente
+                          Mandársela a {quien?.corto ?? "un cliente"}
                           <span className="u-oculto">: {c.titulo}</span>
                         </span>
                       </EnlaceRapido>

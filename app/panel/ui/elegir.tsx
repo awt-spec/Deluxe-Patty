@@ -24,6 +24,7 @@ export interface OpcionElegir {
 }
 
 const A_LA_VISTA = 60;
+const ELIGE = "Elige de la lista.";
 
 // Medidas de la lista: lo más y lo menos alta, lo menos ancha, y cuánto se aparta del campo y del borde de la pantalla.
 const ALTA = 316;
@@ -112,7 +113,6 @@ export function CampoElegir({
 }) {
   const id = useId();
   const formulario = use(ContextoFormulario);
-  const malo = motivoDe(formulario, nombre);
   const caja = useRef<HTMLDivElement>(null);
   const entrada = useRef<HTMLInputElement>(null);
   const lista = useRef<HTMLDivElement>(null);
@@ -128,6 +128,11 @@ export function CampoElegir({
     setElegido(valor);
     setTexto(null);
   }
+
+  /** Escribió algo, no eligió y siguió de largo. No se guarda así: iría lo de antes, y nadie lo notaría. */
+  const suelto = texto !== null && !abierta;
+  const malo = suelto ? ELIGE : motivoDe(formulario, nombre);
+  useLayoutEffect(() => entrada.current?.setCustomValidity(suelto ? ELIGE : ""), [suelto]);
 
   const actual = opciones.find((o) => o.valor === elegido) ?? null;
   const preparadas = useMemo(() => opciones.map((o) => ({ o, t: paraBuscar(`${o.nombre} ${o.detalle ?? ""} ${o.buscar ?? ""}`) })), [opciones]);
@@ -157,7 +162,7 @@ export function CampoElegir({
 
   const abrir = () => {
     if (abierta) return;
-    setMarcada(Math.max(0, opciones.findIndex((o) => o.valor === elegido)));
+    setMarcada(texto ? 0 : Math.max(0, opciones.findIndex((o) => o.valor === elegido)));
     setAbierta(true);
   };
   const cerrar = () => {
@@ -171,6 +176,17 @@ export function CampoElegir({
       formulario.corregir?.(nombre);
     }
     cerrar();
+  };
+  /** Se fue del campo con algo escrito. */
+  const salir = () => {
+    const q = paraBuscar(texto ?? "");
+    // Borró el nombre: quiere dejarlo vacío.
+    if (texto !== null && !q && elegido) return poner("");
+    if (!q || (actual && paraBuscar(actual.nombre) === q)) return cerrar();
+    // Un nombre completo es ese; a medias, o si hay dos iguales, no se adivina.
+    const suyas = opciones.filter((o) => !o.apagada && paraBuscar(o.nombre) === q);
+    if (suyas.length === 1) poner(suyas[0]!.valor);
+    else setAbierta(false);
   };
   const mover = (paso: number) => {
     if (!abierta) return abrir();
@@ -192,10 +208,8 @@ export function CampoElegir({
         className="u-escoger"
         data-abierta={abierta ? "si" : undefined}
         onBlur={(e) => {
-          if (e.currentTarget.contains(e.relatedTarget)) return;
-          // Borró el nombre y se fue: quiere dejarlo vacío. Si dejó algo a medio escribir, vuelve a lo que había.
-          if (texto === "" && elegido) poner("");
-          else cerrar();
+          // Si solo se pasó a otra ventana o aplicación, el campo sigue teniendo el foco: no se ha ido.
+          if (!e.currentTarget.contains(e.relatedTarget) && document.activeElement !== entrada.current) salir();
         }}
       >
         <input type="hidden" name={nombre} value={elegido} />
@@ -240,7 +254,10 @@ export function CampoElegir({
               const alDia = consulta === (texto ?? "");
               const o = alDia ? visibles[alcance] : preparadas.find((x) => coincide(x.t, texto ?? ""))?.o;
               if (o && !o.apagada) poner(o.valor);
-            } else if (e.key === "Escape" && abierta) {
+            } else if (e.key === "Enter" && suelto) {
+              e.preventDefault();
+              abrir();
+            } else if (e.key === "Escape" && (abierta || suelto)) {
               e.preventDefault();
               e.stopPropagation();
               cerrar();

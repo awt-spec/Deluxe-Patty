@@ -123,7 +123,7 @@ describe("el mensaje según en qué va", () => {
   const corredor = { nombre: "Deluxe Properties", nombre_contacto: "Patricia" };
   it("no se vuelve a presentar con quien ya contestó, y nunca lleva cifras", () => {
     const m = (e: Parameters<typeof mensajeSegunEtapa>[0]) => mensajeSegunEtapa(e, dueno, corredor);
-    expect(m("nuevo")).toContain("Vi su anuncio");
+    expect(m("nuevo")).toContain("Vi en Encuentra24 su anuncio");
     expect(m("contactado")).toContain("Le escribí hace unos días");
     expect(m("respondio")).toMatch(/^Hola, Rafael, buenas\. Le escribe Patricia, de Deluxe Properties\. .*pase a ver/);
     expect(m("visitada")).toContain("Gracias por enseñarme");
