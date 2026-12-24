@@ -224,8 +224,9 @@ export function armarCartera(d: {
     const proxima = suyas?.proxima ?? null;
     const estancado = activo && quieto >= (ESTANCADO[operacion ?? "venta"][c.etapa] ?? 99) && recordatorio?.cuando !== "futuro" && !proxima;
     const paso = ((): Paso | null => {
-      if (!activo) return null;
+      // También a quien ya cerró o se perdió: Inicio, Chats y la campana lo cuentan entre los que esperan.
       if (chat?.espera) return { tipo: "contestar", que: chat.espera, desde: chat.escribio ?? chat.ultimo?.created_at ?? c.created_at };
+      if (!activo) return null;
       if (suyas?.sinResultado) return { tipo: "resultado", visita: suyas.sinResultado.id ?? null, inicio: suyas.sinResultado.inicio };
       const deRecordatorio = recordatorio && { tipo: "recordatorio" as const, ...recordatorio, fecha: c.seguimiento_fecha! };
       if (deRecordatorio && deRecordatorio.cuando !== "futuro") return deRecordatorio;

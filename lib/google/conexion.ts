@@ -65,9 +65,11 @@ export async function conexionDe(db: SupabaseClient, corredorId: string): Promis
   };
 }
 
+/** Lo ve en Ajustes. Si no se puede anotar, lo que se estaba haciendo sigue: solo queda en el registro. */
 export async function anotarError(db: SupabaseClient, corredorId: string, error: string | null) {
-  await db
+  const { error: e } = await db
     .from("google_conexiones")
     .update({ ultimo_error: error ? error.slice(0, 200) : null, updated_at: new Date().toISOString() })
     .eq("corredor_id", corredorId);
+  if (e) console.error(JSON.stringify({ evento: "error_anotar_google", corredorId, codigo: e.code ?? null }));
 }

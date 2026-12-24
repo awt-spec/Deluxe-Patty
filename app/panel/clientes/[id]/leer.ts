@@ -8,7 +8,7 @@ import type { Corredor, Foto } from "@/lib/datos/tipos";
 import { fotosPropias } from "@/lib/fotos/origen";
 import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
-import { estadoDe, type UltimoMensaje } from "@/lib/panel/bandeja-reglas";
+import type { UltimoMensaje } from "@/lib/panel/bandeja-reglas";
 import { carteraDe } from "@/lib/panel/cartera";
 import { delSitioWeb } from "@/lib/panel/del-sitio";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -52,13 +52,10 @@ type Contacto = { email: string | null; notas: string | null; anuncios_e24: { id
 type DetalleCasa = Omit<CasaCompleta, "foto" | "titulo" | "codigo" | "zona" | "precio" | "moneda" | "operacion" | "estado"> & { portada: Foto | null };
 type Chat = {
   id: string;
-  estado: string;
-  control: string;
   resumen: string | null;
   ultimo_mensaje_cliente_at: string | null;
   /** Lo que se dijeron, del más nuevo al más viejo. */
   hilo: UltimoMensaje[] | null;
-  pendientes: { id: string }[] | null;
 };
 
 /** null si no existe, si es de otro corredor o si es la fila del propio corredor. Lanza si la base no contesta. */
@@ -86,16 +83,13 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
       "chats",
       supabase
         .from("conversaciones")
-        // Las dos salen de la misma tabla: cada una con su alias, o el orden y el filtro le caen a la otra.
-        .select("id, estado, control, resumen, ultimo_mensaje_cliente_at, hilo:mensajes(direccion, autor, tipo, contenido, estado_entrega, created_at), pendientes:mensajes(id)")
+        .select("id, resumen, ultimo_mensaje_cliente_at, hilo:mensajes(direccion, autor, tipo, contenido, estado_entrega, created_at)")
         .eq("corredor_id", corredor.id)
         .eq("contacto_id", id)
         // Lo que espera el visto bueno, o no se mandó, no es algo que se dijeron.
         .or("estado_borrador.is.null,estado_borrador.in.(aprobado,corregido)", { referencedTable: "hilo" })
         .order("created_at", { referencedTable: "hilo", ascending: false })
         .limit(MENSAJES, { referencedTable: "hilo" })
-        .eq("pendientes.estado_borrador", "pendiente")
-        .limit(1, { referencedTable: "pendientes" })
         .order("updated_at", { ascending: false })
         .limit(5),
     ),
@@ -140,7 +134,7 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
     correos,
     chats: chats.map((c) => ({ id: c.id, resumen: c.resumen, mensajes: c.hilo ?? [] })),
     escribio: chats.reduce<string | null>((u, c) => (c.ultimo_mensaje_cliente_at && (!u || Date.parse(c.ultimo_mensaje_cliente_at) > Date.parse(u)) ? c.ultimo_mensaje_cliente_at : u), null),
-    espera: loQueEspera(cliente, chats, new Date()),
+    espera: cliente.paso?.tipo === "contestar" ? cliente.paso : null,
     repetido: par && otro ? { ...par, otro } : null,
     marcas,
   };
@@ -150,18 +144,6 @@ export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
 function fotoDe(portada: Foto | null, corredor: Corredor): string | null {
   const [foto] = portada ? (corredor.activo === false ? [portada] : fotosPropias([portada], corredor.id)) : [];
   return foto ? (foto.mejorada_url ?? foto.url) : null;
-}
-
-/** A los que ya cerraron o se perdieron la cartera no les pone un próximo paso; pero si escriben, también hay que contestarles. */
-function loQueEspera(cliente: Cliente, chats: Chat[], ahora: Date): Leido["espera"] {
-  if (cliente.paso?.tipo === "contestar") return cliente.paso;
-  if (cliente.activo) return null;
-  for (const c of chats) {
-    const ultimo = c.hilo?.[0] ?? null;
-    const que = estadoDe({ estado: c.estado, control: c.control, conBorrador: !!c.pendientes?.length, ultimo, escribio: c.ultimo_mensaje_cliente_at }, ahora);
-    if (que === "hablar" || que === "respuesta" || que === "sin_contestar") return { tipo: "contestar", que, desde: c.ultimo_mensaje_cliente_at ?? ultimo?.created_at ?? ahora.toISOString() };
-  }
-  return null;
 }
 
 /** Las casas que ya se le propusieron y las que no son para él. Viven en `alertas`, que solo ve el backend: el prefijo lleva al corredor y al cliente. */

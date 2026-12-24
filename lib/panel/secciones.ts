@@ -75,7 +75,7 @@ export function nombreParaVolver(ruta: string): string | null {
 
 /**
  * La pila de pantallas de esta pestaña al llegar a `actual` (dirección completa). Cambiar solo el filtro reemplaza la última;
- * regresar a la anterior la quita; lo demás se agrega.
+ * regresar a la anterior la quita; el formulario de mover una visita se va al llegar a ella; lo demás se agrega.
  */
 export function sumarAlRastro(pila: string[], actual: string, maximo = 30): string[] {
   const r = sinBusqueda(actual);
@@ -83,6 +83,8 @@ export function sumarAlRastro(pila: string[], actual: string, maximo = 30): stri
   if (ultima && sinBusqueda(ultima) === r) return [...pila.slice(0, -1), actual];
   const anterior = pila.at(-2);
   if (anterior && sinBusqueda(anterior) === r) return [...pila.slice(0, -2), actual];
+  // Se abrió directo desde la Agenda y ya se movió: volver es a la Agenda, no al formulario.
+  if (ultima && sinBusqueda(ultima) === `${r}/mover`) return [...pila.slice(0, -1), actual];
   return [...pila, actual].slice(-maximo);
 }
 

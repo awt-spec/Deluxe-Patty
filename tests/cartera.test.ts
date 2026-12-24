@@ -149,6 +149,13 @@ describe("el próximo paso de cada cliente", () => {
     expect(c.paso).toEqual({ tipo: "contestar", que: "sin_contestar", desde: hace(0.1) });
   });
 
+  it("a quien ya cerró o se perdió también se le contesta, y es lo único que le toca", () => {
+    for (const etapa of ["cerrado", "perdido"] as const) {
+      expect(uno({ etapa, seguimiento_fecha: "2026-12-20" }, { chats: [espera("hablar")] }).paso, etapa).toEqual({ tipo: "contestar", que: "hablar", desde: hace(0.1) });
+      expect(uno({ etapa, seguimiento_fecha: "2026-12-20" }, { chats: [espera(null)] }).paso, etapa).toBeNull();
+    }
+  });
+
   it("luego anotar la visita, el recordatorio vencido, la visita que viene y el recordatorio de después", () => {
     expect(uno({ seguimiento_fecha: "2026-12-20" }, { visitas: [visita(3, "confirmada", "v2"), visita(-1)] }).paso).toMatchObject({ tipo: "resultado", visita: "v1" });
     expect(uno({ seguimiento_fecha: "2026-12-20", seguimiento_nota: "Mandarle el plano" }, { visitas: [visita(3)] }).paso).toMatchObject({ tipo: "recordatorio", cuando: "atrasado", dias: 3, nota: "Mandarle el plano" });

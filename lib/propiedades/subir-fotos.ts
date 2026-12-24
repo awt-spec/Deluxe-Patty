@@ -50,7 +50,12 @@ export async function subirFotos(ids: number[], m: Medios): Promise<{ motivo: st
     await deADos(tanda, async (id, i) => {
       const permiso = permisos[i];
       m.alCambiar(id, "subiendo");
-      const foto = await m.preparar(id).catch(() => null);
+      let foto: Blob | null;
+      try {
+        foto = await m.preparar(id);
+      } catch {
+        foto = null;
+      }
       if (!foto) return m.alCambiar(id, "ilegible");
       if (permiso && (await m.subir(permiso.camino, permiso.token, foto).catch(() => false))) arriba.set(id, permiso.camino);
       else m.alCambiar(id, "fallo");

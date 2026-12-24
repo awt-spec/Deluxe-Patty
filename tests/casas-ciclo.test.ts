@@ -65,7 +65,7 @@ describe("antes de vender", () => {
     expect(p.visitas[0]!.mensaje).toBe(mensajeYaNoEsta({ inicio: new Date(hace(-1)), casa: "Casa en Escazú", zona: ZONA }));
     expect(p.visitas[1]!.noSeLeEscribe).toMatch(/hace más de un día/);
     expect(p.visitas[1]!.porGoogle).toBe(true);
-    expect(p.visitas[2]!.noSeLeEscribe).toMatch(/no te ha escrito/);
+    expect(p.visitas[2]!.noSeLeEscribe).toMatch(/todavía no ha escrito/);
   });
 
   it("una visita que ya empezó no se cancela", () => {

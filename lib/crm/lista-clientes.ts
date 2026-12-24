@@ -368,7 +368,6 @@ export function armarLista(d: DatosLista): FilaLista[] {
     const filtros: Ver[] = c.activo
       ? [
           "" as const,
-          ...(c.paso?.tipo === "contestar" ? ["esperan" as const] : []),
           ...(vencido || visitaHoy || paso ? ["hoy" as const] : []),
           ...(estaSinPaso(c) ? ["sin-paso" as const] : []),
           ...(c.estancado ? ["enfrian" as const] : []),
@@ -377,6 +376,7 @@ export function armarLista(d: DatosLista): FilaLista[] {
           ...(c.atencion ? ["atencion" as const] : []),
         ]
       : [c.etapa === "cerrado" ? "cerrados" : "perdidos"];
+    if (c.paso?.tipo === "contestar") filtros.push("esperan");
     if (mesLocal(c.created_at, zona) === mes) filtros.push("nuevos");
     const faltas: Falta[] = [
       ...(repetidos.has(c.id) ? ["repetidos" as const] : []),

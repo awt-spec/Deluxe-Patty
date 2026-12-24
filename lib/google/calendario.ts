@@ -119,7 +119,7 @@ export async function ocupadoEnGoogle(
   } catch (e) {
     const error = errorSeguro(e);
     reportarFalla("error_google_ocupado", { corredorId: conexion.corredorId, error });
-    if (db) await anotarError(db, conexion.corredorId, `${SIN_OCUPADO} (${error})`).catch(() => null);
+    if (db) await anotarError(db, conexion.corredorId, `${SIN_OCUPADO} (${error})`);
     return [];
   }
 }

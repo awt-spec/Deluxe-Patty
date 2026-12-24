@@ -141,6 +141,14 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
     setAbierto(false);
   };
   const fondo = useTocarElFondo(dialogo, cerrar);
+  // Volver con el gesto del iPhone cambia la pantalla de atrás sin cerrar la ventana. Llegar a la que ya se había tocado no la cierra.
+  const alVolver = useEffectEvent(cerrar);
+  useEffect(() => {
+    if (!abierto) return;
+    const volvio = () => alVolver();
+    window.addEventListener("popstate", volvio);
+    return () => window.removeEventListener("popstate", volvio);
+  }, [abierto]);
   const irA = (e: Entrada) => {
     cerrar();
     router.push(e.href);

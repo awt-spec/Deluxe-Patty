@@ -1,9 +1,9 @@
 // Grabar una nota de voz para un cliente. Sin React, para poder probar lo que más importa: el micrófono solo está abierto mientras se ve
 // que está grabando. Las mismas reglas que `lib/panel/grabadora.ts` (la que pasa la voz a texto), con lo que pide WhatsApp.
 
+import { recien as esElMismoToque } from "../ui/dos-toques";
+
 export const MAX_SEGUNDOS = 5 * 60;
-/** Mandar, el micrófono, parar y «mandar la nota» van en el mismo lugar: un toque que llega antes era para el botón anterior. */
-export const DOS_TOQUES_MS = 500;
 /** Ogg primero: así le llega como nota de voz sin pasarla a otro formato. */
 const FORMATOS = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4"];
 
@@ -63,7 +63,8 @@ export function crearGrabadora({
   /** Cambia cada vez que se empieza o se borra: así se reconoce un permiso que llegó tarde. */
   let intento = 0;
   let cambio = Date.now();
-  const recien = () => Date.now() - cambio < DOS_TOQUES_MS;
+  /** Mandar, el micrófono, parar y «mandar la nota» van en el mismo lugar: un toque seguido era para el botón anterior. */
+  const recien = () => esElMismoToque(cambio);
   const poner = (g: Grabacion) => {
     if (g.paso !== paso) cambio = Date.now();
     paso = g.paso;

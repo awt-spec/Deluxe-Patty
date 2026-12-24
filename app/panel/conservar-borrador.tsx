@@ -140,7 +140,7 @@ export function ConservarBorrador({ nombre }: { nombre: string }) {
       {repuesto && (
         <span className="u-nota" role="status">
           <span>Te dejé lo que habías escrito y no se guardó.</span>
-          <button type="button" className="u-enlace" onClick={descartar}>
+          <button type="button" className="u-enlace" style={{ flexShrink: 0 }} onClick={descartar}>
             Descartar
           </button>
         </span>

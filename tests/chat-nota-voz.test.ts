@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crearGrabadora, DOS_TOQUES_MS, MAX_SEGUNDOS, type Aparato, type Grabacion } from "@/app/panel/conversaciones/grabar-nota";
+import { crearGrabadora, MAX_SEGUNDOS, type Aparato, type Grabacion } from "@/app/panel/conversaciones/grabar-nota";
+import { DOS_TOQUES_MS } from "@/app/panel/ui/dos-toques";
 
 // La nota de voz para un cliente. Lo que importa: el micrófono solo está abierto mientras se ve que está grabando.
 

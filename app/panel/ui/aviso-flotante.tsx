@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import type { Resultado } from "@/lib/panel/resultado";
 import { IconoCerrar, IconoCheck } from "../iconos";
+import { recien } from "./dos-toques";
 
 // El resultado de lo que se acaba de hacer, abajo y sin mover la pantalla: "Laura pasó a Visita · Deshacer".
 
@@ -43,6 +44,8 @@ export function AvisosFlotantes() {
   const [ventana, setVentana] = useState<Element | null>(null);
   const router = useRouter();
   const cuenta = useRef(0);
+  /** Cuándo salió: sale donde estaba el botón que se tocó, y un segundo toque seguido caería en «Deshacer». */
+  const salio = useRef(0);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
   const puesta = useRef<HTMLDivElement>(null);
   /** Dónde estaba el foco antes de entrar al aviso. */
@@ -75,6 +78,7 @@ export function AvisosFlotantes() {
       devolverFoco();
       setTrabajando(false);
       setVentana(ventanaAbierta());
+      salio.current = Date.now();
       setAviso({ ...a, n: ++cuenta.current });
       correr(a);
     };
@@ -94,7 +98,7 @@ export function AvisosFlotantes() {
   }, [puesto]);
 
   const deshacer = async () => {
-    if (!aviso?.deshacer || trabajando) return;
+    if (!aviso?.deshacer || trabajando || recien(salio.current)) return;
     parar();
     setTrabajando(true);
     try {

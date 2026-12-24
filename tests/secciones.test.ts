@@ -54,6 +54,14 @@ describe("volver a donde se estaba", () => {
     expect(destinoDeVolver(pila("/panel/agenda/nueva?cliente=1", "/panel/agenda/visita/2"), { href: "/panel/agenda", texto: "Agenda" })).toEqual({ href: "/panel/agenda", texto: "Agenda" });
     expect(nombreParaVolver("/panel/propiedades/nueva")).toBeNull();
   });
+  it("al mover una visita desde la Agenda se vuelve a ese día, no al formulario", () => {
+    const agenda = { href: "/panel/agenda", texto: "Agenda" };
+    const dia = "/panel/agenda?vista=dia&fecha=2026-12-24";
+    expect(destinoDeVolver(pila(dia, "/panel/agenda/visita/2/mover?fecha=2026-12-28", "/panel/agenda/visita/2"), agenda)).toEqual({ href: dia, texto: "Agenda" });
+    // Desde la visita, igual; y en el formulario, «volver» sigue llevando a donde se estaba.
+    expect(pila(dia, "/panel/agenda/visita/2", "/panel/agenda/visita/2/mover", "/panel/agenda/visita/2")).toEqual([dia, "/panel/agenda/visita/2"]);
+    expect(destinoDeVolver(pila(dia, "/panel/agenda/visita/2/mover"), agenda)).toEqual({ href: dia, texto: "Agenda" });
+  });
   it("de la ficha de una casa a su material para redes, y al revés", () => {
     const p = pila("/panel/redes", "/panel/propiedades/8a/redes?ver=video", "/panel/propiedades/8a");
     expect(destinoDeVolver(p, { href: "/panel/propiedades", texto: "Mis casas" })).toEqual({ href: "/panel/propiedades/8a/redes?ver=video", texto: "Las redes de la casa" });

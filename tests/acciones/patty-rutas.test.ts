@@ -73,7 +73,7 @@ describe("la línea de hoy", () => {
       ok: true,
       partes: [
         { texto: "2 clientes te esperan", href: "/panel/conversaciones?ver=esperan", urgente: true },
-        { texto: "1 llamada", href: "/panel/clientes/c" },
+        { texto: "1 recordatorio", href: "/panel/clientes/c" },
       ],
       // Los del menú, leídos en el mismo momento: así el chat se da cuenta si el menú quedó atrás.
       numeros: contadoresDe(await atencionDe.mock.results[0]!.value),

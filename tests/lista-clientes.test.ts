@@ -138,6 +138,12 @@ describe("el orden y los filtros", () => {
     expect(contar(filas, "")).toMatchObject({ "": 6, esperan: 1, hoy: 2, "sin-paso": 2, enfrian: 2, visita: 0, negociando: 0, cerrados: 1, perdidos: 1, atencion: 3 });
   });
 
+  it("te esperan: los mismos que cuentan Inicio y Chats, también quien ya cerró o se perdió y vuelve a escribir", () => {
+    const lista = armar([fila("1"), fila("2", { etapa: "cerrado", cierre_precio: 400_000, cierre_at: hace(30) }), fila("3", { etapa: "perdido" }), fila("4", { etapa: "perdido" })], { chats: [espera("1"), espera("2"), espera("3")] });
+    expect(contar(lista, "")).toMatchObject({ "": 1, esperan: 3, cerrados: 1, perdidos: 2 });
+    expect(ids(lista.filter((f) => pasaFiltro(f, elegido("ver=esperan"))))).toEqual(["1", "2", "3"]);
+  });
+
   it("para hoy: la visita de hoy y la que falta anotar también, aunque lo primero sea contestarle", () => {
     const hoy = armar([fila("1"), fila("2"), fila("3")], { chats: [espera("1")], visitas: [visita("1", hace(0, -4)), visita("2", hace(1)), visita("3", hace(-3))] });
     expect(ids(hoy.filter((f) => f.filtros.includes("hoy")))).toEqual(["1", "2"]);
