@@ -39,7 +39,7 @@ export async function prepararAnuncio(deps: Dependencias, corredor: Corredor, co
     "Arriba van el texto en español y en inglés: la primera línea es el título y el resto la descripción.",
   ];
   if (!enlace) {
-    notas.push("Falta configurar el número de la asistente, así que el texto no lleva el enlace de WhatsApp.");
+    notas.push(`Falta el número de WhatsApp de ${corredor.nombre_asistente ?? "Patty"}: el texto sale sin tu enlace. Pídeselo a soporte.`);
   }
   if (a.ordenFotos.length) {
     notas.push("", "*Orden sugerido de fotos*");

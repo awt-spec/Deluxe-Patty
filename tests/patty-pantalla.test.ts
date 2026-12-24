@@ -88,7 +88,7 @@ describe("lo de hoy en una línea", () => {
 
   it("dice lo mismo que los números del menú", () => {
     const linea = lineaDeHoy(avisos).map((p) => p.texto);
-    expect(linea).toEqual(["3 clientes te esperan", "1 visita hoy", "2 llamadas", "4 preguntas para ti"]);
+    expect(linea).toEqual(["3 clientes te esperan", "1 visita hoy", "2 recordatorios", "4 preguntas para ti"]);
     expect(linea[0]).toBe(contadoresDe(avisos).chats!.dice);
     expect(linea[1]).toBe(contadoresDe(avisos).agenda!.dice);
   });

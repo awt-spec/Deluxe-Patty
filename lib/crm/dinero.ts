@@ -16,10 +16,6 @@ export function comisionEstimada(precio: number, porcentaje: number | null | und
   return centavos((precio * (porcentaje ?? 5)) / 100);
 }
 
-/** Cómo se calcula, para mostrarlo al lado: "5%" o "un mes de renta". */
-export const reglaComision = (porcentaje: number | null | undefined, operacion?: string | null) =>
-  operacion === "alquiler" ? "un mes de renta" : `${porcentaje ?? 5}%`;
-
 /** Suma por moneda. */
 export function sumar(lista: { monto: number; moneda: Moneda }[]): Montos {
   const total: Montos = { USD: 0, CRC: 0 };

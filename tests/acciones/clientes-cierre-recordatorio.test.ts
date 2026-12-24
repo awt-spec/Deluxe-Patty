@@ -315,7 +315,8 @@ describe("la casa que le interesa y su oferta", () => {
 
   it("sin escribir cuánto no dice «ya estaba así»: lo gris del campo es lo que piden, no lo que ofreció", async () => {
     const m = montar();
-    for (const x of [{}, { casa: OTRA_CASA }]) expect(await oferta({ ...x, oferta: " ", oferta_moneda: "USD" })).toEqual({ ok: false, error: "Escribe cuánto ofreció.", campo: "oferta" });
+    const sinYConCasa: Record<string, string>[] = [{}, { casa: OTRA_CASA }];
+    for (const x of sinYConCasa) expect(await oferta({ ...x, oferta: " ", oferta_moneda: "USD" })).toEqual({ ok: false, error: "Escribe cuánto ofreció.", campo: "oferta" });
     expect(m.escrituras()).toEqual([]);
   });
   const OFRECIO = { etapa: "negociando", oferta_monto: 360_000, oferta_moneda: "USD", propiedad_interes_id: ID.casa };

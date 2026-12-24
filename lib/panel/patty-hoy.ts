@@ -2,7 +2,7 @@ import { cuantosSon, type AvisoPanel } from "./atencion-reglas";
 import { CHATS_QUE_ESPERAN } from "./revisar-reglas";
 import { contadoresDe, type Contadores } from "./secciones";
 
-// Lo de hoy en una línea, para abrir el chat con la asistente: "2 clientes te esperan · 1 visita hoy · 3 llamadas". La arma
+// Lo de hoy en una línea, para abrir el chat con la asistente: "2 clientes te esperan · 1 visita hoy · 3 recordatorios". La arma
 // el código con los mismos avisos de la campana y el Inicio y con los mismos números del menú (nunca dicen cosas distintas), y
 // cada parte lleva a su lugar. De esos avisos sale también quién espera, para cuando se lo preguntan.
 
@@ -48,7 +48,8 @@ export function lineaDeHoy(avisos: AvisoPanel[]): ParteDeHoy[] {
   // Una fila puede juntar varias (las de hace más de una semana).
   const porAnotar = de("visita_sin_resultado");
   const anotar = cuantosSon(porAnotar);
-  const llamadas = cuantosSon(de("seguimiento"));
+  // «Por llamar», a donde lleva, suma a los que se enfrían: decirles «llamadas» daría dos números para lo mismo.
+  const recordatorios = cuantosSon(de("seguimiento"));
   const dudas = de("duda")[0];
   const duenos = de("duenos")[0];
   return [
@@ -56,7 +57,7 @@ export function lineaDeHoy(avisos: AvisoPanel[]): ParteDeHoy[] {
     ...parte(noLlego, noLlego.length, cuantos(noLlego.length, "mensaje no llegó", "mensajes no llegaron"), "/panel/conversaciones", true),
     ...parte(de("visita_hoy", "visita_sin_confirmar"), n.agenda?.n ?? 0, n.agenda?.dice ?? "", "/panel/agenda?vista=dia"),
     ...parte(porAnotar, anotar, cuantos(anotar, "visita por anotar", "visitas por anotar"), porAnotar.find((a) => a.cuantos)?.href ?? "/panel/agenda?vista=lista&ver=sin_anotar"),
-    ...parte(de("seguimiento"), llamadas, cuantos(llamadas, "llamada", "llamadas"), "/panel/clientes?ver=atencion"),
+    ...parte(de("seguimiento"), recordatorios, cuantos(recordatorios, "recordatorio", "recordatorios"), "/panel/clientes?ver=atencion"),
     ...parte(de("anuncio"), n.anuncios?.n ?? 0, n.anuncios?.dice ?? "", "/panel/anuncios"),
     ...(dudas && n.cerebro ? [{ texto: n.cerebro.dice, href: dudas.href }] : []),
     ...(duenos && n.duenos ? [{ texto: cuantos(n.duenos.n, "dueño nuevo", "dueños nuevos"), href: duenos.href }] : []),

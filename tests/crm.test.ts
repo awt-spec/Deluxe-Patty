@@ -117,12 +117,10 @@ describe("zonas de una lista", () => {
 
 describe("dinero del CRM: monedas y comisión por operación", () => {
   it("en alquiler la comisión es un mes de renta; en venta, el porcentaje", async () => {
-    const { comisionEstimada, reglaComision } = await import("../lib/crm/dinero");
+    const { comisionEstimada } = await import("../lib/crm/dinero");
     expect(comisionEstimada(450_000, 5, "alquiler")).toBe(450_000);
     expect(comisionEstimada(1_250_000, 5, "venta")).toBe(62_500);
     expect(comisionEstimada(1_250_000, 5)).toBe(62_500);
-    expect(reglaComision(5, "alquiler")).toBe("un mes de renta");
-    expect(reglaComision(3.5, "venta")).toBe("3.5%");
   });
 
   it("dólares y colones nunca se suman entre sí", async () => {

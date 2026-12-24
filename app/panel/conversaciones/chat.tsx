@@ -258,7 +258,7 @@ export function ChatAbierto({
 
   return (
     <ContextoChat value={contexto}>
-      <div className="u-chat-abierto" onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()} onDrop={soltar}>
+      <div id="chat-abierto" tabIndex={-1} className="u-chat-abierto" onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()} onDrop={soltar}>
         <Cabecera
           chat={chat}
           asistente={asistente}

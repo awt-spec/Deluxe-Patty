@@ -32,6 +32,15 @@ const VACIO: Record<Exclude<FiltroChat, "todos">, { titulo: string; texto: strin
   cerrados: { titulo: "No has archivado ninguno", texto: "Los que archives quedan aquí, por si los necesitas." },
 };
 
+/** Con el teclado, entre la lista y la caja de escribir quedan todos los demás chats: esto los salta. */
+function IrAlChat() {
+  return (
+    <a href="#chat-abierto" className="u-saltar">
+      Ir al chat abierto
+    </a>
+  );
+}
+
 /** Mientras se abre el chat tocado: el servidor puede tardar un momento. */
 function Abriendo() {
   const { pending } = useLinkStatus();
@@ -111,6 +120,7 @@ function Renglon({
         </span>
         <Abriendo />
       </EnlaceRapido>
+      {actual && <IrAlChat />}
     </li>
   );
 }
@@ -256,6 +266,7 @@ export function ListaDeChats({
 
   return (
     <section className="u-chat-lista" data-sola={sola ? "si" : undefined} aria-label="Lista de chats">
+      {!sola && <IrAlChat />}
       <div className="u-chat-lista-cabeza">
         <div className="u-chat-lista-titulos">
           <Titulo className="u-chat-lista-titulo">Chats</Titulo>
