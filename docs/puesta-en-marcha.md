@@ -64,7 +64,6 @@ El webhook se configura en el paso 4, cuando la app ya tiene dirección.
    | `SOPORTE_WHATSAPP` | Tu número, por ejemplo `+5068…` |
    | `SOPORTE_PHONE_NUMBER_ID` | Phone number ID de la asistente (las alertas salen desde ese número) |
    | `COSTO_DIARIO_ALERTA_USD` | `3` (te avisa) |
-   | `COSTO_DIARIO_TOPE_USD` | `10` (la IA se detiene hasta mañana) |
    | `NEXT_PUBLIC_URL_APP` | `https://<dominio-de-la-app>` |
 
 4. Desplegar.
@@ -113,15 +112,15 @@ con casas, chats y visitas de prueba. Nada sale por WhatsApp y no se suben fotos
    Volver a correrlo deja la demo como nueva.
 3. En Vercel: `DEMO_CORREO` con el mismo valor y volver a desplegar. Sin esa variable el botón no aparece.
 
-Cualquiera con el enlace puede entrar a la demo: las respuestas de "Probar la asistente" y "Agregar casa"
-gastan Claude dentro del tope diario (`COSTO_DIARIO_TOPE_USD`).
+Cualquiera con el enlace puede entrar a la demo: las respuestas de Patty y de "Probarla" (en Cerebro de IA)
+gastan Claude dentro de los topes de `/admin` → IA y topes.
 
 ## 7. Búsqueda semanal de dueños (desde tu computadora)
 
 Encuentra24 está detrás de Cloudflare, que casi siempre frena a los servidores de GitHub Actions. Por eso
 la búsqueda se corre una vez por semana desde tu computadora, con Chrome visible y tu internet de casa.
 
-1. Zonas y rango de precios de Deluxe: en el panel, Más → Ajustes (zonas como en la dirección de
+1. Zonas y rango de precios de Deluxe: en el panel, Ajustes → Búsqueda de dueños (zonas como en la dirección de
    Encuentra24, por ejemplo `san-jose-provincia-escazu`).
 2. En `.env.local` (lo deja `scripts/montar-supabase.mts`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y
    además `ANTHROPIC_API_KEY` (Haiku confirma si cada anuncio es de un dueño). `WHATSAPP_ACCESS_TOKEN` es
@@ -129,7 +128,7 @@ la búsqueda se corre una vez por semana desde tu computadora, con Chrome visibl
 3. La primera vez: `npx playwright install chromium` (si no tienes Google Chrome; con Chrome usa ese).
 4. Cada semana: `npm run duenos`. Se abre Chrome; si Encuentra24 pide verificar que eres una persona,
    resuélvelo en la ventana y la búsqueda sigue sola. Al final dice cuántos dueños nuevos guardó; están en
-   el panel, en Más → Dueños directos. Las cookies quedan en `.perfil-encuentra24/` y las semanas
+   el panel, en Dueños directos. Las cookies quedan en `.perfil-encuentra24/` y las semanas
    siguientes casi nunca pide verificar.
 
 Para probar la lectura de una zona sin tocar datos: `npm run duenos:prueba -- <zona> [páginas]`. También
