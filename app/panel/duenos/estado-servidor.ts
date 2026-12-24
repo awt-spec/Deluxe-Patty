@@ -2,12 +2,11 @@ import "server-only";
 import { crearAlmacenExtension } from "@/lib/encuentra24/datos";
 import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { reportarFalla } from "@/lib/monitoreo/fallas";
+import { diasQuieto } from "@/lib/panel/duenos";
 import type { sesionConCorredor } from "@/lib/panel/sesion";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type Sesion = Pick<Awaited<ReturnType<typeof sesionConCorredor>>, "supabase" | "corredor">;
-
-const DIA = 24 * 60 * 60_000;
 
 /**
  * Lo que sabe el servidor de la extensión del corredor: si hay una conectada y cuándo buscó por última vez. Lo que no se pudo leer
@@ -15,6 +14,7 @@ const DIA = 24 * 60 * 60_000;
  */
 export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise<{
   conectada: boolean | undefined;
+  /** Por calendario, en la zona del corredor. */
   ultimaBusquedaDias: number | null | undefined;
   /** Fecha (ISO) de la última búsqueda terminada. */
   ultimaBusqueda: string | null | undefined;
@@ -22,6 +22,7 @@ export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise
   corredor: string;
   /** Nombre de la asistente (el que se ve en la barra sobre Encuentra24). */
   asistente: string;
+  zonaHoraria: string;
 }> {
   const demo = corredor.activo === false;
   // Si algo no se pudo leer, la pantalla sigue sin ese dato, pero la falla queda anotada y le llega a soporte.
@@ -42,13 +43,21 @@ export async function estadoDelServidor({ supabase, corredor }: Sesion): Promise
     try {
       const ultima = await crearAlmacenExtension(createAdminClient()).ultimaBusqueda(corredor.id);
       if (ultima) {
-        ultimaBusquedaDias = Math.max(0, Math.floor((Date.now() - ultima.getTime()) / DIA));
         ultimaBusqueda = ultima.toISOString();
+        ultimaBusquedaDias = diasQuieto(ultimaBusqueda, Date.now(), corredor.zona_horaria);
       }
     } catch (e) {
       anotar(e);
       ultimaBusquedaDias = ultimaBusqueda = undefined;
     }
   }
-  return { conectada, ultimaBusquedaDias, ultimaBusqueda, demo, corredor: corredor.nombre ?? "", asistente: corredor.nombre_asistente?.trim() || "Patty" };
+  return {
+    conectada,
+    ultimaBusquedaDias,
+    ultimaBusqueda,
+    demo,
+    corredor: corredor.nombre ?? "",
+    asistente: corredor.nombre_asistente?.trim() || "Patty",
+    zonaHoraria: corredor.zona_horaria,
+  };
 }

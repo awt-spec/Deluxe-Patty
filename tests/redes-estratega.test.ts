@@ -6,6 +6,7 @@ import type { Propiedad } from "@/lib/datos/tipos";
 import {
   KPIS,
   MAX_POST,
+  PARTES,
   calcularPauta,
   calendarioDe,
   campanasDe,
@@ -71,12 +72,21 @@ describe("Calculadora de la pauta", () => {
   it("lee el diario con coma o punto decimal y rechaza lo que no entiende", () => {
     expect(calcularPauta("12,50", 2)).toMatchObject({ ok: true, total: 25 });
     expect(calcularPauta("$ 10", "3")).toMatchObject({ ok: true, total: 30 });
+    // Como se dice: antes «20 dólares» contestaba «Escribe cuánto quieres gastar por día».
+    for (const dicho of ["20 dólares", "$20 al día", "USD 20 por día", "20 dolares cada dia"]) expect(calcularPauta(dicho, 2)).toMatchObject({ ok: true, diario: 20, total: 40 });
+    expect(calcularPauta("un dólar", 3).ok).toBe(false);
     expect(calcularPauta("diez", 3).ok).toBe(false);
     expect(calcularPauta(0, 3).ok).toBe(false);
     expect(calcularPauta(2000, 3).ok).toBe(false);
     expect(calcularPauta(10, 0).ok).toBe(false);
     expect(calcularPauta(10, 2.5).ok).toBe(false);
     expect(calcularPauta(10, 365).ok).toBe(false);
+  });
+
+  it("en colones no hace la cuenta como si fueran dólares", () => {
+    for (const dicho of ["₡500", "500 colones", "CRC 500", "un colón"]) {
+      expect(calcularPauta(dicho, 14)).toEqual({ ok: false, motivo: "Escríbelo en dólares: esta cuenta no se hace en colones." });
+    }
   });
 
   it("entiende los miles como se escriben en Costa Rica y los muestra igual", () => {
@@ -254,9 +264,16 @@ describe("Nada de cifras que no están en la ficha", () => {
     expect(md).toContain("Demostración");
     expect(md).toContain("$1.250.000");
     expect(md).toContain("## Calendario de 2 semanas");
-    expect(md).toContain("| Día | Formato | Tema | Gancho |");
+    expect(md).toContain("| Día | Formato | Tema | Primera frase |");
     expect(md).toContain("Presupuesto sugerido: USD $18 al día por 14 días (total USD $252)");
     for (const k of KPIS) expect(md).toContain(k.nombre);
+  });
+
+  it("habla en palabras de todos los días, sin la jerga del oficio", () => {
+    const md = estrategiaMarkdown(estrategiaDemo(casa), casa, presupuestoSugerido(casa));
+    expect(md.match(/posicionamiento|orgánic|métrica|creativo|impresiones|awareness|engagement|gancho|embudo|\bleads?\b/gi) ?? []).toEqual([]);
+    // Los nombres de Meta van solo entre paréntesis, para encontrar esa cifra allá.
+    expect(md.match(/.{0,15}(?:CTR|frecuencia).?/g)).toEqual(["(Meta le dice CTR)", "(Meta le dice frecuencia)"].map((x) => expect.stringContaining(x)));
   });
 
   it("el documento guardado se puede volver a leer: su calendario y sus partes", () => {
@@ -265,9 +282,12 @@ describe("Nada de cifras que no están en la ficha", () => {
     expect(calendarioDe(md)).toEqual(e.calendario.map((c) => ({ dia: c.dia, formato: c.formato, tema: c.tema, gancho: c.gancho })));
     const partes = seccionesDe(md);
     expect(partes.map((p) => p.titulo)).toEqual([
-      "", "Posicionamiento", "Comprador ideal", "Lo que vende esta casa", "Calendario de 2 semanas", "Plan pagado", "Plan orgánico", "Métricas a mirar", "Siguientes pasos", "Por confirmar antes de usarlo",
+      "", "La idea principal", "A quién le va a interesar", "Sus puntos fuertes", "Calendario de 2 semanas", "Con publicidad pagada", "Sin pagar", "Qué mirar cada semana", "Siguientes pasos", "Por confirmar antes de usarlo",
     ]);
     expect(partes[1].cuerpo).toBe(e.posicionamiento);
+    // Uno guardado hace días trae los títulos de antes: cada parte cae en su lugar.
+    const viejo = ["Posicionamiento", "Comprador ideal", "Lo que vende esta casa", "Plan pagado", "Plan orgánico", "Métricas a mirar"].map((t) => `## ${t}\n\n- x`).join("\n\n");
+    expect(seccionesDe(viejo).map((x) => x.titulo)).toEqual([PARTES.idea, PARTES.quien, PARTES.puntos, PARTES.pagado, PARTES.gratis, PARTES.mirar]);
     expect(calendarioDe("## Otra cosa\n\n| 1 | Reel | x | y |")).toEqual([]);
     expect(calendarioDe("## Calendario de 2 semanas\n\n| Día | Formato |\n| --- | --- |\n| 40 | Reel | x | y |\n| 2 | Podcast | x | y |\n| 3 | Post | Solo tema | — |")).toEqual([{ dia: 3, formato: "post", tema: "Solo tema", gancho: "" }]);
   });
@@ -313,6 +333,8 @@ describe("Demo y entradas", () => {
   it("nota si el texto ya trae el precio, escrito como sea", () => {
     expect(postDemo("Casa en Escazú, $1.250.000", casa, contacto).fuerte).toContain("Trae el precio.");
     expect(postDemo("Casa en Escazú", casa, contacto).fuerte).not.toContain("Trae el precio.");
+    // Traía otro y se cambió por el de la ficha: eso no es algo que «ya funciona».
+    expect(postDemo("Casa en Escazú, $1.250.000", casa, contacto, "Casa en Escazú, $900.000").fuerte).not.toContain("Trae el precio.");
   });
 
   it("limpia el texto pegado", () => {

@@ -17,6 +17,7 @@ import {
   porQueLlamar,
   posiblesRepetidos,
   porPartes,
+  razonesEnFrase,
   sinPartirHora,
   totalesActivos,
   totalesCerrados,
@@ -363,6 +364,13 @@ describe("la ronda de llamadas", () => {
       ["Contéstale", "hace 2 h"],
       ["Llamarlo por la oferta", "atrasado 4 días"],
     ]);
+  });
+});
+
+describe("por qué está tibio", () => {
+  it("las razones siguen la frase, sin una mayúscula en medio", () => {
+    expect(razonesEnFrase({ razones: ["Tiene visita", "Escribió ayer"] })).toBe("tiene visita, escribió ayer");
+    expect(razonesEnFrase({ razones: [] })).toBe("");
   });
 });
 

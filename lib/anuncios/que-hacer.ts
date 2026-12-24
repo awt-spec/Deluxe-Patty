@@ -17,6 +17,15 @@ export interface PendienteAnuncio {
   href: string | null;
 }
 
+/**
+ * Lo que está pendiente —lo mismo que cuentan el menú, la campana e Inicio (lib/panel/atencion.ts)— y, aparte, las casas que podrían
+ * tener anuncio: eso es una sugerencia.
+ */
+export const repartirQueHacer = (lista: PendienteAnuncio[]) => ({
+  pendientes: lista.filter((x) => x.tipo !== "sin_anuncio"),
+  sinAnuncio: lista.filter((x) => x.tipo === "sin_anuncio"),
+});
+
 /** Si una casa tiene varios anuncios, el que importa: el publicado o por publicar, después el vencido y al final el pausado. */
 const PESO: Record<RendimientoAnuncio["estado"], number> = { activo: 2, borrador: 2, vencido: 1, pausado: 0, eliminado: -1 };
 const importaMas = (b: RendimientoAnuncio, a: RendimientoAnuncio) => (PESO[b.estado] - PESO[a.estado] || (b.vence_en ?? "").localeCompare(a.vence_en ?? "")) > 0;

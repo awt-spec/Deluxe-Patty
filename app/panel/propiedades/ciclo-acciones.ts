@@ -27,6 +27,7 @@ import { casaCompleta } from "@/lib/panel/casas-datos";
 import { ETIQUETA_ESTADO, leerPrecioCasa } from "@/lib/panel/formularios";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
+import { enPalabras, esencialesQueFaltan } from "@/lib/propiedades/datos-casa";
 import { esCodigoDelSitio, mandaElSitio, motivoDatosDelSitio } from "@/lib/sitio/casa-del-sitio";
 import { estadoEnElSitio } from "@/lib/sitio/estado-portal";
 import { reponerCiclo } from "./ciclo-deshacer";
@@ -163,12 +164,13 @@ export async function venderCasa(f: FormData): Promise<Resultado> {
         venta ? venta.plan.aviso : `La casa quedó como ${quedaComo}${quien === "corredor" ? ", por otro corredor" : ""}.`,
         leido && "sinAnotar" in leido && `${alquiler ? "El alquiler no quedó anotado" : "La venta no quedó anotada"}. ${leido.sinAnotar}`,
         venta?.persona.frase,
-        venta?.persona.cliente?.seguimiento_fecha && venta.plan.cambios.seguimiento_fecha === null && "Quité su recordatorio.",
-        alla(c),
+        venta?.persona.cliente?.seguimiento_fecha && venta.plan.cambios.seguimiento_fecha === null && `Quité el recordatorio de ${nombreCliente(venta.persona.cliente)}.`,
         avisoDeVisitas({ canceladas, fallaron, quedan: cancelar ? [] : visitas, suyas }),
-        avisoDelAnuncio(c.casa.anuncio.situacion, anuncio),
         recordatorios ? avisoDeRecordatorios(recordatorios) : "No pude ponerles el recordatorio: hazlo en la ficha de cada uno.",
         !marcada && quien === "corredor" && "No pude guardar que la cerró otro corredor: te voy a seguir pidiendo la venta.",
+        // Al final, lo que le queda por hacer a ella fuera del panel.
+        alla(c),
+        avisoDelAnuncio(c.casa.anuncio.situacion, anuncio),
       ),
     );
   });
@@ -227,7 +229,16 @@ async function volverAOfrecer(c: CasoCasa, ...frases: (string | false)[]): Promi
   await ponerMarca(c, marca, null);
   await soltarReserva(c);
   const negocia = c.detalle.interesados.find((x) => x.id === c.casa.reserva?.clienteId && x.etapa === "negociando");
-  return listo(c, juntar("Listo, la casa vuelve a estar en oferta.", negocia && `${negocia.nombre} sigue en Negociando: cámbiale la etapa si ya no va.`, ...frases));
+  const faltan = esencialesQueFaltan(c.detalle.ficha);
+  return listo(
+    c,
+    juntar(
+      "Listo, la casa vuelve a estar en oferta.",
+      faltan.length > 0 && `Le falta ${enPalabras(faltan)}: a los clientes se les dice que lo confirmas tú.`,
+      negocia && `${negocia.nombre} sigue en Negociando: cámbiale la etapa si ya no va.`,
+      ...frases,
+    ),
+  );
 }
 
 const YA_EN_OFERTA = "La casa ya estaba en oferta.";

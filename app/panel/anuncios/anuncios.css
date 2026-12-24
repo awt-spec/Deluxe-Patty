@@ -74,6 +74,10 @@
 .u-lista > .u-anuncios-tarea:first-child {
   border-top: 0;
 }
+/* Las casas sin anuncio, al final de «Qué hacer hoy» y aparte de lo pendiente. */
+.u-anuncios-sin {
+  border-top: 1px solid var(--u-borde);
+}
 .u-anuncios-tarea > .u-fila-texto,
 .u-anuncios-tabla .u-fila-texto {
   grid-template-columns: minmax(0, 1fr);

@@ -303,12 +303,14 @@ const redondear = (n: number) => (n >= 10_000 ? Math.round(n / 1000) * 1000 : n 
 /** Lo que escribió por día, leído como todo el dinero del panel: "12,50" es doce y medio y "1.000" es mil. NaN si no se entiende. */
 function leerDiario(x: unknown): number {
   if (typeof x === "number") return x;
-  const n = leerCifra(String(x ?? ""));
+  // También como se dice: «20 dólares», «$20 al día».
+  const n = leerCifra(String(x ?? "").replace(/d[oó]lar(?:es)?|(?:al|por|cada) d[ií]a/gi, ""));
   return typeof n === "number" ? n : NaN;
 }
 
 /** La calculadora: diario × días = total, con alcance e impresiones como rangos estimados (nunca como promesa). */
 export function calcularPauta(diarioCrudo: unknown, diasCrudo: unknown): Calculo {
+  if (/[₡¢]|CRC|col[oó]n/i.test(String(diarioCrudo ?? ""))) return { ok: false, motivo: "Escríbelo en dólares: esta cuenta no se hace en colones." };
   const diario = leerDiario(diarioCrudo);
   const dias = Number(diasCrudo);
   if (!Number.isFinite(diario) || diario < 1) return { ok: false, motivo: "Escribe cuánto quieres gastar por día, desde USD $1." };
@@ -489,17 +491,41 @@ export function revisarEstrategia(crudo: EstrategiaCruda, permitidas: Set<string
   return { estrategia, quitadas };
 }
 
-/** Métricas a mirar: referencias del código para bienes raíces en Costa Rica (nunca del modelo). */
+/**
+ * Qué mirar cada semana: referencias del código para bienes raíces en Costa Rica (nunca del modelo). En palabras de todos los días,
+ * con el nombre que le pone Meta donde hay que buscarlo allá.
+ */
 export const KPIS: { nombre: string; referencia: string }[] = [
-  { nombre: "Mensajes a WhatsApp por semana", referencia: "La métrica que manda: cuántas personas escribieron por esta casa." },
-  { nombre: "Costo por mensaje (pauta)", referencia: `Aceptable entre ${usd(COSTO_MENSAJE_USD.min)} y ${usd(COSTO_MENSAJE_USD.max)}; si sube, cambia el creativo o el público.` },
-  { nombre: "Clics sobre impresiones (CTR)", referencia: "Arriba de 1 % es bueno; debajo de 0,5 % el anuncio no detiene a nadie." },
-  { nombre: "Frecuencia", referencia: "Si pasa de 3 en una semana, la gente se cansa: cambia la foto o el gancho." },
-  { nombre: "Guardados y compartidos", referencia: "En reels y carruseles valen más que los «me gusta»: dicen qué pieza impulsar." },
-  { nombre: "Visitas agendadas desde redes", referencia: "Cuántos mensajes terminan en visita privada: el filtro de calidad del público." },
+  { nombre: "Mensajes a WhatsApp por semana", referencia: "Es lo que manda: cuántas personas escribieron por esta propiedad." },
+  { nombre: "Cuánto cuesta cada mensaje, si pagas pauta", referencia: `Va bien entre ${usd(COSTO_MENSAJE_USD.min)} y ${usd(COSTO_MENSAJE_USD.max)}. Si sube, cambia la foto, el texto o el público.` },
+  { nombre: "De cada 100 veces que sale, cuántas la tocan (Meta le dice CTR)", referencia: "Más de 1 % es bueno. Con menos de 0,5 % el anuncio no detiene a nadie." },
+  { nombre: "Cuántas veces la ve la misma persona (Meta le dice frecuencia)", referencia: "Si pasa de 3 en una semana, la gente se cansa: cambia la foto o la primera frase." },
+  { nombre: "Guardados y compartidos", referencia: "En reels y carruseles valen más que los «me gusta»: dicen qué publicación impulsar." },
+  { nombre: "Visitas que salieron de redes", referencia: "Cuántos mensajes terminan en visita: dice si le está llegando a la gente correcta." },
 ];
 
 const CALENDARIO = "Calendario de 2 semanas";
+/** Los títulos de las partes del documento: por ellos lo vuelve a leer la pantalla. */
+export const PARTES = {
+  idea: "La idea principal",
+  quien: "A quién le va a interesar",
+  puntos: "Sus puntos fuertes",
+  calendario: CALENDARIO,
+  pagado: "Con publicidad pagada",
+  gratis: "Sin pagar",
+  mirar: "Qué mirar cada semana",
+  pasos: "Siguientes pasos",
+  confirmar: "Por confirmar antes de usarlo",
+} as const;
+/** Como se llamaban antes: los planes ya guardados en el navegador los traen así. */
+const DE_ANTES: Record<string, string> = {
+  Posicionamiento: PARTES.idea,
+  "Comprador ideal": PARTES.quien,
+  "Lo que vende esta casa": PARTES.puntos,
+  "Plan pagado": PARTES.pagado,
+  "Plan orgánico": PARTES.gratis,
+  "Métricas a mirar": PARTES.mirar,
+};
 const fila = (celdas: string[]) => `| ${celdas.map((c) => c.replace(/\|/g, "/").replace(/\n/g, " ")).join(" | ")} |`;
 const vinetas = (l: string[]) => l.map((x) => `- ${x}`).join("\n");
 
@@ -513,15 +539,15 @@ export function estrategiaMarkdown(e: Estrategia, casa: CasaEstratega, presupues
   const partes: string[] = [];
   if (demo) partes.push("> Demostración: este plan lo arma el código con los datos de la casa, sin IA de verdad.");
   partes.push(`**${casa.titulo}** (código ${casa.codigo})\n\n${datos}`);
-  if (e.posicionamiento) partes.push(`## Posicionamiento\n\n${e.posicionamiento}`);
-  if (e.compradorIdeal) partes.push(`## Comprador ideal\n\n${e.compradorIdeal}`);
-  if (e.puntosClave.length) partes.push(`## Lo que vende esta casa\n\n${vinetas(e.puntosClave)}`);
+  if (e.posicionamiento) partes.push(`## ${PARTES.idea}\n\n${e.posicionamiento}`);
+  if (e.compradorIdeal) partes.push(`## ${PARTES.quien}\n\n${e.compradorIdeal}`);
+  if (e.puntosClave.length) partes.push(`## ${PARTES.puntos}\n\n${vinetas(e.puntosClave)}`);
   if (e.calendario.length) {
     partes.push(
       [
         `## ${CALENDARIO}`,
         "",
-        fila(["Día", "Formato", "Tema", "Gancho"]),
+        fila(["Día", "Formato", "Tema", "Primera frase"]),
         fila(["---", "---", "---", "---"]),
         ...e.calendario.map((c) => fila([String(c.dia), NOMBRE_FORMATO[c.formato], c.tema, c.gancho || "—"])),
       ].join("\n"),
@@ -533,21 +559,21 @@ export function estrategiaMarkdown(e: Estrategia, casa: CasaEstratega, presupues
       : null,
     ...e.planPagado,
   ].filter((x): x is string => !!x);
-  partes.push(`## Plan pagado\n\n${vinetas(pagado)}`);
-  if (e.planOrganico.length) partes.push(`## Plan orgánico\n\n${vinetas(e.planOrganico)}`);
+  partes.push(`## ${PARTES.pagado}\n\n${vinetas(pagado)}`);
+  if (e.planOrganico.length) partes.push(`## ${PARTES.gratis}\n\n${vinetas(e.planOrganico)}`);
   partes.push(
     [
-      "## Métricas a mirar",
+      `## ${PARTES.mirar}`,
       "",
-      fila(["Métrica", "Referencia"]),
+      fila(["Qué mirar", "Cuándo va bien"]),
       fila(["---", "---"]),
       ...KPIS.map((k) => fila([k.nombre, k.referencia])),
       "",
       "Referencias generales del mercado en Costa Rica: estimaciones, no promesas.",
     ].join("\n"),
   );
-  if (e.siguientesPasos.length) partes.push(`## Siguientes pasos\n\n${vinetas(e.siguientesPasos)}`);
-  if (e.porConfirmar.length) partes.push(`## Por confirmar antes de usarlo\n\nNo están en la ficha: confírmalos antes de publicarlos.\n\n${vinetas(e.porConfirmar)}`);
+  if (e.siguientesPasos.length) partes.push(`## ${PARTES.pasos}\n\n${vinetas(e.siguientesPasos)}`);
+  if (e.porConfirmar.length) partes.push(`## ${PARTES.confirmar}\n\nNo están en la ficha: confírmalos antes de publicarlos.\n\n${vinetas(e.porConfirmar)}`);
   return partes.join("\n\n");
 }
 
@@ -558,7 +584,7 @@ export function seccionesDe(markdown: string): { titulo: string; cuerpo: string 
     .map((parte, i) => {
       if (i === 0) return { titulo: "", cuerpo: parte.trim() };
       const [titulo, ...resto] = parte.split("\n");
-      return { titulo: titulo.trim(), cuerpo: resto.join("\n").trim() };
+      return { titulo: DE_ANTES[titulo.trim()] ?? titulo.trim(), cuerpo: resto.join("\n").trim() };
     })
     .filter((p) => p.titulo || p.cuerpo);
 }

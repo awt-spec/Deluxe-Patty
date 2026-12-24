@@ -25,7 +25,7 @@ export async function SeccionAsistente({ sesion: { supabase, corredor }, datos, 
         </Tarjeta>
       </Columna>
       <Columna>
-        <Tarjeta titulo="Lo que te pasa a ti" apoyo={`${asistente} no contesta estos temas: te avisa y el chat queda para ti.`} id="reglas">
+        <Tarjeta titulo="Temas que te pasa a ti" apoyo={`${asistente} no contesta estos temas: te avisa y el chat queda para ti.`} id="reglas">
           <FormularioTemas temas={temas} asistente={asistente} />
         </Tarjeta>
         <Tarjeta titulo="Su nombre">

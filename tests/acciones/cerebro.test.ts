@@ -10,6 +10,8 @@ vi.mock("next/cache", () => import("./mocks/cache"));
 vi.mock("@/lib/panel/sesion", () => import("./mocks/sesion"));
 
 const acciones = await import("@/app/panel/cerebro/acciones");
+// La zona de una casa se contesta con la misma acción de Mis casas: también se deshace desde aquí.
+const { confirmarDondeQueda, deshacerDondeQueda } = await import("@/app/panel/propiedades/(lista)/acciones");
 
 const corredor = { id: ID.deluxe, activo: true, nombre: "Deluxe", nombre_asistente: "Patty" };
 const DUDA_PROPIA = "80000000-0000-4000-8000-000000000001";
@@ -168,15 +170,19 @@ describe("¿Dónde queda esta casa?", () => {
     t.conocimiento!.push({ id: PREGUNTA, corredor_id: ID.deluxe, tema: "Ubicación DP-000001: ¿dónde queda «Villa»? El sitio dice «nada».", respuesta: null, estado: "pendiente", updated_at: ANTES });
   });
 
-  it("guarda la zona en la casa y la pregunta queda contestada", async () => {
-    expect(await acciones.confirmarZona(formulario({ casa: ID.casa, zona: "escazu" }))).toMatchObject({ ok: true });
+  it("guarda la zona en la casa y la pregunta queda contestada; con «Deshacer», vuelve a estar entre las preguntas", async () => {
+    const r = await confirmarDondeQueda(formulario({ casa: ID.casa, zona: "escazu" }));
+    expect(r).toMatchObject({ ok: true });
     expect(estado.sesion!.supabase.tablas.propiedades![0]).toMatchObject({ zona: "Escazú" });
     expect(fila(PREGUNTA)).toMatchObject({ respuesta: "Escazú", estado: "activo" });
+    expect(await deshacerDondeQueda(formulario((r as { deshacer: Record<string, string> }).deshacer))).toMatchObject({ ok: true });
+    expect(estado.sesion!.supabase.tablas.propiedades![0]).toMatchObject({ zona: null });
+    expect(fila(PREGUNTA)).toMatchObject({ respuesta: null, estado: "pendiente" });
   });
 
   it("con la casa de otro corredor, o sin zona, no escribe nada", async () => {
-    expect(await acciones.confirmarZona(formulario({ casa: ID.casaAjena, zona: "Escazú" }))).toMatchObject({ ok: false });
-    expect(await acciones.confirmarZona(formulario({ casa: ID.casa, zona: " " }))).toEqual({ ok: false, error: "Elige la zona.", campo: "zona" });
+    expect(await confirmarDondeQueda(formulario({ casa: ID.casaAjena, zona: "Escazú" }))).toMatchObject({ ok: false });
+    expect(await confirmarDondeQueda(formulario({ casa: ID.casa, zona: " " }))).toEqual({ ok: false, error: "Elige la zona.", campo: "zona" });
     expect(escrituras()).toEqual([]);
   });
 

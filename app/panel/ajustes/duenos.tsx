@@ -65,9 +65,9 @@ export async function SeccionDuenos({ sesion: { supabase, corredor }, datos, aho
           ) : (
             <Datos columnas={2}>
               <Dato nombre="Última búsqueda">
-                {textoUltimaBusqueda(extension.ultimaBusqueda, ahora.getTime())}
+                {textoUltimaBusqueda(extension.ultimaBusqueda, ahora.getTime(), extension.zonaHoraria)}
               </Dato>
-              <Dato nombre="La próxima">{textoProximaBusqueda({ ultima: extension.ultimaBusqueda, ahora: ahora.getTime(), conectada: extension.conectada, semanal: null })}</Dato>
+              <Dato nombre="La próxima">{textoProximaBusqueda({ ultima: extension.ultimaBusqueda, ahora: ahora.getTime(), conectada: extension.conectada, semanal: null, zona: extension.zonaHoraria })}</Dato>
               {extension.ultimaBusqueda && !sinLeads && <Dato nombre="Trajo">{trajo === 1 ? "1 dueño nuevo" : `${trajo || "Ningún"} ${trajo ? "dueños nuevos" : "dueño nuevo"}`}</Dato>}
             </Datos>
           )}

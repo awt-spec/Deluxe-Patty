@@ -67,7 +67,8 @@ export function Encabezado() {
           </p>
         </div>
         <div className="u-casa-acciones u-solo-pc">
-          <Principal />
+          {/* El informe ya está a la vista en la tarjeta «Dueño», que dice qué es. */}
+          {!f.anotada && <Principal />}
           {casa.estado === "activa" && <Promocionar />}
           <MenuMas />
         </div>
@@ -166,7 +167,7 @@ function Principal({ corto = false }: { corto?: boolean }) {
         Volver a ofrecerla
       </button>
     );
-  if (casa.estado !== "reservada" && (casa.cierre || casa.cerroOtro))
+  if (f.anotada)
     return (
       <button type="button" className="u-boton" onClick={() => abrir("informe")}>
         <IconoDocumento tamano={18} />

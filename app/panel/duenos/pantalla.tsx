@@ -112,6 +112,9 @@ export function PantallaDuenos({
             apoyo={["Casas de otros que podrías representar", cifras.porEscribir > 0 && `${cifras.porEscribir} por escribirles`].filter(Boolean).join(" · ")}
             acciones={
               <>
+                <span className="u-solo-pc">
+                  <BotonBuscador />
+                </span>
                 <Menu boton="Más" etiqueta="Más de dueños directos">
                   <OpcionMenu href={`${RUTA}/corredores`} Icono={IconoPersonas} detalle="Sus anuncios no salen en la búsqueda">
                     Corredores conocidos
@@ -125,9 +128,6 @@ export function PantallaDuenos({
                     Ver descartados
                   </OpcionMenu>
                 </Menu>
-                <span className="u-solo-pc">
-                  <BotonBuscador />
-                </span>
               </>
             }
           />

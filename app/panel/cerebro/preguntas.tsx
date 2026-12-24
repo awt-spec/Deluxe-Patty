@@ -8,7 +8,7 @@ import { CampoArea } from "../ui/campos";
 import { CampoElegir } from "../ui/elegir";
 import { Formulario } from "../ui/formulario";
 import { Enlace } from "../ui/piezas";
-import { confirmarZona } from "./acciones";
+import { confirmarDondeQueda, deshacerDondeQueda } from "../propiedades/(lista)/acciones";
 import { BotonQuitar, FormularioDeSaber } from "./formulario";
 
 // Lo que no supo contestar: la pregunta, cuántas veces, quién y desde cuándo. Se contestan ahí mismo, de una en una: al guardar se
@@ -139,14 +139,14 @@ function ElegirZona({ pregunta, zona, zonas, alListo }: { pregunta: PreguntaVist
     <div className="u-cerebro-contestar">
       <p className="u-suave">El sitio dice «{zona.sitio}». Con la zona clara calcula bien el traslado de las visitas.</p>
       {zona.opciones.length > 0 && (
-        <Formulario accion={confirmarZona} alListo={alListo} className="u-cerebro-botones" etiqueta="Zonas probables">
+        <Formulario accion={confirmarDondeQueda} alDeshacer={deshacerDondeQueda} alListo={alListo} className="u-cerebro-botones" etiqueta="Zonas probables">
           <input type="hidden" name="casa" value={zona.casa} />
           {zona.opciones.map((o) => (
             <BotonEnviar key={o} name="zona" value={o} texto={o} pendiente="Guardando…" tipo="suave" ariaLabel={`Queda en ${o}`} />
           ))}
         </Formulario>
       )}
-      <Formulario accion={confirmarZona} alListo={alListo} className="u-cerebro-zona" etiqueta="Elegir la zona">
+      <Formulario accion={confirmarDondeQueda} alDeshacer={deshacerDondeQueda} alListo={alListo} className="u-cerebro-zona" etiqueta="Elegir la zona">
         <input type="hidden" name="casa" value={zona.casa} />
         <CampoElegir
           nombre="zona"

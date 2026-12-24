@@ -151,7 +151,7 @@ describe("cómo se cuentan las visitas", () => {
   });
   it("las que siguen en pie y la de quien compra", () => {
     expect(avisoDeVisitas({ ...nada, quedan: [ana, luis] })).toBe("Siguen en la agenda 2 visitas a esta casa: Ana Mora y Luis Solano.");
-    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana] })).toBe("Sigue en la agenda la visita de Luis Solano. La de Ana Mora, que se queda con la casa, no la toqué.");
+    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana] })).toBe("Sigue en la agenda la visita de Luis Solano. La de Ana Mora sigue.");
     expect(avisoDeVisitas({ ...nada, suyas: [ana] })).toBe("La visita de Ana Mora sigue en la agenda.");
     expect(avisoDeVisitas({ ...nada, fallaron: [ana] })).toBe("No pude cancelar la visita de Ana Mora: revísala en la agenda.");
     expect(avisoDeVisitas(nada)).toBe("");
@@ -170,7 +170,7 @@ describe("cómo se cuentan las visitas", () => {
     expect(avisoDeVisitas({ ...nada, fallaron: [ana, otraDeAna] })).toBe("No pude cancelar las 2 visitas de Ana Mora: revísalas en la agenda.");
     expect(avisoDeVisitas({ ...nada, quedan: [ana, otraDeAna] })).toBe("Siguen en la agenda las 2 visitas de Ana Mora.");
     expect(avisoDeVisitas({ ...nada, quedan: [ana, otraDeAna, luis] })).toBe("Siguen en la agenda 3 visitas a esta casa: Ana Mora y Luis Solano.");
-    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana, otraDeAna] })).toBe("Sigue en la agenda la visita de Luis Solano. Las de Ana Mora, que se queda con la casa, no las toqué.");
+    expect(avisoDeVisitas({ ...nada, quedan: [luis], suyas: [ana, otraDeAna] })).toBe("Sigue en la agenda la visita de Luis Solano. Las de Ana Mora siguen.");
     expect(avisoDeVisitas({ ...nada, suyas: [ana, otraDeAna] })).toBe("Las 2 visitas de Ana Mora siguen en la agenda.");
   });
   it("dos que se llaman igual son dos personas", () => {
@@ -187,9 +187,10 @@ describe("cómo se cuentan las visitas", () => {
 });
 
 describe("los recordatorios para ofrecerles otra", () => {
-  it("dice a quiénes y quiénes ya tenían uno", () => {
+  it("dice a quiénes y, si nadie quedó con uno nuevo, quiénes ya tenían", () => {
     expect(avisoDeRecordatorios({ puestos: ["Ana Mora"], yaTenian: [] })).toBe("Mañana te recuerdo ofrecerle otra casa a Ana Mora.");
-    expect(avisoDeRecordatorios({ puestos: ["Ana", "Luis"], yaTenian: ["Eva"] })).toBe("Mañana te recuerdo ofrecerles otra casa a Ana y Luis. Eva ya tenía un recordatorio y sigue igual.");
+    // Al vender el aviso ya dice bastante: quien ya tenía uno solo se nombra si no se puso ninguno.
+    expect(avisoDeRecordatorios({ puestos: ["Ana", "Luis"], yaTenian: ["Eva"] })).toBe("Mañana te recuerdo ofrecerles otra casa a Ana y Luis.");
     expect(avisoDeRecordatorios({ puestos: [], yaTenian: ["Eva", "Iris"] })).toBe("Eva e Iris ya tenían un recordatorio y sigue igual.");
     expect(avisoDeRecordatorios({ puestos: ["Ana", "Luis", "Eva", "Sofía", "Marta"], yaTenian: [] })).toBe("Mañana te recuerdo ofrecerles otra casa a Ana, Luis, Eva y 2 más.");
     expect(avisoDeRecordatorios({ puestos: [], yaTenian: [] })).toBe("");

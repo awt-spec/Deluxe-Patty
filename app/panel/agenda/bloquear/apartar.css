@@ -88,6 +88,9 @@
   align-items: center;
   gap: 8px 14px;
 }
+.u-horario-enviar > .u-nota {
+  flex: 1 1 100%;
+}
 .u-horario-enviar > .u-boton {
   padding-block: 8px;
   white-space: normal;

@@ -12,7 +12,11 @@ describe("a qué sección pertenece cada pantalla", () => {
       ["/panel/revisar", "chats"],
       ["/panel/agenda/visita/1?avisar=1", "agenda"],
       ["/panel/clientes/nuevo", "clientes"],
-      ["/panel/propiedades/1/redes/subir", "casas"],
+      ["/panel/propiedades/1", "casas"],
+      ["/panel/propiedades/1/fotos", "casas"],
+      // El material de una casa para Instagram y Facebook: sus migas dicen «Redes sociales › Casa…».
+      ["/panel/propiedades/1/redes?ver=video", "redes"],
+      ["/panel/propiedades/1/redes/subir", "redes"],
       ["/panel/redes", "redes"],
       ["/panel/anuncios/1/publicar", "anuncios"],
       ["/panel/probar", "cerebro"],
@@ -49,7 +53,24 @@ describe("volver a donde se estaba", () => {
   it("no vuelve a un formulario que ya se envió", () => {
     expect(destinoDeVolver(pila("/panel/agenda/nueva?cliente=1", "/panel/agenda/visita/2"), { href: "/panel/agenda", texto: "Agenda" })).toEqual({ href: "/panel/agenda", texto: "Agenda" });
     expect(nombreParaVolver("/panel/propiedades/nueva")).toBeNull();
-    expect(nombreParaVolver("/panel/propiedades/8a/redes")).toBe("La casa");
+  });
+  it("de la ficha de una casa a su material para redes, y al revés", () => {
+    const p = pila("/panel/redes", "/panel/propiedades/8a/redes?ver=video", "/panel/propiedades/8a");
+    expect(destinoDeVolver(p, { href: "/panel/propiedades", texto: "Mis casas" })).toEqual({ href: "/panel/propiedades/8a/redes?ver=video", texto: "Las redes de la casa" });
+    expect(nombreParaVolver("/panel/propiedades/8a/redes/subir")).toBe("Las redes de la casa");
+    expect(nombreParaVolver("/panel/propiedades/8a")).toBe("La casa");
+  });
+  it.each([
+    ["/panel/agenda/horario", "Mi horario"],
+    ["/panel/agenda/calendario", "Mi calendario"],
+    ["/panel/propiedades/comparar?casas=a,b", "La comparación"],
+    ["/panel/duenos/corredores", "Corredores conocidos"],
+    ["/panel/duenos/extension", "La extensión"],
+    ["/panel/empezar/sola", "Contestar sola"],
+    ["/panel/probar", "La prueba"],
+    ["/panel/patty", "La asistente"],
+  ])("«volver» dice a dónde lleva de verdad: %s", (ruta, nombre) => {
+    expect(nombreParaVolver(ruta)).toBe(nombre);
   });
   it("la pila no crece sin fin", () => {
     let p: string[] = [];

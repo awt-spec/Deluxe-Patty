@@ -66,7 +66,8 @@ const POR_CLASE = {
   },
 } as const;
 
-export function postDemo(caption: string, casa: CasaEstratega | null, contacto: Contacto): ResultadoPost {
+/** `escrito`: lo que pegó el corredor, si `caption` ya trae corregido lo que no cuadraba con la ficha. */
+export function postDemo(caption: string, casa: CasaEstratega | null, contacto: Contacto, escrito = caption): ResultadoPost {
   const tieneCta = /whats|wa\.me|escr[ií]b/i.test(caption);
   const precio = casa ? precioCasa(casa) : null;
   const datos = casa ? [precio, ...datosCortos(casa)].filter(Boolean).join(" · ") : "";
@@ -92,7 +93,7 @@ export function postDemo(caption: string, casa: CasaEstratega | null, contacto: 
   return {
     fuerte: [
       caption.length > 40 ? "Ya cuenta de qué propiedad se trata." : "Es corto y directo.",
-      ...(casa?.precio && traeCifra(caption, Number(casa.precio)) ? ["Trae el precio."] : []),
+      ...(casa?.precio && traeCifra(escrito, Number(casa.precio)) ? ["Trae el precio."] : []),
     ],
     mejorar: [
       "Abre con un gancho en la primera línea, lo que se ve antes de «más»: cómo es estar ahí, no «hermosa propiedad».",

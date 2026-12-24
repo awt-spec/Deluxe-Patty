@@ -84,16 +84,8 @@ export function pantallas(asistente: string): Entrada[] {
   ];
 }
 
-// ---- Lo último que se abrió: sale al abrir el buscador, antes de escribir. En el navegador se guardan las direcciones, nunca los nombres.
-
-const FICHA = /^\/panel\/(clientes|propiedades|agenda\/visita)\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const MAX_FICHAS = 8;
 export const FICHAS_A_LA_VISTA = 4;
-
-export const fichasGuardadas = (v: unknown): string[] | null => (Array.isArray(v) && v.length <= MAX_FICHAS && v.every((x) => typeof x === "string" && FICHA.test(x)) ? v : null);
-/** Con la que se acaba de abrir de primera. Las listas y los formularios no cuentan. */
-export const sumarFicha = (antes: string[], ruta: string): string[] => (FICHA.test(ruta) ? [ruta, ...antes.filter((r) => r !== ruta)].slice(0, MAX_FICHAS) : antes);
-/** Como salen en el buscador, sin la que se está viendo ni las que ya no están. */
+/** Las últimas que se abrieron (`ultimas-fichas.ts`) como salen en el buscador, sin la que se está viendo ni las que ya no están. */
 export function ultimasFichas(fichas: string[], indice: Entrada[], aqui: string): Entrada[] {
   const de = new Map(indice.map((e) => [e.href, e]));
   return fichas.flatMap((r) => (r === aqui ? [] : (de.get(r) ?? []))).slice(0, FICHAS_A_LA_VISTA);

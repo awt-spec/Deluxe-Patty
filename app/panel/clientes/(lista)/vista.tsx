@@ -216,6 +216,10 @@ function Contenido({ filas, repetidos, guardada }: Omit<Props, "hoy">) {
                 Llamar uno por uno
               </Link>
             )}
+            <a className="u-boton u-clientes-agregar" data-tipo="primario" data-patty="clientes-agregar" {...agregar}>
+              <IconoAgregar tamano={18} />
+              <span className="u-clientes-agregar-texto">Agregar cliente</span>
+            </a>
             <MasOpciones>
               <div className="u-clientes-mas-tel u-solo-tel">
                 {tipos}
@@ -246,10 +250,6 @@ function Contenido({ filas, repetidos, guardada }: Omit<Props, "hoy">) {
                 </span>
               </Link>
             </MasOpciones>
-            <a className="u-boton u-clientes-agregar" data-tipo="primario" data-patty="clientes-agregar" {...agregar}>
-              <IconoAgregar tamano={18} />
-              <span className="u-clientes-agregar-texto">Agregar cliente</span>
-            </a>
           </div>
         </div>
         <div className="u-clientes-barra u-solo-pc">

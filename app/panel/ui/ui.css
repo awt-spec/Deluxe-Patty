@@ -83,6 +83,15 @@
     :where([class^="u-"], [class*=" u-"]):where(:not(svg, svg *, img, video, canvas, iframe, progress, input[type="checkbox"], input[type="radio"], input[type="file"], input[type="range"])) {
     all: revert;
   }
+  /* `revert` borra también lo que el navegador pone por `draggable`: sin esto, una tarjeta solo se arrastra por su enlace y en lo
+     demás se selecciona el texto. */
+  .marco.tema :where([draggable="true"]):where([class^="u-"], [class*=" u-"]) {
+    -webkit-user-drag: element;
+    user-select: none;
+  }
+  .marco.tema :where([draggable="false"]):where([class^="u-"], [class*=" u-"]) {
+    -webkit-user-drag: none;
+  }
   .marco.tema :where([class^="u-"], [class*=" u-"]) {
     box-sizing: border-box;
   }
@@ -1106,8 +1115,11 @@
   }
   .u-escoger-opcion[data-grupo]::before {
     content: attr(data-grupo);
-    flex: 0 0 100%;
-    padding: 6px 0 5px;
+    /* Va dentro de la opción: con el fondo de la lista, no se pinta con ella cuando está marcada. */
+    flex: 0 0 calc(100% + 18px);
+    margin: -5px -9px 5px;
+    padding: 11px 9px 5px;
+    background: var(--u-superficie);
     font-size: var(--u-letra-mini);
     font-weight: 600;
     color: var(--u-tinta-3);

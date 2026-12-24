@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { anunciosDe } from "@/lib/anuncios/datos";
 import { accionesDe, casasParaPreparar, enVista, leerLista, leerVista, plazosDeRenovar, precioDe, publicadoHace, resumenAnuncios, resumenCorto, seLlegoAPublicar, VISTAS, type AccionAnuncio, type ListaCifra } from "@/lib/anuncios/pantalla";
 import { personasDeCifra } from "@/lib/anuncios/personas";
-import type { PendienteAnuncio } from "@/lib/anuncios/que-hacer";
+import { repartirQueHacer, type PendienteAnuncio } from "@/lib/anuncios/que-hacer";
 import type { RendimientoAnuncio } from "@/lib/anuncios/rendimiento";
 import { DIAS_REPORTE } from "@/lib/anuncios/reporte";
 import { MAX_DIAS_ADELANTE, MAX_DIAS_ATRAS, sumarDiasIso } from "@/lib/anuncios/vigencia";
@@ -12,9 +12,9 @@ import { fechaCortaEn } from "@/lib/formato";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { Aviso } from "../../aviso";
-import { IconoAgenda, IconoAlerta, IconoAnuncio, IconoChats, IconoCheck } from "../../iconos";
+import { IconoAgenda, IconoAlerta, IconoAnuncio, IconoChats, IconoCheck, IconoDesplegar } from "../../iconos";
 import { EnlaceRapido } from "../../ui/enlace-rapido";
-import { BotonEnlace, Cabecera, Chip, Cifra, Cifras, Fila, Lista, Nota, Pagina, Plegable, Rejilla, Segmento, Tarjeta, Vacio } from "../../ui/piezas";
+import { BotonEnlace, Cabecera, Chip, Cifra, Cifras, Fila, Lista, Nota, Numero, Pagina, Plegable, Rejilla, Segmento, Tarjeta, Vacio } from "../../ui/piezas";
 import { Preguntar } from "../../ui/preguntar";
 import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { BotonAnuncio, BotonPreparar, MenuAnuncio, MenuAyuda } from "../botones";
@@ -143,8 +143,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
 
   const deCasa = new Map(casas.map((c) => [c.id, c]));
   const deAnuncio = new Map(anuncios.map((a) => [a.id, a]));
-  // Por uno solo no vale la pena esconder nada.
-  const corte = queHacer.length <= TAREAS_A_LA_VISTA + 1 ? queHacer.length : TAREAS_A_LA_VISTA;
+  const { pendientes, sinAnuncio } = repartirQueHacer(queHacer);
   const tarea = (x: PendienteAnuncio) => {
     const { accion, corto, tono } = PENDIENTE[x.tipo];
     const a = deAnuncio.get(x.anuncioId ?? "");
@@ -172,6 +171,21 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
           dataPatty={x.tipo === "por_publicar" ? "anuncios-publicar-pasos" : undefined}
         />
       </li>
+    );
+  };
+  const tareas = (suyas: PendienteAnuncio[]) => {
+    // Por uno solo no vale la pena esconder nada.
+    const corte = suyas.length <= TAREAS_A_LA_VISTA + 1 ? suyas.length : TAREAS_A_LA_VISTA;
+    return (
+      <>
+        <ul className="u-lista">{suyas.slice(0, corte).map(tarea)}</ul>
+        {corte < suyas.length && (
+          <details className="u-tareas-mas">
+            <summary className="u-tareas-ver">Ver {suyas.length - corte} más</summary>
+            <ul className="u-lista">{suyas.slice(corte).map(tarea)}</ul>
+          </details>
+        )}
+      </>
     );
   };
 
@@ -231,16 +245,30 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
 
         {(!ninguno || queHacer.length > 0) && (
           <Rejilla columnas="ancha" className={queHacer.length && !ninguno ? "u-anuncios-arriba" : "u-anuncios-arriba u-anuncios-sola"}>
-            {queHacer.length > 0 && (
-              <Tarjeta titulo="Qué hacer hoy" numero={queHacer.length} tonoNumero={queHacer.some((x) => PENDIENTE[x.tipo].tono === "rojo") ? "rojo" : undefined} sinRelleno>
-                <ul className="u-lista">{queHacer.slice(0, corte).map(tarea)}</ul>
-                {corte < queHacer.length && (
-                  <details className="u-tareas-mas">
-                    <summary className="u-tareas-ver">Ver {queHacer.length - corte} más</summary>
-                    <ul className="u-lista">{queHacer.slice(corte).map(tarea)}</ul>
+            {pendientes.length > 0 ? (
+              // El número es el del menú: las casas sin anuncio son una sugerencia y van aparte, con el suyo.
+              <Tarjeta titulo="Qué hacer hoy" numero={pendientes.length} tonoNumero={pendientes.some((x) => PENDIENTE[x.tipo].tono === "rojo") ? "rojo" : undefined} sinRelleno>
+                {tareas(pendientes)}
+                {sinAnuncio.length > 0 && (
+                  <details className="u-tareas-plegado u-anuncios-sin">
+                    <summary className="u-tareas-cabeza">
+                      <h3 className="u-tareas-titulo">
+                        Casas sin anuncio <Numero>{sinAnuncio.length}</Numero>
+                      </h3>
+                      <span className="u-plegable-flecha" aria-hidden>
+                        <IconoDesplegar tamano={18} />
+                      </span>
+                    </summary>
+                    {tareas(sinAnuncio)}
                   </details>
                 )}
               </Tarjeta>
+            ) : (
+              sinAnuncio.length > 0 && (
+                <Tarjeta titulo="Casas sin anuncio" numero={sinAnuncio.length} sinRelleno>
+                  {tareas(sinAnuncio)}
+                </Tarjeta>
+              )
             )}
             {!ninguno && (
               <CifrasDelMes quienes={quienes}>

@@ -17,7 +17,6 @@ import {
 } from "@/lib/panel/cerebro";
 import { bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
-import { COLUMNAS_POR_UBICAR, NO_SE_PUDO_LA_ZONA, guardarZona, zonaElegida, type CasaPorUbicar } from "@/lib/sitio/confirmar-zona";
 
 // El corredor alimenta el cerebro de su asistente con su sesión (RLS: solo lo suyo). Las reglas están en lib/panel/cerebro.ts;
 // aquí se lee el formulario y se arma lo que ve. Nada se borra: cada cambio se puede deshacer.
@@ -104,24 +103,6 @@ export async function volverAUsarlo(f: FormData): Promise<Resultado> {
   const { supabase, corredor } = await sesionConCorredor();
   const hecho = await intentar("volver_a_usar", corredor.id, () => volverAUsar(supabase, corredor.id, id, { cambiar: esSeguro(f) }));
   return hecho ? contestar(hecho.r, "Listo, lo vuelve a usar.") : mal("No se pudo. Vuelve a intentarlo en un momento.");
-}
-
-/** «¿Dónde queda esta casa?»: la zona elegida (`casa`, `zona`) queda en la casa y como algo que ya sabe. */
-export async function confirmarZona(f: FormData): Promise<Resultado> {
-  const id = texto(f, "casa");
-  const zona = zonaElegida(f.get("zona"));
-  if (!zona) return mal("Elige la zona.", "zona");
-  if (!esIdDeSaber(id)) return mal(NO_ESTA);
-  const { supabase, corredor } = await sesionConCorredor();
-  const hecho = await intentar("zona", corredor.id, async () => {
-    const { data, error } = await supabase.from("propiedades").select(COLUMNAS_POR_UBICAR).eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-    if (error) throw error;
-    return data ? guardarZona(supabase, corredor.id, data as CasaPorUbicar, zona) : null;
-  });
-  if (!hecho || hecho.r === false) return mal(NO_SE_PUDO_LA_ZONA);
-  if (hecho.r === null) return mal(NO_ESTA);
-  alDia();
-  return bien(`Listo: queda en ${zona}.`);
 }
 
 /** Lo que manda «Deshacer»: las filas como estaban (`filas`, de la acción que las cambió). */

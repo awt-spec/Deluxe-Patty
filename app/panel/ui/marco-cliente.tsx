@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { anotarFicha } from "@/lib/panel/ultimas-fichas";
 import { abrirBuscador } from "./abrir-buscador";
 import { CargaAlPedir } from "./carga";
 
@@ -9,6 +11,8 @@ const traerAvisos = () => import("./avisos").then((m) => m.Avisos);
 
 /** Lo que se abre encima de cualquier pantalla (buscador y avisos): se descarga la primera vez que se pide. */
 export function MarcoCliente({ asistente, corredor }: { asistente: string; corredor: string }) {
+  const ruta = usePathname();
+  useEffect(() => anotarFicha(corredor, ruta), [corredor, ruta]);
   // Ctrl/⌘+K abre el buscador en cualquier tamaño, también con el cursor en un campo (como en los demás programas).
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {

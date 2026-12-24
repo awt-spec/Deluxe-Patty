@@ -143,9 +143,9 @@ describe("vender a un interesado", () => {
     // Luis ya tenía uno: no se le pisa.
     expect(db.de("contactos", LUIS)).toMatchObject({ seguimiento_fecha: dia(-5), seguimiento_nota: "Volver a llamarle" });
     expect(r.aviso).toMatch(/Cancelé 2 visitas\. No le pude avisar a Luis Solano: escríbele tú\./);
-    expect(r.aviso).toMatch(/que se queda con la casa, no la toqué/);
-    expect(r.aviso).toMatch(/Pausé el anuncio aquí: quítalo también de Encuentra24/);
-    expect(r.aviso).toMatch(/Mañana te recuerdo ofrecerle otra casa a Ana Mora\. Luis Solano ya tenía un recordatorio/);
+    // Lo que le queda por hacer a ella va al final, donde se alcanza a leer.
+    expect(r.aviso).toMatch(/La de Marco Solís sigue\. Mañana te recuerdo ofrecerle otra casa a Ana Mora\. Pausé el anuncio aquí: quítalo también de Encuentra24\.$/);
+    expect(r.aviso).not.toMatch(/Luis Solano ya tenía un recordatorio/);
   });
 
   it("cancelar sin avisar no le escribe a nadie, y lo dice", async () => {
@@ -172,7 +172,7 @@ describe("vender a un interesado", () => {
   it("a quien tenía dos visitas se le nombra una vez, al vender y al deshacer", async () => {
     db.de("citas", VISITA.luis)!.contacto_id = ANA;
     const r = await sale(mandar(venderCasa, { ...A_MARCO, cancelar_visitas: "si", avisar: "si" }));
-    expect(r.aviso).toMatch(/Cancelé las 2 visitas de Ana Mora y le avisé por WhatsApp\. La de Marco Solís, que se queda con la casa, no la toqué\./);
+    expect(r.aviso).toMatch(/Cancelé las 2 visitas de Ana Mora y le avisé por WhatsApp\. La de Marco Solís sigue\./);
     expect((await sale(deshacer(r))).aviso).toBe("Listo, quedó como estaba. Las 2 visitas de Ana Mora siguen canceladas: ya le había avisado.");
   });
 

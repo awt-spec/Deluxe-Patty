@@ -1,5 +1,5 @@
 import { destino, enlaceMaps, enlaceWaze } from "@/lib/agenda/mapas";
-import { accionesDe, accionPrincipal, cuandoVence, ESTADO_ANUNCIO, publicadoHace, type AccionAnuncio } from "@/lib/anuncios/pantalla";
+import { accionesDe, accionPrincipal, cuandoVence, direccionDe, ESTADO_ANUNCIO, publicadoHace, seLlegoAPublicar, type AccionAnuncio } from "@/lib/anuncios/pantalla";
 import { accionDeSigue, cifrasDeLaCasa, cuandoDeVisita, estadosDeLaCasa, filaDeInteresado, historiaDeLaCasa, horaEntera, loQueDijo, SITUACION_VISITA } from "@/lib/crm/casa-ficha";
 import type { VisitaDeCasa } from "@/lib/crm/casas-detalle";
 import { liquidacionCierre } from "@/lib/crm/contable";
@@ -64,6 +64,8 @@ export function armarFicha({ corredor, completa, anuncios, propias, porUbicar, s
     demo: corredor.activo === false,
     casa,
     cerrada: cerrada(casa),
+    /** Vendida o alquilada y con todo anotado: lo que queda es contarle al dueño. */
+    anotada: cerrada(casa) && (cierre !== null || casa.cerroOtro !== null),
     /** «Casa en venta». */
     que: `${tipoDe(casa.tipo)} en ${alquiler ? "alquiler" : "venta"}`,
     linea: datosEnUnaLinea(casa),

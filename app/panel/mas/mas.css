@@ -1,0 +1,87 @@
+/* Todo (/panel/mas): en la computadora, filas con lo que hay por hacer en cada sección; en el teléfono, un botón por sección para
+   que se vean todas de una vez. */
+.u-todo-numero {
+  --letra: var(--u-verde-fuerte);
+  --suave: var(--u-verde-suave);
+}
+.u-todo-dato {
+  --letra: var(--u-gris-tinta);
+  --suave: var(--u-gris-suave);
+}
+.u-todo-corredor {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.u-todo-corredor > span {
+  display: flex;
+  gap: 8px;
+}
+.u-todo-corredor .u-entrada {
+  flex: 1;
+  min-width: 0;
+}
+.u-todo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 899px) {
+  .u-todo-grupo > .u-tarjeta-cabeza {
+    min-height: 0;
+    padding-block: 12px 0;
+  }
+  .u-todo-grupo .u-lista {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 2px 8px 6px;
+  }
+  .u-todo-grupo .u-fila {
+    position: relative;
+    flex-direction: column;
+    justify-content: start;
+    gap: 6px;
+    height: 100%;
+    padding: 8px 2px;
+    border: 0;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .u-todo-grupo .u-fila > .u-icono-caja {
+    width: 44px;
+    height: 44px;
+  }
+  .u-todo-grupo .u-fila-texto {
+    flex: none;
+    width: 100%;
+  }
+  .u-todo-grupo .u-fila-titulo {
+    font-size: 13.5px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .u-todo-grupo .u-fila-detalle,
+  .u-todo-grupo .u-fila-derecha > svg {
+    display: none;
+  }
+  /* El número va en la esquina del dibujo, como en la barra de abajo. */
+  .u-todo-grupo .u-fila-derecha {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 9px);
+  }
+  .u-todo-numero {
+    justify-content: center;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0 6px;
+    border: 2px solid #fff;
+    background: var(--u-verde);
+    color: #fff;
+  }
+  .u-todo-dato {
+    background: #5b6b74;
+  }
+}

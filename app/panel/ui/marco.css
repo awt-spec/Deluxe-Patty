@@ -244,16 +244,6 @@
     }
   }
 
-  /* ---- Todo (/panel/mas) ---- */
-  .u-todo-cuenta {
-    display: flex;
-    gap: 8px;
-  }
-  .u-todo-cuenta > .u-entrada {
-    flex: 1;
-    min-width: 0;
-  }
-
   /* ---- Buscador general ---- */
   .u-buscador {
     position: fixed;

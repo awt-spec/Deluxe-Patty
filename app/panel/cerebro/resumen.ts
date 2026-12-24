@@ -161,7 +161,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
       clave: "horario",
       listo: d.franjas > 0,
       titulo: "Horario de visitas",
-      detalle: d.franjas ? `${plural(d.franjas, "horario", "horarios")} para ofrecer citas` : "Sin horario no puede ofrecer citas",
+      detalle: d.franjas ? `${plural(d.franjas, "horario", "horarios")} para ofrecer visitas` : "Sin horario no puede ofrecer visitas",
       href: "/panel/agenda/horario",
       accion: d.franjas ? "Ver horario" : "Poner horario",
     },
@@ -249,7 +249,7 @@ export function resumenHorario(franjas: { dia_semana: number; hora_inicio: strin
 
 /** "Lunes a viernes", "Lunes, miércoles y sábado" o "Sin horario": la línea plegada del horario. */
 export function diasDelHorario(dias: DiaHorario[]): string {
-  if (!dias.length) return "Sin horario: no puede ofrecer citas";
+  if (!dias.length) return "Sin horario: no puede ofrecer visitas";
   const idx = dias.map((d) => ORDEN_DIAS.indexOf(NOMBRES_DIA.indexOf(d.dia)));
   const seguidos = idx.every((n, i) => i === 0 || n === idx[i - 1] + 1);
   const nombres = dias.map((d, i) => (i === 0 ? d.dia : d.dia.toLowerCase()));

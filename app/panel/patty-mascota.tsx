@@ -1,24 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import {
   CONTENTA_MS,
   GLOBO_MS,
   MARGEN_MASCOTA,
+  QUIETA_MS,
   TAM_MASCOTA,
   acotar,
   aPixeles,
   anchoRecogida,
   avisadoHoy,
+  cabeElGlobo,
   cajaEntera,
+  cajaGlobo,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
   esDeNoche,
   estadoMascota,
+  globoArriba,
   hayAviso,
   limitesMascota,
   moverConTecla,
@@ -38,7 +42,6 @@ import "./patty-mascota.css";
 type Props = { nombre: string; teNecesitan: number | null; zona: string };
 
 const UMBRAL_ARRASTRE = 5;
-const GLOBO = { ancho: 210, alto: 46, aire: 8 };
 
 /** Los límites de hoy: la ventana menos el menú de la izquierda y la barra de arriba, que nunca tapa. */
 function limitesAhora(): Limites {
@@ -84,6 +87,7 @@ function tapaAlgo(c: Caja, propio: Element | null): boolean {
  */
 export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
   const ruta = usePathname();
+  const router = useRouter();
   const pref = useMascota();
   const [limites, setLimites] = useState<Limites | null>(null);
   const [puesto, setPuesto] = useState<Puesto>("aparte");
@@ -99,6 +103,9 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gesto = useRef<{ id: number; dx: number; dy: number; x0: number; y0: number; movio: boolean } | null>(null);
   const ignorarClic = useRef(false);
+  const enElNumero = useRef(false);
+  /** Cuándo cambió por última vez lo que hay en la pantalla. */
+  const cambio = useRef(0);
 
   const hoy = () => fechaIso(fechaLocal(new Date(), zona));
   const descartadoEn = limites ? avisadoHoy(pref, hoy()) : 0;
@@ -123,48 +130,54 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
         recogida: () => tapaAlgo({ x: posicion.lado === "der" ? orillaDerecha(l) - orilla : l.minX - MARGEN_MASCOTA, y: p.y, ancho: orilla, alto: TAM_MASCOTA }, yo),
       }),
     );
-    const arriba = p.y - l.minY > GLOBO.alto + GLOBO.aire;
-    setCabeGlobo(
-      !tapaAlgo(
-        {
-          x: posicion.lado === "der" ? p.x + TAM_MASCOTA - GLOBO.ancho : p.x,
-          y: arriba ? p.y - GLOBO.alto - GLOBO.aire : p.y + TAM_MASCOTA + GLOBO.aire,
-          ancho: GLOBO.ancho,
-          alto: GLOBO.alto,
-        },
-        yo,
-      ),
-    );
+    const mide = { tapa: tapaAlgo(cajaGlobo(p, posicion.lado, l.minY), yo), cargando: !!document.querySelector("main .u-hueso"), quietaMs: Date.now() - cambio.current };
+    setCabeGlobo((abierto) => cabeElGlobo({ abierto, ...mide }));
   }, []);
 
   useEffect(() => {
-    let espera: ReturnType<typeof setTimeout> | null = null;
-    const luego = (ms: number) => () => {
-      if (espera) clearTimeout(espera);
-      espera = setTimeout(revisar, ms);
-    };
+    let esperas: ReturnType<typeof setTimeout>[] = [];
+    const luego =
+      (...cuanto: number[]) =>
+      () => {
+        esperas.forEach(clearTimeout);
+        esperas = cuanto.map((ms) => setTimeout(revisar, ms));
+      };
     const quieta = luego(220);
     const trasTocar = luego(350);
+    const pronto = luego(220, QUIETA_MS + 50);
+    // Lo que llega o cambia de tamaño en la pantalla: se mira pronto, para no quedarle encima, y otra vez ya quieta, para el globo.
+    const alCambiar = () => {
+      cambio.current = Date.now();
+      pronto();
+    };
     window.addEventListener("resize", quieta);
     window.addEventListener("scroll", quieta, { passive: true, capture: true });
     window.addEventListener("click", trasTocar, { capture: true });
     const menu = document.querySelector(".lateral");
-    const observador = menu && typeof ResizeObserver !== "undefined" ? new ResizeObserver(quieta) : null;
-    if (menu) observador?.observe(menu);
-    // Lo que llega tarde (una lista que se abre, datos que terminan de cargar) se nota en la próxima vuelta.
+    const medidas = new ResizeObserver(quieta);
+    if (menu) medidas.observe(menu);
+    const pantalla = document.querySelector("main");
+    const alto = new ResizeObserver(alCambiar);
+    const piezas = new MutationObserver(alCambiar);
+    if (pantalla) {
+      alto.observe(pantalla);
+      piezas.observe(pantalla, { childList: true, subtree: true });
+    }
+    // Lo que se mueve sin que cambie nada de eso (algo que se despliega adentro) se nota en la próxima vuelta.
     const reloj = setInterval(revisar, 3000);
     return () => {
-      if (espera) clearTimeout(espera);
+      esperas.forEach(clearTimeout);
       window.removeEventListener("resize", quieta);
       window.removeEventListener("scroll", quieta, { capture: true });
       window.removeEventListener("click", trasTocar, { capture: true });
-      observador?.disconnect();
+      for (const o of [medidas, alto, piezas]) o.disconnect();
       clearInterval(reloj);
     };
   }, [revisar]);
 
   // Al llegar a otra pantalla, una vez dibujada; y otra vez cuando ya cargó lo suyo.
   useEffect(() => {
+    cambio.current = Date.now();
     const vueltas = [250, 1200].map((ms) => setTimeout(revisar, ms));
     return () => vueltas.forEach(clearTimeout);
   }, [ruta, pref.oculta, chatAbierto, revisar]);
@@ -304,7 +317,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
       data-arrastra={arrastre ? "si" : undefined}
       data-anima={conAnimacion(reducido, visible) ? "si" : undefined}
       data-estado={estado}
-      data-globo={px.y - limites.minY > GLOBO.alto + GLOBO.aire ? "arriba" : "abajo"}
+      data-globo={globoArriba(px.y, limites.minY) ? "arriba" : "abajo"}
       style={{ "--x": `${px.x}px`, "--y": `${px.y}px`, "--recogida": `${anchoRecogida(orillaDerecha(limites))}px` } as React.CSSProperties}
     >
       {globo && (
@@ -332,11 +345,15 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
         aria-describedby="mascota-ayuda"
         aria-haspopup="dialog"
         onClick={() => {
+          const alNumero = enElNumero.current;
+          enElNumero.current = false;
           if (ignorarClic.current) {
             ignorarClic.current = false;
             return;
           }
-          abrirPatty();
+          // El número son los clientes que esperan: lleva a contestarles, como el globo.
+          if (alNumero) router.push("/panel/revisar");
+          else abrirPatty();
         }}
         onKeyDown={(e) => {
           const nueva = moverConTecla(pref.posicion, e.key);
@@ -346,6 +363,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
         }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
+          enElNumero.current = e.target instanceof Element && e.target.closest(".u-mascota-numero") !== null;
           const r = e.currentTarget.getBoundingClientRect();
           gesto.current = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, movio: false };
           try {
@@ -362,7 +380,7 @@ export default function PattyMascota({ nombre, teNecesitan, zona }: Props) {
           <PattyDibujo estado={estado} />
         </span>
         {pendientes > 0 && (
-          <span className="u-mascota-numero" aria-hidden>
+          <span className="u-mascota-numero" title={textoAviso(pendientes)} aria-hidden>
             {pendientes > 9 ? "9+" : pendientes}
           </span>
         )}

@@ -5,7 +5,7 @@ import { cuandoDicho } from "@/lib/panel/ajustes-estado";
 import { diaEn } from "@/lib/formato";
 import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
 import { calendarioConFechas, diaCorto, queToca, type DiaCalendario } from "@/lib/redes/calendario";
-import { calendarioDe, seccionesDe } from "@/lib/redes/estratega";
+import { calendarioDe, PARTES, seccionesDe } from "@/lib/redes/estratega";
 import { claveEstratega, estrategiaGuardada, guardarEnNavegador, type EstrategiaGuardada } from "@/lib/redes/guardado-estratega";
 import { hacerFormato, rutaRedes } from "@/lib/redes/rutas";
 import { ordenarParaWhatsApp } from "@/lib/whatsapp/formato";
@@ -91,11 +91,11 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
   const secciones = seccionesDe(plan.markdown);
   const parte = (titulo: string) => secciones.find((s) => s.titulo === titulo)?.cuerpo ?? null;
   const calendario = calendarioDe(plan.markdown);
-  const porConfirmar = parte("Por confirmar antes de usarlo");
-  const mensaje = ["Posicionamiento", "Comprador ideal", "Lo que vende esta casa"].flatMap((t) => (parte(t) ? [{ titulo: t, cuerpo: parte(t)! }] : []));
+  const porConfirmar = parte(PARTES.confirmar);
+  const mensaje = [PARTES.idea, PARTES.quien, PARTES.puntos].flatMap((t) => (parte(t) ? [{ titulo: t as string, cuerpo: parte(t)! }] : []));
   // Lo demás, con su título: así un plan viejo guardado, con otras partes, se sigue leyendo entero.
-  const demas = secciones.filter((s) => s.titulo && !["Por confirmar antes de usarlo", ...mensaje.map((m) => m.titulo), ...(calendario.length ? ["Calendario de 2 semanas", "Siguientes pasos"] : [])].includes(s.titulo));
-  const siguientes = calendario.length ? parte("Siguientes pasos") : null;
+  const demas = secciones.filter((s) => s.titulo && !([PARTES.confirmar, ...mensaje.map((m) => m.titulo), ...(calendario.length ? [PARTES.calendario, PARTES.pasos] : [])] as string[]).includes(s.titulo));
+  const siguientes = calendario.length ? parte(PARTES.pasos) : null;
 
   return (
     <div className="u-redes-trabajo" data-patty="estratega-estrategia-resultado">
@@ -127,7 +127,7 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
             />
           )}
           {siguientes && (
-            <Tarjeta titulo="Siguientes pasos">
+            <Tarjeta titulo={PARTES.pasos}>
               <Documento texto={siguientes} />
             </Tarjeta>
           )}
@@ -135,7 +135,7 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
         </Columna>
         <Columna>
           {porConfirmar && (
-            <Tarjeta titulo="Por confirmar antes de usarlo" numero={porConfirmar.match(/^\s*[-*] /gm)?.length} tonoNumero="ambar">
+            <Tarjeta titulo={PARTES.confirmar} numero={porConfirmar.match(/^\s*[-*] /gm)?.length} tonoNumero="ambar">
               <Documento texto={porConfirmar} />
             </Tarjeta>
           )}
@@ -152,7 +152,7 @@ function EstrategiaDeCasa({ casa, corredorId, zona, asistente }: Props) {
           {calendario.length > 0 &&
             demas.map((s) => (
               <Seccion key={s.titulo} {...s}>
-                {s.titulo === "Plan pagado" && (
+                {s.titulo === PARTES.pagado && (
                   <span>
                     <BotonEnlace href={rutaRedes("pautas", casa.id)} chico>
                       Abrir su pauta

@@ -95,7 +95,7 @@ export function leerPrecioCasa(escrito: string, moneda: DatosPropiedad["moneda"]
 
 /** Las medidas de la casa y lo más que se acepta: lo que cabe en la base y todavía se cree (un hotel, una finca grande). */
 const MEDIDAS = {
-  habitaciones: { nombre: "las habitaciones", maximo: 500 },
+  habitaciones: { nombre: "los cuartos", maximo: 500 },
   banos: { nombre: "los baños", maximo: 99 },
   m2_construccion: { nombre: "los m² de construcción", maximo: 1_000_000 },
   m2_terreno: { nombre: "los m² de terreno", maximo: 1_000_000_000 },
@@ -129,7 +129,7 @@ export function leerPropiedad(f: Campos): Validado<DatosPropiedad> {
     numeros[k] = n;
   }
   if (numeros.habitaciones !== null && !Number.isInteger(numeros.habitaciones)) {
-    return { ok: false, motivo: "Las habitaciones van sin decimales." };
+    return { ok: false, motivo: "Los cuartos van sin decimales." };
   }
   if (numeros.banos !== null && !Number.isInteger(numeros.banos * 2)) {
     return { ok: false, motivo: "Los baños van enteros o con medio (por ejemplo 2,5)." };

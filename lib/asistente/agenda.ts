@@ -3,7 +3,7 @@ import { conPunto, etiquetaCorta, etiquetaHorario } from "../agenda/formato";
 import { crearIdVisita, leerIdVisita } from "../agenda/id-visita";
 import type { Cita, DatosAgenda, Mensaje, Propiedad } from "../datos/tipos";
 import { fichaPropiedades, type ContextoAgenda } from "./cerebro";
-import { datosSinRespaldo } from "./texto-seguro";
+import { datosSinRespaldo, seDijo } from "./texto-seguro";
 import { TOPE_REDACTAR_MS, tiempoParaLlamada } from "./plazo";
 import type { Contexto } from "./contexto";
 import type { Consumo } from "./costo";
@@ -59,7 +59,8 @@ export async function flujoAgenda(
   ]);
   // La zona de la casa que quiere ver (si se nota en la conversación) define el traslado desde y hacia
   // las otras visitas del día; así no se agendan dos visitas seguidas en lados opuestos del Valle Central.
-  const probable = propiedadMencionada(propiedades, [...entrada.historial.slice(-6).map((m) => m.contenido ?? ""), entrada.texto]);
+  const dicho = entrada.historial.filter(seDijo);
+  const probable = propiedadMencionada(propiedades, [...dicho.slice(-6).map((m) => m.contenido ?? ""), entrada.texto]);
   const parametros = (zonaVisita: string | null) => armarParametros(corredor, datos, ahora, zonaVisita);
   let zonaVisita = zonaDe(probable);
   let libres = horariosLibres(parametros(zonaVisita)).slice(0, MAX_LIBRES);
@@ -86,7 +87,7 @@ export async function flujoAgenda(
   const fuentes = [
     fichaPropiedades(propiedades),
     entrada.texto,
-    ...entrada.historial.map((m) => m.contenido),
+    ...dicho.map((m) => m.contenido),
     ...contexto.citasCliente.map((c) => c.etiqueta),
   ];
   alConsumir(d.consumo);

@@ -122,7 +122,7 @@ export function FormularioTemas({ temas, asistente, lugar = "ajustes" }: Comun &
         if (campo) campo.value = "";
       }}
       className="u-ajustes-forma"
-      etiqueta={`Lo que te pasa ${asistente}`}
+      etiqueta={`Temas que te pasa ${asistente}`}
       dataPatty={`${lugar}-temas-form`}
     >
       <div ref={cuerpo} className="u-ajustes-forma">

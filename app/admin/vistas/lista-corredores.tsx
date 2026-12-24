@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { Tono } from "@/lib/admin/atencion";
-import { miles } from "@/lib/panel/formato-panel";
+import { coincide, miles, paraBuscar } from "@/lib/panel/formato-panel";
 import { IconoBuscar, IconoFlecha, IconoPersonas } from "../../panel/iconos";
 import { Avatar, EnergiaMes, Pildora, Vacio } from "../ui";
 
@@ -29,8 +29,7 @@ const FILTROS = ["Todos", "Activo", "Demo", "Pausado"] as const;
 export function ListaCorredores({ filas }: { filas: FilaLista[] }) {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]>("Todos");
-  const q = busca.trim().toLowerCase();
-  const vistas = filas.filter((f) => (filtro === "Todos" || f.estado.texto === filtro) && (!q || `${f.nombre} ${f.contacto}`.toLowerCase().includes(q)));
+  const vistas = filas.filter((f) => (filtro === "Todos" || f.estado.texto === filtro) && coincide(paraBuscar(`${f.nombre} ${f.contacto}`), busca));
 
   return (
     <>

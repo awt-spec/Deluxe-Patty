@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ACCIONES, buscarEnPanel, fichasGuardadas, pantallas, sumarFicha, ultimasFichas, type Entrada } from "../lib/panel/buscador";
+import { ACCIONES, buscarEnPanel, pantallas, ultimasFichas, type Entrada } from "../lib/panel/buscador";
+import { fichasGuardadas, sumarFicha } from "../lib/panel/ultimas-fichas";
 import { coincide, comparar, compacto, marcasDelEje, miles, paraBuscar } from "../lib/panel/formato-panel";
 import { pantallaDe } from "../lib/panel/patty-pantalla";
 

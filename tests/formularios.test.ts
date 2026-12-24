@@ -62,7 +62,7 @@ describe("formulario de propiedad", () => {
     expect(motivo({ tipo: "castillo" })).toMatch(/tipo/);
     expect(motivo({ precio: "abc" })).toMatch(/precio/);
     expect(motivo({ precio: "0" })).toMatch(/cero/);
-    expect(motivo({ habitaciones: "2,5" })).toMatch(/habitaciones/);
+    expect(motivo({ habitaciones: "2,5" })).toMatch(/cuartos/);
     expect(motivo({ banos: "2,3" })).toMatch(/baños/);
     expect(motivo({ url_e24: "https://otro-sitio.com/x" })).toMatch(/encuentra24/);
   });
@@ -94,7 +94,7 @@ describe("formulario de propiedad", () => {
 
   // Antes la base los rechazaba y solo se veía "No se pudo guardar. Revisa los datos.", sin decir cuál.
   it.each([
-    [{ habitaciones: "99999" }, "Revisa las habitaciones: entendí 99.999 y lo más que se puede guardar es 500."],
+    [{ habitaciones: "99999" }, "Revisa los cuartos: entendí 99.999 y lo más que se puede guardar es 500."],
     [{ banos: "999999" }, "Revisa los baños: entendí 999.999 y lo más que se puede guardar es 99."],
     [{ m2_construccion: "320.000.000" }, "Revisa los m² de construcción: entendí 320.000.000 y lo más que se puede guardar es 1.000.000."],
     [{ m2_terreno: "50.000.000.000" }, "Revisa los m² de terreno: entendí 50.000.000.000 y lo más que se puede guardar es 1.000.000.000."],

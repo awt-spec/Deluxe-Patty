@@ -2,9 +2,7 @@
 
 import { diaLargo } from "@/lib/agenda/formato";
 import { instanteLocal } from "@/lib/agenda/tiempo";
-import type { VisitaEnPie } from "@/lib/panel/horario-datos";
 import { CampoTexto } from "../../ui/campos";
-import { Nota } from "../../ui/piezas";
 import { ErrorDeCampo } from "../error-de-campo";
 
 export interface DiaDeLaTira {
@@ -27,7 +25,7 @@ const RATOS = [
 ] as const;
 
 /** El día y el rato con botones. Con algo escrito en la caja se esconde, sin perder lo elegido. */
-export function ConBotones({ oculto, zona, dias, elegido, alElegir, encima }: { oculto: boolean; zona: string; dias: DiaDeLaTira[]; elegido: Elegido; alElegir: (e: Elegido) => void; /** Las visitas que ya hay en ese rato. */ encima: VisitaEnPie[] }) {
+export function ConBotones({ oculto, zona, dias, elegido, alElegir }: { oculto: boolean; zona: string; dias: DiaDeLaTira[]; elegido: Elegido; alElegir: (e: Elegido) => void }) {
   const poner = (cambio: Partial<Elegido>) => alElegir({ ...elegido, ...cambio });
   const nombreDe = (fecha: string) => {
     const mediodia = instanteLocal(fecha, "12:00", zona);
@@ -78,12 +76,6 @@ export function ConBotones({ oculto, zona, dias, elegido, alElegir, encima }: { 
       </fieldset>
 
       <CampoTexto nombre="motivo" etiqueta="Por qué" opcional marcador="Cita médica, reunión, vacaciones…" maximo={120} valor={elegido.motivo} alCambiar={(motivo) => poner({ motivo })} ayuda="Solo lo ves tú." dataPatty="bloquear-motivo" />
-
-      {encima.length > 0 && (
-        <Nota tono="ambar">
-          {encima.length === 1 ? `Ahí ya tienes una visita con ${encima[0]!.quien}. Sigue en pie: si no puedes, muévela.` : `Ahí ya tienes ${encima.length} visitas. Siguen en pie: las que no puedas, muévelas.`}
-        </Nota>
-      )}
     </div>
   );
 }

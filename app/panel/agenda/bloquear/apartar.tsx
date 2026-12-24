@@ -141,11 +141,12 @@ export function Apartar({
           dataPatty="apartar-ia-campo"
           dataMicrofono="apartar-ia-microfono"
         />
-        <ConBotones oculto={!!escrito} zona={zona} dias={dias} elegido={elegido} alElegir={setElegido} encima={leido.ok ? visitasEncima(leido.filas, visitas) : []} />
+        <ConBotones oculto={!!escrito} zona={zona} dias={dias} elegido={elegido} alElegir={setElegido} />
         <EnviarApartado
           texto={escrito ? "Revisar lo que escribí" : rato ? `Apartar ${apartarEnUnaFrase(rato)}` : "Apartar"}
           enCamino={escrito ? "Entendiendo…" : "Apartando…"}
           nota={escrito ? "Antes de guardar te muestro lo que entendí." : leido.ok ? null : leido.error}
+          encima={!escrito && leido.ok ? visitasEncima(leido.filas, visitas) : []}
           listo={!dictando && (!!escrito || leido.ok)}
           fijo={!!escrito || !!elegido.fecha || !!elegido.rato}
         />

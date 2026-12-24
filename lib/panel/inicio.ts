@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { limitesDia } from "../agenda/tiempo";
 import { horasDeSalida } from "../asistente/plan";
 import type { Corredor, EstadoCita } from "../datos/tipos";
+import { ErrorDatos } from "../monitoreo/errores";
 import { createAdminClient } from "../supabase/admin";
 import { atencionDe } from "./atencion";
 import { bandejaDe } from "./bandeja";
@@ -62,11 +63,11 @@ export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, 
       .limit(1000),
     // Las que salieron de un chat: las que agenda el corredor a mano no son trabajo de la asistente.
     supabase.from("citas").select("created_at").eq("corredor_id", corredor.id).not("conversacion_id", "is", null).gte("created_at", semana).limit(200),
-    // Cuándo hizo cada uno su última oferta.
-    supabase.from("actividades").select("contacto_id, created_at").eq("corredor_id", corredor.id).eq("tipo", "oferta").order("created_at", { ascending: true }).limit(1000),
+    // Cuándo hizo cada uno su última oferta (las más nuevas primero: si hubiera que cortar, se cortan las viejas).
+    supabase.from("actividades").select("contacto_id, created_at").eq("corredor_id", corredor.id).eq("tipo", "oferta").order("created_at", { ascending: false }).limit(1000),
   ]);
   const fallo = citas.error ?? mensajes.error ?? creadas.error ?? ofertas.error;
-  if (fallo) throw fallo;
+  if (fallo) throw new ErrorDatos("leer_inicio", fallo.code, "");
 
   const visitas = (citas.data ?? []).map((c) => ({
     id: c.id as string,
@@ -89,7 +90,7 @@ export async function datosInicio(supabase: SupabaseClient, corredor: Corredor, 
     // Los que esperan al corredor ya salen arriba, en lo que hay que hacer: aquí van los demás.
     chats: repartirChats(chats).resto.slice(0, 5),
     hayChats: chats.length > 0,
-    tratos: tratosAbiertos(cartera.clientes, cartera.casas, new Map((ofertas.data ?? []).map((o) => [o.contacto_id as string, o.created_at as string]))),
+    tratos: tratosAbiertos(cartera.clientes, cartera.casas, new Map((ofertas.data ?? []).toReversed().map((o) => [o.contacto_id as string, o.created_at as string]))),
     // Casas nuevas que le sirven a alguien, cada una una vez: las mismas de Revisar.
     paraClientes: casasDeRevisar(paraClientes, ahora, zona),
     puesta,

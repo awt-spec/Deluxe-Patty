@@ -6,7 +6,7 @@ import { porAnotar, type VisitaPorAnotar } from "../panel/como-te-fue";
 import { comparar, paraBuscar } from "../panel/formato-panel";
 import { listaExcel, type CeldaExcel } from "../panel/lista-excel";
 import { textoPaso, type TextoPaso } from "../panel/paso";
-import { casaYaCerrada, enJuego, estaSinPaso, fechaCierre, ganado, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Paso, type Valores } from "./cartera";
+import { casaYaCerrada, enJuego, estaSinPaso, fechaCierre, ganado, valoresDe, type Cliente, type FilaCasa, type FilaVisita, type Interes, type Paso, type Valores } from "./cartera";
 import { montoClaro } from "./contable";
 import { monedaDe, sumar, type Moneda, type Montos } from "./dinero";
 import { mesLocal } from "./ganado";
@@ -202,6 +202,8 @@ const ORIGEN: Record<string, string> = {
   otro: "En persona",
 };
 export const NIVEL_INTERES = { caliente: "Caliente", tibio: "Tibio", frio: "Frío" } as const;
+/** Para seguir a «Tibio:»: «tiene visita, escribió ayer». */
+export const razonesEnFrase = (i: Pick<Interes, "razones">) => i.razones.map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join(", ");
 const YA_NO_ESTA: Record<string, string> = { vendida: "Ya se vendió", alquilada: "Ya se alquiló", inactiva: "Está pausada", reservada: "Está reservada" };
 /** Lo que se anota de hablar o verse con él. Cambiarlo de etapa o escribir una nota no es contacto. */
 const CONTACTO: Record<string, string> = { llamada: "Llamaste", mensaje: "Le escribiste", visita: "Se vieron", correo: "Correo" };
@@ -548,7 +550,7 @@ const COLUMNAS: { titulo: string; de: (f: FilaLista) => CeldaExcel | false; solo
   { titulo: "Correo", de: (f) => f.email },
   { titulo: "De dónde vino", de: (f) => f.origen },
   { titulo: "Etapa", de: (f) => NOMBRE_ETAPA[f.c.etapa as Etapa] },
-  { titulo: "Interés", de: (f) => f.c.interes && [NIVEL_INTERES[f.c.interes.nivel], f.c.interes.razones.join(", ")].filter(Boolean).join(": ") },
+  { titulo: "Interés", de: (f) => f.c.interes && [NIVEL_INTERES[f.c.interes.nivel], razonesEnFrase(f.c.interes)].filter(Boolean).join(": ") },
   { titulo: "Qué busca", de: (f) => f.busca },
   { titulo: "Casa", de: (f) => f.casa && [f.casa.titulo, f.casa.aviso && `(${f.casa.aviso.toLowerCase()})`].filter(Boolean).join(" ") },
   { titulo: "Código", de: (f) => f.casa?.codigo },

@@ -2,6 +2,7 @@
 // semana), la última y la próxima búsqueda y UNA acción que sigue. Y la línea de pasos de la búsqueda en vivo.
 // Reglas puras (sin navegador), para probarlas; la forma está en app/panel/duenos/buscador.tsx.
 
+import { diasQuieto, haceCuanto } from "./duenos";
 import type { EstadoBusquedaExt, EstadoExtension, Lugar } from "./extension-instalar";
 
 export type AccionHero =
@@ -99,28 +100,26 @@ export function pasosHero(e: { estado: EstadoExtension; version: string; semanal
 }
 
 export const DIAS_ENTRE_BUSQUEDAS = 7;
-const DIA = 86_400_000;
 
-/** "Hoy", "Ayer", "Hace 3 días" o "Todavía no ha buscado". `undefined` es que no se pudo leer. */
-export function textoUltimaBusqueda(ultima: string | null | undefined, ahora: number): string {
+/**
+ * "Hoy", "Ayer", "Hace 3 días" o "Todavía no ha buscado". `undefined` es que no se pudo leer. Los días van por calendario en la zona del
+ * corredor, como en Dueños directos: lo de anoche es «ayer», aunque no hayan pasado 24 horas.
+ */
+export function textoUltimaBusqueda(ultima: string | null | undefined, ahora: number, zona?: string): string {
   if (ultima === undefined) return "No se pudo leer";
-  const t = ultima ? Date.parse(ultima) : NaN;
-  if (!Number.isFinite(t)) return "Todavía no ha buscado";
-  const dias = Math.max(0, Math.floor((ahora - t) / DIA));
-  return dias === 0 ? "Hoy" : dias === 1 ? "Ayer" : `Hace ${dias} días`;
+  const cuando = haceCuanto(ultima, ahora, zona);
+  return cuando ? cuando.charAt(0).toUpperCase() + cuando.slice(1) : "Todavía no ha buscado";
 }
 
 /**
  * Cuándo toca la próxima búsqueda sola: 7 días después de la última terminada, mientras Chrome esté abierto (la
  * extensión despierta cada ~6 horas). Apagada o sin conectar, lo dice.
  */
-export function textoProximaBusqueda(o: { ultima: string | null | undefined; ahora: number; conectada: boolean | undefined; semanal: boolean | null }): string {
+export function textoProximaBusqueda(o: { ultima: string | null | undefined; ahora: number; conectada: boolean | undefined; semanal: boolean | null; zona?: string }): string {
   if (o.conectada === false) return "Cuando la conectes";
   if (o.semanal === false) return "Apagada, enciéndela en el panel de la extensión";
   if (o.conectada === undefined || o.ultima === undefined) return "No se pudo leer";
-  const t = o.ultima ? Date.parse(o.ultima) : NaN;
-  if (!Number.isFinite(t)) return "Hoy, con Chrome abierto";
-  const faltan = Math.ceil((t + DIAS_ENTRE_BUSQUEDAS * DIA - o.ahora) / DIA);
+  const faltan = DIAS_ENTRE_BUSQUEDAS - (diasQuieto(o.ultima, o.ahora, o.zona) ?? DIAS_ENTRE_BUSQUEDAS);
   if (faltan <= 0) return "Hoy, con Chrome abierto";
   if (faltan === 1) return "Mañana, con Chrome abierto";
   return `En ${faltan} días, con Chrome abierto`;

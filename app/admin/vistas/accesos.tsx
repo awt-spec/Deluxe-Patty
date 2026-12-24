@@ -125,7 +125,7 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
                   <details className="ad-detalle">
                     <summary>Acciones</summary>
                     <div className="ad-usuario-acciones">
-                      <form action={darAcceso} className="ad-form-linea">
+                      <FormularioAdmin accion={darAcceso} className="ad-form-linea" vaciar>
                         <input type="hidden" name="correo" value={u.correo} />
                         <input type="hidden" name="volver" value="accesos" />
                         <div className="ad-campo crece">
@@ -148,9 +148,9 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
                         <button type="submit" className="ad-boton">
                           Dar acceso
                         </button>
-                      </form>
+                      </FormularioAdmin>
 
-                      <form action={cambiarContrasena} className="ad-form-linea">
+                      <FormularioAdmin accion={cambiarContrasena} className="ad-form-linea" vaciar>
                         <input type="hidden" name="user_id" value={u.id} />
                         <div className="ad-campo crece">
                           <label htmlFor={`pw-${u.id}`}>Nueva contraseña</label>
@@ -159,7 +159,7 @@ export function VistaAccesos({ yo, usuarios, corredores, totalSuper, ahora = new
                         <button type="submit" className="ad-boton">
                           <IconoCandado tamano={18} /> Cambiar contraseña
                         </button>
-                      </form>
+                      </FormularioAdmin>
 
                       <form action={alternarSuperadmin} className="ad-super">
                         <input type="hidden" name="correo" value={u.correo} />

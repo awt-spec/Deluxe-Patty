@@ -192,19 +192,17 @@ export function avisoDeVisitas(e: { canceladas: (DeQuien & { porGoogle: boolean;
   }
   if (suyas.length) {
     const [de, varias] = [suyas[0]!.cliente, suyas.length > 1];
-    if (quedan.length || canceladas.length) frases.push(varias ? `Las de ${de}, que se queda con la casa, no las toqué.` : `La de ${de}, que se queda con la casa, no la toqué.`);
+    // Con otras ya nombradas basta con decir que la suya sigue.
+    if (quedan.length || canceladas.length || fallaron.length) frases.push(varias ? `Las de ${de} siguen.` : `La de ${de} sigue.`);
     else frases.push(varias ? `Las ${suyas.length} visitas de ${de} siguen en la agenda.` : `La visita de ${de} sigue en la agenda.`);
   }
   return frases.join(" ");
 }
 
+/** A quien ya tenía uno no se le toca, y la ventana lo dice antes: aquí solo se cuenta si no se puso ninguno. */
 export function avisoDeRecordatorios({ puestos, yaTenian }: { puestos: string[]; yaTenian: string[] }): string {
-  return [
-    puestos.length && `Mañana te recuerdo ofrecerle${puestos.length > 1 ? "s" : ""} otra casa a ${quienes(puestos)}.`,
-    yaTenian.length && `${quienes(yaTenian)} ya ${yaTenian.length > 1 ? "tenían" : "tenía"} un recordatorio y sigue igual.`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  if (puestos.length) return `Mañana te recuerdo ofrecerle${puestos.length > 1 ? "s" : ""} otra casa a ${quienes(puestos)}.`;
+  return yaTenian.length ? `${quienes(yaTenian)} ya ${yaTenian.length > 1 ? "tenían" : "tenía"} un recordatorio y sigue igual.` : "";
 }
 
 /** Encuentra24 no se puede cambiar desde aquí: siempre le queda algo por hacer allá. `hecho`, si pidió bajarlo; null si no. */

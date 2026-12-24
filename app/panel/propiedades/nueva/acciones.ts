@@ -65,6 +65,25 @@ function refrescar(id: string) {
  * viene no cambia. Sirve también para deshacer: recibe lo que ella misma devolvió en `deshacer`.
  */
 export async function guardarBloqueCasa(f: FormData): Promise<Resultado> {
+  return guardarBloque(f);
+}
+
+/**
+ * Lo mismo, en una casa recién agregada: si con ese bloque ya tiene lo esencial que le faltaba, deja de estar pausada y queda en
+ * oferta. «Deshacer» le quita las dos cosas.
+ */
+export async function completarCasa(f: FormData): Promise<Resultado> {
+  return guardarBloque(f, true);
+}
+
+/** Lo esencial que le sigue faltando a una que quedó pausada por eso; null: está pausada porque así se quiso, o no está pausada. */
+function porCompletar(casa: Propiedad, cambios: Partial<Propiedad>) {
+  // Las del sitio tienen sus propias reglas para volver a ofrecerse (cambiarEstadoDeCasa).
+  if (casa.estado !== "inactiva" || cambios.estado || esCodigoDelSitio(cambios.codigo ?? casa.codigo)) return null;
+  return esencialesQueFaltan(casa).length ? esencialesQueFaltan({ ...casa, ...cambios }) : null;
+}
+
+async function guardarBloque(f: FormData, completar = false): Promise<Resultado> {
   const { supabase, corredor } = await sesionConCorredor();
   const id = String(f.get("id") ?? "");
   const bloque = f.get("bloque");
@@ -81,8 +100,12 @@ export async function guardarBloqueCasa(f: FormData): Promise<Resultado> {
   const esVuelta = f.get("vuelta") === "si";
   const leido = esVuelta ? leerVuelta(escrito, casa) : leerBloque(bloque, escrito, casa, esSeguro(f));
   if (!leido.ok) return mal(leido.motivo, leido.campo, leido.seguir ? { seguir: leido.seguir } : {});
-  const { cambios } = leido;
-  if (Object.keys(cambios).length === 0) return bien("No había cambios.");
+  const faltan = completar && !esVuelta ? porCompletar(casa, leido.cambios) : null;
+  // En la misma escritura que el dato: nunca queda completa y pausada sin que nadie lo haya pedido.
+  const cambios: typeof leido.cambios = faltan?.length === 0 ? { ...leido.cambios, estado: "activa" } : leido.cambios;
+  const queda = !faltan ? null : faltan.length ? `Sigue pausada: le falta ${enPalabras(faltan)}.` : "Ya está en oferta.";
+  const avisar = (texto: string) => (queda ? `${texto} ${queda}` : texto);
+  if (Object.keys(cambios).length === 0) return bien(avisar("No había cambios."));
 
   // Mientras tenga el código del sitio, el estado sigue las mismas reglas que en los botones (cambiarEstadoDeCasa): primero la marca,
   // para que una casa que hoy no se puede ofrecer vuelva sola cuando el sitio la publique otra vez.
@@ -91,32 +114,11 @@ export async function guardarBloqueCasa(f: FormData): Promise<Resultado> {
     const porQueNo = cambios.estado === "activa" ? porQueNoSeOfrece(enElSitio) : null;
     if (porQueNo) return mal(porQueNo, "estado");
   }
-  const listo = esVuelta ? bien("Listo, quedó como estaba.") : bien(avisoDeCambios(cambios, casa, leido.nota), { deshacer: { id, ...deshacerBloque(bloque, cambios, casa) } });
+  const listo = esVuelta ? bien("Listo, quedó como estaba.") : bien(avisar(avisoDeCambios(leido.cambios, casa, leido.nota)), { deshacer: { id, ...deshacerBloque(bloque, cambios, casa) } });
   const { error } = await supabase.from("propiedades").update(cambios).eq("corredor_id", corredor.id).eq("id", id);
   if (error) return motivoDeLaBase("guardar_casa", corredor.id, error);
   refrescar(id);
   return listo;
-}
-
-/**
- * Lo que le faltaba a una casa recién agregada: guarda el bloque (los mismos campos que `guardarBloqueCasa`) y, si con eso ya tiene lo
- * esencial y seguía pausada, la pone en oferta. «Deshacer» le quita las dos cosas.
- */
-export async function completarCasa(f: FormData): Promise<Resultado> {
-  const r = await guardarBloqueCasa(f);
-  if (!r.ok || f.get("vuelta") === "si") return r;
-  const { supabase, corredor } = await sesionConCorredor();
-  const id = String(f.get("id"));
-  const { data } = await supabase.from("propiedades").select(COLUMNAS).eq("corredor_id", corredor.id).eq("id", id).maybeSingle();
-  const casa = data as unknown as Propiedad | null;
-  // Las del sitio tienen sus propias reglas para volver a ofrecerse (cambiarEstadoDeCasa).
-  if (!casa || casa.estado !== "inactiva" || esCodigoDelSitio(casa.codigo)) return r;
-  const faltan = esencialesQueFaltan(casa);
-  if (faltan.length > 0) return bien(`${r.aviso} Sigue pausada: le falta ${enPalabras(faltan)}.`, { deshacer: r.deshacer });
-  const { error } = await supabase.from("propiedades").update({ estado: "activa" }).eq("corredor_id", corredor.id).eq("id", id).eq("estado", "inactiva");
-  if (error) return motivoDeLaBase("ofrecer_casa", corredor.id, error);
-  refrescar(id);
-  return bien(`${r.aviso} Ya está en oferta.`, { deshacer: { ...(r.deshacer ?? { id, bloque: "otros", vuelta: "si" }), estado: "inactiva" } });
 }
 
 /** Una casa que viene del sitio: aquí solo se cambian la zona y el estado; lo demás lo vuelve a escribir la importación en minutos. */
@@ -191,8 +193,7 @@ export async function crearCasa(f: FormData): Promise<Resultado> {
       return motivoDeLaBase("crear_casa", corredor.id, error);
     }
     // Otra casa tomó el mismo código al mismo tiempo: como se puso solo, se prueba con el siguiente.
-    const { data: ahora } = await supabase.from("propiedades").select("codigo").eq("corredor_id", corredor.id);
-    valor = { ...valor, codigo: siguienteCodigo([...(ahora ?? []).map((c) => c.codigo as string), valor.codigo]) };
+    valor = { ...valor, codigo: siguienteCodigo([...tuyas.map((c) => c.codigo), valor.codigo]) };
   }
 }
 

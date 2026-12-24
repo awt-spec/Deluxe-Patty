@@ -32,7 +32,8 @@ export function Dueno() {
         ) : (
           <p className="u-suave">Esta casa no llegó por Dueños directos, así que no hay un dueño anotado.</p>
         )}
-        <div className="u-casa-informe">
+        {/* En el teléfono, el de una cerrada ya está en la barra de abajo. */}
+        <div className={f.anotada ? "u-casa-informe u-solo-pc" : "u-casa-informe"}>
           <p className="u-suave">{f.cerrada ? "Cuéntale cómo le fue a la casa, sin nombres ni teléfonos de los compradores." : "Cuéntale cómo va: visitas, qué dijeron y qué sigue, sin nombres ni teléfonos de los compradores."}</p>
           <button type="button" className="u-boton" data-tipo="suave" onClick={() => abrir("informe")}>
             <IconoDocumento tamano={18} />

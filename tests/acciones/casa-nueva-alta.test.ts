@@ -125,6 +125,28 @@ describe("completar una que quedó pausada", () => {
     expect(cual()).toMatchObject({ precio: 380000, estado: "inactiva" });
   });
 
+  it("la que se dejó en pausa a propósito sigue en pausa al cambiarle otro dato", async () => {
+    db.tablas.propiedades!.push(pausada({ precio: 380000 }));
+    expect(await completarCasa(formulario({ id: PAUSADA, bloque: "medidas", habitaciones: "3" }))).toMatchObject({ ok: true, aviso: "Guardado." });
+    expect(cual()).toMatchObject({ habitaciones: 3, estado: "inactiva" });
+  });
+
+  it("el dato y la oferta se guardan juntos: si la base falla, no queda a medias ni dice que guardó", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.tablas.propiedades!.push(pausada());
+    db.errorEn.propiedades = { code: "57014" };
+    expect(await completar({ precio: "380 mil", moneda: "USD" })).toMatchObject({ ok: false, error: expect.stringContaining("sigue aquí") });
+    expect(cual()).toMatchObject({ precio: null, estado: "inactiva" });
+    db.escrituras.length = 0;
+    expect(await completar({ precio: "380 mil", moneda: "USD" })).toMatchObject({ ok: true });
+    expect(db.escrituras.filter((e) => e.tabla === "propiedades")).toMatchObject([{ op: "update", valores: { precio: 380000, estado: "activa" } }]);
+  });
+
+  it("guardar sin cambiar nada recuerda lo que le falta", async () => {
+    db.tablas.propiedades!.push(pausada());
+    expect(await completar({ moneda: "USD" })).toMatchObject({ ok: true, aviso: "No había cambios. Sigue pausada: le falta el precio." });
+  });
+
   it("un dato que no se puede guardar no la pone en oferta", async () => {
     db.tablas.propiedades!.push(pausada());
     expect(await completar({ precio: "380", moneda: "USD" })).toMatchObject({ ok: false, campo: "precio" });

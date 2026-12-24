@@ -20,12 +20,16 @@ const RUTAS: [string, ClaveSeccion][] = [
   ["/panel/ajustes", "ajustes"],
 ];
 
+/** El material de una casa para Instagram y Facebook: la dirección es de la casa, la pantalla es de Redes sociales (como dicen sus migas). */
+const REDES_DE_CASA = /^\/panel\/propiedades\/[^/]+\/redes(\/|$)/;
+
 const sinBusqueda = (ruta: string) => ruta.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
 
 /** La sección de una pantalla; null en las que no son de ninguna (el chat con la asistente, "Todo"). */
 export function seccionDe(ruta: string): ClaveSeccion | null {
   const r = sinBusqueda(ruta);
   if (r === "/panel") return "inicio";
+  if (REDES_DE_CASA.test(r)) return "redes";
   return RUTAS.find(([base]) => r === base || r.startsWith(`${base}/`))?.[1] ?? null;
 }
 
@@ -36,18 +40,27 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/panel\/revisar/, "Revisar"],
   [/^\/panel\/agenda\/visita\/[^/]+\/mover/, "Mover la visita"],
   [/^\/panel\/agenda\/visita\//, "La visita"],
+  [/^\/panel\/agenda\/horario/, "Mi horario"],
+  [/^\/panel\/agenda\/calendario/, "Mi calendario"],
   [/^\/panel\/agenda/, "Agenda"],
   [/^\/panel\/clientes$/, "Clientes"],
   [/^\/panel\/clientes\/llamadas$/, "Las llamadas"],
   [/^\/panel\/clientes\/(?!nuevo)./, "El cliente"],
   [/^\/panel\/propiedades$/, "Mis casas"],
+  [/^\/panel\/propiedades\/comparar/, "La comparación"],
+  [REDES_DE_CASA, "Las redes de la casa"],
   [/^\/panel\/propiedades\/(?!nueva)[^/]+/, "La casa"],
+  [/^\/panel\/duenos\/corredores/, "Corredores conocidos"],
+  [/^\/panel\/duenos\/extension/, "La extensión"],
   [/^\/panel\/duenos/, "Dueños directos"],
   [/^\/panel\/anuncios$/, "Anuncios"],
   [/^\/panel\/anuncios\/./, "El anuncio"],
   [/^\/panel\/redes/, "Redes sociales"],
   [/^\/panel\/negocio/, "Resultados"],
   [/^\/panel\/cerebro/, "Cerebro"],
+  [/^\/panel\/probar/, "La prueba"],
+  [/^\/panel\/patty/, "La asistente"],
+  [/^\/panel\/empezar\/sola/, "Contestar sola"],
   [/^\/panel\/empezar/, "Puesta en marcha"],
   [/^\/panel\/ajustes/, "Ajustes"],
   [/^\/panel\/mas/, "Todo"],

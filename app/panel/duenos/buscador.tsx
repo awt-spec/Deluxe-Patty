@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useEffect, useRef } from "react";
 import { subtextoEnergia, textoEnergia, type EstadoEnergia } from "@/lib/ia/energia";
-import { fraseProxima, fraseUltima } from "@/lib/panel/duenos-busqueda";
+import { lineaBusqueda } from "@/lib/panel/duenos-busqueda";
 import { accionHero, avanceBusqueda, encabezadoHero, pasosHero, quedoConectada, type AccionHero, type PasoHero } from "@/lib/panel/extension-hero";
 import { dondeInstalar, estadoExtension, textoBusqueda, textoRestante, type DelServidor, type EstadoExtension, type Lugar, type OrdenBusqueda } from "@/lib/panel/extension-instalar";
 import { hora } from "@/lib/panel/formato-panel";
@@ -192,23 +192,13 @@ export function EstadoBuscador({ ultima, energia, ahora, zona }: { ultima: Ultim
 
 function Linea({ ultima, energia, ahora, zona }: { ultima: UltimaBusqueda; energia: EstadoEnergia | null; ahora: number; zona: string }) {
   const { demo, conectada, sinLeer, semanal, cabeza, asistente, aviso, accion } = useBuscador();
-  const partes = [
-    ...(conectada || demo || ultima.en ? [fraseUltima(ultima.en, ultima.duenos, ahora, zona)] : []),
-    demo
-      ? "en la demo no se conecta de verdad"
-      : conectada
-        ? fraseProxima({ ultima: ultima.en, ahora, conectada, semanal, zona })
-        : sinLeer
-          ? "si ya tenías la extensión, sigue instalada"
-          : `se instala en Chrome de tu computadora, y ${asistente} busca sola cada semana`,
-  ];
   return (
     <section className="u-duenos-linea" aria-label="Cómo va la búsqueda de dueños" data-patty="extension-estado">
       <p className="u-duenos-linea-texto">
         <Chip tono={conectada && !demo ? "verde" : "gris"} punto>
           {demo || !conectada ? cabeza.palabra : "Conectada"}
         </Chip>
-        <span>{partes.join(" · ")}</span>
+        <span>{lineaBusqueda({ demo, conectada, sinLeer, semanal, ultima: ultima.en, duenos: ultima.duenos, asistente, ahora, zona })}</span>
       </p>
       {!demo && energia && energia.nivel !== "sin_tope" && (
         <span className="u-duenos-energia" data-nivel={energia.nivel}>

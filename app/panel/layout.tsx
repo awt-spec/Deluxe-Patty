@@ -108,8 +108,8 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         </main>
         <Navegacion asistente={asistente} />
         <PattyMascotaCarga nombre={asistente} zona={corredor.zona_horaria || "America/Costa_Rica"} />
+        <PattyCarga nombre={asistente} corredor={corredor.id} />
       </ProveedorContadores>
-      <PattyCarga nombre={asistente} corredor={corredor.id} />
       <MarcoCliente asistente={asistente} corredor={corredor.id} />
       <AvisosFlotantes />
       <Suspense fallback={null}>

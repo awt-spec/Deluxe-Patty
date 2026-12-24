@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { TEXTO_MAXIMO } from "@/lib/crm/actividades";
-import { NIVEL_INTERES, porPartes } from "@/lib/crm/lista-clientes";
+import { NIVEL_INTERES, porPartes, razonesEnFrase } from "@/lib/crm/lista-clientes";
 import type { Etapa } from "@/lib/crm/perfil";
 import type { TextoPaso } from "@/lib/panel/paso";
 import { aFormulario, bien, type Resultado } from "@/lib/panel/resultado";
@@ -196,7 +196,7 @@ function Uno({ l, hoy, alPasar, alVolver, ultimo }: { l: Llamada; hoy: string; a
             {l.interes && (
               <span className="u-clientes-llamada-interes">
                 <strong>{NIVEL_INTERES[l.interes.nivel]}</strong>
-                {l.interes.razones.length > 0 && `: ${l.interes.razones.join(", ")}`}
+                {l.interes.razones.length > 0 && `: ${razonesEnFrase(l.interes)}`}
               </span>
             )}
           </p>

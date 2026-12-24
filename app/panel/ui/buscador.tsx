@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
-import { ACCIONES, buscarEnPanel, FICHAS_A_LA_VISTA, fichasGuardadas, pantallas, sumarFicha, ultimasFichas, type Entrada, type TipoHallazgo } from "@/lib/panel/buscador";
+import { ACCIONES, buscarEnPanel, FICHAS_A_LA_VISTA, pantallas, ultimasFichas, type Entrada, type TipoHallazgo } from "@/lib/panel/buscador";
+import { leerFichas } from "@/lib/panel/ultimas-fichas";
 import { abrirPatty } from "../abrir-patty";
 import { indiceDelPanel } from "../buscador-acciones";
 import {
@@ -27,6 +27,7 @@ import {
   IconoResumen,
 } from "../iconos";
 import { CajaIcono, Tecla, type Icono, type Tono } from "./piezas";
+import { useTocarElFondo } from "./tocar-fondo";
 
 const ICONO: Record<Exclude<TipoHallazgo, "pantalla">, { Icono: Icono; tono: Tono }> = {
   accion: { Icono: IconoAgregar, tono: "verde" },
@@ -64,10 +65,6 @@ const FRESCO_MS = 30_000;
 const claveDe = (e: Entrada) => `${e.tipo}-${e.id}`;
 const PREGUNTAR = "preguntar";
 
-/** Las fichas que se abrieron en este aparato, por corredor. */
-const claveFichas = (corredor: string) => `panel-ultimas:${corredor}`;
-const leerFichas = (corredor: string) => leerAlmacen(almacenLocal(), claveFichas(corredor), fichasGuardadas) ?? [];
-
 /** Buscador general: se abre con la barra de arriba, la lupa del teléfono o Ctrl/⌘+K (evento "abrir-buscador"). */
 export function Buscador({ asistente, corredor }: { asistente: string; corredor: string }) {
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -82,17 +79,6 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   /** La elegida con las flechas o el cursor; sin elegir, la primera. Por su clave: la lista crece al llegar los clientes. */
   const [activa, setActiva] = useState<string | null>(null);
   const [fichas, setFichas] = useState<string[]>([]);
-
-  useEffect(() => {
-    const antes = leerFichas(corredor);
-    const ahora = sumarFicha(antes, ruta);
-    if (ahora === antes) return;
-    try {
-      almacenLocal()?.setItem(claveFichas(corredor), JSON.stringify(ahora));
-    } catch {
-      // Almacén lleno o bloqueado: el buscador abre sin lo último, y ya.
-    }
-  }, [corredor, ruta]);
 
   const cargar = useCallback(async () => {
     const util = guardado?.corredor === corredor ? guardado : null;
@@ -150,6 +136,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   const porLlegar = q.trim() || indice || falla ? 0 : Math.min(FICHAS_A_LA_VISTA, fichas.filter((f) => f !== ruta).length);
 
   const cerrar = () => setAbierto(false);
+  const fondo = useTocarElFondo(dialogo, cerrar);
   const preguntar = () => {
     cerrar();
     abrirPatty(pregunta ?? undefined);
@@ -161,15 +148,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   };
 
   return (
-    <dialog
-      ref={dialogo}
-      className="u-buscador"
-      aria-label="Buscar en el panel"
-      onClose={cerrar}
-      onClick={(e) => {
-        if (e.target === dialogo.current) cerrar();
-      }}
-    >
+    <dialog ref={dialogo} className="u-buscador" aria-label="Buscar en el panel" onClose={cerrar} {...fondo}>
       <div className="u-buscador-cabeza">
         <IconoBuscar tamano={20} />
         <input

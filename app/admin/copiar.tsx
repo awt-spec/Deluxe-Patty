@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 
-// Botón "Copiar" junto a un texto (la dirección del webhook). Si el navegador no deja copiar, el texto queda a la vista.
+// Botón "Copiar" junto a un texto (la dirección del webhook). Si el navegador no deja copiar, lo dice: el texto está a la vista.
+const DICE = { listo: "Copiar", hecho: "Copiada", mal: "Cópiala a mano" };
+
 export function Copiar({ texto }: { texto: string }) {
-  const [hecho, setHecho] = useState(false);
+  const [paso, setPaso] = useState<keyof typeof DICE>("listo");
   return (
     <button
       type="button"
@@ -12,14 +14,14 @@ export function Copiar({ texto }: { texto: string }) {
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(texto);
-          setHecho(true);
-          setTimeout(() => setHecho(false), 2000);
+          setPaso("hecho");
+          setTimeout(() => setPaso("listo"), 2000);
         } catch {
-          setHecho(false);
+          setPaso("mal"); // Sin permiso para el portapapeles.
         }
       }}
     >
-      <span aria-live="polite">{hecho ? "Copiada" : "Copiar"}</span>
+      <span aria-live="polite">{DICE[paso]}</span>
     </button>
   );
 }

@@ -235,7 +235,10 @@ export function CampoElegir({
             } else if (e.key === "Enter" && abierta) {
               // Con la lista abierta, Enter elige; no manda el formulario.
               e.preventDefault();
-              const o = visibles[alcance];
+              // La lista se dibuja un instante después de escribir. Si todavía es la de antes, manda lo escrito: si no, con «Ana» y Enter
+              // enseguida quedaría elegido otro.
+              const alDia = consulta === (texto ?? "");
+              const o = alDia ? visibles[alcance] : preparadas.find((x) => coincide(x.t, texto ?? ""))?.o;
               if (o && !o.apagada) poner(o.valor);
             } else if (e.key === "Escape" && abierta) {
               e.preventDefault();

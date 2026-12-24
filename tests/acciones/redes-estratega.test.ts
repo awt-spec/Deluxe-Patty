@@ -251,9 +251,9 @@ describe("Pautas y estrategia", () => {
   it("estrategia: el documento lleva el presupuesto y las métricas del código", async () => {
     const r = await acciones.armarEstrategia(ID.casa);
     if (!r.ok) throw new Error(r.motivo);
-    expect(r.markdown).toContain("## Posicionamiento");
+    expect(r.markdown).toContain("## La idea principal");
     expect(r.markdown).toContain("Presupuesto sugerido: USD $18 al día por 14 días");
-    expect(r.markdown).toContain("## Métricas a mirar");
+    expect(r.markdown).toContain("## Qué mirar cada semana");
   });
 
   it("demo: pauta y estrategia sin IA", async () => {
@@ -266,7 +266,7 @@ describe("Pautas y estrategia", () => {
   });
 
   it("PDF de la estrategia con la marca del corredor, sin IA", async () => {
-    const r = await acciones.pdfEstrategia(ID.casa, "## Posicionamiento\n\nHola");
+    const r = await acciones.pdfEstrategia(ID.casa, "## La idea principal\n\nHola");
     expect(r).toMatchObject({ ok: true, nombre: expect.stringMatching(/\.pdf$/) });
     // La fecha lleva el año: el PDF se guarda y se vuelve a abrir meses después.
     expect(generarPdfPatty).toHaveBeenCalledWith(

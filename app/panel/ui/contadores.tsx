@@ -18,18 +18,49 @@ export function useContadores(): Contadores | null {
   return promesa ? use(promesa) : null;
 }
 
-function Burbuja({ clave, className, suave }: { clave: ClaveSeccion | "avisos"; className: string; suave?: string }) {
+/** Cambia cada vez que el servidor vuelve a dibujar el marco con números nuevos: quien lee lo suyo aparte lo pide otra vez ahí. */
+export const useVezDeLosNumeros = () => useContext(Contexto);
+
+type Props = {
+  clave: ClaveSeccion | "avisos";
+  className: string;
+  /** Clase para los que solo informan. */
+  suave?: string;
+  /** En la computadora, con sus palabras: «8 clientes te esperan». */
+  conPalabras?: boolean;
+};
+
+function Burbuja({ clave, className, suave, conPalabras }: Props) {
   const c = useContadores()?.[clave];
   if (!c) return null;
+  const n = c.n > 99 ? "99+" : c.n;
   return (
     <span className={`${className}${suave && !c.urgente ? ` ${suave}` : ""}`} aria-label={c.dice} role="img">
-      {c.n > 99 ? "99+" : c.n}
+      {conPalabras ? (
+        <>
+          <span className="u-solo-pc">{c.dice}</span>
+          <span className="u-solo-tel">{n}</span>
+        </>
+      ) : (
+        n
+      )}
     </span>
   );
 }
 
-/** El número de una sección; nada mientras no se sepa o si es cero. `suave`: clase para los que solo informan. */
-export function Contador(props: { clave: ClaveSeccion | "avisos"; className: string; suave?: string }) {
+/** Cuánto hay para hoy, dicho con palabras: «20 cosas por hacer hoy» o «Estás al día». Nada si no se pudo leer. */
+function Dicho() {
+  const c = useContadores();
+  return c && (c.avisos?.dice ?? "Estás al día");
+}
+export const ResumenDeHoy = () => (
+  <Suspense fallback={" "}>
+    <Dicho />
+  </Suspense>
+);
+
+/** El número de una sección; nada mientras no se sepa o si es cero. */
+export function Contador(props: Props) {
   return (
     <Suspense fallback={null}>
       <Burbuja {...props} />

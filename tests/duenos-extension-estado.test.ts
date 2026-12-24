@@ -42,6 +42,40 @@ describe("la extensión, vista desde el servidor", () => {
     expect(await estadoDelServidor({ supabase: base.backend as unknown as SupabaseClient, corredor })).toMatchObject({ conectada: false, ultimaBusqueda: null, ultimaBusquedaDias: null });
   });
 
+  it("la búsqueda de anoche es «ayer» en todas las pantallas, y la próxima cae el mismo día en todas", async () => {
+    // Buscó el domingo 20 a las 22:00 en Costa Rica y se mira el lunes 21 a las 8:00: han pasado 10 horas.
+    const ultima = "2026-12-21T04:00:00Z";
+    const alDia = async (ahora: string) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(ahora) });
+      try {
+        const base = new BaseMemoria({ extension_conexiones: [conexion()], alertas: [{ clave: `busqueda_hecha:${YO}`, enviada_at: ultima }], leads_duenos: [] }, YO);
+        estado.admin = base.backend;
+        const corredor = { id: YO, nombre: "Deluxe Properties", activo: true, zona_horaria: "America/Costa_Rica" } as Corredor;
+        const s = await estadoDelServidor({ supabase: base.backend as unknown as SupabaseClient, corredor });
+        const o = { ultima: s.ultimaBusqueda, ahora: Date.now(), semanal: true, zona: s.zonaHoraria };
+        return {
+          duenos: `${fraseUltima(o.ultima, 3, o.ahora, o.zona)} · ${fraseProxima(o)}`,
+          extension: haceDias(s.ultimaBusquedaDias),
+          ajustes: `${textoUltimaBusqueda(o.ultima, o.ahora, o.zona)} · ${textoProximaBusqueda({ ...o, conectada: true })}`,
+          resumen: estadoBuscador({ ...s, zonas: 1 }, new Date()).detalle,
+        };
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+    expect(await alDia("2026-12-21T14:00:00Z")).toEqual({
+      duenos: "buscó ayer: 3 dueños · buscará otra vez el domingo",
+      extension: "última búsqueda ayer",
+      ajustes: "Ayer · En 6 días, con Chrome abierto",
+      resumen: "Última búsqueda: ayer",
+    });
+    // La mañana del domingo 27: le toca esa misma noche, no mañana.
+    expect(await alDia("2026-12-27T14:00:00Z")).toMatchObject({
+      duenos: "buscó hace 7 días: 3 dueños · buscará otra vez hoy, si Chrome está abierto",
+      ajustes: "Hace 7 días · Hoy, con Chrome abierto",
+    });
+  });
+
   it("en la demo nunca está conectada ni se mira cuándo buscó", async () => {
     expect(await leer([conexion()], undefined, false)).toMatchObject({ conectada: false, ultimaBusqueda: null, demo: true });
   });
@@ -101,7 +135,7 @@ describe("si no se pudo leer, no se dice que falte instalarla", () => {
     const ahora = Date.parse("2026-12-23T18:00:00Z");
     expect(ultimaConocida(undefined, ["2026-12-20T12:00:00Z"])).toBeUndefined();
     expect(fraseUltima(undefined, 0, ahora)).toBe("no se pudo leer cuándo buscó");
-    expect(fraseProxima({ ultima: undefined, ahora, conectada: true, semanal: null })).toBe("busca sola cada semana");
+    expect(fraseProxima({ ultima: undefined, ahora, semanal: null })).toBe("busca sola cada semana");
     expect(haceDias(undefined)).toBe("no se pudo leer cuándo buscó");
     expect(textoUltimaBusqueda(undefined, ahora)).toBe("No se pudo leer");
     expect(textoProximaBusqueda({ ultima: undefined, ahora, conectada: true, semanal: null })).toBe("No se pudo leer");

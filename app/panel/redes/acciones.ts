@@ -125,7 +125,7 @@ export async function mejorarPost(casaId: unknown, captionCrudo: unknown): Promi
   const caption = conFicha.texto;
   const corregido = [...conFicha.corregidas, ...conFicha.quedan].map(fraseDiferencia);
 
-  if (corredor.activo === false) return { ok: true, demo: true, aviso: AVISO_DEMO, corregido, post: postDemo(caption, casa, contacto) };
+  if (corredor.activo === false) return { ok: true, demo: true, aviso: AVISO_DEMO, corregido, post: postDemo(caption, casa, contacto, pegado) };
   const e = await conEnergia(corredor);
   if (!e.ok) return e;
   if (!e.deps.cerebro.mejorarPostRedes) return { ok: false, motivo: NO_DISPONIBLE };

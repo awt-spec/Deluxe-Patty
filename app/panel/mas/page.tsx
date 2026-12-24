@@ -7,13 +7,15 @@ import { elegirCorredor, salir } from "../acciones";
 import { BotonEnviar } from "../boton-enviar";
 import { EnergiaTarjeta } from "../energia";
 import { IconoAsistente, IconoCheck, IconoFlecha, IconoLlave, IconoSalir } from "../iconos";
-import { Contador } from "../ui/contadores";
-import { CajaIcono, Cabecera, Fila, Lista, Pagina, Rejilla, Tarjeta } from "../ui/piezas";
+import { Contador, ResumenDeHoy } from "../ui/contadores";
+import { BotonEnlace, CajaIcono, Cabecera, Fila, Lista, Pagina, Rejilla, Tarjeta } from "../ui/piezas";
 import { GRUPOS_SECCIONES } from "../ui/secciones";
+import "./mas.css";
 
 export const metadata: Metadata = { title: "Todo" };
 
-/** Todas las secciones, para el teléfono (☰): los mismos grupos y números del menú de la computadora, la energía y la cuenta. */
+/** Todas las secciones, para el teléfono (☰): los mismos grupos y números del menú de la computadora, la energía y la cuenta. En el
+    teléfono son botones con su dibujo, para que quepan sin bajar. */
 export default async function Todo() {
   const { supabase, corredor, corredores, usuario } = await sesionConCorredor();
   const asistente = corredor.nombre_asistente ?? "Patty";
@@ -23,27 +25,27 @@ export default async function Todo() {
     energiaDelCorredor(corredor.id),
   ]);
   const flecha = <IconoFlecha tamano={18} />;
+  const empezar = (
+    <Tarjeta sinRelleno>
+      <Lista>
+        <Fila
+          href="/panel/empezar"
+          izquierda={<CajaIcono Icono={IconoCheck} tono="verde" />}
+          titulo="Puesta en marcha"
+          detalle={puesta.completa ? "Solo falta Google, que es opcional" : `${puesta.listos} de ${puesta.total} listos: termina de preparar a ${asistente}`}
+          derecha={flecha}
+          dataPatty="mas-empezar"
+        />
+      </Lista>
+    </Tarjeta>
+  );
   return (
     <Pagina>
-      <Cabecera titulo="Todo" apoyo="Todas las secciones del panel y tu cuenta." />
-      {/* Sigue visible mientras falte algo, también Google: el paso 6 manda de vuelta aquí. */}
-      {(!puesta.completa || !puesta.hechos.includes("google")) && (
-        <Tarjeta sinRelleno>
-          <Lista>
-            <Fila
-              href="/panel/empezar"
-              izquierda={<CajaIcono Icono={IconoCheck} tono="verde" />}
-              titulo="Puesta en marcha"
-              detalle={`${puesta.listos} de ${puesta.total} listos${puesta.completa ? " · Google es opcional" : `: termina de preparar a ${asistente}`}`}
-              derecha={flecha}
-              dataPatty="mas-empezar"
-            />
-          </Lista>
-        </Tarjeta>
-      )}
-      <Rejilla columnas="2">
+      <Cabecera titulo="Todo" apoyo={<ResumenDeHoy />} />
+      {!puesta.completa && empezar}
+      <Rejilla columnas="2" igual>
         {GRUPOS_SECCIONES.map((g) => (
-          <Tarjeta key={g.titulo} titulo={g.titulo} sinRelleno>
+          <Tarjeta key={g.titulo} titulo={g.titulo} className="u-todo-grupo" sinRelleno>
             <Lista>
               {g.secciones.map((s) => (
                 <Fila
@@ -54,58 +56,62 @@ export default async function Todo() {
                   detalle={s.detalle}
                   derecha={
                     <>
-                      <Contador clave={s.clave} className="u-chip" />
+                      <Contador clave={s.clave} className="u-chip u-todo-numero" suave="u-todo-dato" conPalabras />
                       {flecha}
                     </>
                   }
                   dataPatty={`mas-${s.ruta.split("/").pop()}`}
                 />
               ))}
-              {g.titulo === "Tu negocio" && (
+              {g.titulo === "Tu día" && (
                 <Fila href="/panel/patty" izquierda={<CajaIcono Icono={IconoAsistente} tono="verde" />} titulo={`Hablar con ${asistente}`} detalle="Pregúntale o mándale fotos y PDF" derecha={flecha} dataPatty="mas-patty" />
-              )}
-              {g.titulo === "Tu negocio" && superadmin && (
-                <Fila href="/admin" izquierda={<CajaIcono Icono={IconoLlave} />} titulo="Administración" detalle="Corredores, WhatsApp, accesos y topes" derecha={flecha} />
               )}
             </Lista>
           </Tarjeta>
         ))}
-      </Rejilla>
 
-      <EnergiaTarjeta estado={energia} asistente={corredor.nombre_asistente} />
+        <EnergiaTarjeta estado={energia} asistente={corredor.nombre_asistente} />
 
-      <Rejilla columnas="2">
-        {corredores.length > 1 && (
-          <Tarjeta titulo="Ver la cuenta de otro corredor" apoyo="Solo soporte.">
-            <form action={elegirCorredor} className="u-todo-cuenta">
-              <label className="u-oculto" htmlFor="corredor">
-                Corredor
+        <Tarjeta titulo="Tu cuenta" apoyo={usuario.email ?? undefined}>
+          {corredores.length > 1 && (
+            <form action={elegirCorredor} className="u-todo-corredor">
+              <label className="u-campo-nombre" htmlFor="corredor">
+                Ver la cuenta de otro corredor
               </label>
-              <select id="corredor" name="corredor" defaultValue={corredor.id} className="u-entrada">
-                {corredores.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-              <BotonEnviar className="u-boton" texto="Ver" pendiente="Abriendo…" />
+              <span>
+                <select id="corredor" name="corredor" defaultValue={corredor.id} className="u-entrada">
+                  {corredores.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+                <BotonEnviar className="u-boton" texto="Ver" pendiente="Abriendo…" />
+              </span>
             </form>
-          </Tarjeta>
-        )}
-        <Tarjeta titulo="Tu sesión" apoyo={usuario.email ?? undefined}>
-          <form action={salir}>
-            <BotonEnviar
-              className="u-boton"
-              texto={
-                <>
-                  <IconoSalir tamano={18} /> Salir
-                </>
-              }
-              pendiente="Saliendo…"
-            />
-          </form>
+          )}
+          <div className="u-todo-botones">
+            {superadmin && (
+              <BotonEnlace href="/admin" Icono={IconoLlave}>
+                Administración
+              </BotonEnlace>
+            )}
+            <form action={salir}>
+              <BotonEnviar
+                className="u-boton"
+                texto={
+                  <>
+                    <IconoSalir tamano={18} /> Salir
+                  </>
+                }
+                pendiente="Saliendo…"
+              />
+            </form>
+          </div>
         </Tarjeta>
       </Rejilla>
+      {/* Con solo Google por conectar (opcional) va al final: no le quita el lugar a las secciones. */}
+      {puesta.completa && !puesta.hechos.includes("google") && empezar}
     </Pagina>
   );
 }

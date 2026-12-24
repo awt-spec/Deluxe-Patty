@@ -122,6 +122,6 @@ describe("resumenHorario", () => {
     expect(diasDelHorario(semana)).toBe("Lunes a viernes");
     expect(diasDelHorario(resumenHorario([f(1, "08:00", "12:00"), f(3, "08:00", "12:00"), f(6, "08:00", "12:00")]))).toBe("Lunes, miércoles y sábado");
     expect(diasDelHorario(resumenHorario([f(2, "08:00", "12:00")]))).toBe("Martes");
-    expect(diasDelHorario([])).toBe("Sin horario: no puede ofrecer citas");
+    expect(diasDelHorario([])).toBe("Sin horario: no puede ofrecer visitas");
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MARGEN_MASCOTA,
+  QUIETA_MS,
   SUENO_INACTIVO_MS,
   SUENO_NOCHE_MS,
   TAM_MASCOTA,
@@ -8,12 +9,15 @@ import {
   anchoRecogida,
   aPixeles,
   avisadoHoy,
+  cabeElGlobo,
   cajaEntera,
+  cajaGlobo,
   conAnimacion,
   desdePixeles,
   descarteTrasCambio,
   esDeNoche,
   estadoMascota,
+  globoArriba,
   hayAviso,
   horaEnZona,
   limitesMascota,
@@ -154,6 +158,31 @@ describe("no estorba", () => {
     expect(anchoRecogida(1440)).toBeLessThan(32);
     expect(anchoRecogida(1200)).toBeLessThan(32);
     expect(anchoRecogida(1199)).toBeLessThan(22);
+  });
+});
+
+describe("el globo tampoco estorba", () => {
+  const quieta = { abierto: false, tapa: false, cargando: false, quietaMs: QUIETA_MS };
+  it("si taparía un texto o un botón no sale, y si ya estaba se quita sin esperar", () => {
+    expect(cabeElGlobo(quieta)).toBe(true);
+    expect(cabeElGlobo({ ...quieta, tapa: true })).toBe(false);
+    expect(cabeElGlobo({ abierto: true, tapa: true, cargando: false, quietaMs: 0 })).toBe(false);
+  });
+  it("no sale sobre una pantalla que todavía está cargando ni que acaba de cambiar: lo que llega le podría quedar debajo", () => {
+    expect(cabeElGlobo({ ...quieta, cargando: true })).toBe(false);
+    expect(cabeElGlobo({ ...quieta, quietaMs: QUIETA_MS - 1 })).toBe(false);
+  });
+  it("ya abierto no se cierra porque algo cambie en otra parte", () => {
+    expect(cabeElGlobo({ abierto: true, tapa: false, cargando: true, quietaMs: 0 })).toBe(true);
+  });
+  it("mide su lugar de verdad: encima de ella y hacia adentro, o debajo si arriba está la barra", () => {
+    const der = cajaGlobo({ x: 1360, y: 750 }, "der", 114);
+    expect(der.x + der.ancho).toBe(1360 + TAM_MASCOTA);
+    expect(der.y + der.alto).toBe(750 - 8);
+    const izq = cajaGlobo({ x: 280, y: 120 }, "izq", 114);
+    expect(globoArriba(120, 114)).toBe(false);
+    expect(izq).toMatchObject({ x: 280, y: 120 + TAM_MASCOTA + 8 });
+    expect(globoArriba(750, 114)).toBe(true);
   });
 });
 

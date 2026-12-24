@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import { NIVEL_INTERES, type FilaLista } from "@/lib/crm/lista-clientes";
+import { NIVEL_INTERES, razonesEnFrase, type FilaLista } from "@/lib/crm/lista-clientes";
 import { AYUDA_ETAPA, ETAPAS, NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
 import { EnlaceWhatsApp } from "../../conversaciones/enlace-whatsapp";
 import { IconoAgenda, IconoAtras, IconoCerrar, IconoChats, IconoCheck, IconoEstrella, IconoFlecha, IconoLapiz, IconoPersonas, IconoReloj, IconoTablero, IconoTelefono } from "../../iconos";
@@ -88,7 +88,7 @@ export function MenuCliente({
             <strong>{f.nombre}</strong>
             <span className="u-suave">
               {NOMBRE_ETAPA[f.c.etapa as Etapa]} {f.enEtapa}
-              {f.c.interes && ` · ${NIVEL_INTERES[f.c.interes.nivel]}: ${f.c.interes.razones.join(", ")}`}
+              {f.c.interes && ` · ${[NIVEL_INTERES[f.c.interes.nivel], razonesEnFrase(f.c.interes)].filter(Boolean).join(": ")}`}
             </span>
           </p>
           {abierto.pagina !== "todo" && (

@@ -143,7 +143,7 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
           </>
         }
       >
-        <form action={probarWhatsApp} className="ad-form-linea">
+        <FormularioAdmin accion={probarWhatsApp} className="ad-form-linea">
           <input type="hidden" name="id" value={id} />
           <div className="ad-campo">
             <label htmlFor="probar-telefono">Celular que recibe la prueba</label>
@@ -152,7 +152,7 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
           <button type="submit" className="ad-boton primario" disabled={!puedeProbar} aria-describedby="probar-ayuda">
             <IconoEnviar tamano={18} /> Mandar prueba
           </button>
-        </form>
+        </FormularioAdmin>
         <p id="probar-ayuda" className="ad-ayuda">
           {!c.whatsapp_phone_number_id ? (
             <>Primero pon el Phone number ID en Datos y WhatsApp.</>
@@ -267,7 +267,7 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
             ))}
           </ul>
         )}
-        <form action={darAcceso} className="ad-form-linea ad-separada">
+        <FormularioAdmin accion={darAcceso} className="ad-form-linea ad-separada" vaciar>
           <input type="hidden" name="corredor_id" value={id} />
           <div className="ad-campo crece">
             <label htmlFor="dar-correo">Dar acceso a un correo que ya tiene usuario</label>
@@ -283,7 +283,7 @@ export function VistaCorredor({ fila: f, plataforma, miembros, ahora = new Date(
           <button type="submit" className="ad-boton">
             Dar acceso
           </button>
-        </form>
+        </FormularioAdmin>
         <p className="ad-ayuda">
           ¿El correo no tiene usuario? <Link href="/admin/accesos">Créalo en Accesos</Link>.
         </p>

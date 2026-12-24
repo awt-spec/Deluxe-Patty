@@ -149,6 +149,21 @@ export function cajaEntera({ x, y }: { x: number; y: number }, lado: Lado): { x:
   return { x: lado === "der" ? x - AIRE : x, y: y - AIRE, ancho: TAM_MASCOTA + AIRE, alto: TAM_MASCOTA + 2 * AIRE };
 }
 
+const GLOBO = { ancho: 210, alto: 46 };
+/** El globo sale encima de ella; muy arriba no cabe entre ella y la barra, y sale debajo. */
+export const globoArriba = (y: number, minY: number): boolean => y - minY > GLOBO.alto + AIRE;
+
+/** El lugar que ocupa el globo: del lado de su borde hacia adentro. */
+export function cajaGlobo({ x, y }: { x: number; y: number }, lado: Lado, minY: number): { x: number; y: number; ancho: number; alto: number } {
+  return { x: lado === "der" ? x + TAM_MASCOTA - GLOBO.ancho : x, y: globoArriba(y, minY) ? y - GLOBO.alto - AIRE : y + TAM_MASCOTA + AIRE, ...GLOBO };
+}
+
+/** Cuánto lleva quieta la pantalla para que salga el globo: lo que llega tarde (una lista, una foto) le podría quedar debajo. */
+export const QUIETA_MS = 900;
+
+/** Con la misma medida que ella: si taparía un botón o un texto, no hay globo y queda el número. Para salir espera a que la pantalla cargue y se quede quieta; para quitarse, no espera. */
+export const cabeElGlobo = (p: { abierto: boolean; tapa: boolean; cargando: boolean; quietaMs: number }): boolean => !p.tapa && (p.abierto || (!p.cargando && p.quietaMs >= QUIETA_MS));
+
 export type Puesto = "entera" | "recogida" | "aparte";
 
 /**

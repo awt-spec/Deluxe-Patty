@@ -16,6 +16,7 @@ import { errorSeguro } from "../monitoreo/errores";
 import { MAX_MENSAJES_CLIENTE_HORA, frenoCliente, type Freno } from "./limites";
 import { NOMBRE_CLASE, leerMedio } from "./medios";
 import { mandarFotosDeCasa } from "./fotos-casa";
+import { seDijo } from "./texto-seguro";
 import { PREFIJO_VISITA } from "../agenda/id-visita";
 import { PREFIJO_PROPUESTA } from "../crm/propuestas";
 import { atenderBotonPropuesta } from "./boton-propuesta";
@@ -396,8 +397,8 @@ export async function procesarMensaje(deps: Dependencias, entrante: MensajeEntra
     await ctx.usoClaude(llamadas, consumo);
     [llamadas, consumo] = [0, SIN_CONSUMO];
 
-    // Lo que respalda una fecha o un monto del texto: las fichas, lo que enseñó el corredor y la conversación.
-    const fuentes = [fichaPropiedades(propiedades), ...conocimiento.map((c) => `${c.tema}\n${c.respuesta}`), textoCliente, ...historial.map((m) => m.contenido)];
+    // Lo que respalda una fecha o un monto del texto: las fichas, lo que enseñó el corredor y lo que de verdad se dijeron.
+    const fuentes = [fichaPropiedades(propiedades), ...conocimiento.map((c) => `${c.tema}\n${c.respuesta}`), textoCliente, ...historial.filter(seDijo).map((m) => m.contenido)];
     const borrador = await ctx.responderRevisado(respuesta.texto, intencion, fuentes);
     // Fotos de la casa que pidió: solo si el texto salió (en piloto en sombra queda solo el borrador del texto).
     if (respuesta.enviarFotos && ctx.respuestaEnviada) {

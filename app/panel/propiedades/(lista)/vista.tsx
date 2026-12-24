@@ -142,6 +142,10 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
               <span className="u-oculto">Filtrar</span>
               {puestos > 0 && <span className="u-casas-filtrar-numero">{puestos}</span>}
             </button>
+            <Link href={NUEVA} className="u-boton u-casas-agregar" data-tipo="primario" data-patty="casas-agregar">
+              <IconoAgregar tamano={18} />
+              <span className="u-casas-agregar-texto">Agregar casa</span>
+            </Link>
             <Desplegable
               className="u-casas-mas u-solo-pc"
               boton={
@@ -168,10 +172,6 @@ function Contenido({ casas, totales, porUbicar, guardada, hoy, nombre }: Props) 
                 </span>
               </Link>
             </Desplegable>
-            <Link href={NUEVA} className="u-boton u-casas-agregar" data-tipo="primario" data-patty="casas-agregar">
-              <IconoAgregar tamano={18} />
-              <span className="u-casas-agregar-texto">Agregar casa</span>
-            </Link>
           </div>
         </div>
       </header>

@@ -55,10 +55,13 @@ export function estadoGoogle(g: FilaGoogle | null | undefined, zona: string): Co
 /** Busca cada 7 días con Chrome abierto: con 3 de gracia ya se nota que no está corriendo. */
 const DIAS_SIN_BUSCAR = DIAS_ENTRE_BUSQUEDAS + 3;
 
-export function estadoBuscador(e: { demo: boolean; conectada: boolean | undefined; ultimaBusqueda: string | null | undefined; zonas: number }, ahora: Date): Conexion {
+export function estadoBuscador(
+  e: { demo: boolean; conectada: boolean | undefined; ultimaBusqueda: string | null | undefined; zonas: number; zonaHoraria?: string },
+  ahora: Date,
+): Conexion {
   if (e.demo) return { tono: "gris", estado: "Demostración", detalle: "En tu cuenta busca sola cada semana desde tu Chrome." };
   if (e.conectada === undefined) return NO_SE_LEYO;
-  const ultima = textoUltimaBusqueda(e.ultimaBusqueda, ahora.getTime());
+  const ultima = textoUltimaBusqueda(e.ultimaBusqueda, ahora.getTime(), e.zonaHoraria);
   const cuando = e.ultimaBusqueda ? `Última búsqueda: ${ultima.toLowerCase()}` : e.ultimaBusqueda === null ? ultima : "No se pudo leer cuándo buscó";
   if (!e.conectada) {
     // Sin saber si ya había buscado no se puede distinguir «se desconectó» de «nunca se instaló».
