@@ -140,6 +140,9 @@ export function textoCorto(t: string, max = MAX_TEXTO_ESCENA): string {
   return limpio.slice(0, corte > max * 0.5 ? corte : max).replace(/[\s,.;:–-]+$/, "");
 }
 
+/** El nombre de una casa en las migas y en «‹ Volver»: que quepa en un renglón del teléfono. */
+export const tituloCorto = (titulo: string) => (titulo.length <= 38 ? titulo : `${textoCorto(titulo, 36)}…`);
+
 export function escenaFoto(foto: FotoEscena, texto = "", duracion = 3): Escena {
   return { id: nuevoId("foto"), tipo: "foto", foto, texto: textoCorto(texto), duracion: limitar(duracion) };
 }

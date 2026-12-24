@@ -1,4 +1,4 @@
-import { notaRecordatorio } from "../agenda/estado-visita";
+import { notaRecordatorio, sigueValiendo } from "../agenda/estado-visita";
 import { diaLargo, horaCorta } from "../agenda/formato";
 import type { EstadoCita } from "../datos/tipos";
 
@@ -66,6 +66,15 @@ export function leerComoFue(frase: string | null | undefined): { opinion: Opinio
   const texto = (frase ?? "").trim();
   const o = OPINIONES.find((x) => texto.startsWith(conPuntuacion(x.nombre)));
   return { opinion: o?.valor ?? null, cuenta: o ? texto.slice(conPuntuacion(o.nombre).length).trim() : texto };
+}
+
+/**
+ * Lo que queda escrito al cambiar en qué quedó la visita. Lo que ya estaba guardado no pasa de «Se hizo» a «No llegó»: lo que le pareció
+ * la casa no explica por qué no fue. Lo que está escribiendo ahora, sí.
+ */
+export function cuentaAlElegir(escrito: string, antes: { estado: EstadoCita; cuenta: string }, ahora: Resultado): string {
+  if (escrito && escrito !== antes.cuenta) return escrito;
+  return sigueValiendo(antes.estado === "realizada", ahora) ? antes.cuenta : "";
 }
 
 /** Lo que dirá el recordatorio, según cómo salió. */

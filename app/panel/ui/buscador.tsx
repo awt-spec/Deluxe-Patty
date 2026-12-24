@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ACCIONES, buscarEnPanel, pantallas, type Entrada, type TipoHallazgo } from "@/lib/panel/buscador";
+import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
+import { ACCIONES, buscarEnPanel, FICHAS_A_LA_VISTA, fichasGuardadas, pantallas, sumarFicha, ultimasFichas, type Entrada, type TipoHallazgo } from "@/lib/panel/buscador";
 import { abrirPatty } from "../abrir-patty";
 import { indiceDelPanel } from "../buscador-acciones";
 import {
@@ -37,6 +38,7 @@ const ICONO: Record<Exclude<TipoHallazgo, "pantalla">, { Icono: Icono; tono: Ton
 
 /** Cada pantalla con el ícono de su sección en el menú (gana el primero que coincide). */
 const ICONO_PANTALLA: [string, Icono][] = [
+  ["/panel/revisar?ver=casas", IconoCasa],
   ["/panel/revisar", IconoChats],
   ["/panel/conversaciones", IconoChats],
   ["/panel/agenda", IconoAgenda],
@@ -59,17 +61,38 @@ const iconoDe = (e: Entrada): { Icono: Icono; tono: Tono } =>
 let guardado: { corredor: string; en: number; entradas: Entrada[] } | null = null;
 const FRESCO_MS = 30_000;
 
+const claveDe = (e: Entrada) => `${e.tipo}-${e.id}`;
+const PREGUNTAR = "preguntar";
+
+/** Las fichas que se abrieron en este aparato, por corredor. */
+const claveFichas = (corredor: string) => `panel-ultimas:${corredor}`;
+const leerFichas = (corredor: string) => leerAlmacen(almacenLocal(), claveFichas(corredor), fichasGuardadas) ?? [];
+
 /** Buscador general: se abre con la barra de arriba, la lupa del teléfono o Ctrl/⌘+K (evento "abrir-buscador"). */
 export function Buscador({ asistente, corredor }: { asistente: string; corredor: string }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const lista = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const ruta = usePathname();
   const id = useId();
   const [abierto, setAbierto] = useState(false);
   const [q, setQ] = useState("");
   const [indice, setIndice] = useState<Entrada[] | null>(null);
   const [falla, setFalla] = useState(false);
-  const [activa, setActiva] = useState(0);
+  /** La elegida con las flechas o el cursor; sin elegir, la primera. Por su clave: la lista crece al llegar los clientes. */
+  const [activa, setActiva] = useState<string | null>(null);
+  const [fichas, setFichas] = useState<string[]>([]);
+
+  useEffect(() => {
+    const antes = leerFichas(corredor);
+    const ahora = sumarFicha(antes, ruta);
+    if (ahora === antes) return;
+    try {
+      almacenLocal()?.setItem(claveFichas(corredor), JSON.stringify(ahora));
+    } catch {
+      // Almacén lleno o bloqueado: el buscador abre sin lo último, y ya.
+    }
+  }, [corredor, ruta]);
 
   const cargar = useCallback(async () => {
     const util = guardado?.corredor === corredor ? guardado : null;
@@ -90,13 +113,14 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   useEffect(() => {
     const abrir = (e: Event) => {
       setQ(typeof (e as CustomEvent).detail === "string" ? ((e as CustomEvent).detail as string) : "");
-      setActiva(0);
+      setActiva(null);
+      setFichas(leerFichas(corredor));
       setAbierto(true);
       void cargar();
     };
     window.addEventListener("abrir-buscador", abrir);
     return () => window.removeEventListener("abrir-buscador", abrir);
-  }, [cargar]);
+  }, [cargar, corredor]);
 
   useEffect(() => {
     const d = dialogo.current;
@@ -107,17 +131,23 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
 
   const fijas = useMemo(() => pantallas(asistente), [asistente]);
   const grupos = useMemo(() => {
-    if (!q.trim())
-      return [
-        { tipo: "accion" as const, nombre: "Hacer", total: ACCIONES.length, entradas: ACCIONES },
-        { tipo: "pantalla" as const, nombre: "Ir a", total: fijas.length, entradas: fijas.slice(0, 8) },
-      ];
-    return buscarEnPanel([...(indice ?? []), ...ACCIONES, ...fijas], q);
-  }, [q, indice, fijas]);
+    if (q.trim()) return buscarEnPanel([...(indice ?? []), ...ACCIONES, ...fijas], q);
+    const ultimas = ultimasFichas(fichas, indice ?? [], ruta);
+    return [
+      ...(ultimas.length ? [{ tipo: "ultimas" as const, nombre: "Lo último que abriste", total: ultimas.length, entradas: ultimas }] : []),
+      { tipo: "accion" as const, nombre: "Hacer", total: ACCIONES.length, entradas: ACCIONES },
+      { tipo: "pantalla" as const, nombre: "Ir a", total: fijas.length, entradas: fijas },
+    ];
+  }, [q, indice, fijas, fichas, ruta]);
   const planas = useMemo(() => grupos.flatMap((g) => g.entradas), [grupos]);
+  /** Todavía no llega la lista: lo que hay a la vista son solo pantallas, y Enter abriría otra cosa. */
+  const buscando = !!q.trim() && !indice && !falla;
   const pregunta = q.trim().length >= 2 ? q.trim() : null;
-  const total = planas.length + (pregunta ? 1 : 0);
-  const cual = Math.min(activa, Math.max(0, total - 1));
+  const claves = [...planas.map(claveDe), ...(pregunta ? [PREGUNTAR] : [])];
+  const total = claves.length;
+  const cual = Math.max(0, activa === null ? 0 : claves.indexOf(activa));
+  /** Lo último que se abrió necesita la lista: mientras llega se le guarda el lugar, para que nada se corra al tocarlo. */
+  const porLlegar = q.trim() || indice || falla ? 0 : Math.min(FICHAS_A_LA_VISTA, fichas.filter((f) => f !== ruta).length);
 
   const cerrar = () => setAbierto(false);
   const preguntar = () => {
@@ -126,7 +156,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
   };
   const mover = (a: number) => {
     const n = (a + total) % Math.max(1, total);
-    setActiva(n);
+    setActiva(claves[n] ?? null);
     lista.current?.querySelector(`[data-n="${n}"]`)?.scrollIntoView({ block: "nearest" });
   };
 
@@ -150,14 +180,14 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
           aria-controls={`${id}-lista`}
           aria-activedescendant={total ? `${id}-${cual}` : undefined}
           aria-label="Buscar clientes, casas, visitas o pantallas"
-          placeholder="Busca un cliente, una casa, una visita…"
+          placeholder="Un cliente, una casa, una visita…"
           autoComplete="off"
           autoFocus
           maxLength={120}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
-            setActiva(0);
+            setActiva(null);
           }}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
@@ -170,6 +200,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
             } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               const elegida = planas[cual];
+              if (buscando) return;
               if (elegida) {
                 cerrar();
                 router.push(elegida.href);
@@ -183,8 +214,18 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
       </div>
       <div className="u-buscador-lista" id={`${id}-lista`} role="listbox" aria-label="Resultados" ref={lista}>
         {falla && <p className="u-buscador-aviso">No pude traer tus clientes y casas. Revisa tu conexión y vuelve a abrir el buscador.</p>}
-        {!!q.trim() && !indice && !falla && <p className="u-buscador-aviso">Buscando…</p>}
+        {buscando && <p className="u-buscador-aviso">Buscando…</p>}
         {!!q.trim() && indice && planas.length === 0 && <p className="u-buscador-aviso">No encontré nada con «{q.trim()}».</p>}
+        {porLlegar > 0 && (
+          <div className="u-buscador-grupo" aria-hidden>
+            <p className="u-buscador-titulo">Lo último que abriste</p>
+            {Array.from({ length: porLlegar }, (_, i) => (
+              <span key={i} className="u-buscador-opcion">
+                <span className="u-hueso u-buscador-hueso" />
+              </span>
+            ))}
+          </div>
+        )}
         {grupos.map((g) => (
           <div key={g.tipo} className="u-buscador-grupo" role="group" aria-label={g.nombre}>
             <p className="u-buscador-titulo" aria-hidden>
@@ -196,7 +237,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
               const { Icono, tono } = iconoDe(e);
               return (
                 <Link
-                  key={`${e.tipo}-${e.id}`}
+                  key={claveDe(e)}
                   id={`${id}-${n}`}
                   href={e.href}
                   role="option"
@@ -205,7 +246,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
                   tabIndex={-1}
                   className="u-buscador-opcion"
                   onClick={cerrar}
-                  onPointerMove={() => n !== cual && setActiva(n)}
+                  onPointerMove={() => n !== cual && setActiva(claveDe(e))}
                 >
                   <CajaIcono Icono={Icono} tono={tono} />
                   <span className="u-fila-texto">
@@ -228,7 +269,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
             tabIndex={-1}
             className="u-buscador-opcion"
             onClick={preguntar}
-            onPointerMove={() => cual !== planas.length && setActiva(planas.length)}
+            onPointerMove={() => cual !== planas.length && setActiva(PREGUNTAR)}
           >
             <CajaIcono Icono={IconoAsistente} tono="verde" />
             <span className="u-fila-texto">

@@ -74,7 +74,7 @@ const VISITAS = [
   visita("Carlos", "2026-07-20T16:00:00Z"),
 ];
 
-const cartera = (clientes = CLIENTES) => armarCartera({ clientes, casas: CASAS, visitas: VISITAS, chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+const cartera = (clientes = CLIENTES) => armarCartera({ clientes, casas: CASAS, visitas: VISITAS, chats: [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA });
 const armar = (periodo: Periodo, tipo: Tipo = "todos", clientes = CLIENTES) =>
   armarResultados({
     clientes: cartera(clientes),

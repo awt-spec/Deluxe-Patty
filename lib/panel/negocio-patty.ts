@@ -18,6 +18,8 @@ export interface FilaClienteNegocio {
   oferta_monto: number | string | null;
   oferta_moneda: string | null;
   cierre_at: string | null;
+  /** Cuándo pasó a su etapa: la fecha de las ventas viejas, que no tienen `cierre_at`. */
+  etapa_at?: string | null;
   cierre_comision: number | string | null;
   cierre_moneda: string | null;
 }
@@ -59,7 +61,7 @@ export function resumirNegocio(e: EntradaNegocio, ahora: Date, zona: string): Re
   const [pasado, actual] = ultimosMeses(ahora, zona, 2);
   const cerrados = e.clientes.filter((c) => c.etapa === "cerrado");
   const delMesDe = (clave: string) => {
-    const lista = delMes(cerrados, clave, zona, (c) => c.cierre_at);
+    const lista = delMes(cerrados, clave, zona, (c) => c.cierre_at ?? c.etapa_at);
     return { nombre: nombreMes(clave), ganado: comisiones(lista), cierres: lista.length };
   };
   const cuenta = (estado: string) => e.casas.filter((c) => c.estado === estado).length;

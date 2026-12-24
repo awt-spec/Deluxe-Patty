@@ -1,5 +1,6 @@
-import { activa as sigueEnPie, faltaAnotar } from "../agenda/estado-visita";
+import { activa as sigueEnPie, faltaAnotar, sigueValiendo } from "../agenda/estado-visita";
 import { etiquetaHorario } from "../agenda/formato";
+import { seHizo } from "../agenda/lo-contado";
 import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import type { EstadoCita } from "../datos/tipos";
 import { fechaCorta } from "../formato";
@@ -211,7 +212,11 @@ export function detalleDeCasa(id: string, d: DatosDetalle): DetalleCasa | null {
     const visita = (visitasDe.get(a.contacto_id) ?? []).find(
       (v) => v.propiedad_id === id && v.estado !== "cancelada" && Date.parse(v.inicio) <= t && (segura || diasEntreFechas(diaDe(v.inicio), dia) <= DIAS_DESPUES),
     );
-    if (visita) dichos.set(visita, [...(dichos.get(visita) ?? []), { texto, cuando: a.created_at, tipo: a.tipo as Dicho["tipo"], segura }]);
+    // Lo que se contó de una visita que después se corrigió ya no es de ella: «Le gustó mucho» no va en una a la que al final no llegó.
+    const hizo = renglon ? seHizo(renglon) : null;
+    if (visita && (hizo === null || sigueValiendo(hizo, visita.estado as EstadoCita))) {
+      dichos.set(visita, [...(dichos.get(visita) ?? []), { texto, cuando: a.created_at, tipo: a.tipo as Dicho["tipo"], segura }]);
+    }
   }
   const visitas = suyas.map((v): VisitaDeCasa => {
     const otras = (visitasDe.get(v.contacto_id) ?? []).filter(

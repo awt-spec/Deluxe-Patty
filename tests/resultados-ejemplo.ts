@@ -81,7 +81,7 @@ export const ANUNCIOS = [
   { id: "a3", titulo: "Nadie escribió", referencia: "R3", propiedad_id: "grande" },
 ];
 
-export const cartera = (clientes = CLIENTES) => armarCartera({ clientes, casas: CASAS, visitas: VISITAS, chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+export const cartera = (clientes = CLIENTES) => armarCartera({ clientes, casas: CASAS, visitas: VISITAS, chats: [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA });
 
 export function base(periodo: Periodo, tipo: Tipo = "todos", clientes = CLIENTES): Base {
   const casas = new Map(CASAS.map((c) => [c.id, c]));

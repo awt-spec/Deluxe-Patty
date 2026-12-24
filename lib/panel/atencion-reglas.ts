@@ -192,7 +192,7 @@ export function armarAtencion(d: DatosAtencion): AvisoPanel[] {
     clave: `sin-contestar-${c.conversacionId}`,
     tipo: "sin_contestar",
     urgencia: "ya",
-    titulo: `${nombreDe(c.cliente)} escribió y nadie le ha contestado`,
+    titulo: `${nombreDe(c.cliente)} sigue sin respuesta`,
     detalle: [c.cuantos > 1 ? `${c.cuantos} mensajes.` : "", c.dijo ? `«${corta(c.dijo)}»` : ""].filter(Boolean).join(" ") || undefined,
     cuando: haceRato(c.desde, d.ahora, d.zona),
     href: `/panel/conversaciones/${c.conversacionId}`,

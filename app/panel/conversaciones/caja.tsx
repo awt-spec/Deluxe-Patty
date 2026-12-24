@@ -137,7 +137,10 @@ export function Abajo({ chat, asistente, adjuntos, alProvisional, alFinal, abrir
       tabIndex={-1}
       aria-label={suya ? `Lo que ${asistente} propone` : `Escribirle a ${persona}`}
       onPointerDown={(e) => setTocada(!suya && e.target instanceof Element && e.target.id === CAJA)}
-      onBlur={() => setTocada(false)}
+      onBlur={(e) => {
+        // Al tocarla el foco también sale de donde estaba (este mismo recuadro): eso no es dejarla.
+        if (e.target.id === CAJA) setTocada(false);
+      }}
     >
       {salio && espera && (
         <div className="u-chat-pregunta" role="status">

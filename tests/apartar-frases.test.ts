@@ -381,6 +381,22 @@ describe("sin la IA: se entiende completo o se avisa, nunca al revés", () => {
     for (const t of variantes(frase)) expect(sinIA(t), t).toBeNull();
   });
 
+  it.each(["mañna en la tarde", "mañan en la mañana", "apartar mañna de 2 a 4", "tengo dentista el mates de 2 a 4", "pasao en la tarde", "no puedo cuando llegue mi mamá en la tarde"])(
+    "«%s»: lo que no entiende puede ser el día, así que no lo deja para hoy",
+    (frase) => {
+      for (const t of variantes(frase)) {
+        expect(sinIA(t), t).toBeNull();
+        expect(interpretarApartadoDemo(t, AHORA, CR).map((o) => o.tipo), t).toEqual(["duda"]);
+      }
+    },
+  );
+
+  it("con el día dicho, las palabras de más no estorban", () => {
+    expect(sinIA("el martes de 2 a 4 llevo a mi mamá")).toBe("el martes 29 de diciembre, de 2 p. m. a 4 p. m.");
+    expect(sinIA("hoy en la tarde llevo a mi mamá")).toBe("el miércoles 23 de diciembre en la tarde");
+    expect(sinIA("esta tarde llevo a mi mamá")).toBe("el miércoles 23 de diciembre en la tarde");
+  });
+
   it("de dos días claros toma el primero, y la revisión avisa cuál quedó por fuera", () => {
     const t = "apartar mañana en la tarde y el viernes todo el día";
     expect(sinIA(t)).toBe("el jueves 24 de diciembre en la tarde");

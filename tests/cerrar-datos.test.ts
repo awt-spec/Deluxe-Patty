@@ -42,7 +42,7 @@ const visita = (inicio: string, x: Partial<FilaVisita> = {}): FilaVisita => ({ i
 
 function datos(suyo: Partial<FilaCliente> = {}, extra: { otros?: FilaCliente[]; visitas?: FilaVisita[] } = {}) {
   const visitas = [...(extra.visitas ?? [])].sort((a, b) => b.inicio.localeCompare(a.inicio));
-  const clientes = armarCartera({ clientes: [cliente(suyo), ...(extra.otros ?? [])], casas: CASAS, visitas, chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+  const clientes = armarCartera({ clientes: [cliente(suyo), ...(extra.otros ?? [])], casas: CASAS, visitas, chats: [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA });
   return datosDelCierre({ cliente: clientes[0]!, clientes, casas: CASAS, visitas, comisionPct: 5, zona: ZONA, ahora: AHORA });
 }
 const concepto = (filas: ReturnType<typeof cuentaDelCierre>, nombre: string) => filas?.find((f) => f.concepto === nombre)?.monto;

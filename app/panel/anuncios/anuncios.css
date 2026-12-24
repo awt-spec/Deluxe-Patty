@@ -448,8 +448,9 @@
 }
 
 /* ---- La guía ---- */
-.u-anuncios-guia {
-  max-width: 1080px;
+/* Ocupa lo mismo que las demás pantallas; lo que se lee no pasa de un renglón cómodo. */
+.u-anuncios-guia .u-anuncios-texto {
+  max-width: 100ch;
 }
 @media (min-width: 900px) {
   .u-anuncios-guia .u-anuncios-fotos {

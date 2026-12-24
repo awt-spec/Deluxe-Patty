@@ -18,7 +18,7 @@ const CASAS: FilaCasa[] = [
   { id: "k2", titulo: "Apartamento", codigo: "K-2", zona: "Escazú", precio: 1_800, moneda: "USD", operacion: "alquiler", estado: "activa" },
 ];
 const cartera = (clientes: Partial<FilaCliente>[], visitas: FilaVisita[] = []) =>
-  armarCartera({ clientes: clientes.map((c, i) => fila({ id: `c${i}`, ...c })), casas: CASAS, visitas, chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+  armarCartera({ clientes: clientes.map((c, i) => fila({ id: `c${i}`, ...c })), casas: CASAS, visitas, chats: [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA });
 
 describe("las cifras de Inicio", () => {
   it("compara lo ganado con los mismos días del mes pasado, no con el mes entero", () => {
@@ -45,10 +45,29 @@ describe("las cifras de Inicio", () => {
     expect(cifrasInicio(cartera([negocia("k2")]), [], AHORA, ZONA).negociando).toMatchObject({ valor: "$1.800", nota: "al mes · 1 cliente" });
   });
 
-  it("en las visitas no cuenta las canceladas ni a quien no llegó", () => {
-    const v = (dia: string, estado: string): FilaVisita => ({ contacto_id: "c0", propiedad_id: "k1", inicio: cr(dia), estado });
-    const c = cifrasInicio(cartera([{}]), [v("2026-12-28", "agendada"), v("2026-12-09", "realizada"), v("2026-12-08", "cancelada"), v("2026-12-07", "no_asistio")], AHORA, ZONA);
-    expect(c.visitas).toMatchObject({ valor: "1", nota: "1 más en agenda" });
+  it("«Visitas hechas» son las anotadas: las que pasaron sin anotar y las que vienen van aparte", () => {
+    const v = (dia: string, estado: string, de = "10:00", a = "10:45"): FilaVisita => ({ contacto_id: "c0", propiedad_id: "k1", inicio: cr(dia, de), fin: cr(dia, a), estado });
+    const visitas = [
+      v("2026-12-28", "agendada"),
+      v("2026-12-24", "confirmada"),
+      // Empezó hace un rato y sigue: ni se hizo ni falta anotarla.
+      v("2026-12-23", "confirmada", "08:30", "09:15"),
+      v("2026-12-11", "confirmada"),
+      v("2026-12-10", "agendada"),
+      v("2026-12-09", "realizada"),
+      v("2026-12-08", "cancelada"),
+      v("2026-12-07", "no_asistio"),
+      // La del mes pasado sin anotar no es de este mes.
+      v("2026-11-20", "agendada"),
+      v("2026-11-05", "realizada"),
+      v("2026-11-04", "realizada"),
+      // Después del 23: no entra en la comparación.
+      v("2026-11-28", "realizada"),
+    ];
+    const c = cifrasInicio(cartera([{}]), visitas, AHORA, ZONA);
+    expect(c.visitas).toMatchObject({ valor: "1", nota: "2 sin anotar · 2 más en agenda" });
+    expect(c.visitas.cambio).toMatchObject({ sentido: "baja", texto: "1 menos" });
+    expect(cifrasInicio(cartera([{}]), [v("2026-12-10", "agendada")], AHORA, ZONA).visitas).toMatchObject({ valor: "0", nota: "1 sin anotar" });
   });
 
   it("sin nada que mostrar no dibuja tendencias ni comparaciones de dinero", () => {
@@ -113,7 +132,7 @@ describe("lo que se está negociando", () => {
     const vendida = (f: FilaCasa): FilaCasa => (f.id === "k1" ? { ...f, estado: "vendida" } : f);
     const clientes = armarCartera({
       clientes: [fila({ id: "a", etapa: "negociando", propiedad_interes_id: "k1", oferta_monto: 450_000, oferta_moneda: "USD" }), fila({ id: "b", etapa: "negociando", propiedad_interes_id: "k2" })],
-      casas: CASAS.map(vendida), visitas: [], chats: [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA,
+      casas: CASAS.map(vendida), visitas: [], chats: [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA,
     });
     expect(tratosAbiertos(clientes, new Map(CASAS.map((c) => [c.id, vendida(c)])), new Map()).map((t) => [t.cliente.id, t.yaCerrada])).toEqual([["b", false], ["a", true]]);
     expect(totalesCartera(clientes).comisionPosible).toEqual({ USD: 1_800, CRC: 0 });

@@ -69,9 +69,9 @@ describe("lo que pide atención", () => {
     });
     expect(avisos.map((a) => [a.tipo, a.titulo, a.detalle, a.cuando])).toEqual([
       ["hablar", "Ana Solís quiere hablar contigo", undefined, "hace 20 min"],
-      ["sin_contestar", "Cliente v2 escribió y nadie le ha contestado", "3 mensajes. «¿Sigue disponible?»", "hace 3 días"],
-      ["sin_contestar", "Cliente v3 escribió y nadie le ha contestado", "«¿Sigue disponible?»", "hace 3 h"],
-      ["sin_contestar", "Cliente v4 escribió y nadie le ha contestado", undefined, "hace 1 min"],
+      ["sin_contestar", "Cliente v2 sigue sin respuesta", "3 mensajes. «¿Sigue disponible?»", "hace 3 días"],
+      ["sin_contestar", "Cliente v3 sigue sin respuesta", "«¿Sigue disponible?»", "hace 3 h"],
+      ["sin_contestar", "Cliente v4 sigue sin respuesta", undefined, "hace 1 min"],
     ]);
     expect(avisos.every((a) => a.urgencia === "ya")).toBe(true);
   });
@@ -191,7 +191,7 @@ describe("lo que pide atención", () => {
       ],
     });
     expect(avisos.map((a) => [a.urgencia, a.titulo])).toEqual([
-      ["ya", "Ana Solís escribió y nadie le ha contestado"],
+      ["ya", "Ana Solís sigue sin respuesta"],
       ["hoy", "Un mensaje no le llegó a Ana Solís"],
       ["hoy", "Un mensaje no le llegó a un cliente"],
     ]);

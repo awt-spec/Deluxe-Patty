@@ -125,6 +125,20 @@ describe("las visitas y lo que dijeron", () => {
     }
   });
 
+  it("lo que contó de una visita que después se corrigió ya no es de ella", () => {
+    const con = (estado: string, corregida: string) => ({
+      clientes: [cliente("c1", { nombre: "Laura Méndez", propiedad_interes_id: "k1" })],
+      visitas: [visita("v1", "c1", 5, estado)],
+      actividades: [
+        { contacto_id: "c1", tipo: "visita", texto: "Fue a ver la casa Casa en Escazú", created_at: "2026-12-18T19:00:00.000Z" },
+        { contacto_id: "c1", tipo: "nota", texto: "Cómo fue la visita: Le gustó mucho.", created_at: "2026-12-18T19:00:00.040Z" },
+        ...(corregida ? [{ contacto_id: "c1", tipo: "visita", texto: `Visita a Casa en Escazú del viernes 18 de diciembre, 12:00 p. m., corregida: ${corregida}`, created_at: "2026-12-18T20:00:00.000Z" }] : []),
+      ],
+    });
+    expect(detalle(con("realizada", "")).visitas[0]!.dijeron.map((x) => x.texto)).toEqual(["Le gustó mucho."]);
+    expect(detalle(con("no_asistio", "no llegó (antes decía «se hizo»)")).visitas[0]!.dijeron).toEqual([]);
+  });
+
   it("la visita que sigue de esta misma casa se lleva lo que se anotó después de ella", () => {
     const d = detalle({
       clientes: [laura],

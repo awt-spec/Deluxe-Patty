@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CUENTA_MAX, esResultado, fraseComoFue, leerComoFue, notaDespues, OPINIONES, RESULTADOS, type Opinion, type Resultado, type VisitaPorAnotar } from "@/lib/panel/como-te-fue";
+import { sigueValiendo } from "@/lib/agenda/estado-visita";
+import { CUENTA_MAX, cuentaAlElegir, esResultado, fraseComoFue, leerComoFue, notaDespues, OPINIONES, RESULTADOS, type Opinion, type Resultado, type VisitaPorAnotar } from "@/lib/panel/como-te-fue";
 import { BotonEnviar } from "../boton-enviar";
 import { IconoAlerta, IconoCheck, IconoCerrar } from "../iconos";
 import { CampoFichas } from "../ui/campos";
@@ -79,9 +80,16 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
   const [antes] = useState(() => leerComoFue(visita.comoFue));
   const [resultado, setResultado] = useState<Resultado | null>(corrige ? (visita.estado as Resultado) : null);
   const [opinion, setOpinion] = useState<Opinion | null>(antes.opinion);
+  // La que sale marcada cuando aparecen las fichas: si pasa por «No llegó» y vuelve a «Se hizo», sigue la que había elegido.
+  const [marcada, setMarcada] = useState(antes.opinion);
   const [cuenta, setCuenta] = useState(antes.cuenta);
   const [dictando, setDictando] = useState(false);
   const [dias, setDias] = useState(false);
+  const elegir = (r: Resultado) => {
+    setMarcada(opinion);
+    setCuenta(cuentaAlElegir(cuenta, { estado: visita.estado, cuenta: antes.cuenta }, r));
+    setResultado(r);
+  };
   const quien = visita.cliente.nombre ?? "tu cliente";
   const nota = resultado && notaDespues(resultado, opinion, visita.casa);
   return (
@@ -89,7 +97,7 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
       <input type="hidden" name="id" value={visita.id} />
       <input type="hidden" name="cliente" value={visita.cliente.id} />
       {corrige && <input type="hidden" name="corregir" value="si" />}
-      <input type="hidden" name="ya" value={fraseComoFue(antes.opinion, antes.cuenta) ?? ""} />
+      <input type="hidden" name="ya" value={(resultado && sigueValiendo(visita.estado === "realizada", resultado) && fraseComoFue(antes.opinion, antes.cuenta)) || ""} />
       <input type="hidden" name="nota" value={nota ?? ""} />
 
       <p className="u-visita-como-quien">
@@ -103,7 +111,7 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
           const Icono = ICONO[r.valor];
           return (
             <label key={r.valor} className="u-visita-como-opcion" data-patty={`como-te-fue-${r.valor}`}>
-              <input type="radio" name="estado" value={r.valor} defaultChecked={r.valor === resultado} onChange={() => setResultado(r.valor)} />
+              <input type="radio" name="estado" value={r.valor} defaultChecked={r.valor === resultado} onChange={() => elegir(r.valor)} />
               <span>
                 <Icono tamano={22} />
                 {r.nombre}
@@ -115,7 +123,7 @@ function Preguntas({ visita, alListo }: { visita: VisitaPorAnotar; alListo: () =
 
       {resultado && (
         <>
-          {resultado === "realizada" && <CampoFichas nombre="opinion" etiqueta="¿Qué le pareció?" opciones={OPINIONES} valor={antes.opinion ?? undefined} alCambiar={(v) => setOpinion(v as Opinion)} />}
+          {resultado === "realizada" && <CampoFichas nombre="opinion" etiqueta="¿Qué le pareció?" opciones={OPINIONES} valor={marcada ?? undefined} alCambiar={(v) => setOpinion(v as Opinion)} />}
           <CampoDictado
             nombre="como_fue"
             etiqueta={resultado === "realizada" ? "Cuéntalo en una frase" : "¿Qué pasó?"}

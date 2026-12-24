@@ -48,7 +48,7 @@ export function Tratos({ tratos, ahora, zona }: { tratos: Trato[]; ahora: Date; 
               <td className="u-inicio-trato-oferta">
                 {oferta ? (
                   <>
-                    <span className="u-solo-tel u-suave">Ofrece</span>
+                    <span className="u-inicio-trato-rotulo u-suave">Ofrece</span>
                     <strong>
                       {montoExacto(oferta.monto, oferta.moneda)}
                       {alMes}
@@ -70,7 +70,7 @@ export function Tratos({ tratos, ahora, zona }: { tratos: Trato[]; ahora: Date; 
                 )}
               </td>
               <td className="u-inicio-trato-comision">
-                <span className="u-solo-tel u-suave">Tu comisión</span>
+                <span className="u-inicio-trato-rotulo u-suave">Tu comisión</span>
                 {t.yaCerrada ? <span className="u-suave">Ya no cuenta</span> : c.comision.monto > 0 ? <strong>{montoExacto(c.comision.monto, c.comision.moneda)}</strong> : <span className="u-suave">Falta el precio</span>}
               </td>
               <td className="u-inicio-trato-paso" data-tono={paso?.tono}>

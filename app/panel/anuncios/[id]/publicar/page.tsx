@@ -10,6 +10,7 @@ import { diaEn } from "@/lib/formato";
 import { ErrorDatos } from "@/lib/monitoreo/errores";
 import { clavePasos } from "@/lib/panel/pasos";
 import { sesionConCorredor } from "@/lib/panel/sesion";
+import { tituloCorto } from "@/lib/redes/video";
 import { Aviso } from "../../../aviso";
 import { estadoDelServidor } from "../../../duenos/estado-servidor";
 import { IconoAlerta } from "../../../iconos";
@@ -70,7 +71,7 @@ export default async function Publicar({ params, searchParams }: { params: Promi
 
   const cabecera = (
     <>
-      <Cabecera titulo="Publicar en Encuentra24" apoyo={nombre} migas={[{ texto: "Anuncios", href: "/panel/anuncios" }, { texto: "El anuncio", href: ruta }, { texto: "Publicarlo" }]} />
+      <Cabecera titulo="Publicar en Encuentra24" apoyo={nombre} migas={[{ texto: "Anuncios", href: "/panel/anuncios" }, { texto: tituloCorto(casa?.titulo ?? nombre), href: ruta }, { texto: "Publicarlo" }]} />
       <Aviso texto={aviso} />
     </>
   );

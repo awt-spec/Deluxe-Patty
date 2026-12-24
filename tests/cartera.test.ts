@@ -30,10 +30,19 @@ const CASA: FilaCasa = { id: "k1", titulo: "Casa en Escazú", codigo: "K-1", zon
 const RENTA: FilaCasa = { ...CASA, id: "k2", titulo: "Apartamento en Rohrmoser", codigo: "K-2", precio: 850_000, moneda: "CRC", operacion: "alquiler" };
 
 const armar = (clientes: FilaCliente[], extra: { visitas?: FilaVisita[]; chats?: FilaUltimo[] } = {}) =>
-  armarCartera({ clientes, casas: [CASA, RENTA], visitas: extra.visitas ?? [], chats: extra.chats ?? [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+  armarCartera({ clientes, casas: [CASA, RENTA], visitas: extra.visitas ?? [], chats: extra.chats ?? [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA });
 const uno = (x: Partial<FilaCliente>, extra?: Parameters<typeof armar>[1]) => armar([fila(x)], extra)[0]!;
 
 describe("la cartera de clientes", () => {
+  it("«hoy» y «ayer» son los del calendario del corredor, no bloques de 24 horas", () => {
+    // Son las 9 a. m. del 23 en Costa Rica. Lo de las 9 p. m. del 22 fue anoche: ayer, aunque no hayan pasado 24 horas.
+    const chat = (created_at: string, direccion: "entrante" | "saliente") => ({ chats: [{ contacto_id: "c1", conversacion_id: "v1", ultimo: { created_at, direccion }, escribio: created_at }] });
+    const escribio = (cuando: string) => uno({}, chat(cuando, "entrante")).interes!.razones;
+    expect(escribio("2026-12-23T03:00:00Z")).toContain("Escribió ayer");
+    expect(escribio("2026-12-23T06:30:00Z")).toContain("Escribió hoy");
+    expect(uno({}, chat("2026-12-21T03:00:00Z", "saliente"))).toMatchObject({ silencio: 3, quieto: 3 });
+  });
+
   it("un mensaje de WhatsApp cuenta como movimiento: no dice «sin movimiento» de quien escribió hoy", () => {
     const chats = [{ contacto_id: "c1", conversacion_id: "v1", ultimo: { created_at: hace(0), direccion: "entrante" as const } }];
     expect(uno({}).quieto).toBe(20);

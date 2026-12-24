@@ -62,7 +62,7 @@ const armar = (clientes: FilaCliente[], e: { visitas?: FilaVisita[]; chats?: Fil
   const casas = e.casas ?? CASAS;
   const visitas = e.visitas ?? [];
   return armarLista({
-    clientes: armarCartera({ clientes, casas, visitas, chats: e.chats ?? [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA }),
+    clientes: armarCartera({ clientes, casas, visitas, chats: e.chats ?? [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA }),
     casas: new Map(casas.map((c) => [c.id, c])),
     visitas,
     mas: new Map(Object.entries(e.mas ?? {}).map(([k, v]) => [k, { ...nada, ...v }])),

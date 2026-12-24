@@ -5,11 +5,14 @@ import { fechaIso, fechaLocal, sumarDias } from "@/lib/agenda/tiempo";
 import { hayMonto, montoExacto } from "@/lib/crm/dinero";
 import { totalesCartera } from "@/lib/crm/cartera";
 import { ETAPAS, NOMBRE_ETAPA, telefonoBonito } from "@/lib/crm/perfil";
+import { enlaceAgenda } from "@/lib/panel/agenda-vista";
+import { tareasDe } from "@/lib/panel/atencion-reglas";
 import { porAnotar } from "@/lib/panel/como-te-fue";
 import { hora } from "@/lib/panel/formato-panel";
 import { datosInicio, type VisitaInicio } from "@/lib/panel/inicio";
 import { aQuienes, cuandoCorto, partesDinero, saludo } from "@/lib/panel/inicio-reglas";
 import { PASOS_PUESTA } from "@/lib/panel/puesta";
+import { contadoresDe } from "@/lib/panel/secciones";
 import { sesionConCorredor } from "@/lib/panel/sesion";
 import { ComoTeFue } from "../agenda/como-te-fue";
 import { PreguntaBloqueo } from "../agenda/pregunta-bloqueo";
@@ -42,7 +45,13 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
   const hecha = v.estado === "realizada";
   // Ya terminó: el mapa sobra y lo que falta es anotar cómo salió.
   const paso = !hecha && Date.parse(v.fin) < ahora.getTime();
-  const chip = hecha ? { tono: "gris" as const, texto: "Hecha" } : v.estado === "confirmada" ? { tono: "verde" as const, texto: "Confirmada" } : { tono: "ambar" as const, texto: "Por confirmar" };
+  const chip = hecha
+    ? { tono: "gris" as const, texto: "Hecha" }
+    : Date.parse(v.inicio) <= ahora.getTime()
+      ? { tono: "verde" as const, texto: "Ahora" }
+      : v.estado === "confirmada"
+        ? { tono: "verde" as const, texto: "Confirmada" }
+        : { tono: "ambar" as const, texto: "Por confirmar" };
   return (
     <li className="u-inicio-visita" data-hecha={hecha || paso ? "si" : undefined}>
       <span className="u-inicio-hora">{hora(v.inicio, zona)}</span>
@@ -62,7 +71,9 @@ function Visita({ v, zona, ahora }: { v: VisitaInicio; zona: string; ahora: Date
         )}
       </div>
       {paso && v.cliente ? (
-        <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: nombre(v.cliente) } }, zona)} tipo="suave" chico />
+        <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre: nombre(v.cliente) } }, zona)} tipo="suave" chico etiqueta={`Anotar cómo te fue con ${nombre(v.cliente)}`}>
+          Anotar
+        </ComoTeFue>
       ) : (
         <Chip tono={chip.tono} punto>
           {chip.texto}
@@ -80,16 +91,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const zona = d.zona;
   const asistente = corredor.nombre_asistente ?? "Patty";
   const totales = totalesCartera(d.clientes);
-  // Una visita ya confirmada no es una tarea: está en la agenda de al lado.
-  const tareas = d.avisos.filter((a) => a.tipo !== "visita_hoy");
+  const cuentas = contadoresDe(d.avisos);
+  const tareas = tareasDe(d.avisos);
   const porRevisar = tareas.filter((a) => a.tipo === "respuesta" || a.tipo === "hablar").length;
   const hoy = fechaLocal(ahora, zona);
   const manana = sumarDias(hoy, 1);
   const siguiente = d.manana[0] ?? d.despues[0];
-  const resumen = [
-    tareas.length ? `${tareas.length} ${tareas.length === 1 ? "cosa por hacer" : "cosas por hacer"}` : "estás al día",
-    d.hoy.length ? `${d.hoy.length} ${d.hoy.length === 1 ? "visita hoy" : "visitas hoy"}` : "sin visitas hoy",
-  ].join(" · ");
+  const proxima = d.hoy.find((v) => v.estado !== "realizada" && Date.parse(v.inicio) > ahora.getTime());
+  const enfrian = d.clientes.filter((c) => c.activo && c.estancado).length;
   const { ganado, negociando, nuevos, visitas } = d.cifras;
 
   // Sin negociaciones ni casas que proponer, la columna de la izquierda queda corta: ahí van los chats.
@@ -119,7 +128,16 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
   return (
     <Pagina className="u-inicio">
-      <Cabecera titulo={`${saludo(ahora, zona)}, ${corredor.nombre_contacto}`} apoyo={`${mayuscula(diaLargo(ahora, zona))} · ${resumen}`} />
+      <Cabecera
+        titulo={`${saludo(ahora, zona)}, ${corredor.nombre_contacto}`}
+        apoyo={
+          <span className="u-inicio-apoyo">
+            <span>{mayuscula(diaLargo(ahora, zona))}</span>
+            <span>{cuentas.avisos?.dice ?? "Estás al día"}</span>
+            <span>{proxima ? `Próxima visita a las ${hora(proxima.inicio, zona)}` : d.hoy.length ? "Sin más visitas hoy" : "Sin visitas hoy"}</span>
+          </span>
+        }
+      />
       <Aviso texto={aviso} />
 
       {!d.puesta.completa && (
@@ -129,8 +147,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       <Cifras etiqueta="Cómo va el mes">
         <Cifra etiqueta="Ganado este mes" Icono={IconoResumen} href="/panel/negocio" {...ganado} />
         <Cifra etiqueta="En negociación" Icono={IconoPersonas} href="/panel/clientes?etapa=negociando" {...negociando} />
-        <Cifra etiqueta="Clientes nuevos" Icono={IconoChats} href="/panel/clientes" {...nuevos} />
-        <Cifra etiqueta="Visitas del mes" Icono={IconoAgenda} href="/panel/agenda" {...visitas} />
+        <Cifra etiqueta="Clientes nuevos este mes" Icono={IconoChats} href="/panel/clientes?orden=nuevos" {...nuevos} />
+        <Cifra
+          etiqueta="Visitas hechas este mes"
+          Icono={IconoAgenda}
+          href={visitas.valor === "0" ? "/panel/agenda?vista=mes" : enlaceAgenda({ vista: "lista", ver: "pasadas", mes: fechaIso(hoy).slice(0, 7), estado: "realizada" })}
+          {...visitas}
+        />
       </Cifras>
 
       <Rejilla columnas="ancha" className="u-inicio-tablero">
@@ -138,7 +161,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <Tarjeta
             titulo="Por hacer"
             className="u-inicio-tareas"
-            numero={tareas.length || null}
             sinRelleno
             accion={
               porRevisar > 1 ? (
@@ -202,7 +224,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 {d.paraClientes.slice(0, CASAS_A_LA_VISTA).map(({ casa, precio, clientes }) => (
                   <Fila
                     key={casa.id}
-                    href="/panel/revisar?ver=casas"
+                    href={`/panel/revisar?ver=casas#casa-${casa.id}`}
                     izquierda={<span className="u-inicio-casa-foto">{casa.foto ? <Miniatura src={casa.foto} ancho={120} loading="lazy" /> : <IconoCasa tamano={22} />}</span>}
                     titulo={casa.titulo}
                     detalle={`Le sirve a ${aQuienes(clientes)}`}
@@ -259,11 +281,20 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <TarjetaPlegable
             titulo="Tus clientes por etapa"
             resumen={
-              totales.activos === 0 ? "Ninguno activo" : [cuantos(totales.activos, "activo", "activos"), totales.etapas.negociando.n > 0 && cuantos(totales.etapas.negociando.n, "negociando", "negociando")].filter(Boolean).join(" · ")
+              totales.activos === 0
+                ? "Ninguno activo"
+                : [cuantos(totales.activos, "activo", "activos"), enfrian ? cuantos(enfrian, "se enfría", "se enfrían") : totales.etapas.negociando.n > 0 && `${totales.etapas.negociando.n} negociando`].filter(Boolean).join(" · ")
             }
             className="u-inicio-etapas"
             apoyo={totales.activos === 0 ? undefined : totales.activos === 1 ? "1 cliente activo" : `${totales.activos} clientes activos`}
             accion={<Enlace href="/panel/clientes">Ver clientes</Enlace>}
+            pie={
+              enfrian > 0 ? (
+                <>
+                  <Enlace href="/panel/clientes?ver=enfrian">{cuantos(enfrian, "se enfría", "se enfrían")}</Enlace>: {enfrian === 1 ? "lleva" : "llevan"} días sin que pase nada.
+                </>
+              ) : undefined
+            }
           >
             {totales.activos === 0 ? (
               <Vacio

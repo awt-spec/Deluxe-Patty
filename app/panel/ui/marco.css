@@ -333,6 +333,10 @@
     border-radius: 9px;
     text-align: left;
   }
+  .u-buscador-hueso {
+    width: 60%;
+    height: 34px;
+  }
   .u-buscador-opcion > svg {
     flex: none;
     color: transparent;
@@ -516,6 +520,9 @@
     }
     .u-aviso-con-botones .u-aviso-fila:has(.u-aviso-detalle) > .u-aviso-derecha > .u-aviso-cuando::after {
       content: " ·";
+    }
+    .u-aviso-con-botones .u-aviso-fila:not(:has(.u-aviso-cuando)) .u-aviso-detalle {
+      grid-column: 1 / -1;
     }
     .u-aviso-item > .u-aviso-hecho {
       width: 44px;

@@ -91,7 +91,7 @@ export function datos(e: Entrada = {}): DatosCasas {
   const casas = e.casas ?? [casa()];
   // Como en la base: de la más nueva a la más vieja.
   const visitas = [...(e.visitas ?? [])].sort((a, b) => Date.parse(b.inicio) - Date.parse(a.inicio));
-  const clientes = armarCartera({ clientes: e.clientes ?? [], casas, visitas, chats: e.chats ?? [], comisionPct: 5, hoy: "2026-12-23", ahora: AHORA });
+  const clientes = armarCartera({ clientes: e.clientes ?? [], casas, visitas, chats: e.chats ?? [], comisionPct: 5, zona: "America/Costa_Rica", ahora: AHORA });
   return {
     casas,
     clientes: clientes.map((c) => ({ ...c, anuncio_id: e.clientes?.find((x) => x.id === c.id)?.anuncio_id ?? null })),

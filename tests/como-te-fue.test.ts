@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUENTA_MAX, fraseComoFue, leerComoFue, leerOpinion, notaDespues, OPINIONES, porAnotar } from "@/lib/panel/como-te-fue";
+import { CUENTA_MAX, cuentaAlElegir, fraseComoFue, leerComoFue, leerOpinion, notaDespues, OPINIONES, porAnotar } from "@/lib/panel/como-te-fue";
 
 describe("«¿Cómo te fue?»", () => {
   it("junta la opinión con lo que contó, y sin nada no escribe nada", () => {
@@ -33,6 +33,19 @@ describe("«¿Cómo te fue?»", () => {
     expect(notaDespues("realizada", "no", null)).toBe("Buscarle otra casa");
     expect(notaDespues("no_asistio", "mucho", casa)).toBe("Proponerle otra fecha para ver Casa en Escazú");
     expect(notaDespues("cancelada", null, null)).toBe("Proponerle otra fecha para ver la casa");
+  });
+
+  it("al cambiar en qué quedó, lo que ya estaba guardado no pasa de lo que le pareció a por qué no llegó; lo recién escrito, sí", () => {
+    const hecha = { estado: "realizada", cuenta: "La cocina le encantó" } as const;
+    expect(cuentaAlElegir(hecha.cuenta, hecha, "no_asistio")).toBe("");
+    // Si se arrepiente y vuelve, ahí sigue.
+    expect(cuentaAlElegir("", hecha, "realizada")).toBe("La cocina le encantó");
+    expect(cuentaAlElegir("Se confundió de día", hecha, "no_asistio")).toBe("Se confundió de día");
+    const noLlego = { estado: "no_asistio", cuenta: "Se le enfermó el hijo" } as const;
+    expect(cuentaAlElegir(noLlego.cuenta, noLlego, "cancelada")).toBe("Se le enfermó el hijo");
+    expect(cuentaAlElegir(noLlego.cuenta, noLlego, "realizada")).toBe("");
+    // Una que todavía no tenía resultado no trae nada de antes.
+    expect(cuentaAlElegir("", { estado: "confirmada", cuenta: "" }, "realizada")).toBe("");
   });
 
   it("de una visita de la agenda a lo que pide la ventana, con la hora del corredor", () => {

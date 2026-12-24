@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { etiquetaHorario } from "@/lib/agenda/formato";
 import { loContado } from "@/lib/agenda/lo-contado";
 import type { EstadoCita } from "@/lib/datos/tipos";
 
@@ -6,7 +7,8 @@ import type { EstadoCita } from "@/lib/datos/tipos";
 
 const ZONA = "America/Costa_Rica";
 const INICIO = "2026-12-18T18:00:00.000Z"; // viernes 18 de diciembre, 12:00 p. m.
-const CUANDO = "Visita a Casa en Escazú del viernes 18 de diciembre, 12:00\u00a0p.\u00a0m.";
+// Con la fecha como la escribe el panel al anotarla.
+const CUANDO = `Visita a Casa en Escazú del ${etiquetaHorario(new Date(INICIO), ZONA)}`;
 const hecha = { id: "hecha", inicio: INICIO, estado: "realizada" as const, titulo: "Casa en Escazú" };
 const cancelada = { id: "cancelada", inicio: INICIO, estado: "cancelada" as const, titulo: "Casa en Escazú" };
 const contado = (renglon: string, visitas = [hecha, cancelada]) =>

@@ -34,15 +34,18 @@ const datosDe = ({ casa }: CasaParaMandar) =>
   [casa.precio !== null && precio(casa.precio, casa.moneda), casa.zona ?? casa.canton, casa.habitaciones && cuartos(casa.habitaciones), casa.banos && textoBanos(casa.banos)].filter(Boolean).join(" · ");
 
 /** Para elegir de sus casas: primero las que le sirven y no conoce, como vienen de `casasParaMandar`. */
-export const opcionesDeCasas = (casas: CasaParaMandar[]): OpcionElegir[] =>
-  casas.map((c) => ({
+export function opcionesDeCasas(casas: CasaParaMandar[]): OpcionElegir[] {
+  // Si ninguna le sirve, son todas: «Las demás» no diría de cuáles.
+  const demas = casas.some((c) => c.leSirve) ? "Las demás" : undefined;
+  return casas.map((c) => ({
     valor: c.casa.id,
     nombre: c.casa.titulo,
     detalle: [datosDe(c), c.ya && YA[c.ya]].filter(Boolean).join(" · "),
     foto: c.casa.foto,
     buscar: `${c.casa.codigo} ${c.casa.zona ?? ""} ${c.casa.canton ?? ""} ${c.casa.tipo}`,
-    grupo: !c.leSirve ? "Las demás" : c.ya ? "Le sirven y ya las conoce" : "Le sirven",
+    grupo: !c.leSirve ? demas : c.ya ? "Le sirven y ya las conoce" : "Le sirven",
   }));
+}
 
 const comoLeLlega = (fotos: number) => (fotos === 0 ? "Esta casa no tiene fotos: le llega el texto con botones para pedir verla." : `Le llega con ${fotos === 1 ? "su foto" : `${fotos} fotos`} y botones para pedir verla.`);
 

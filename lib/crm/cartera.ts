@@ -1,4 +1,4 @@
-import { diasEntreFechas } from "../agenda/tiempo";
+import { diasEntreFechas, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { comisionEstimada, monedaDe, sumar, type Moneda, type Montos } from "./dinero";
 import { ETAPAS, type Busca, type Etapa } from "./perfil";
 
@@ -114,7 +114,6 @@ export interface Cliente extends Omit<FilaCliente, "busca"> {
   ultimoMovimiento: string;
 }
 
-const DIA = 24 * 60 * 60_000;
 /** Días quieto a partir de los cuales un cliente pide atención. Un alquiler se decide en días: se avisa antes. */
 export const ESTANCADO: Record<"venta" | "alquiler", Partial<Record<Etapa, number>>> = {
   venta: { nuevo: 2, interesado: 7, visita: 5, negociando: 7 },
@@ -169,12 +168,14 @@ export function armarCartera(d: {
   visitas: FilaVisita[];
   chats: FilaUltimo[];
   comisionPct: number | null | undefined;
-  /** Hoy en la zona del corredor, AAAA-MM-DD. */
-  hoy: string;
+  /** La del corredor: "ayer" es el día de ayer en su calendario, no hace más de 24 horas. */
+  zona: string;
   ahora: Date;
 }): Cliente[] {
   const casas = new Map(d.casas.map((c) => [c.id, c]));
   const ahora = d.ahora.getTime();
+  const hoy = fechaIso(fechaLocal(d.ahora, d.zona));
+  const diasDesde = (instante: string | number) => Math.max(0, diasEntreFechas(fechaIso(fechaLocal(new Date(instante), d.zona)), hoy));
   const casaVista = new Map<string, string>();
   const deCliente = new Map<string, { total: number; hechas: number; proxima: FilaVisita | null; sinResultado: FilaVisita | null; ultima: string | null }>();
   for (const v of d.visitas) {
@@ -213,9 +214,9 @@ export function armarCartera(d: {
     const valor = oferta > 0 ? { monto: oferta, moneda: monedaDe(c.oferta_moneda) } : { monto: Number(interes?.precio ?? 0), moneda: monedaDe(interes?.moneda) };
     const chat = chats.get(c.id) ?? null;
     const ultimo = Math.max(Date.parse(c.etapa_at), Date.parse(c.ultima_actividad_at ?? "") || 0, Date.parse(chat?.ultimo?.created_at ?? "") || 0);
-    const quieto = Math.max(0, Math.floor((ahora - ultimo) / DIA));
+    const quieto = diasDesde(ultimo);
     const activo = esActivo(c.etapa);
-    const dias = c.seguimiento_fecha ? diasEntreFechas(c.seguimiento_fecha, d.hoy) : null;
+    const dias = c.seguimiento_fecha ? diasEntreFechas(c.seguimiento_fecha, hoy) : null;
     const recordatorio = dias === null ? null : { cuando: (dias > 0 ? "atrasado" : dias === 0 ? "hoy" : "futuro") as Atraso, dias: Math.abs(dias), nota: c.seguimiento_nota };
     const suyas = deCliente.get(c.id);
     const proxima = suyas?.proxima ?? null;
@@ -242,7 +243,7 @@ export function armarCartera(d: {
       comision: { monto: comisionEstimada(valor.monto, d.comisionPct, operacion), moneda: valor.moneda },
       quieto,
       estancado,
-      silencio: chat?.ultimo?.direccion === "saliente" ? Math.max(0, Math.floor((ahora - Date.parse(chat.ultimo.created_at)) / DIA)) : null,
+      silencio: chat?.ultimo?.direccion === "saliente" ? diasDesde(chat.ultimo.created_at) : null,
       recordatorio,
       atencion: estancado || (recordatorio !== null && recordatorio.cuando !== "futuro"),
       chat: chat?.conversacion_id ?? null,
@@ -258,7 +259,7 @@ export function armarCartera(d: {
             visitasHechas: suyas?.hechas ?? 0,
             vaAVer: !!proxima,
             falto: suyas?.ultima === "no_asistio",
-            escribioHace: escribio ? Math.max(0, Math.floor((ahora - Date.parse(escribio)) / DIA)) : null,
+            escribioHace: escribio ? diasDesde(escribio) : null,
           })
         : null,
       ultimoMovimiento: new Date(ultimo).toISOString(),

@@ -36,7 +36,7 @@ export function lineasDeDinero(m: Montos): string[] {
 export const dineroEnFrase = (m: Montos) => lineasDeDinero(m).join(" y ");
 
 /** Para poner encima de una barra angosta: exacto mientras cabe ("$18.600") y después "$125 mil", "₡4,8 M". */
-export const montoCorto = (n: number, moneda: Moneda) => (n < 100_000 ? montoExacto(n, moneda) : `${montoExacto(0, moneda).slice(0, 1)}${compacto(n)}`);
+export const montoCorto = (n: number, moneda: Moneda) => (n < 100_000 ? montoExacto(Math.round(n), moneda) : `${montoExacto(0, moneda).slice(0, 1)}${compacto(n)}`);
 
 // --- Fechas ------------------------------------------------------------------------------------------------------
 

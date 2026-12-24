@@ -32,8 +32,8 @@ export async function anotarComoFue(f: FormData): Promise<Resultado> {
   if (recordatorio && !recordatorio.ok) return recordatorio;
 
   const visita = aFormulario({ id: campo(f, "id"), estado: campo(f, "estado"), seguro: campo(f, "seguro") });
-  // Lo que ya estaba contado no se anota dos veces.
-  const frase = fraseComoFue(leerOpinion(f.get("opinion")), campo(f, "como_fue"));
+  // Lo que ya estaba contado no se anota dos veces. Qué le pareció la casa solo se sabe si la vio.
+  const frase = fraseComoFue(campo(f, "estado") === "realizada" ? leerOpinion(f.get("opinion")) : null, campo(f, "como_fue"));
   if (frase && frase !== campo(f, "ya")) visita.set("como_fue", frase);
   const r = await (campo(f, "corregir") === "si" ? corregirResultado : cambiarLaVisita)(visita);
   if (!r.ok) {

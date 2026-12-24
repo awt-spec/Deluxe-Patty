@@ -12,6 +12,28 @@
   container: tratos / inline-size;
 }
 
+/* La fecha, cuánto hay y la próxima visita, con un punto en medio que nunca empieza ni termina un renglón. */
+.u-inicio-apoyo {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -18px;
+  clip-path: inset(0 0 0 18px);
+}
+.u-inicio-apoyo > span {
+  display: flex;
+}
+.u-inicio-apoyo > span::before {
+  content: "·";
+  width: 18px;
+  text-align: center;
+}
+
+/* Las cuatro cifras empiezan a la misma altura aunque un nombre ocupe dos renglones. */
+.u-inicio > .u-cifras > .u-cifra {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
 /* Tu día: hora a la izquierda, con quién y dónde al centro, estado a la derecha. */
 .u-inicio-visitas {
   display: grid;
@@ -159,7 +181,14 @@
   font-weight: 600;
 }
 
+/* En una tarjeta angosta cada cifra dice qué es, porque el encabezado de la tabla no se ve. */
+.u-inicio-trato-rotulo {
+  display: none;
+}
 @container tratos (max-width: 599px) {
+  .u-inicio-trato-rotulo {
+    display: block;
+  }
   .u-inicio-tratos,
   .u-inicio-tratos > tbody {
     display: block;

@@ -192,13 +192,13 @@ async function entradaNegocio(
   const [clientes, casas, hechas, duenos, uso] = await Promise.all([
     db
       .from("contactos")
-      .select("etapa, oferta_monto, oferta_moneda, cierre_at, cierre_comision, cierre_moneda")
+      .select("etapa, etapa_at, busca, propiedad_interes_id, oferta_monto, oferta_moneda, cierre_at, cierre_comision, cierre_moneda")
       .eq("corredor_id", corredor.id)
       .eq("es_corredor", false)
       .order("created_at", { ascending: false })
       .limit(2000)
       .then(leido),
-    db.from("propiedades").select("estado").eq("corredor_id", corredor.id).limit(2000).then(leido),
+    db.from("propiedades").select("id, estado, operacion").eq("corredor_id", corredor.id).limit(2000).then(leido),
     db
       .from("citas")
       .select("id")
@@ -214,7 +214,7 @@ async function entradaNegocio(
   const mensajes = Number((uso as { mensajes_entrantes?: number } | null)?.mensajes_entrantes);
   return {
     clientes: (clientes ?? []) as FilaClienteNegocio[],
-    casas: (casas ?? []) as { estado: string }[],
+    casas: (casas ?? []) as EntradaNegocio["casas"],
     visitasHechas: (hechas ?? []).length,
     duenosNuevos: (duenos ?? []).length,
     mensajesMes: Number.isFinite(mensajes) ? mensajes : null,

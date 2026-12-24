@@ -410,8 +410,9 @@ export function entenderBloqueo(texto: string, ahora: Date, zona: string): Pedid
   const [primera, ...otras] = frases.filter(hayCuando);
   // Un segundo rato sin su día («… y de 2 a 4») se perdería callado; «mañana y el viernes en la tarde» son dos tardes.
   if (!primera || otras.some((f) => !f.dia || ((f.horas || f.parte) && !primera.horas && !primera.parte))) return null;
-  // Con palabras de más («el martes de 2 a 4 llevo a mi mamá») solo si dijo qué rato.
-  if (primera.sobran.length && ((!primera.horas && !primera.parte) || primera.sobran.some((p) => DICE_QUE_SI.test(p)))) return null;
+  // Con palabras de más («el martes de 2 a 4 llevo a mi mamá») solo si dijo qué día y qué rato: la que no se entiende puede ser el día
+  // («mañna en la tarde»), y sin día sería para hoy.
+  if (primera.sobran.length && (!primera.dia || (!primera.horas && !primera.parte) || primera.sobran.some((p) => DICE_QUE_SI.test(p)))) return null;
   const r = interpretar(primera, fechaLocal(ahora, zona), zona);
   return r?.accion === "apartar" ? r.pedido : null;
 }

@@ -100,6 +100,8 @@ export function Tabla({
     setQ(u.get(p("q")) ?? "");
     setPuestos(iniciales);
     if (clave && columnas.some((c) => c.clave === clave && c.orden)) setOrden({ clave, direccion: direccion === "asc" ? "asc" : "desc" });
+    const hasta = Number(u.get(p("hasta")));
+    if (Number.isInteger(hasta) && hasta > porPagina) setCuantas(hasta);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir la pantalla: después manda lo que toca la persona.
   }, []);
 
@@ -130,13 +132,21 @@ export function Tabla({
   const limpiar = () => {
     setQ("");
     setPuestos({});
-    anotar({ q: "", ...Object.fromEntries(filtros.map((f) => [f.clave, ""])) });
+    setCuantas(porPagina);
+    anotar({ q: "", hasta: "", ...Object.fromEntries(filtros.map((f) => [f.clave, ""])) });
   };
   const ordenar = (c: ColumnaTabla) => {
     const igual = orden?.clave === c.clave;
     const direccion = igual ? (orden.direccion === "asc" ? "desc" : "asc") : (c.orden ?? "asc");
     setOrden({ clave: c.clave, direccion });
     anotar({ orden: `${c.clave}:${direccion}` });
+  };
+
+  /** Cuántas se ven va en la dirección: al volver de una ficha se sigue por donde se iba. */
+  const verMas = () => {
+    const n = cuantas + porPagina;
+    setCuantas(n);
+    anotar({ hasta: String(n) });
   };
 
   return (
@@ -157,7 +167,7 @@ export function Tabla({
                 onChange={(e) => {
                   setQ(e.target.value);
                   setCuantas(porPagina);
-                  anotar({ q: e.target.value.trim() });
+                  anotar({ q: e.target.value.trim(), hasta: "" });
                 }}
               />
             </label>
@@ -172,7 +182,7 @@ export function Tabla({
               onChange={(e) => {
                 setPuestos((x) => ({ ...x, [f.clave]: e.target.value }));
                 setCuantas(porPagina);
-                anotar({ [f.clave]: e.target.value });
+                anotar({ [f.clave]: e.target.value, hasta: "" });
               }}
             >
               <option value="">{f.todos}</option>
@@ -263,7 +273,7 @@ export function Tabla({
           <span className="u-tabla-van">
             Se ven {cuantas} de {visibles.length}
           </span>
-          <button type="button" className="u-boton" data-tamano="chico" onClick={() => setCuantas((n) => n + porPagina)}>
+          <button type="button" className="u-boton" data-tamano="chico" onClick={verMas}>
             Ver más
           </button>
         </div>

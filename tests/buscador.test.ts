@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCIONES, buscarEnPanel, pantallas, type Entrada } from "../lib/panel/buscador";
+import { ACCIONES, buscarEnPanel, fichasGuardadas, pantallas, sumarFicha, ultimasFichas, type Entrada } from "../lib/panel/buscador";
 import { coincide, comparar, compacto, marcasDelEje, miles, paraBuscar } from "../lib/panel/formato-panel";
 import { pantallaDe } from "../lib/panel/patty-pantalla";
 
@@ -107,5 +107,26 @@ describe("tablas y gráficos", () => {
       if (max < 10) expect(m.every(Number.isInteger), String(max)).toBe(true);
     }
     expect(marcasDelEje(0)).toEqual([0, 1]);
+  });
+});
+
+describe("lo último que se abrió", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const ficha = (n: number) => `/panel/clientes/${id(n)}`;
+  it("solo cuentan las fichas de alguien o de algo: la más reciente primero, sin repetir y hasta ocho", () => {
+    expect(["/panel", "/panel/clientes", "/panel/clientes/nuevo", `/panel/propiedades/${id(1)}/redes`, "/panel/anuncios"].reduce(sumarFicha, [ficha(1)])).toEqual([ficha(1)]);
+    expect([ficha(1), `/panel/propiedades/${id(2)}`, `/panel/agenda/visita/${id(3)}`, ficha(1)].reduce(sumarFicha, [])).toEqual([ficha(1), `/panel/agenda/visita/${id(3)}`, `/panel/propiedades/${id(2)}`]);
+    const muchas = Array.from({ length: 12 }, (_, i) => ficha(i)).reduce(sumarFicha, []);
+    expect(muchas).toHaveLength(8);
+    expect(muchas[0]).toBe(ficha(11));
+  });
+  it("salen con su nombre de ahora, sin la que se está viendo ni las que ya no están", () => {
+    const indice = [1, 2, 3, 4, 5, 6].map((n) => ({ ...cliente(id(n), `Cliente ${n}`), href: ficha(n) }));
+    expect(ultimasFichas([ficha(2), ficha(9), ficha(1), ficha(3)], indice, ficha(2)).map((e) => e.titulo)).toEqual(["Cliente 1", "Cliente 3"]);
+    expect(ultimasFichas([6, 5, 4, 3, 2, 1].map(ficha), indice, "/panel")).toHaveLength(4);
+  });
+  it("lo guardado en el navegador que no sea una ficha del panel no se usa", () => {
+    expect(fichasGuardadas([ficha(1)])).toEqual([ficha(1)]);
+    for (const malo of [null, "x", [1], ["https://otro.test"], ["/panel/clientes"], Array(30).fill(ficha(1))]) expect(fichasGuardadas(malo)).toBeNull();
   });
 });

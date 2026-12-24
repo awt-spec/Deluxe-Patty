@@ -1,6 +1,6 @@
 import { seCancelo, tituloDeVisita } from "../crm/casas-historia";
 import type { EstadoCita } from "../datos/tipos";
-import { COMO_FUE } from "./estado-visita";
+import { COMO_FUE, sigueValiendo } from "./estado-visita";
 import { etiquetaHorario } from "./formato";
 
 // Lo que el corredor contó de cada visita. En la Historia queda como una nota suelta, que no dice de cuál visita habla: aquí se vuelve
@@ -27,16 +27,10 @@ const delMasNuevo = <T>(filas: T[], cuando: (f: T) => string) => [...filas].sort
 const ANTES_DECIA = /, corregida: .+ \(antes decía «(.+)»\)$/su;
 
 /** ¿Ese renglón dice que la visita se hizo? null si no dice en qué quedó. */
-function seHizo(renglon: string): boolean | null {
+export function seHizo(renglon: string): boolean | null {
   if (/^Fue a ver la casa|, corregida: se (?:hizo|contó cómo fue)/u.test(renglon)) return true;
   return seCancelo(renglon) || /^No llegó a la visita|, corregida: no llegó/u.test(renglon) ? false : null;
 }
-
-/**
- * ¿Lo que se contó de una visita sigue diciendo algo de ella? Solo mientras quede en lo mismo: «Le gustó mucho» no es de una a la que al
- * final no llegó, ni «se le enfermó el hijo» de una que sí se hizo o que sigue en pie. `hizo`: si se contó de una que se hizo.
- */
-export const sigueValiendo = (hizo: boolean, estado: EstadoCita) => (hizo ? estado === "realizada" : estado === "no_asistio" || estado === "cancelada");
 
 /**
  * De cuál visita habla: de la que nombra el renglón que se anotó con el comentario («Fue a ver la casa…», por su fecha o por su casa)
@@ -62,8 +56,8 @@ function deCual(comentario: Anotado, visitas: Visita[], renglones: Anotado[], zo
 }
 
 /**
- * De cada visita (por su id), lo último que se contó de ella y sigue valiendo. Todo es del mismo cliente y en cualquier orden: `renglones`, los de tipo
- * «visita» de su Historia; `comentarios`, los que empiezan con «Cómo fue la visita: ».
+ * De cada visita (por su id), lo último que se contó de ella y sigue valiendo. Todo es del mismo cliente y en cualquier orden:
+ * `renglones`, los de tipo «visita» de su Historia; `comentarios`, los que empiezan con «Cómo fue la visita: ».
  */
 export function loContado(visitas: Visita[], renglones: Anotado[], comentarios: Anotado[], zona: string): Map<string, string> {
   const [suyas, anotados] = [delMasNuevo(visitas, (v) => v.inicio), delMasNuevo(renglones, (r) => r.created_at)];

@@ -51,6 +51,11 @@ describe("sección Negocio de Patty", () => {
     expect(texto).not.toMatch(/862\.500|863/);
   });
 
+  it("una venta vieja sin la fecha del cierre cuenta en el mes en que pasó a Cerró, como en Resultados", () => {
+    const sinFecha = { ...cierre("", 6_500, "USD"), cierre_at: null, etapa_at: "2026-11-12T16:00:00Z" };
+    expect(seccionNegocio(resumirNegocio(base({ clientes: [sinFecha] }), AHORA, CR))).toContain("- Ganado este mes (noviembre): $6.500 en comisiones, 1 cierre.");
+  });
+
   it("embudo, ofertas, visitas, casas, dueños, mensajes y energía; lo que está en cero no se escribe", () => {
     const r = resumirNegocio(
       base({

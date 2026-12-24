@@ -56,11 +56,13 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
   const semanas = { desde: aUtc(sumarDias(hoy, -55), 0, zona), hasta: ahora };
   const porSemana = (fechas: (string | null)[]) => conMovimiento(enCasillas(fechas.map((cuando) => ({ cuando })), semanas, zona).casillas.map((c) => c.valor));
 
-  // Una visita cuenta si se hizo o sigue en pie; lo cancelado y a quien no llegó, no.
-  const buenas = visitas.filter((v) => v.estado !== "cancelada" && v.estado !== "no_asistio");
-  const hechas = cuantosEn(buenas, mes, (v) => v.inicio);
+  // Solo cuentan como hechas las que se anotaron, igual que en el mes de la agenda; las que pasaron y nadie anotó se dicen aparte.
+  const hechas = visitas.filter((v) => v.estado === "realizada");
+  const esteMes = cuantosEn(hechas, mes, (v) => v.inicio);
+  const enPie = visitas.filter((v) => v.estado === "agendada" || v.estado === "confirmada");
+  const sinAnotar = cuantosEn(enPie.filter((v) => Date.parse(v.fin ?? v.inicio) <= ahora.getTime()), mes, (v) => v.inicio);
+  const proximas = enPie.filter((v) => Date.parse(v.inicio) >= ahora.getTime()).length;
   const activos = clientes.filter((c) => c.activo).length;
-  const proximas = buenas.filter((v) => Date.parse(v.inicio) >= ahora.getTime()).length;
   const nuevos = cuantosEn(clientes, mes, (c) => c.created_at);
   // "Igual que el mes pasado" con cero y cero no dice nada.
   const comparado = (hay: number, habia: number) => (hay || habia ? { ...cambioEntre(hay, habia), contra } : null);
@@ -87,10 +89,10 @@ export function cifrasInicio(clientes: Cliente[], visitas: FilaVisita[], ahora: 
       tendencia: porSemana(clientes.map((c) => c.created_at)),
     },
     visitas: {
-      valor: String(hechas),
-      nota: proximas ? cuenta(proximas, "más en agenda", "más en agenda") : "Ninguna en agenda",
-      cambio: comparado(hechas, cuantosEn(buenas, mes.antes, (v) => v.inicio)),
-      tendencia: porSemana(buenas.map((v) => v.inicio)),
+      valor: String(esteMes),
+      nota: [sinAnotar && `${sinAnotar} sin anotar`, proximas && `${proximas} más en agenda`].filter(Boolean).join(" · ") || "Ninguna en agenda",
+      cambio: comparado(esteMes, cuantosEn(hechas, mes.antes, (v) => v.inicio)),
+      tendencia: porSemana(hechas.map((v) => v.inicio)),
     },
   };
 }

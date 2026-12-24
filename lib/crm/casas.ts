@@ -336,7 +336,7 @@ const enOferta = (estado: string) => estado === "activa" || estado === "reservad
 const cerrada = (estado: string) => estado === "vendida" || estado === "alquilada";
 
 /** "$2.404" y, si es una cifra chica (la renta por metro), "$19,31". */
-export const montoPorMetro = (n: number, moneda: Moneda) => (n >= 100 ? montoExacto(n, moneda) : `${moneda === "CRC" ? "₡" : "$"}${miles(n, 2)}`);
+export const montoPorMetro = (n: number, moneda: Moneda) => (n >= 100 ? montoExacto(Math.round(n), moneda) : `${moneda === "CRC" ? "₡" : "$"}${miles(n, 2)}`);
 
 /** ¿Falta que ella haga algo con esta oferta? Con una visita o un recordatorio por delante ya hay plan. */
 function ofertaPendiente(c: Cliente, desde: string | null): boolean {

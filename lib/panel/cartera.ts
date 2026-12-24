@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fechaIso, fechaLocal } from "../agenda/tiempo";
 import { armarCartera, type Cliente, type FilaCasa, type FilaCliente, type FilaUltimo, type FilaVisita } from "../crm/cartera";
 import type { Corredor } from "../datos/tipos";
 import { todas } from "../datos/todas";
@@ -80,7 +79,7 @@ export const carteraDe = cache(async (supabase: SupabaseClient, corredor: Corred
       };
     }),
     comisionPct: corredor.comision_pct,
-    hoy: fechaIso(fechaLocal(ahora, corredor.zona_horaria)),
+    zona: corredor.zona_horaria,
     ahora,
   });
   return {

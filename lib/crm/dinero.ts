@@ -119,10 +119,14 @@ export function plataMontos(m: Montos): string {
 
 export const hayMonto = (m: Montos) => m.USD > 0 || m.CRC > 0;
 
-/** Monto exacto con su símbolo: "$1.250.000" o "₡450.000". */
-export const montoExacto = (n: number, moneda: Moneda) => `${SIMBOLO[moneda]}${conPuntos(Math.round(n))}`;
-
 export const centavos = (n: number) => Math.round(n * 100) / 100 || 0;
+
+/** Monto exacto con su símbolo: "$1.250.000" o "₡450.000". Los centavos, solo si los tiene: "$17.437,53". */
+export function montoExacto(n: number, moneda: Moneda): string {
+  const total = Math.round(Math.abs(centavos(n)) * 100);
+  const sueltos = total % 100;
+  return `${SIMBOLO[moneda]}${n < 0 && total ? "-" : ""}${conPuntos((total - sueltos) / 100)}${sueltos ? `,${String(sueltos).padStart(2, "0")}` : ""}`;
+}
 
 /**
  * Oferta escrita en la ficha del cliente. Vacía → null (se quita la oferta, a propósito). Lo que no se entiende

@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { comisionAlCorregir, comisionRara, etiquetaComision, leerComision, precioIncreible, previaComision, validarCierre } from "../lib/crm/cierre";
-import { cifraAmbigua, comisionEstimada, leerCifra, leerPorcentaje, MONTO_MAXIMO, plata, validarOferta } from "../lib/crm/dinero";
+import { cifraAmbigua, comisionEstimada, leerCifra, leerPorcentaje, MONTO_MAXIMO, montoExacto, plata, validarOferta } from "../lib/crm/dinero";
 import { comisiones, delMes, mesLocal, ultimosMeses } from "../lib/crm/ganado";
 import { leerNumero } from "../lib/panel/formularios";
 
 const CR = "America/Costa_Rica";
+
+describe("montoExacto", () => {
+  it("al centavo: con centavos solo si los tiene, y sin los restos de una suma", () => {
+    expect(montoExacto(1_250_000, "USD")).toBe("$1.250.000");
+    expect(montoExacto(17_437.525, "USD")).toBe("$17.437,53");
+    expect(montoExacto(348_750.5, "CRC")).toBe("₡348.750,50");
+    expect(montoExacto(0.1 + 0.2, "USD")).toBe("$0,30");
+    expect(montoExacto(999.999, "USD")).toBe("$1.000");
+    expect(montoExacto(0, "CRC")).toBe("₡0");
+  });
+});
 
 describe("leerCifra / leerNumero: dinero como se escribe en Costa Rica", () => {
   it("acepta miles con punto o coma, decimales con la otra marca, símbolos y espacios", () => {

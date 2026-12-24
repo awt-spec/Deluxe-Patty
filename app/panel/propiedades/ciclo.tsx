@@ -352,6 +352,8 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
   };
   const comprador = esOtra(quien) ? (quien === "lista" ? buscado : "") : quien;
   const deOtro = quien === "corredor";
+  /** Antes de elegir no se sabe a quién se le escribe: el primero de la lista suele ser justo el que la compró. */
+  const seSabe = !!comprador || deOtro || quien === "otra";
   const { visitas, suyas, otros } = quedaAbierto(previa, comprador || null);
   const cuenta = deOtro ? null : cuentaDeVender(previa, escrito);
   const comision = previaComision({ ...comoCifra(escrito), comision: escrito.comision, comisionPct: previa.comisionPct, operacion: previa.casa.operacion });
@@ -423,7 +425,7 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
               {visitas.length === 1 ? `Es ${visitas[0]!.cuando}` : lasVisitas(visitas)}
             </Marca>
           )}
-          {marcas.visitas && visitas.length > 0 && (
+          {seSabe && marcas.visitas && visitas.length > 0 && (
             <div className="u-ciclo-avisar">
               {avisables.length > 0 && (
                 <Marca nombre="avisar" marcada={marcas.avisar} alCambiar={(v) => marcar({ avisar: v })} etiqueta={`${aEllos.length === 1 ? "Avisarle" : "Avisarles"} a ${quienes(aEllos)} por WhatsApp`} />
@@ -482,7 +484,7 @@ function Vender({ casa, previa, zona, cerrada, alCerrar, alListo }: Omit<ConZona
       <Botones
         alCerrar={alCerrar}
         texto={cerrada ? (alquiler ? "Anotar el alquiler" : "Anotar la venta") : `Marcarla ${previa.quedaComo}`}
-        sale={marcas.visitas && marcas.avisar && aEllos.length > 0 ? `${aEllos.length === 1 ? "Le" : "Les"} va a llegar un WhatsApp a ${quienes(aEllos)}.` : undefined}
+        sale={seSabe && marcas.visitas && marcas.avisar && aEllos.length > 0 ? `${aEllos.length === 1 ? "Le" : "Les"} va a llegar un WhatsApp a ${quienes(aEllos)}.` : undefined}
       />
     </Formulario>
   );

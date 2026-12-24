@@ -37,6 +37,12 @@ export const YA_ESTABA: Record<"confirmada" | "cancelada" | "realizada" | "no_as
 export const yaTermino = (estado: EstadoCita, pedido: string) =>
   estado === "cancelada" && pedido !== "cancelada" ? "Esa visita está cancelada: agenda una nueva." : YA_ESTABA[estado as keyof typeof YA_ESTABA];
 
+/**
+ * ¿Lo que se contó de una visita sigue diciendo algo de ella? Solo mientras quede en lo mismo: «Le gustó mucho» no es de una a la que al
+ * final no llegó, ni «se le enfermó el hijo» de una que sí se hizo o que sigue en pie. `hizo`: si se contó de una que se hizo.
+ */
+export const sigueValiendo = (hizo: boolean, estado: EstadoCita) => (hizo ? estado === "realizada" : estado === "no_asistio" || estado === "cancelada");
+
 /** Con esto empieza en la Historia lo que el corredor contó de una visita: por ahí se vuelve a encontrar. */
 export const COMO_FUE = "Cómo fue la visita: ";
 

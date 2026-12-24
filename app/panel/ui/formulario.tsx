@@ -119,7 +119,11 @@ export function Formulario({
     ocupado.current = true;
     setError(null);
     setCorrigiendo(false);
-    setDatos(f);
+    // Una copia: hay acciones que acomodan lo escrito antes de mandarlo («372 mil» → 372000), y con eso el «sí» de una duda ya no
+    // parecía el mismo formulario y se volvía a preguntar.
+    const escrito = new FormData();
+    for (const [k, v] of f) escrito.append(k, v);
+    setDatos(escrito);
     empezar(async () => {
       try {
         const r = await accion(f);
