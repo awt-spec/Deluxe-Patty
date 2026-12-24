@@ -458,6 +458,9 @@
   align-items: center;
   gap: 2px 12px;
 }
+.u-ajustes-enlaces > .u-enlace {
+  min-width: 44px;
+}
 
 /* Consumo: los meses de antes. */
 .u-ajustes-meses {

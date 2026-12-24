@@ -1,6 +1,7 @@
 import { etiquetaHorario } from "../agenda/formato";
 import { diasEntreFechas, fechaDeIso, fechaIso, fechaLocal } from "../agenda/tiempo";
 import { algunos } from "../formato";
+import { paraBuscar } from "../panel/formato-panel";
 import { esCodigoDelSitio, type EstadoCasa } from "../sitio/casa-del-sitio";
 import type { AnuncioDeCasa } from "./casas";
 import { visitasQueVienen, type DetalleCasa } from "./casas-detalle";
@@ -313,6 +314,15 @@ export function dudaDeOtraVenta(c: QuienYaCerro, casaId: string, otra: { titulo:
   }
   if (c.cierre_precio === null) return null;
   return { esEsta: true, texto: `${c.nombre} ya tiene anotada una venta de ${montoClaro(Number(c.cierre_precio), monedaDe(c.cierre_moneda))} que no dice de qué casa es. ¿Es esta?` };
+}
+
+/** «don Luis» y «Luis Solano» comparten el nombre; el trato no dice quién es. */
+const nombresDe = (t: string) => paraBuscar(t).split(/[^\p{L}]+/u).filter((p) => p.length > 1 && !/^(don|dona|senor|senora|sra?|de|del|la|las|los)$/.test(p));
+
+/** El teléfono que escribió ya es de un cliente que se llama de otra forma: puede ser un número mal escrito. null: se parecen. */
+export function dudaDeOtroNombre(escrito: string, guardado: string): string | null {
+  const suyos = nombresDe(guardado);
+  return nombresDe(escrito).some((p) => suyos.includes(p)) ? null : `Ese teléfono es de ${guardado}, no de ${escrito}. Revisa el número.`;
 }
 
 interface QuienReserva {

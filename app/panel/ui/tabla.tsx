@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { IconoAbajo, IconoArriba, IconoBuscar } from "../iconos";
-import { coincide, comparar } from "@/lib/panel/formato-panel";
+import { coincide, comparar, miles } from "@/lib/panel/formato-panel";
 import { EnlaceRapido } from "./enlace-rapido";
 
 // Tabla del panel: se busca, se filtra y se ordena al instante en el navegador (las filas ya vienen todas del servidor) y lo
@@ -191,7 +191,7 @@ export function Tabla({
             </button>
           )}
           <span className="u-tabla-cuantos" role="status">
-            {hayFiltro ? `${visibles.length} de ${filas.length}` : filas.length} {filas.length === 1 ? unidad[0] : unidad[1]}
+            {hayFiltro ? `${miles(visibles.length)} de ${miles(filas.length)}` : miles(filas.length)} {filas.length === 1 ? unidad[0] : unidad[1]}
           </span>
         </div>
       )}
@@ -263,7 +263,7 @@ export function Tabla({
       {visibles.length > cuantas && (
         <div className="u-tabla-pie">
           <span className="u-tabla-van">
-            Se ven {cuantas} de {visibles.length}
+            Se ven {miles(cuantas)} de {miles(visibles.length)}
           </span>
           <button type="button" className="u-boton" data-tamano="chico" onClick={verMas}>
             Ver más

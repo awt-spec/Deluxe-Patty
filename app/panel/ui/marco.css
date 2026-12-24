@@ -212,6 +212,10 @@
     html[data-teclado="abierto"] .u-barra {
       display: none;
     }
+    /* Lo que se queda pegado debajo de ella sube con ella. */
+    html[data-teclado="abierto"] .marco.tema {
+      --u-barra-alto: 0px;
+    }
   }
 
   /* ---- Menú de la izquierda ----

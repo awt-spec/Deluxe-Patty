@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { armarCartera, totalesCartera, type FilaCasa, type FilaCliente, type FilaVisita } from "../lib/crm/cartera";
 import { aQuienes, cifrasInicio, contraLista, cuandoCorto, partesDinero, porPartes, repartirVisitas, trabajoDeSemana, tratosAbiertos } from "../lib/panel/inicio-reglas";
@@ -167,5 +169,13 @@ describe("a quiénes les sirve una casa", () => {
     expect(aQuienes([c("Laura Vargas"), c(null)])).toBe("Laura y +506 8888 0001");
     expect(aQuienes([c("Laura Vargas"), c("Marco Solís"), c("Ana"), c("Eva")])).toBe("Laura, Marco y 2 más");
     expect(aQuienes([c("Doña Cecilia Rojas"), c("Inversiones del Este")])).toBe("doña Cecilia e Inversiones del Este");
+  });
+});
+
+describe("Tu día en una columna angosta", () => {
+  // El estado comparte celda con el texto: sin su lugar fijo, el nombre y la casa caían debajo de la hora, en 74 px.
+  it("el texto de la visita tiene su lugar fijo al lado de la hora", () => {
+    const css = readFileSync(join(__dirname, "../app/panel/(inicio)/inicio.css"), "utf8");
+    expect(/\.u-inicio-visita-texto \{([^}]*)\}/.exec(css)?.[1]).toContain("grid-area: 1 / 2;");
   });
 });

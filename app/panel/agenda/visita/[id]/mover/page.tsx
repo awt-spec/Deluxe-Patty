@@ -56,7 +56,7 @@ export default async function MoverVisita({ params }: Props) {
             titulo={v.estado === "cancelada" ? "Esa visita está cancelada" : "Esa visita ya tiene resultado"}
             accion={
               <BotonEnlace href={`/panel/agenda/nueva?cliente=${v.cliente.id}${v.casa ? `&casa=${v.casa.id}` : ""}`} tipo="primario">
-                Agendar otra con {quien}
+                Agendar otra
               </BotonEnlace>
             }
           >

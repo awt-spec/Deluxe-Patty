@@ -53,11 +53,12 @@ function usePaginaAlDia(pendiente: boolean) {
 const nombreDe = (c: EventTarget) =>
   c instanceof HTMLElement ? c.getAttribute("name") || c.closest(".u-campo")?.querySelector("input[type='hidden']")?.getAttribute("name") : null;
 
-/** Vuelve a poner en el formulario lo que se había escrito. */
-function reponer(form: HTMLFormElement, f: FormData) {
+/** Vuelve a poner en el formulario lo que se había escrito; con `cuales`, solo en esos campos. */
+function reponer(form: HTMLFormElement, f: FormData, cuales?: Set<string>) {
   const van = new Map<string, number>();
   for (const c of form.elements) {
     if (!(c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement || c instanceof HTMLSelectElement) || !c.name || c.disabled) continue;
+    if (cuales && (c.type === "hidden" || !cuales.has(c.name))) continue;
     const suyos = f.getAll(c.name);
     if (c.type === "radio" || c.type === "checkbox") {
       if (c instanceof HTMLInputElement) c.checked = suyos.includes(c.value);
@@ -68,6 +69,14 @@ function reponer(form: HTMLFormElement, f: FormData) {
     const valor = suyos[i];
     if (typeof valor === "string") c.value = valor;
   }
+}
+
+/** Vacía lo que ya se guardó. Lo que se escribió mientras tanto es otra cosa: se queda. */
+function vaciar(form: HTMLFormElement, guardado: FormData) {
+  const hay = new FormData(form);
+  form.reset();
+  const igual = (k: string) => JSON.stringify(hay.getAll(k)) === JSON.stringify(guardado.getAll(k));
+  reponer(form, hay, new Set([...hay.keys()].filter((k) => !igual(k))));
 }
 
 export function Formulario({
@@ -137,7 +146,7 @@ export function Formulario({
           });
           return;
         }
-        if (limpiar) ref.current?.reset();
+        if (limpiar && ref.current) vaciar(ref.current, escrito);
         if (r?.aviso) {
           const vuelta = r.deshacer;
           avisar({ texto: r.aviso, deshacer: vuelta && alDeshacer ? () => paginaAlDia().then(() => alDeshacer(aFormulario(vuelta))) : undefined });

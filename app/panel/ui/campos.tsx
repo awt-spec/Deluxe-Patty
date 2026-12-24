@@ -20,19 +20,30 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 function useCampo(nombre: string, valor: string | undefined) {
   const id = useId();
-  const malo = motivoDe(use(ContextoFormulario), nombre);
+  const formulario = use(ContextoFormulario);
+  const { pendiente, datos } = formulario;
   const ref = useRef<Control>(null);
   const puesto = useRef(valor);
+  /** Se siguió escribiendo mientras se guardaba lo de antes: con una conexión lenta la respuesta llega tarde, y no lo pisa. */
+  const nuevo = useRef(false);
   useEffect(() => {
-    if (puesto.current !== valor && ref.current) ref.current.value = valor ?? "";
+    nuevo.current = false;
+  }, [datos]);
+  useEffect(() => {
+    if (puesto.current !== valor && ref.current && !nuevo.current) ref.current.value = valor ?? "";
     puesto.current = valor;
   }, [valor]);
-  return { id, malo, ref };
+  const alEscribir = () => {
+    if (pendiente) nuevo.current = true;
+  };
+  return { ref, caja: { id, malo: motivoDe(formulario, nombre), alEscribir } };
 }
 
-function Envoltura({ id, etiqueta, ayuda, opcional, sinEtiqueta, malo, children }: { id: string; malo: string | null; children: React.ReactNode } & Omit<Base, "nombre" | "dataPatty">) {
+type Caja = ReturnType<typeof useCampo>["caja"];
+
+function Envoltura({ id, etiqueta, ayuda, opcional, sinEtiqueta, malo, alEscribir, children }: Caja & { children: React.ReactNode } & Omit<Base, "nombre" | "dataPatty">) {
   return (
-    <div className="u-campo" data-error={malo ? "si" : undefined}>
+    <div className="u-campo" data-error={malo ? "si" : undefined} onInput={alEscribir}>
       <label htmlFor={id} className={sinEtiqueta ? "u-oculto" : "u-campo-nombre"}>
         {etiqueta}
         {opcional && <span className="u-campo-opcional"> (si quieres)</span>}
@@ -86,9 +97,10 @@ export function CampoTexto({
   autoComplete?: string;
   alCambiar?: (v: string) => void;
 }) {
-  const { id, malo, ref } = useCampo(nombre, valor);
+  const { ref, caja } = useCampo(nombre, valor);
+  const { id, malo } = caja;
   return (
-    <Envoltura id={id} malo={malo} {...base}>
+    <Envoltura {...caja} {...base}>
       <span className="u-campo-caja" data-despues={despues ? "si" : undefined}>
         <input
           ref={ref as React.RefObject<HTMLInputElement>}
@@ -128,9 +140,10 @@ export function CampoTexto({
 }
 
 export function CampoArea({ nombre, valor, marcador, maximo, renglones = 3, obligatorio, ...base }: Base & { valor?: string; marcador?: string; maximo?: number; renglones?: number; obligatorio?: boolean }) {
-  const { id, malo, ref } = useCampo(nombre, valor);
+  const { ref, caja } = useCampo(nombre, valor);
+  const { id, malo } = caja;
   return (
-    <Envoltura id={id} malo={malo} {...base}>
+    <Envoltura {...caja} {...base}>
       <textarea
         ref={ref as React.RefObject<HTMLTextAreaElement>}
         id={id}
@@ -155,9 +168,10 @@ export interface OpcionCampo {
 }
 
 export function CampoLista({ nombre, valor, opciones, vacia, alCambiar, ...base }: Base & { valor?: string; opciones: OpcionCampo[]; /** Texto de la opción sin valor. */ vacia?: string; alCambiar?: (v: string) => void }) {
-  const { id, malo, ref } = useCampo(nombre, valor);
+  const { ref, caja } = useCampo(nombre, valor);
+  const { id, malo } = caja;
   return (
-    <Envoltura id={id} malo={malo} {...base}>
+    <Envoltura {...caja} {...base}>
       <select
         ref={ref as React.RefObject<HTMLSelectElement>}
         id={id}
@@ -189,9 +203,10 @@ export function CampoDinero({
   marcador,
   ...base
 }: Base & { nombreMoneda: string; valor?: string; moneda?: "USD" | "CRC"; marcador?: string }) {
-  const { id, malo, ref } = useCampo(nombre, valor);
+  const { ref, caja } = useCampo(nombre, valor);
+  const { id, malo } = caja;
   return (
-    <Envoltura id={id} malo={malo} {...base}>
+    <Envoltura {...caja} {...base}>
       <span className="u-campo-dinero">
         <select key={moneda} name={nombreMoneda} className="u-entrada" defaultValue={moneda} aria-label={`Moneda de ${base.etiqueta.toLowerCase()}`}>
           <option value="USD">$</option>

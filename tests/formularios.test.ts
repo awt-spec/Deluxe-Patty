@@ -159,4 +159,22 @@ describe("corredores conocidos", () => {
     ]);
     expect(r.ignoradas).toEqual(["Juan, 12-34"]);
   });
+
+  it("sin coma entre el nombre y el teléfono no se pierde el nombre", () => {
+    const uno = (linea: string) => {
+      const { corredores, ignoradas } = leerCorredoresConocidos(linea);
+      return corredores.length ? [corredores[0].nombre, corredores[0].telefono, corredores[0].empresa] : ignoradas;
+    };
+    expect(uno("María Solís 8888-1234")).toEqual(["María Solís", "+50688881234", null]);
+    expect(uno("8888 1234 María Solís")).toEqual(["María Solís", "+50688881234", null]);
+    expect(uno("María Solís: +506 8888-1234, RE/MAX")).toEqual(["María Solís", "+50688881234", "RE/MAX"]);
+    expect(uno("María Solís 88881234 RE/MAX")).toEqual(["María Solís", "+50688881234", "RE/MAX"]);
+    expect(uno("Gerardo (Casas del Oeste) tel. 8800-0060")).toEqual(["Gerardo (Casas del Oeste)", "+50688000060", null]);
+    expect(uno("Telésforo Mora cel 7000-1111")).toEqual(["Telésforo Mora", "+50670001111", null]);
+    expect(uno("7000-1111 (Ana)")).toEqual(["Ana", "+50670001111", null]);
+    expect(uno("+1 (305) 555-0101")).toEqual([null, "+13055550101", null]);
+    expect(uno("Teléfono: 7000-1111")).toEqual([null, "+50670001111", null]);
+    // Dos teléfonos juntos: no se adivina cuál es.
+    expect(uno("Ana 7000-1111 / 8888-1234")).toEqual(["Ana 7000-1111 / 8888-1234"]);
+  });
 });

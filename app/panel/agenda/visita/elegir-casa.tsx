@@ -45,7 +45,7 @@ export function ElegirCasa({
     <div className="u-visita-elegir">
       <CampoElegir
         nombre="casa"
-        etiqueta="Casa que va a ver"
+        etiqueta="Casa de la visita"
         sinEtiqueta={sinEtiqueta}
         opciones={opciones}
         valor={valor}

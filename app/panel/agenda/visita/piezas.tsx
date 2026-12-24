@@ -208,6 +208,7 @@ export function CambiarCasa({
   children,
   tipo,
   chico = false,
+  yaFue = false,
 }: {
   id: string;
   /** La de ahora; null si todavía no se sabe. */
@@ -217,6 +218,8 @@ export function CambiarCasa({
   children: React.ReactNode;
   tipo?: "primario" | "suave" | "liso";
   chico?: boolean;
+  /** La visita ya pasó: se pregunta en pasado. */
+  yaFue?: boolean;
 }) {
   const [abierta, setAbierta] = useState(false);
   const [lista, setLista] = useState<Casas | null>(null);
@@ -247,7 +250,7 @@ export function CambiarCasa({
       >
         {children}
       </button>
-      <Hoja abierta={abierta} alCerrar={() => setAbierta(false)} titulo={casa ? "Cambiar la casa" : "¿Qué casa va a ver?"}>
+      <Hoja abierta={abierta} alCerrar={() => setAbierta(false)} titulo={casa ? "Cambiar la casa" : yaFue ? "¿Qué casa era?" : "¿Qué casa va a ver?"}>
         <div className="u-visita-hoja">
           {!lista ? (
             <p className="u-suave" role="status">

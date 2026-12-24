@@ -1,4 +1,5 @@
 import { activa, faltaAnotar, faltaConfirmar } from "@/lib/agenda/estado-visita";
+import { diaLargo } from "@/lib/agenda/formato";
 import { zonaDeCasa } from "@/lib/agenda/ruta";
 import type { Corredor } from "@/lib/datos/tipos";
 import { fechaCorta } from "@/lib/formato";
@@ -157,6 +158,9 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
   const fecha = diaDe(v.inicio, zona);
   const dia = `${mayuscula(diaCorto(fecha))} ${MES[Number(fecha.slice(5, 7)) - 1]}${fecha.slice(0, 4) === hoy.slice(0, 4) ? "" : ` ${fecha.slice(0, 4)}`}`;
   const cuando = `${dia} · ${hora(v.inicio, zona)}`;
+  // Lo que oye quien no ve la pantalla: la misma persona puede salir dos veces en la lista, y sus botones se llamarían igual.
+  const diaEntero = diaLargo(new Date(v.inicio), zona);
+  const cual = `${nombre}, ${diaEntero}`;
   const donde = v.casa && zonaDeCasa(v.casa);
   const anotar = faltaAnotar(v, ahora);
   return {
@@ -172,6 +176,7 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
             <span className="u-solo-pc">{dia}</span>
             <span className="u-solo-tel">{nombre}</span>
             <span className="u-oculto u-solo-pc">, visita con {nombre}</span>
+            <span className="u-oculto u-solo-tel">, {diaEntero}</span>
           </EnlaceRapido>
           <span className="u-fila-detalle u-solo-pc">{hora(v.inicio, zona)}</span>
           <span className="u-fila-detalle u-solo-tel">{cuando}</span>
@@ -209,24 +214,24 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
           </span>
           {anotar ? (
             <span className={ver === "sin_anotar" ? undefined : "u-solo-pc"}>
-              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} tipo="suave" chico />
+              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} tipo="suave" chico etiqueta={`¿Cómo te fue? ${cual}`} />
             </span>
           ) : faltaConfirmar(v, ahora) ? (
             <span className={ver === "sin_confirmar" ? undefined : "u-solo-pc"}>
-              <BotonConfirmar id={v.id} nombre={nombre} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />
+              <BotonConfirmar id={v.id} nombre={cual} avisarle={avisarleDe("confirmar", v, corredor, ahora)} />
             </span>
           ) : v.comoFue && !activa(v.estado) ? (
             <span className="u-agenda-como-fue">{v.comoFue}</span>
           ) : v.estado === "realizada" ? (
             <span className="u-solo-pc">
-              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-enlace" etiqueta={`¿Qué le pareció? Visita con ${nombre}`}>
+              <ComoTeFue visita={porAnotar({ ...v, cliente: { id: v.cliente.id, nombre } }, zona)} className="u-enlace" etiqueta={`¿Qué le pareció? Visita con ${cual}`}>
                 ¿Qué le pareció?
               </ComoTeFue>
             </span>
           ) : null}
         </>
       ),
-      mas: <MenuVisita v={opcionesDe(v, corredor, ahora)} />,
+      mas: <MenuVisita v={{ ...opcionesDe(v, corredor, ahora), nombre: cual }} />,
     },
   };
 }

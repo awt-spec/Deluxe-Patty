@@ -16,6 +16,8 @@ export { resumenParaGlobo, separarPasos, type Paso } from "@/lib/panel/guia-paso
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const seVe = (e: HTMLElement) => e.getClientRects().length > 0;
 const sinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** La persona mueve la página o la usa. */
+const LA_MUEVE = ["wheel", "touchmove", "pointerdown", "keydown"];
 const deLugar = (lugar: string) => [...document.querySelectorAll<HTMLElement>(`[data-patty="${lugar}"]`)];
 
 /** El elemento a la vista con ese lugar (en el teléfono la barra de abajo y en computadora el menú de la izquierda). */
@@ -86,14 +88,26 @@ function sobre(e: HTMLElement): { x: number; y: number; caja: Caja } {
   return { x: left + Math.min(width / 2, 60), y: top + punto.height / 2, caja: { top, left, width, height } };
 }
 
-/** Lo trae a la vista (al centro; lo muy alto, desde su título) y espera a que la página termine de moverse. */
-async function traer(e: HTMLElement) {
+/** Mueve la página hasta dejarlo al centro; lo muy alto, desde su título. */
+function centrar(e: HTMLElement, behavior: ScrollBehavior) {
   const alta = esAlta(e.offsetHeight, window.innerHeight);
   const { scrollMarginTop: margen } = e.style;
   // Las secciones que ya dejan lugar para lo que va fijo arriba saben cuánto necesitan.
   if (alta && getComputedStyle(e).scrollMarginTop === "0px") e.style.scrollMarginTop = `${finDeArriba() + 16}px`;
-  e.scrollIntoView({ block: alta ? "start" : "center", behavior: sinMovimiento() ? "auto" : "smooth" });
+  e.scrollIntoView({ block: alta ? "start" : "center", behavior });
   e.style.scrollMarginTop = margen;
+}
+
+/** Donde va el cursor se ve eso, y no la orilla de la ventana ni una barra que se queda fija encima. */
+function aLaVista(e: HTMLElement): boolean {
+  const { x, y } = sobre(e);
+  const ahi = document.elementsFromPoint(x, y).find((o) => !o.closest(".u-patty-guia"));
+  return !!ahi && ((e.parentElement ?? e).contains(ahi) || ahi.contains(e));
+}
+
+/** Lo trae a la vista y espera a que la página termine de moverse. */
+async function traer(e: HTMLElement) {
+  centrar(e, sinMovimiento() ? "auto" : "smooth");
   for (let i = 0, antes = NaN; i < 12; i++) {
     await esperar(100);
     const { top } = e.getBoundingClientRect();
@@ -131,6 +145,8 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
   const [lado, setLado] = useState<"arriba" | "abajo">("arriba");
   const vuelta = useRef(0);
   const objetivo = useRef<HTMLElement | null>(null);
+  /** Lo señalado se mantiene a la vista hasta que la persona mueva la página: desde ahí manda ella. */
+  const cuidar = useRef(false);
 
   // Terminó y la persona se fue a otra pantalla: lo que señalaba ya no está. Y en la pantalla grande del chat la respuesta se ve ahí.
   const [rutaVista, setRutaVista] = useState(ruta);
@@ -174,13 +190,23 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
       if (e.isConnected && seVe(e)) setMarca((m) => (m?.caja ? { ...m, ...sobre(e) } : m));
       else if (!activa) soltar();
     };
-    const reloj = setInterval(seguir, 400);
+    const reloj = setInterval(() => {
+      const e = objetivo.current;
+      // Algo de más arriba terminó de cargar (las imágenes de una casa) y lo corrió.
+      if (cuidar.current && e?.isConnected && seVe(e) && !aLaVista(e)) centrar(e, "instant");
+      seguir();
+    }, 400);
+    const dejar = () => {
+      cuidar.current = false;
+    };
     window.addEventListener("scroll", seguir, true);
     window.addEventListener("resize", seguir);
+    for (const t of LA_MUEVE) window.addEventListener(t, dejar, { passive: true });
     return () => {
       clearInterval(reloj);
       window.removeEventListener("scroll", seguir, true);
       window.removeEventListener("resize", seguir);
+      for (const t of LA_MUEVE) window.removeEventListener(t, dejar);
     };
   }, [senalando, activa, soltar]);
 
@@ -205,6 +231,7 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
       setMarca({ ...deDondeSale(), caja: null, texto: null, clic: false });
 
       const apuntar = async (e: HTMLElement, texto: string | null) => {
+        cuidar.current = false;
         await traer(e);
         if (!sigue()) return;
         if (apartar(e)) {
@@ -214,6 +241,7 @@ export function useGuia({ nombre, alEmpezar, apartar, alVerChat }: Opciones) {
           if (!sigue()) return;
         }
         objetivo.current = e;
+        cuidar.current = true;
         const donde = sobre(e);
         setLado(acomodar(donde.caja, window.innerHeight).lado);
         setMarca({ ...donde, texto, clic: false });

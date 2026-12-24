@@ -4,6 +4,9 @@
 const TRATO = /^(don|doña|señora?|señorita|familia)$/i;
 const TRATO_CORTO = /^(sra?|srta|dra?|lic|licda|ing|arq)\.?$/i;
 const EMPRESA = /^(inversiones|bienes|grupo|inmobiliaria|propiedades|realty|constructora|desarrollos|corporación|sociedad|el|la|los|las|the)$/i;
+/** «Señora de la casa azul», «Cliente de Encuentra24», «Casa Escazú»: así lo apuntó el corredor, no es su nombre. */
+const APUNTE =
+  /^(de|del|con|que|sin|nuev[oa]|client[ea]|interesad[oa]|vecin[oa]|amig[oa]|dueñ[oa]|propietari[oa]|inquilin[oa]|compradora?|vendedora?|contacto|prospecto|desconocid[oa]|casas?|apartamento|apto|lote|finca|mam[aá]|pap[aá]|hij[oa]|espos[oa]|herman[oa]|whatsapp|encuentra24)$/i;
 /** «El Roble S.A.», «Casa Verde SRL»: termina como el nombre de una sociedad. */
 const SOCIEDAD = /[\s,](s\.?\s?a|s\.?\s?r\.?\s?l|s\.?\s?a\.?\s?s|ltda|limitada|inc|llc|corp)\.?$/i;
 /** «Deluxe Properties», «RE/MAX Altitud», «Century 21»: una inmobiliaria, aunque empiece como un nombre. */
@@ -12,7 +15,7 @@ const INMOBILIARIA = /(^|\s)(propert(y|ies)|realt(y|ors?)|real estate|bienes ra[
 /** "MARÍA" y "maría" → "María"; "" si no parece el nombre de una persona. */
 function deNombre(palabra: string): string {
   const p = palabra.replace(/[^\p{L}'’-]/gu, "");
-  if (p.length < 2 || EMPRESA.test(p)) return "";
+  if (p.length < 2 || EMPRESA.test(p) || APUNTE.test(p)) return "";
   return p === p.toUpperCase() || p === p.toLowerCase() ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p;
 }
 

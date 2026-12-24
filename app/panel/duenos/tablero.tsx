@@ -4,6 +4,7 @@ import { useState } from "react";
 import { monedaDe, plataMontos, sumar } from "@/lib/crm/dinero";
 import { ETAPAS_DUENO, nombreEtapa, type EtapaDueno } from "@/lib/panel/duenos";
 import { ordenDeLista, precioDueno, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { miles } from "@/lib/panel/formato-panel";
 import { Numero } from "../ui/piezas";
 import { useDuenos } from "./contexto";
 import { FotoDueno } from "./fotos";
@@ -52,7 +53,7 @@ export function Tablero() {
               }}
             >
               <h3 className="u-duenos-columna-titulo">
-                {nombreEtapa(clave)} <Numero>{suyos.length}</Numero>
+                {nombreEtapa(clave)} <Numero>{miles(suyos.length)}</Numero>
               </h3>
               <p className="u-duenos-columna-valor">{valor || (suyos.length ? "Sin precio" : " ")}</p>
               <ul className="u-duenos-tarjetas">
@@ -79,7 +80,7 @@ export function Tablero() {
               {suyos.length === 0 && <p className="u-duenos-columna-vacia">Arrastra aquí una casa</p>}
               {suyos.length > A_LA_VISTA && (
                 <a href={`/panel/duenos?etapa=${clave}`} className="u-enlace">
-                  Ver las {suyos.length} en la tabla
+                  Ver las {miles(suyos.length)} en la tabla
                 </a>
               )}
             </section>

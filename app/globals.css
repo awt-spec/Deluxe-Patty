@@ -2180,32 +2180,6 @@ html body .marco.tema main :is(button):is(:disabled, [aria-disabled="true"]) svg
     padding-block: 13px;
   }
 
-  /* ---- Tiras de chips y pestañas que se deslizan (app/panel/tiras.tsx marca hacia dónde hay más) ---- */
-  html body .marco.tema .tira-desliza {
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 16px;
-    padding-right: 0;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
-  }
-  html body .marco.tema .tira-desliza > * {
-    scroll-snap-align: start;
-  }
-  html body .marco.tema .tira-desliza[data-desliza="no"] {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  html body .marco.tema .tira-desliza[data-desliza="izquierda"] {
-    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
-    mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
-  }
-  html body .marco.tema .tira-desliza[data-desliza="ambos"] {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 56px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 56px), transparent);
-  }
-
   /* ---- Remates de QA: contraste, letra de 13 px y objetivos de 44 px que quedaban cortos ---- */
   /* "Quitar" de cada foto: rojo. La regla de los botones chicos (!important) lo dejaba verde. */
   html body .marco.tema main button.chico.peligro {

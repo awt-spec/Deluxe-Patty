@@ -16,7 +16,7 @@ export const abrirAvisos = () => window.dispatchEvent(new CustomEvent("abrir-avi
 
 /**
  * Barra de arriba, igual en todas las pantallas: buscar, crear y avisos. En el teléfono, además, el botón de "Todo" (todas las
- * secciones); dentro de un chat y en las pantallas de la asistente se esconde para dejarle el alto a la conversación.
+ * secciones); dentro de un chat y en la pantalla de la asistente se esconde para dejarle el alto a la conversación.
  */
 export function BarraSuperior() {
   const ruta = usePathname();

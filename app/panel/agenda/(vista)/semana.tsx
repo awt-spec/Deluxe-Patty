@@ -260,7 +260,7 @@ function PorDia({ d, hoy, ahora, zona }: { d: DiaDeSemana; hoy: string; ahora: D
         {libre && (
           <EnlaceRapido href={enlaceNueva(d.ruta.huecos[0]!.horas[0]!.inicio, zona)} className="u-enlace">
             {libre}
-            <span className="u-oculto">: agendar ese día</span>
+            <span className="u-oculto">: agendar el {dia.replace(/^(Hoy|Mañana), /, "").toLowerCase()}</span>
           </EnlaceRapido>
         )}
       </div>

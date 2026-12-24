@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { ACCIONES, buscarEnPanel, FICHAS_A_LA_VISTA, pantallas, ultimasFichas, type Entrada, type TipoHallazgo } from "@/lib/panel/buscador";
+import { miles } from "@/lib/panel/formato-panel";
 import { leerFichas } from "@/lib/panel/ultimas-fichas";
 import { abrirPatty } from "../abrir-patty";
 import { indiceDelPanel } from "../buscador-acciones";
@@ -232,7 +233,7 @@ export function Buscador({ asistente, corredor }: { asistente: string; corredor:
           <div key={g.tipo} className="u-buscador-grupo" role="group" aria-label={g.nombre}>
             <p className="u-buscador-titulo" aria-hidden>
               {g.nombre}
-              {g.total > g.entradas.length && !!q.trim() && <span className="u-suave"> {g.entradas.length} de {g.total}</span>}
+              {g.total > g.entradas.length && !!q.trim() && <span className="u-suave"> {g.entradas.length} de {miles(g.total)}</span>}
             </p>
             {g.entradas.map((e) => {
               const n = planas.indexOf(e);

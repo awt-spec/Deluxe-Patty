@@ -16,10 +16,16 @@ export function haciaDonde(scrollLeft: number, ancho: number, total: number): "n
   return izquierda && derecha ? "ambos" : derecha ? "derecha" : izquierda ? "izquierda" : "no";
 }
 
-/** Cuánto desplazar para que el elegido quede a la vista (null si ya se ve entero). */
-export function desplazarHasta(scrollLeft: number, ancho: number, inicio: number, largo: number): number | null {
-  if (inicio >= scrollLeft && inicio + largo <= scrollLeft + ancho) return null;
-  return Math.max(0, inicio - Math.max(16, (ancho - largo) / 2));
+/** Lo que se desvanece en la orilla donde la tira sigue (ui.css). */
+const ORILLA = 44;
+
+/** Cuánto desplazar para que el elegido quede a la vista (null si ya se ve entero, sin el desvanecido encima). */
+export function desplazarHasta(scrollLeft: number, ancho: number, total: number, inicio: number, largo: number): number | null {
+  const sigue = haciaDonde(scrollLeft, ancho, total);
+  const desde = scrollLeft + (sigue === "izquierda" || sigue === "ambos" ? ORILLA : 0);
+  const hasta = scrollLeft + ancho - (sigue === "derecha" || sigue === "ambos" ? ORILLA : 0);
+  if (inicio >= desde && inicio + largo <= hasta) return null;
+  return Math.max(0, inicio - Math.max(ORILLA, (ancho - largo) / 2));
 }
 
 export function TirasDesliza() {
@@ -41,7 +47,7 @@ export function TirasDesliza() {
           elegidos.set(t, elegido);
           const caja = elegido.getBoundingClientRect();
           const inicio = caja.left - t.getBoundingClientRect().left + t.scrollLeft;
-          const destino = desplazarHasta(t.scrollLeft, t.clientWidth, inicio, caja.width);
+          const destino = desplazarHasta(t.scrollLeft, t.clientWidth, t.scrollWidth, inicio, caja.width);
           if (destino !== null) t.scrollLeft = destino;
         }
         marcar(t);

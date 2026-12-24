@@ -38,11 +38,13 @@
 
 /* Tu día: hora a la izquierda, con quién y dónde al centro, estado a la derecha. */
 .u-inicio-visitas {
+  /* Lo que mide «10:00 a. m.»: en el teléfono la letra es más grande. */
+  --hora: 78px;
   display: grid;
 }
 .u-inicio-visita {
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) auto;
+  grid-template-columns: var(--hora) minmax(0, 1fr) auto;
   gap: 2px 10px;
   align-items: start;
   padding: 12px var(--u-tarjeta-relleno);
@@ -55,7 +57,9 @@
   font-weight: 650;
   white-space: nowrap;
 }
+/* Con su lugar fijo: el estado comparte su celda en una columna angosta, y sin esto el texto se iría abajo de la hora. */
 .u-inicio-visita-texto {
+  grid-area: 1 / 2;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -88,15 +92,25 @@
 .u-inicio-visita > .u-boton {
   margin-block: -5px;
 }
-/* En una columna angosta el estado baja al último renglón: el nombre no pierde ancho. */
+/* En una columna angosta el estado baja: al lado de los mapas o, si no hay, a su propio renglón. El nombre no pierde ancho. */
 @container dia (max-width: 459px) {
   .u-inicio-visita:not([data-hecha]) {
-    grid-template-columns: 74px minmax(0, 1fr);
+    grid-template-columns: var(--hora) minmax(0, 1fr);
   }
   .u-inicio-visita:not([data-hecha]) > .u-chip {
+    grid-area: 2 / 2;
+    justify-self: start;
+  }
+  .u-inicio-visita:not([data-hecha]):has(.u-inicio-mapas) > .u-chip {
     grid-area: 1 / 2;
     align-self: end;
     justify-self: end;
+  }
+  /* Tan altos como el estado: si no, este sube y toca el renglón de arriba. */
+  .u-inicio-mapas {
+    align-items: center;
+    min-height: 24px;
+    margin-top: 2px;
   }
 }
 .u-inicio-visita[data-hecha] .u-inicio-hora,
@@ -332,6 +346,9 @@
 @media (max-width: 899px) {
   .u-inicio > .u-cifras {
     order: 3;
+  }
+  .u-inicio-visitas {
+    --hora: 80px;
   }
   /* En media pantalla el nombre de la cifra necesita el ancho del dibujo. */
   .u-inicio > .u-cifras .u-cifra-etiqueta > svg {

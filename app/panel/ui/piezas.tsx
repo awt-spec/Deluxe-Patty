@@ -1,6 +1,7 @@
 import { colorEInicial } from "../avatar";
 import { IconoAbajo, IconoArriba, IconoDesplegar, IconoFlecha } from "../iconos";
 import { NOMBRE_ETAPA, type Etapa } from "@/lib/crm/perfil";
+import { miles } from "@/lib/panel/formato-panel";
 import { EnlaceRapido as Link } from "./enlace-rapido";
 import { Mini } from "./mini";
 import { EnlaceMiga, VolverA } from "./rastro";
@@ -132,7 +133,7 @@ export function Tarjeta({
 export function Numero({ children, tono }: { children: React.ReactNode; tono?: Tono }) {
   return (
     <span className="u-numero-suelto" data-tono={tono}>
-      {children}
+      {typeof children === "number" ? miles(children) : children}
     </span>
   );
 }
@@ -212,7 +213,7 @@ export function Cifra({
         {Icono && <Icono tamano={16} />}
         {etiqueta}
       </span>
-      <strong className="u-cifra-valor">{typeof valor === "string" ? <span data-larga={larga(valor)}>{valor}</span> : valor}</strong>
+      <strong className="u-cifra-valor">{typeof valor === "string" ? <span data-larga={larga(valor)}>{valor}</span> : typeof valor === "number" ? miles(valor) : valor}</strong>
       {tendencia && tendencia.length >= 3 && (
         <span className="u-cifra-mini">
           <Mini valores={tendencia} />

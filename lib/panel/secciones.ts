@@ -98,6 +98,14 @@ export function destinoDeVolver(pila: string[], porDefecto: { href: string; text
 /** La última dirección con que se vio esa pantalla en esta pestaña (con sus filtros), o la misma `href`. */
 export const ultimaVista = (pila: string[], href: string): string => pila.findLast((p) => sinBusqueda(p) === sinBusqueda(href)) ?? href;
 
+/** Las pantallas del historial del navegador antes de la que se está viendo, de la más vieja a la más nueva. Las `entradas`, como en `pasosHasta`. */
+export const antesDeEsta = (entradas: (string | null)[], actual: number): string[] =>
+  entradas.slice(0, Math.max(0, actual)).flatMap((x) => {
+    if (!x || !URL.canParse(x)) return [];
+    const u = new URL(x);
+    return [u.pathname + u.search];
+  });
+
 /**
  * Cuántos pasos hay que retroceder en el historial del navegador para llegar a esa pantalla tal como se dejó (−2: la penúltima); 0 si no se
  * pasó por ella. `entradas`: las direcciones del historial, y `actual`, cuál de ellas se está viendo.

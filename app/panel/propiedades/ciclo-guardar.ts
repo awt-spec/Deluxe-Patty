@@ -8,7 +8,7 @@ import { dependenciasPara } from "@/lib/asistente/dependencias";
 import type { Dependencias } from "@/lib/asistente/procesar";
 import { TEXTO_MAXIMO, type TipoActividad } from "@/lib/crm/actividades";
 import { nombreCliente, type Casa } from "@/lib/crm/casas";
-import { notaOfrecerOtra, previaDe, type AvisoAlCliente, type PreviaDeVender, type VisitaAbierta } from "@/lib/crm/casas-ciclo";
+import { dudaDeOtroNombre, notaOfrecerOtra, previaDe, type AvisoAlCliente, type PreviaDeVender, type VisitaAbierta } from "@/lib/crm/casas-ciclo";
 import { visitasQueVienen } from "@/lib/crm/casas-detalle";
 import { textoSinReserva } from "@/lib/crm/casas-historia";
 import type { MarcaCasa, MarcaDeCasa } from "@/lib/crm/casas-marcas";
@@ -214,6 +214,8 @@ export interface Persona {
   telefono: string | null;
   /** Lo que conviene contarle al final. */
   frase: string | null;
+  /** Lo que hay que preguntarle antes: el teléfono es de alguien que se llama de otra forma. */
+  duda: string | null;
 }
 
 /**
@@ -225,7 +227,7 @@ export async function leerPersona(c: CasoCasa, f: FormData): Promise<{ persona: 
   if (campo(f, "quien") === "cliente") {
     if (!campo(f, "cliente")) return falta("Elige el cliente de la lista.", "cliente");
     const leido = await leerCliente(c.supabase, c.corredor.id, campo(f, "cliente"));
-    return leido.ok ? { persona: { cliente: leido.cliente, nombre: null, telefono: null, frase: null } } : falta(leido.motivo, "cliente");
+    return leido.ok ? { persona: { cliente: leido.cliente, nombre: null, telefono: null, frase: null, duda: null } } : falta(leido.motivo, "cliente");
   }
   const nombre = leerNombre(f.get("nombre"));
   if (!nombre.ok || !nombre.valor) return falta(nombre.ok ? "Escribe su nombre." : nombre.motivo, "nombre");
@@ -240,7 +242,7 @@ export async function leerPersona(c: CasoCasa, f: FormData): Promise<{ persona: 
     : ya.nombre
       ? `Ese teléfono ya era de ${ya.nombre}: quedó a su nombre.`
       : `Ese teléfono ya estaba en tus clientes, sin nombre: le puse ${nombre.valor}.`;
-  return { persona: { cliente: ya, nombre: nombre.valor, telefono, frase } };
+  return { persona: { cliente: ya, nombre: nombre.valor, telefono, frase, duda: ya?.nombre ? dudaDeOtroNombre(nombre.valor, ya.nombre) : null } };
 }
 
 /** Lo agrega con esas columnas ya puestas. Si le escribió a la asistente en ese mismo instante, ya está: se le ponen a él. */

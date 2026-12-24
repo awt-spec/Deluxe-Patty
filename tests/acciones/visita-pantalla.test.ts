@@ -76,6 +76,19 @@ describe("Lo principal de una visita es lo que toca ahora", () => {
     expect(partes(await dibujar({ propiedad_id: CASA_RIO_ORO }))).toEqual({ arriba: ["Poner la zona"], abajo: ["Poner la zona"] });
   });
 
+  it("sin casa: antes de ir ofrece elegirla; de la que ya pasó no habla en futuro, y a la cancelada no se la pide", async () => {
+    const tarjeta = async (cita: Record<string, unknown>) => {
+      const [html] = (await dibujar({ propiedad_id: null, ...cita })).match(/<section class="u-tarjeta u-visita-casa".*?<\/section>/s)!;
+      return html.split(/(?:<[^>]*>)+/).filter(Boolean).join("|");
+    };
+    // Lo de «¿Qué casa va a ver?» es el título de la lista que se abre.
+    expect(await tarjeta({ estado: "agendada" })).toBe("Qué casa|Todavía no se sabe qué casa va a ver|Con la casa te digo a qué hora salir.|Elegir la casa|¿Qué casa va a ver?");
+    expect(await tarjeta({ estado: "cancelada" })).toBe("Qué casa|No se anotó qué casa era");
+    const YA_FUE = "Qué casa|No se anotó qué casa era|Al elegirla, esta visita sale también en la ficha de esa casa.|Elegir la casa|¿Qué casa era?";
+    expect(await tarjeta({ estado: "confirmada", ...AYER })).toBe(YA_FUE);
+    expect(await tarjeta({ estado: "realizada", ...AYER })).toBe(YA_FUE);
+  });
+
   it("ya pasó y nadie dijo cómo salió: ¿cómo te fue?", async () => {
     const html = await dibujar({ estado: "confirmada", ...AYER });
     expect(partes(html)).toEqual({ arriba: ["¿Cómo te fue?"], abajo: ["¿Cómo te fue?"] });

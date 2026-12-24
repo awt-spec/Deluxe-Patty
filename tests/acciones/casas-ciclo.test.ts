@@ -332,6 +332,25 @@ describe("vender a otra persona", () => {
     expect(r.aviso).toMatch(/Siguen en la agenda 2 visitas/);
   });
 
+  it("si ese teléfono es de alguien que se llama de otra forma, pregunta antes: puede ser un número mal escrito", async () => {
+    const foto = db.foto();
+    const malEscrito = { ...A_OTRA, telefono: "8888 0012" };
+    expect(await falla(mandar(venderCasa, malEscrito))).toEqual({
+      ok: false,
+      error: "Ese teléfono es de Luis Solano, no de Rosa Vega. Revisa el número.",
+      campo: "telefono",
+      seguir: "Sí, es la misma persona",
+    });
+    // Al reservarla, igual.
+    expect(await falla(mandar(reservarCasa, malEscrito))).toMatchObject({ campo: "telefono", seguir: "Sí, es la misma persona" });
+    expect(db.foto()).toBe(foto);
+    // Con otra duda, van juntas: un solo sí las cubre.
+    expect((await falla(mandar(venderCasa, { ...malEscrito, precio: "4800000" }))).error).toMatch(/^Ese teléfono es de Luis Solano, no de Rosa Vega\. Revisa el número\. .+4\.800\.000/);
+    await sale(mandar(venderCasa, { ...malEscrito, seguro: "si" }));
+    expect(db.de("contactos", LUIS)).toMatchObject({ nombre: "Luis Solano", etapa: "cerrado", cierre_propiedad_id: CASA });
+    expect(rosa()).toBeUndefined();
+  });
+
   it("su propio número, un teléfono malo o sin nombre", async () => {
     const foto = db.foto();
     expect(await falla(mandar(venderCasa, { ...A_OTRA, telefono: MI_NUMERO }))).toMatchObject({ campo: "telefono" });
@@ -557,7 +576,7 @@ describe("pausar y volver a ofrecer", () => {
 
   it("una vendida con la venta anotada pregunta antes, y la venta no se borra", async () => {
     const duda = await falla(mandar(reactivarCasa, { id: OTRA_CASA }));
-    expect(duda).toMatchObject({ seguir: "Volver a ofrecerla", enlace: { href: `/panel/clientes/${EVA}` } });
+    expect(duda).toMatchObject({ seguir: "Sí, volver a ofrecerla", enlace: { href: `/panel/clientes/${EVA}` } });
     const r = await sale(mandar(reactivarCasa, { id: OTRA_CASA, seguro: "si" }));
     expect(db.casa(OTRA_CASA).estado).toBe("activa");
     expect(db.de("contactos", EVA)!.cierre_precio).toBe(295_000);

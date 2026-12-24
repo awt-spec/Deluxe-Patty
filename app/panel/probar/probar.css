@@ -561,11 +561,12 @@
 @media (max-width: 899px) {
   .u-probar {
     gap: 10px;
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--u-barra-alto));
     padding: 0 0 var(--nav-alto);
   }
+  /* El mismo margen que las otras tres pestañas: al pasar de una a otra no se corren. */
   .u-probar > .u-cabecera {
-    padding: 14px 14px 0;
+    padding: 16px 14px 0;
   }
   .u-probar-cuerpo {
     grid-template: 1fr / minmax(0, 1fr);

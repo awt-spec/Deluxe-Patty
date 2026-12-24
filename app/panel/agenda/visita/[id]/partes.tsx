@@ -218,7 +218,7 @@ export function QueCasa({ v, ficha, ahora, cambiable }: Con & { /** No está can
           titulo={empezo || !cambiable ? "No se anotó qué casa era" : "Todavía no se sabe qué casa va a ver"}
           accion={
             cambiable && (
-              <CambiarCasa id={v.id} casa={null} cliente={cliente} quien={quien} tipo="suave">
+              <CambiarCasa id={v.id} casa={null} cliente={cliente} quien={quien} tipo="suave" yaFue={empezo}>
                 Elegir la casa
               </CambiarCasa>
             )

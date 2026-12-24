@@ -241,6 +241,14 @@ export interface CorredorConocido {
   empresa: string | null;
 }
 
+/** Lo que va pegado al teléfono, sin coma de por medio: «María Solís 8888-1234 RE/MAX» trae también su nombre y su empresa. */
+const juntoAlTelefono = (p: string) =>
+  p
+    .split(/[+(]*\d(?:[\d\s().+-]*\d)?/)
+    .map((x) => x.replace(/(^|[^\p{L}])(?:tel(?:[eé]fono)?|cel(?:ular)?|m[oó]vil|whatsapp)(?!\p{L})\.?/giu, "$1 "))
+    .map((x) => x.replace(/\s+/g, " ").replace(/^[\s:·/-]+|[\s:·/-]+$/g, "").replace(/^\((.*)\)$/, "$1"))
+    .filter(Boolean);
+
 /**
  * Lista pegada, uno por línea: "Nombre, teléfono, empresa" en cualquier orden (el teléfono se
  * reconoce por sus dígitos). Devuelve los válidos y las líneas que no se entendieron.
@@ -257,8 +265,10 @@ export function leerCorredoresConocidos(texto: string): { corredores: CorredorCo
     for (const p of partes) {
       // Con tres dígitos o más es un intento de teléfono (RE/MAX o "Casa 2" no lo son).
       if ((p.match(/\d/g) ?? []).length < 3) otras.push(p);
-      else if (!telefono && normalizarTelefono(p)) telefono = normalizarTelefono(p);
-      else telefonoMalo = true;
+      else if (!telefono && normalizarTelefono(p)) {
+        telefono = normalizarTelefono(p);
+        otras.push(...juntoAlTelefono(p));
+      } else telefonoMalo = true;
     }
     const [nombre = null, empresa = null] = otras;
     if (telefonoMalo || (!telefono && !nombre)) {

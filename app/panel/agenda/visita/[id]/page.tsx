@@ -202,7 +202,8 @@ function Camino({
                 {sinPartir(va.texto)} {va.arreglo && v.casa && <Enlace href={va.arreglo.href}>{va.arreglo.texto}</Enlace>}
               </p>
             )}
-            {va?.arreglo && !v.casa && <div className="u-visita-camino-elegir">{elegirCasa}</div>}
+            {/* En el teléfono ya está en la barra de abajo. */}
+            {va?.arreglo && !v.casa && <div className="u-visita-camino-elegir u-solo-pc">{elegirCasa}</div>}
             {tarde && (
               <p>
                 {sinPartir(tarde)} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla a otra hora</Enlace>

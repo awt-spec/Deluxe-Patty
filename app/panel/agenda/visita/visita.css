@@ -227,6 +227,14 @@
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+/* La pregunta lleva el nombre: con uno largo («Bernardita», una empresa) baja a otro renglón en vez de salirse del teléfono. */
+.u-visita-quien > .u-tarjeta-pie > .u-boton {
+  max-width: 100%;
+  padding-block: 6px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .u-visita-nota {
   display: grid;
   gap: 6px;

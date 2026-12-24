@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { EstadoEnergia } from "@/lib/ia/energia";
 import type { DelServidor } from "@/lib/panel/extension-instalar";
+import { miles } from "@/lib/panel/formato-panel";
 import { Aviso } from "../aviso";
 import { IconoCerrar, IconoPantalla, IconoPersonas } from "../iconos";
 import { suavidad } from "../redes/navegador";
@@ -109,7 +110,7 @@ export function PantallaDuenos({
         <div className="u-duenos-todo" onClickCapture={alTocar}>
           <Cabecera
             titulo="Dueños directos"
-            apoyo={["Casas de otros que podrías representar", cifras.porEscribir > 0 && `${cifras.porEscribir} por escribirles`].filter(Boolean).join(" · ")}
+            apoyo={["Casas de otros que podrías representar", cifras.porEscribir > 0 && `${miles(cifras.porEscribir)} por escribirles`].filter(Boolean).join(" · ")}
             acciones={
               <>
                 <span className="u-solo-pc">

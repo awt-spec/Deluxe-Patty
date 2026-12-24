@@ -6,6 +6,7 @@ import {
   avisoDeRecordatorios,
   avisoDeVisitas,
   dudaDeOtraVenta,
+  dudaDeOtroNombre,
   dudaDePausar,
   dudaDePrecio,
   leerHasta,
@@ -267,6 +268,19 @@ describe("quien ya tiene una venta anotada", () => {
     expect(dudaDeOtraVenta(eva, "k2", { titulo: "Casa en Belén", operacion: "venta" })).toBeNull();
     expect(dudaDeOtraVenta({ ...eva, cierre_propiedad_id: null, cierre_precio: null }, "k1", null)).toBeNull();
     expect(dudaDeOtraVenta({ ...eva, etapa: "negociando" }, "k1", null)).toBeNull();
+  });
+});
+
+describe("un teléfono que ya es de alguien", () => {
+  it("no pregunta si se llaman parecido, con tildes, trato o apellido de más", () => {
+    for (const [escrito, guardado] of [["don Luis", "Luis Solano"], ["MARIA JOSE", "María José Vargas"], ["Laura Mora", "Laura"], ["Sra. Rojas", "Ana Rojas"]] as const) {
+      expect(dudaDeOtroNombre(escrito, guardado), `${escrito} / ${guardado}`).toBeNull();
+    }
+  });
+  it("pregunta si es otra persona: el trato y el «de la» no la hacen la misma", () => {
+    expect(dudaDeOtroNombre("Rosa Vega", "Emily Carter")).toBe("Ese teléfono es de Emily Carter, no de Rosa Vega. Revisa el número.");
+    expect(dudaDeOtroNombre("Doña Marta", "Doña Cecilia")).not.toBeNull();
+    expect(dudaDeOtroNombre("Ana de la Cruz", "Eva de la O")).not.toBeNull();
   });
 });
 

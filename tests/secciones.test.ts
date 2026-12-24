@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AvisoPanel, TipoAviso, Urgencia } from "../lib/panel/atencion-reglas";
-import { contadoresDe, destinoDeVolver, nombreParaVolver, pasosHasta, seccionDe, sumarAlRastro, ultimaVista } from "../lib/panel/secciones";
+import { antesDeEsta, contadoresDe, destinoDeVolver, nombreParaVolver, pasosHasta, seccionDe, sumarAlRastro, ultimaVista } from "../lib/panel/secciones";
 
 describe("a qué sección pertenece cada pantalla", () => {
   it("siempre hay una marcada, también en las de adentro", () => {
@@ -81,6 +81,15 @@ describe("volver a donde se estaba", () => {
   it("las migas abren la lista como se dejó", () => {
     expect(ultimaVista(pila("/panel/propiedades?ver=alquiler", "/panel/propiedades/1"), "/panel/propiedades")).toBe("/panel/propiedades?ver=alquiler");
     expect(ultimaVista([], "/panel/propiedades")).toBe("/panel/propiedades");
+  });
+  it("al entrar otra vez a un detalle que ya se había visto, la lista que quedó en medio sale del historial", () => {
+    const rastro = pila("/panel/duenos/corredores", "/panel/duenos", "/panel/duenos?q=casa", "/panel/duenos/corredores");
+    expect(rastro).toEqual(["/panel/duenos/corredores"]);
+    const P = "https://panel.test/panel/duenos";
+    const antes = antesDeEsta([null, `${P}/corredores`, `${P}?q=casa`, `${P}/corredores`, `${P}?q=lote`], 3);
+    expect(antes).toEqual(["/panel/duenos/corredores", "/panel/duenos?q=casa"]);
+    expect(ultimaVista([...rastro, ...antes], "/panel/duenos")).toBe("/panel/duenos?q=casa");
+    expect(antesDeEsta([], 0)).toEqual([]);
   });
 });
 

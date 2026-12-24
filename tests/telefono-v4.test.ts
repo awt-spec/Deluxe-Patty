@@ -55,8 +55,14 @@ describe("tiras de chips que se deslizan", () => {
     expect(haciaDonde(100, 300, 500)).toBe("ambos");
   });
   it("trae el chip elegido a la vista solo si está fuera", () => {
-    expect(desplazarHasta(0, 300, 20, 80)).toBeNull();
-    expect(desplazarHasta(0, 300, 400, 80)).toBe(290);
-    expect(desplazarHasta(0, 300, 260, 80)).toBe(150);
+    expect(desplazarHasta(0, 300, 500, 20, 80)).toBeNull();
+    expect(desplazarHasta(0, 300, 500, 400, 80)).toBe(290);
+    expect(desplazarHasta(0, 300, 500, 260, 80)).toBe(150);
+  });
+  it("debajo del desvanecido no está a la vista; en el final de la tira no hay desvanecido", () => {
+    expect(desplazarHasta(0, 300, 500, 190, 80)).toBe(80);
+    expect(desplazarHasta(200, 300, 500, 210, 80)).toBe(100);
+    expect(desplazarHasta(200, 300, 500, 420, 80)).toBeNull();
+    expect(desplazarHasta(0, 300, 300, 220, 80)).toBeNull();
   });
 });

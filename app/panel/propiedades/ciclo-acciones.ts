@@ -61,6 +61,7 @@ import {
 // ciclo-guardar.ts.
 
 const ASI_ES = "Sí, guardarlo así";
+const ES_LA_MISMA = "Sí, es la misma persona";
 
 /** Lo vendido o reservado aquí no cambia el sitio web: hay que hacerlo también allá. */
 const alla = (c: CasoCasa) => !!c.vuelta.estado && esCodigoDelSitio(c.casa.codigo) && "Si en tu sitio sigue publicada, cámbiala también allá.";
@@ -114,8 +115,11 @@ async function leerComprador(c: CasoCasa, f: FormData, { quedaComo }: PreviaDeVe
   });
   if (!plan.ok) return { falta: mal(plan.motivo, plan.campo) };
   // Un solo sí las cubre: van todas juntas.
-  const dudas = juntar(yaTiene?.texto, plan.duda);
-  if (dudas && !esSeguro(f)) return { falta: mal(dudas, undefined, { seguir: yaTiene && !plan.duda ? "Sí, es esta venta" : ASI_ES }) };
+  const dudas = juntar(persona.duda, yaTiene?.texto, plan.duda);
+  if (dudas && !esSeguro(f)) {
+    const seguirCon = plan.duda || (persona.duda && yaTiene) ? ASI_ES : persona.duda ? ES_LA_MISMA : "Sí, es esta venta";
+    return { falta: mal(dudas, persona.duda ? "telefono" : undefined, { seguir: seguirCon }) };
+  }
   return { persona, plan };
 }
 
@@ -200,6 +204,7 @@ export async function reservarCasa(f: FormData): Promise<Resultado> {
       const [texto, donde] = leida && "sinTelefono" in leida ? [`Sin el teléfono de ${leida.sinTelefono} no se puede guardar quién la reservó.`, "telefono"] : ["Elige quién la reservó.", "quien"];
       return mal(texto, donde, { seguir: "Reservarla sin decir quién" });
     }
+    if (persona?.duda && !esSeguro(f)) return mal(persona.duda, "telefono", { seguir: ES_LA_MISMA });
     const tenia = casa.reserva?.anotada ? casa.reserva : null;
     const misma = persona ? !!tenia && persona.cliente?.id === tenia.clienteId && hasta.valor === tenia.hasta : !tenia;
     if (casa.estado === "reservada" && misma) return bien("Ya estaba reservada así.");
@@ -296,7 +301,7 @@ export async function reactivarCasa(f: FormData): Promise<Resultado> {
     if (estado === "activa") return bien(YA_EN_OFERTA);
     if (estado === "vendida" && cierre && !esSeguro(f)) {
       return mal(`Tiene anotada la venta de ${cierre.cliente}. Si se cayó, quítala también en su ficha: aquí no se borra.`, undefined, {
-        seguir: "Volver a ofrecerla",
+        seguir: "Sí, volver a ofrecerla",
         enlace: { href: `/panel/clientes/${cierre.clienteId}`, texto: `Abrir la ficha de ${cierre.cliente}` },
       });
     }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { ETAPAS_DUENO, esEtapaDueno, medidorConfianza, nombreEtapa, type PasoEmbudo } from "@/lib/panel/duenos";
 import { DIAS_SIN_MOVIMIENTO, dudaDeDueno, enLaLista, medidasDueno, nombreLista, ordenDeLista, paraFiltrar, porMetro, precioDueno, queSigue, quieto, type DuenoVista, type ListaDuenos } from "@/lib/panel/duenos-lista";
-import { paraBuscar } from "@/lib/panel/formato-panel";
+import { miles, paraBuscar } from "@/lib/panel/formato-panel";
 import { IconoAgenda, IconoAjustes, IconoBuscar, IconoCasa, IconoCerrar, IconoChats, IconoDesplegar, IconoEnviar, IconoLlave, IconoTablero } from "../iconos";
 import { useMedia } from "../redes/navegador";
 import { Menu } from "../ui/menu";
@@ -280,7 +280,7 @@ function Etapas({ embudo, lista, filtros, alFiltrar }: { embudo: PasoEmbudo[]; l
       document.removeEventListener("keydown", cerrar);
     };
   }, []);
-  const cuantos = (l: ListaDuenos) => enLaLista(duenos, l, ahora, zona).length;
+  const cuantos = (l: ListaDuenos) => miles(enLaLista(duenos, l, ahora, zona).length);
   const todas = [{ clave: "todos" as const, nombre: "Todos" }, ...ETAPAS_DUENO.map((e) => ({ clave: e.clave, nombre: nombreEtapa(e.clave) }))];
   const llegaron = new Map(embudo.map((p) => [p.clave as string, p.llegaron]));
   const enlace = (e: (typeof todas)[number]) => ({
@@ -296,7 +296,7 @@ function Etapas({ embudo, lista, filtros, alFiltrar }: { embudo: PasoEmbudo[]; l
           <a key={e.clave} {...enlace(e)} className="u-duenos-etapa">
             <span className="u-duenos-etapa-nombre">{e.nombre}</span>
             <strong className="u-duenos-etapa-numero">{cuantos(e.clave)}</strong>
-            <span className="u-duenos-etapa-nota">{e.clave === "todos" ? "Sin descartados" : `Llegaron ${llegaron.get(e.clave) ?? 0}`}</span>
+            <span className="u-duenos-etapa-nota">{e.clave === "todos" ? "Sin descartados" : `Llegaron ${miles(llegaron.get(e.clave) ?? 0)}`}</span>
           </a>
         ))}
       </nav>

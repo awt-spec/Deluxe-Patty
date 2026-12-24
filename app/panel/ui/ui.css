@@ -20,8 +20,8 @@
     --u-pasar: #f6f9f7;
     --u-borde: #e2e8e4;
     --u-borde-fuerte: #c9d3cd;
-    /* El de los campos: 3 a 1 contra el blanco, para que se vea dónde se escribe. */
-    --u-borde-campo: #87949c;
+    /* El de los campos: 3 a 1 contra el blanco y contra el fondo, para que se vea dónde se escribe. */
+    --u-borde-campo: #828f97;
     --u-tinta: #111b21;
     --u-tinta-2: #3b4a54;
     --u-tinta-3: #54656f;
@@ -383,6 +383,7 @@
   .u-numero-suelto {
     display: inline-grid;
     place-items: center;
+    flex: none;
     min-width: 22px;
     height: 22px;
     padding: 0 6px;
@@ -392,6 +393,7 @@
     font-size: var(--u-letra-mini);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .u-numero-suelto[data-tono="rojo"] {
     background: var(--u-rojo-suave);
@@ -1426,6 +1428,16 @@
   }
 
   /* ---- Pestañas y segmentos (enlaces) ---- */
+  /* Lo que se desliza de lado se desvanece en la orilla donde sigue (lo marca app/panel/tiras.tsx). */
+  .tira-desliza[data-desliza="derecha"] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  }
+  .tira-desliza[data-desliza="izquierda"] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+  }
+  .tira-desliza[data-desliza="ambos"] {
+    mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+  }
   .u-pestanas {
     display: flex;
     gap: 2px;
