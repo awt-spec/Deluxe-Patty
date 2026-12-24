@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { ANOTAR, TEXTO_MAXIMO, type TipoActividad } from "@/lib/crm/actividades";
 import { avisoZonas, leerBusca } from "@/lib/crm/busca";
-import { avisoCasaSigue, contextoDe, planearCierre } from "@/lib/crm/cerrar";
+import { avisoCasaSigue, contextoDe, dudaDeOtroCierre, planearCierre, type CasaDelCierre } from "@/lib/crm/cerrar";
 import { leerClienteNuevo, leerCorreo, leerNombre } from "@/lib/crm/datos-cliente";
 import { monedaDe } from "@/lib/crm/dinero";
 import { leerMotivo, nombreCorto, planearEtapa } from "@/lib/crm/etapas";
@@ -63,6 +63,20 @@ async function buscaDe(c: Caso): Promise<Caso["cliente"]["busca"]> {
   if (busca?.operacion) return busca;
   const casa = await casaPropia(c, propiedad_interes_id);
   return casa ? { ...busca, operacion: casa.operacion === "alquiler" ? "alquiler" : "venta" } : busca;
+}
+
+/** Lo que hay que preguntar si otro cliente ya cerró con esa casa. */
+async function conOtroCierre(c: Caso, casa: CasaDelCierre): Promise<string | null> {
+  const { data, error } = await c.supabase
+    .from("contactos")
+    .select("id, nombre, telefono, cierre_precio, cierre_moneda, cierre_at, etapa_at")
+    .eq("corredor_id", c.corredor.id)
+    .eq("etapa", "cerrado")
+    .eq("cierre_propiedad_id", casa.id);
+  if (error) registrar("leer_cierres", c.corredor.id, error.code);
+  const otro = data?.find((x) => x.id !== c.cliente.id);
+  if (!otro) return null;
+  return dudaDeOtroCierre(casa, { nombre: comoSeLlama(otro), precio: otro.cierre_precio, moneda: otro.cierre_moneda, cuando: otro.cierre_at ?? otro.etapa_at }, { hoy: c.hoy, zona: c.corredor.zona_horaria });
 }
 
 /** Lo mismo se anotó hace un momento: es un doble toque. */
@@ -139,7 +153,11 @@ export async function cerrarVenta(f: FormData): Promise<Resultado> {
     if (!plan.ok) return mal(plan.motivo, plan.campo);
     const nota = textoLibre(f.get("seguimiento_nota"), LIMITES.nota, "Lo que tienes que hacer");
     if (!nota.ok) return mal(nota.motivo, "seguimiento_nota");
-    if (plan.duda && !esSeguro(f)) return mal(plan.duda, undefined, { seguir: ASI_ES });
+    if (!esSeguro(f)) {
+      const yaEra = corrige && cliente.cierre_propiedad_id === casa?.id;
+      const duda = juntar(plan.duda, casa && !yaEra && (await conOtroCierre(c, casa)));
+      if (duda) return mal(duda, undefined, { seguir: ASI_ES });
+    }
 
     const dias = leerDias(f.get("seguimiento_dias"));
     const proximo = dias ? enDias(c.hoy, dias) : null;

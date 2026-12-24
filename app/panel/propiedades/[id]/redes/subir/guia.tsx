@@ -11,7 +11,8 @@ import { BotonEnlace, CajaIcono, Enlace, Nota, Tarjeta } from "@/app/panel/ui/pi
 import { almacenLocal, esTexto, leerAlmacen } from "@/lib/panel/almacen";
 import { clavePasos } from "@/lib/panel/pasos";
 import { corregirConFicha, fraseDiferencia } from "@/lib/redes/comparar-ficha";
-import { claveEstratega, guardarEnNavegador, textoGuardado } from "@/lib/redes/guardado-estratega";
+import { claveEstratega, guardarEnNavegador } from "@/lib/redes/en-navegador";
+import { textoGuardado } from "@/lib/redes/guardado-estratega";
 import type { CasaEstudio } from "../tipos";
 import { avisoDeFormato, useVideoHecho } from "../video-hecho";
 

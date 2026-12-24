@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { MAX_FOTOS_PROPUESTA, mensajePropuesta } from "@/lib/crm/propuestas";
 import { aQuien } from "@/lib/panel/chat-reglas";
@@ -41,7 +41,9 @@ export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: str
   const [escritos, setEscritos] = useGuardado("revisar-casas-escritos", textosPorChat, NADA_ESCRITO);
   /** Cuál mensaje está abierto: uno a la vez. */
   const [escribiendo, setEscribiendo] = useState<string | null>(null);
-  const [salio, setSalio] = useState<{ par: string; antes: string[] } | null>(null);
+  /** Lo que ella abrió o plegó en el teléfono, por casa. Vive aquí: si «Deshacer» trae de vuelta una casa entera, llega como estaba. */
+  const [tocadas, setTocadas] = useState<Record<string, boolean>>({});
+  const [salio, setSalio] = useState<{ par: string; antes: string[]; alto: number } | null>(null);
   const yaFue = useRef<typeof salio>(null);
 
   // Al salir una fila, el foco pasa a la que sigue sin mover la pantalla: si se pierde, el teclado vuelve al principio de la página.
@@ -55,9 +57,16 @@ export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: str
     (fila && fila.offsetParent ? fila : casa || document.getElementById("revisar-casas"))?.focus({ preventScroll: true });
   });
 
+  // Al salir la de más abajo la página se acorta y la pantalla sube. Si «Deshacer» la trae de vuelta, queda donde estaba.
+  useLayoutEffect(() => {
+    if (!salio || yaFue.current !== salio || !pares.includes(salio.par)) return;
+    yaFue.current = null;
+    window.scrollTo({ top: salio.alto, behavior: "instant" });
+  });
+
   const resuelta = (par: string) => {
     recordar(par, false);
-    setSalio({ par, antes: pares });
+    setSalio({ par, antes: pares, alto: window.scrollY });
     setEscribiendo((e) => (e === par ? null : e));
   };
 
@@ -75,7 +84,7 @@ export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: str
   return (
     <ul className="u-revisar-casas" id="revisar-casas" tabIndex={-1} aria-label="Casas nuevas y a quién le sirven">
       {casas.map((c) => (
-        <Casa key={c.casa.id} c={c} sola={casas.length === 1}>
+        <Casa key={c.casa.id} c={c} sola={casas.length === 1} tocada={tocadas[c.casa.id]} alTocar={(si) => setTocadas((t) => ({ ...t, [c.casa.id]: si }))}>
           {(x) => {
             const par = parDe(x.id, c.casa.id);
             return (
@@ -102,11 +111,22 @@ export function Casas({ casas, yo, acciones }: { casas: CasaDeRevisar[]; yo: str
   );
 }
 
-function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children: (x: ClienteDeCasa) => React.ReactNode }) {
+function Casa({
+  c,
+  sola,
+  tocada,
+  alTocar,
+  children,
+}: {
+  c: CasaDeRevisar;
+  sola: boolean;
+  tocada: boolean | undefined;
+  alTocar: (abierta: boolean) => void;
+  children: (x: ClienteDeCasa) => React.ReactNode;
+}) {
   const { casa, clientes } = c;
   const pedida = useAncla() === `#${anclaDeCasa(casa.id)}`;
   // En el teléfono cada casa llega plegada, menos la que se pidió desde Inicio; en la computadora se ven todas abiertas.
-  const [tocada, setTocada] = useState<boolean | null>(null);
   const abierta = tocada ?? (sola || pedida);
   const [todos, setTodos] = useState(false);
   const lista = useId();
@@ -134,7 +154,7 @@ function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children
             <span className="u-suave">Entró {c.entro}</span>
           </span>
         </div>
-        <button type="button" className="u-boton-icono u-revisar-casa-flecha u-solo-tel" aria-expanded={abierta} aria-controls={lista} aria-label={`${casa.titulo}. ${aCuantos}`} onClick={() => setTocada(!abierta)}>
+        <button type="button" className="u-boton-icono u-revisar-casa-flecha u-solo-tel" aria-expanded={abierta} aria-controls={lista} aria-label={`${casa.titulo}. ${aCuantos}`} onClick={() => alTocar(!abierta)}>
           <IconoDesplegar tamano={18} />
         </button>
       </div>

@@ -45,6 +45,17 @@ export const contextoDe = (casa: CasaDelCierre | null, busca: FilaCliente["busca
 export const avisoCasaSigue = (casa: CasaDelCierre | null): string | null =>
   casa?.estado === "vendida" || casa?.estado === "alquilada" ? `«${casa.titulo}» sigue como ${casa.estado}: si vuelve a estar en oferta, cámbiala en Mis casas.` : null;
 
+/** Esa casa ya está en el cierre de otro cliente: con este, la venta y la comisión se cuentan dos veces. Puede ser cierto (se volvió a alquilar): se pregunta. */
+export function dudaDeOtroCierre(
+  casa: Pick<CasaDelCierre, "titulo" | "operacion">,
+  otro: { nombre: string; precio: number | string | null; moneda: string | null; cuando: string },
+  e: { hoy: string; zona: string },
+): string {
+  const monto = otro.precio === null ? "" : ` por ${montoClaro(Number(otro.precio), monedaDe(otro.moneda))}${casa.operacion === "alquiler" ? " al mes" : ""}`;
+  const dia = nombreDelDia(fechaIso(fechaLocal(new Date(otro.cuando), e.zona)), e.hoy);
+  return `«${casa.titulo}» ya está en el cierre de ${otro.nombre}, el ${dia}${monto}. Si guardas este también, se cuentan los dos.`;
+}
+
 /**
  * El día en que cerró, a mediodía en la zona del corredor (así ningún reporte lo corre de mes). Hoy, la hora de ahora; y el mismo
  * día que ya tenía, su hora: guardar sin cambiarlo no es corregirlo. Vacío → null.

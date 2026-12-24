@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { AYUDA_ATAJOS, CLAVE_ATAJOS, atajoDe, esCampo } from "@/lib/panel/atajos";
 import { salir } from "./acciones";
 import { IconoAsistente, IconoContraer, IconoMas, IconoSalir, IconoSelector } from "./iconos";
@@ -25,6 +25,9 @@ const iniciales = (t: string, n = 2) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
+const Energia = ({ promesa, asistente }: { promesa: Promise<EstadoEnergia | null>; asistente: string }) => <EnergiaMenu estado={use(promesa)} asistente={asistente} />;
+const SoloSi = ({ promesa, children }: { promesa: Promise<boolean>; children: React.ReactNode }) => (use(promesa) ? children : null);
+
 /**
  * Menú de la izquierda (solo computadora): claro como WhatsApp, igual para todos los corredores (de su marca solo va el logo;
  * la paleta está en `lib/panel/colores-menu.ts` y en globals.css), alto completo y fijo: la asistente arriba, las secciones
@@ -40,7 +43,7 @@ export function MenuLateral({
   nombre,
   asistente,
   superadmin,
-  energia = null,
+  energia,
 }: {
   marca: string;
   /** Dirección del logo del corredor (o null: van las iniciales). */
@@ -51,9 +54,10 @@ export function MenuLateral({
   /** Nombre de la persona (corredor) para la tarjeta de la cuenta. */
   nombre: string;
   asistente: string;
-  superadmin: boolean;
+  /** Esto y la energía llegan después: el marco no los espera, y así la pantalla empieza antes a leer lo suyo. */
+  superadmin: Promise<boolean>;
   /** Energía de la asistente en el mes (lib/ia/energia.ts), o null si no se pudo leer: sin barra. */
-  energia?: EstadoEnergia | null;
+  energia: Promise<EstadoEnergia | null>;
 }) {
   const ruta = usePathname();
   const router = useRouter();
@@ -229,7 +233,9 @@ export function MenuLateral({
       </nav>
 
       <div className="lat-pie">
-        <EnergiaMenu estado={energia} asistente={asistente} />
+        <Suspense fallback={<span className="tk-menu tk-espera" aria-hidden />}>
+          <Energia promesa={energia} asistente={asistente} />
+        </Suspense>
         <details
           className="lat-cuenta"
           ref={cuenta}
@@ -256,14 +262,16 @@ export function MenuLateral({
           </summary>
           <div className="lat-cuenta-menu">
             <MascotaInterruptor asistente={asistente} />
-            {superadmin && (
-              <Link href="/admin" className="lat-enlace">
-                <span className="lat-icono" aria-hidden>
-                  <IconoMas tamano={20} />
-                </span>
-                <span className="lat-nombre">Administración</span>
-              </Link>
-            )}
+            <Suspense fallback={null}>
+              <SoloSi promesa={superadmin}>
+                <Link href="/admin" className="lat-enlace">
+                  <span className="lat-icono" aria-hidden>
+                    <IconoMas tamano={20} />
+                  </span>
+                  <span className="lat-nombre">Administración</span>
+                </Link>
+              </SoloSi>
+            </Suspense>
             <form action={salir}>
               <button type="submit" className="lat-enlace lat-salir">
                 <span className="lat-icono" aria-hidden>

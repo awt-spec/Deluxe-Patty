@@ -108,6 +108,30 @@ describe("la lista de chats", () => {
     expect(consultas.every((c) => c.filtros.includes(`corredor_id eq ${MIO}`))).toBe(true);
   });
 
+  it("si hay más chats de los que caben, quien espera sale igual, por viejo que sea", async () => {
+    const t = tablas();
+    const viejo = 3 * DIA;
+    for (const n of [1, 2, 3]) conChat(t, n, [msj(n * 60), deElla(n * 60 - 5)]);
+    conChat(t, 4, [msj(viejo)]);
+    conChat(t, 5, [msj(viejo), propuesta(viejo - 1)]);
+    conChat(t, 6, [msj(viejo), dePatty(viejo - 1)], { chat: { estado: "escalada" } });
+    conChat(t, 7, [msj(viejo), deElla(viejo - 1)]);
+    conChat(t, 8, [msj(viejo), propuesta(viejo - 1)], { chat: { corredor_id: OTRO, estado: "escalada" } });
+    const { supabase, consultas } = baseFalsa(t);
+    const chats = await bandejaDe(supabase, MIO, { limite: 2, cerrados: true, ahora: AHORA, conLosQueEsperan: true });
+    expect(chats.slice(0, 2).map((c) => c.id)).toEqual([id(3, 1), id(3, 2)]);
+    expect(Object.fromEntries(chats.slice(2).map((c) => [c.id, c.estado]))).toEqual({ [id(3, 4)]: "sin_contestar", [id(3, 5)]: "respuesta", [id(3, 6)]: "hablar" });
+    expect(consultas.every((c) => c.filtros.includes(`corredor_id eq ${MIO}`))).toBe(true);
+    // Inicio pide unos pocos, y esos son los que recibe. Si caben todos, no se lee nada de más.
+    expect(await lista(t, { limite: 2 })).toHaveLength(2);
+    const lecturas = async (conLosQueEsperan: boolean) => {
+      const base = baseFalsa(t, { sesion: MIO });
+      expect(await bandejaDe(base.supabase, MIO, { ahora: AHORA, conLosQueEsperan })).toHaveLength(7);
+      return base.consultas.length;
+    };
+    expect(await lecturas(true)).toBe(await lecturas(false));
+  });
+
   it("si la base no contesta, lo dice", async () => {
     const t = tablas();
     conChat(t, 1, [msj(9)]);

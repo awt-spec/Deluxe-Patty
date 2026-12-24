@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OpcionFoto } from "../lib/redes/fotos";
-import {
-  MAX_POSTS,
-  claveEstratega,
-  estrategiaGuardada,
-  guardarEnNavegador,
-  imagenGuardada,
-  loGuardado,
-  postsGuardados,
-  sumarPost,
-  textoGuardado,
-  videoGuardado,
-} from "../lib/redes/guardado-estratega";
+import { claveEstratega, guardarEnNavegador, loGuardado } from "../lib/redes/en-navegador";
+import { MAX_POSTS, estrategiaGuardada, imagenGuardada, postsGuardados, sumarPost, textoGuardado, videoGuardado } from "../lib/redes/guardado-estratega";
 import { ajustar, datosDelVideo, guionPorDefecto } from "../lib/redes/video";
 
 // Lo que Redes sociales y el estudio recuerdan en el navegador: siempre validado, y nunca con una foto que la casa ya no tiene.

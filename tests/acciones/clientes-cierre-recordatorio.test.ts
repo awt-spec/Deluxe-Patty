@@ -153,6 +153,20 @@ describe("cerrarVenta: la etapa y el dinero en un solo paso", () => {
     expect(m.cliente()).toMatchObject({ cierre_precio: 190_000_000, cierre_moneda: "CRC", cierre_comision: 7_600_000 });
   });
 
+  it("una casa que ya está en el cierre de otro cliente se pregunta: se contaría dos veces; corregirla después no lo vuelve a preguntar", async () => {
+    const m = montar({}, { estado: "vendida" });
+    m.tablas.contactos!.push(clienteCrm({ ...CERRO, id: "20000000-0000-4000-8000-0000000000c1", nombre: "Carlos Umaña", telefono: "+50688000020" }));
+    const escrito = { casa: ID.casa, precio: "380.000", moneda: "USD" };
+    const pregunta = "«Casa en Escazú» ya está en el cierre de Carlos Umaña, el lunes 10 de agosto por $372.000. Si guardas este también, se cuentan los dos.";
+    expect(await cerrar(escrito)).toEqual({ ok: false, error: pregunta, seguir: "Sí, guardarlo así" });
+    // Todo lo raro, en una sola pregunta.
+    expect(await cerrar({ ...escrito, precio: "190.000.000", moneda: "CRC" })).toMatchObject({ error: `La casa pide $385.000 y esto va en colones: ₡190.000.000. ${pregunta}` });
+    expect(m.escrituras()).toEqual([]);
+    expect(await cerrar({ ...escrito, seguro: "si" })).toMatchObject({ ok: true });
+    expect(await cerrar({ ...escrito, comision: "4 %" })).toMatchObject({ ok: true });
+    expect(m.cliente()).toMatchObject({ cierre_propiedad_id: ID.casa, cierre_precio: 380_000, cierre_comision: 15_200 });
+  });
+
   it("sin precio con qué comparar, una venta a la que le faltan ceros se pregunta", async () => {
     const m = montar({ busca: { operacion: "venta" } });
     expect(await cerrar({ precio: "3.720", moneda: "USD" })).toEqual({ ok: false, error: "Entendí $3.720. Revisa que no le falten ceros.", seguir: "Sí, guardarlo así" });

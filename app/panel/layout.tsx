@@ -61,10 +61,15 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
     console.error("contadores_menu", errorSeguro(e));
     return null;
   });
+  // Tampoco se esperan estos dos: hasta que el marco no sale, la pantalla ni siquiera empieza a leer lo suyo.
+  const superadmin = esSuperadmin(usuario).catch((e: unknown) => {
+    console.error("menu_superadmin", errorSeguro(e));
+    return false;
+  });
+  const energia = energiaDelCorredor(corredor.id);
   // Logo del corredor para el menú: una URL tal cual, o el archivo de marcas/ servido por /marca/<slug>/logo.
   const logoMarca = corredor.marca?.logoSobreProfundo ?? null;
   const logoPropio = !!logoMarca && /^https:\/\//.test(logoMarca);
-  const [superadmin, energia] = await Promise.all([esSuperadmin(usuario), energiaDelCorredor(corredor.id)]);
   const logo = logoPropio ? logoMarca : logoMarca && corredor.slug ? `/marca/${corredor.slug}/logo` : null;
   const asistente = corredor.nombre_asistente ?? "Patty";
 

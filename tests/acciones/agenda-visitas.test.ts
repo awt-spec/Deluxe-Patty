@@ -113,12 +113,52 @@ describe("Agendar una visita", () => {
       expect(db.historia(String(juan.id))).toEqual([]);
     });
 
-    it("si ese teléfono ya es de un cliente, usa ese y lo dice", async () => {
-      const r = si(await nuevo({ nuevo_nombre: "Laurita", nuevo_telefono: "+506 8888 0001" }));
+    it("si ese teléfono ya es de un cliente que se llama así, usa ese y lo dice", async () => {
+      const r = si(await nuevo({ nuevo_nombre: "doña Laura", nuevo_telefono: "+506 8888 0001" }));
       expect(r.aviso).toBe("Visita agendada. Ese teléfono ya era de Laura Mora: la visita quedó a su nombre.");
       expect(visitaDe(ID.cliente)).toHaveLength(1);
       expect(db.de("contactos", ID.cliente)).toMatchObject({ nombre: "Laura Mora" });
       expect(db.tablas.contactos).toHaveLength(5);
+    });
+
+    describe("si ese teléfono es de un cliente que se llama de otra forma", () => {
+      const rosa = { nuevo_nombre: "Rosa Vega", nuevo_telefono: "8888 0001" };
+      const ES_DE_LAURA = "Ese teléfono es de Laura Mora, no de Rosa Vega. Revisa el número.";
+
+      it("pregunta antes: no agenda, no agrega a nadie ni le escribe a la otra persona", async () => {
+        expect(no(await nuevo({ ...rosa, avisar: "on" }))).toEqual({ ok: false, error: ES_DE_LAURA, seguir: "Sí, es la misma persona" });
+        expect(db.foto()).toBe(foto);
+        expect(alCliente()).toEqual([]);
+      });
+
+      it("con el sí queda a nombre de quien ya estaba, una sola vez aunque se toque dos, y se puede deshacer", async () => {
+        no(await nuevo(rosa));
+        const toques = await Promise.all([nuevo({ ...rosa, seguro: "si" }), nuevo({ ...rosa, seguro: "si" })]);
+        for (const r of toques) expect(si(r)).toMatchObject({ aviso: expect.stringMatching(/^Visita agendada/), ir: "/panel/agenda?vista=dia&fecha=2026-11-19" });
+        expect(visitaDe(ID.cliente)).toHaveLength(1);
+        expect(db.de("contactos", ID.cliente)).toMatchObject({ nombre: "Laura Mora" });
+        expect(db.tablas.contactos).toHaveLength(5);
+        si(await deshacer(toques.find((r) => si(r).deshacer)!));
+        expect(db.foto()).toBe(foto);
+      });
+
+      it("las dudas de la hora que ya se veían en la pantalla no la callan, y si no se veían van en la misma pregunta", async () => {
+        // Sábado: ese día no enseña casas.
+        const sabado = { ...rosa, fecha: "2026-11-21" };
+        expect(no(await nuevo({ ...sabado, dudas_vistas: "si" }))).toEqual({ ok: false, error: ES_DE_LAURA, seguir: "Sí, es la misma persona" });
+        const juntas = no(await nuevo(sabado));
+        expect(juntas.seguir).toBe("Agendar igual");
+        expect(juntas.error.startsWith(`${ES_DE_LAURA} `)).toBe(true);
+        expect(juntas.error.length).toBeGreaterThan(ES_DE_LAURA.length + 10);
+        expect(db.foto()).toBe(foto);
+      });
+
+      it("si a esa hora ya hay una visita con quien tiene ese teléfono, no dice que ya estaba agendada", async () => {
+        si(await agendar());
+        expect(no(await nuevo(rosa))).toMatchObject({ error: ES_DE_LAURA });
+        expect(si(await nuevo({ ...rosa, seguro: "si" })).aviso).toBe("Esa visita ya estaba agendada.");
+        expect(visitaDe(ID.cliente)).toHaveLength(1);
+      });
     });
 
     it("si otra pestaña lo agrega en ese momento, usa al que ya quedó", async () => {

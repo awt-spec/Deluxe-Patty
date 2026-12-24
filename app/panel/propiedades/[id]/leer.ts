@@ -35,10 +35,14 @@ const porQueSinIA = (corredor: Corredor): string | null => {
 export const leerFicha = cache(async (id: string): Promise<Leido | null> => {
   const { supabase, corredor } = await sesionConCorredor();
   const ahora = new Date();
-  const [completa, anuncios] = await Promise.all([casaCompleta(supabase, corredor, id, ahora), anunciosDe(supabase, corredor, ahora)]);
+  const lectura = casaCompleta(supabase, corredor, id, ahora);
+  const [completa, anuncios, [porUbicar]] = await Promise.all([
+    lectura,
+    anunciosDe(supabase, corredor, ahora),
+    casasPorUbicar(supabase, corredor.id, lectura.then((c) => (c ? [{ id, codigo: c.ficha.codigo, zona: c.ficha.zona }] : []))),
+  ]);
   if (!completa) return null;
-  const { codigo, zona, fotos } = completa.ficha;
-  const [porUbicar] = await casasPorUbicar(supabase, corredor.id, [{ id, codigo, zona }]);
+  const { fotos } = completa.ficha;
   return { corredor, completa, anuncios, propias: corredor.activo === false ? fotos : fotosPropias(fotos, corredor.id), porUbicar: porUbicar ?? null, sinIA: porQueSinIA(corredor), ahora };
 });
 

@@ -85,7 +85,7 @@ export function Agendar({
   const inicio = instanteLocal(fecha, hora, zona);
   const mensaje = inicio && mensajeVisita(queDecir(false, dijoQueSi), { inicio, casa: suCasa?.titulo ?? null, zona, quien: contacto });
   const leAviso = avisar && como?.puede === true;
-  // Lo que se iba a preguntar al guardar ya está a la vista: un toque alcanza.
+  // Lo que se iba a preguntar de la hora al guardar ya está a la vista: un toque alcanza.
   const dudas = dia_.alDia && !dia_.dia?.problema ? (dia_.dia?.dudas ?? []) : [];
   const conDudas = dudas.length > 0;
   // En la barra del teléfono cabe poco: solo lo primero que falta y el día corto, para que nunca se corte.
@@ -111,7 +111,7 @@ export function Agendar({
       etiqueta="Agendar visita"
     >
       <input type="hidden" name="envio" value={envio} />
-      {conDudas && <input type="hidden" name="seguro" value="si" />}
+      {conDudas && <input type="hidden" name="dudas_vistas" value="si" />}
       <Rejilla columnas="ancha" className="u-visita-armar-dos">
         <Columna>
           <Tarjeta

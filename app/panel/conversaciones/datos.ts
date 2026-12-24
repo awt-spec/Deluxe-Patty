@@ -19,7 +19,7 @@ export const TOPE_LISTA = 200;
 export const leerLista = cache(async () => {
   const { supabase, corredor } = await sesionConCorredor();
   try {
-    return await bandejaDe(supabase, corredor.id, { limite: TOPE_LISTA, cerrados: true });
+    return await bandejaDe(supabase, corredor.id, { limite: TOPE_LISTA, cerrados: true, conLosQueEsperan: true });
   } catch (error) {
     reportarFalla("error_lista_chats", { corredorId: corredor.id, error: errorSeguro(error) });
     return null;

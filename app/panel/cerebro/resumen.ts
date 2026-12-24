@@ -176,7 +176,7 @@ export function listaPreparacion(d: DatosLista): Renglon[] {
     {
       clave: "temas",
       listo: d.temasCorredor > 0,
-      titulo: "Temas que van a ti",
+      titulo: "Temas que te pasa a ti",
       detalle: d.temasCorredor ? `${plural(d.temasCorredor, "tema", "temas")} que no contesta y te pasa` : "No sabe qué temas pasarte a ti",
       href: "/panel/cerebro?ver=contesta#reglas",
       accion: "Elegirlos",

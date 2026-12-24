@@ -382,7 +382,7 @@ export function ListaDeChats({
         ) : (
           renglones(ver === "esperan" ? esperan : ver === "todos" ? resto : [...vistos].sort((a, b) => Date.parse(b.cuando) - Date.parse(a.cuando)))
         )}
-        {!hallados && chats.length >= tope && <p className="u-chat-lista-nota">Estos son los {tope} con movimiento más reciente. Los de antes salen al buscarlos.</p>}
+        {!hallados && chats.length >= tope && <p className="u-chat-lista-nota">Estos son los {tope} con movimiento más reciente y los que te esperan. Los demás salen al buscarlos.</p>}
       </div>
     </section>
   );

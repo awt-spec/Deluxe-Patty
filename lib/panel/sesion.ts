@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { COLUMNAS_CORREDOR } from "../datos/repositorio";
 import type { Corredor } from "../datos/tipos";
+import { ErrorDatos } from "../monitoreo/errores";
 import { clienteConSesion } from "../supabase/servidor";
 import { destinoEntrar, esPedidoDeAccion, volverDesdeReferer } from "./sesion-vencida";
 
@@ -18,10 +19,14 @@ export const COOKIE_CORREDOR = "corredor";
  */
 export const sesionCorredor = cache(async () => {
   const supabase = await clienteConSesion();
-  const { data } = await supabase.auth.getUser();
+  // A la vez: la base revisa la sesión por su cuenta (RLS), y así cada pantalla y cada guardado esperan una vuelta menos.
+  const [{ data }, { data: corredores, error }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("corredores").select(COLUMNAS_CORREDOR).order("nombre"),
+  ]);
   if (!data.user) redirect(await entradaSinSesion());
-
-  const { data: corredores } = await supabase.from("corredores").select(COLUMNAS_CORREDOR).order("nombre");
+  // No haber podido leerlo no es lo mismo que no tener acceso: eso diría la pantalla con la lista vacía.
+  if (error) throw new ErrorDatos("leer_corredor", error.code, "");
   const lista = (corredores ?? []) as Corredor[];
   const elegido = (await cookies()).get(COOKIE_CORREDOR)?.value;
   const corredor = lista.find((c) => c.id === elegido) ?? lista[0] ?? null;

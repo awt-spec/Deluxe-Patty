@@ -12,6 +12,7 @@ import { dudasDeVisita, OCUPADO, visitaEncima, yaPaso, type FranjaHorario, type 
 import { zonaDeCasa } from "@/lib/agenda/ruta";
 import { fechaDeIso, fechaIso, fechaLocal, instanteLocal } from "@/lib/agenda/tiempo";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
+import { dudaDeOtroNombre } from "@/lib/crm/casas-ciclo";
 import type { Corredor, EstadoCita } from "@/lib/datos/tipos";
 import { sincronizarAhora } from "@/lib/google/tareas";
 import { ErrorDatos } from "@/lib/monitoreo/errores";
@@ -172,9 +173,11 @@ interface Quien {
   telefono: string | null;
   /** Lo que conviene contarle al final. */
   frase: string;
+  /** Lo que hay que preguntarle antes: el teléfono que escribió es de un cliente que se llama de otra forma. */
+  duda: string | null;
 }
 
-/** El cliente elegido, sea de la etapa que sea, o el que se escribió. Nunca otra persona. */
+/** El cliente elegido, sea de la etapa que sea, o el que se escribió. Nunca otra persona sin preguntarlo antes (`duda`). */
 async function leerQuien({ supabase, corredor }: Sesion, f: FormData): Promise<Quien | Falta> {
   const falta = (error: string, donde: string): Falta => ({ falta: mal(error, donde) });
   const buscar = async (columna: "id" | "telefono", valor: string) => {
@@ -188,16 +191,20 @@ async function leerQuien({ supabase, corredor }: Sesion, f: FormData): Promise<Q
   if (contacto) {
     if (nombre.valor || escrito) return falta("Elige un cliente de la lista o escribe uno nuevo, no los dos.", "contacto");
     const ya = esId(contacto) ? await buscar("id", contacto) : null;
-    return ya && !ya.es_corredor ? { id: ya.id, nombre: null, telefono: null, frase: "" } : falta("No encontré a ese cliente: elígelo otra vez.", "contacto");
+    return ya && !ya.es_corredor ? { id: ya.id, nombre: null, telefono: null, frase: "", duda: null } : falta("No encontré a ese cliente: elígelo otra vez.", "contacto");
   }
   if (!nombre.valor && !escrito) return falta("Elige el cliente, o escribe el nombre y el teléfono de uno nuevo.", "contacto");
   const telefono = normalizarTelefono(escrito);
   if (!telefono) return falta("Revisa el teléfono: 8 números, o con +506.", "nuevo_telefono");
   const ya = await buscar("telefono", telefono);
   if (ya?.es_corredor || mismoTelefono(corredor.whatsapp_corredor ?? "", telefono)) return falta("Ese es tu número: escribe el del cliente.", "nuevo_telefono");
-  if (ya?.nombre) return { id: ya.id, nombre: null, telefono, frase: ` Ese teléfono ya era de ${ya.nombre}: la visita quedó a su nombre.` };
+  if (ya?.nombre) {
+    const duda = nombre.valor ? dudaDeOtroNombre(nombre.valor, ya.nombre) : null;
+    return { id: ya.id, nombre: null, telefono, frase: ` Ese teléfono ya era de ${ya.nombre}: la visita quedó a su nombre.`, duda };
+  }
   if (!nombre.valor) return falta("Escribe su nombre.", "nuevo_nombre");
-  return { id: ya?.id ?? null, nombre: nombre.valor, telefono, frase: ya ? ` Ese teléfono ya estaba en tus clientes, sin nombre: le puse ${nombre.valor}.` : ` Agregué a ${nombre.valor} a tus clientes.` };
+  const frase = ya ? ` Ese teléfono ya estaba en tus clientes, sin nombre: le puse ${nombre.valor}.` : ` Agregué a ${nombre.valor} a tus clientes.`;
+  return { id: ya?.id ?? null, nombre: nombre.valor, telefono, frase, duda: null };
 }
 
 /** El id del cliente, agregándolo si es nuevo. Si otra pestaña lo agregó en ese momento, el que quedó. */
@@ -215,7 +222,8 @@ async function asegurarCliente(db: SupabaseClient, corredor: Corredor, { id, nom
 
 /**
  * `contacto` (id), o `nuevo_nombre` y `nuevo_telefono`; `casa` (id, o vacía si no se sabe), `fecha`, `hora`, `minutos` (vacío = la
- * duración de siempre), `notas`, `avisar`, `confirmada` (el cliente ya dijo que sí), `envio` y `seguro`. Pasa al día de la visita.
+ * duración de siempre), `notas`, `avisar`, `confirmada` (el cliente ya dijo que sí), `dudas_vistas` (las de la hora ya se veían en la
+ * pantalla), `envio` y `seguro`. Pasa al día de la visita.
  */
 export async function agendarVisita(f: FormData): Promise<Resultado> {
   const s = await sesionConCorredor();
@@ -238,10 +246,13 @@ export async function agendarVisita(f: FormData): Promise<Resultado> {
   if ("falta" in cerca) return cerca.falta;
   const encima = visitaEncima(v, cerca.otras);
   // El mismo formulario otra vez (volver con "Atrás"): no es un choque, es la misma visita.
-  if (encima && encima.contacto_id === quien.id && Date.parse(encima.inicio) === inicio.getTime()) return bien("Esa visita ya estaba agendada.", { ir });
-  if (encima) return yaTienes(encima, zona);
-  const dudas = dudasDe(corredor, cerca, v);
-  if (dudas.length && !esSeguro(f)) return mal(dudas.join(" "), undefined, { seguir: "Agendar igual" });
+  const yaEsta = !!encima && encima.contacto_id === quien.id && Date.parse(encima.inicio) === inicio.getTime();
+  if (encima && !yaEsta) return yaTienes(encima, zona);
+  if (yaEsta && (!quien.duda || esSeguro(f))) return bien("Esa visita ya estaba agendada.", { ir });
+  // Un solo sí las cubre: van juntas. Las de la hora no se repiten si ya estaban a la vista; que el teléfono sea de otra persona, siempre.
+  const deLaHora = yaEsta || f.has("dudas_vistas") ? [] : dudasDe(corredor, cerca, v);
+  const dudas = quien.duda ? [quien.duda, ...deLaHora] : deLaHora;
+  if (dudas.length && !esSeguro(f)) return mal(dudas.join(" "), undefined, { seguir: deLaHora.length ? "Agendar igual" : "Sí, es la misma persona" });
 
   const r = await unaVez("agendar", corredor, f, `${quien.telefono ?? quien.id}|${inicio.toISOString()}`, async (db) =>
     crearVisita(dependenciasPara(corredor), db, corredor, {

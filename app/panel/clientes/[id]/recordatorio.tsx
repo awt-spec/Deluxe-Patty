@@ -90,7 +90,13 @@ export function TarjetaRecordatorio({ f }: { f: Pick<Ficha, "id" | "alias" | "re
   const { hacer, ocupado } = useFicha();
   const plegado = useRef<HTMLDetailsElement>(null);
   const cerrar = () => {
-    if (plegado.current) plegado.current.open = false;
+    const d = plegado.current;
+    if (!d) return;
+    // Lo que se tocó queda escondido: con teclado se sigue desde aquí y no desde el principio de la página.
+    const foco = document.activeElement;
+    const suyo = !foco || foco === document.body || d.contains(foco);
+    d.open = false;
+    if (suyo) d.querySelector("summary")?.focus({ preventScroll: true });
   };
   const { recordatorio: r } = f;
   return (

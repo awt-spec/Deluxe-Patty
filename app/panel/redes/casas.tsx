@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
-import type { Guardado } from "@/lib/redes/guardado-estratega";
+import type { Guardado } from "@/lib/redes/en-navegador";
 import { FALTAS, NOMBRE_PIEZA, type Falta, type Sugerencia } from "@/lib/redes/material";
 import { HACER_PIEZA, rutaPieza, rutaRedes } from "@/lib/redes/rutas";
 import { IconoAgregar, IconoCamara, IconoCasa } from "../iconos";

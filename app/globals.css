@@ -2282,6 +2282,11 @@ html body .marco.tema :is(input[type="time"], input[type="date"], input[type="da
     text-decoration: none;
     transition: background-color 0.12s;
   }
+  /* Su lugar mientras llega: así la cuenta no se mueve. */
+  .marco.tema .lateral .tk-espera {
+    min-height: 48px;
+    pointer-events: none;
+  }
   .marco.tema .lateral .tk-menu:hover {
     background: var(--m-hover);
   }

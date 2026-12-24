@@ -20,7 +20,8 @@ import {
   type Calculo,
   type Pauta,
 } from "@/lib/redes/estratega";
-import { claveEstratega, guardarEnNavegador, pautaGuardada, type PautaGuardada } from "@/lib/redes/guardado-estratega";
+import { claveEstratega, guardarEnNavegador } from "@/lib/redes/en-navegador";
+import { pautaGuardada, type PautaGuardada } from "@/lib/redes/guardado-estratega";
 import { rutaPieza } from "@/lib/redes/rutas";
 import { IconoAlerta, IconoIdea, IconoInfo } from "../iconos";
 import { BotonEnlace, Dato, Datos, Enlace, Nota, Rejilla, Tarjeta, Vacio } from "../ui/piezas";

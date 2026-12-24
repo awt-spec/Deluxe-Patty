@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Etapa } from "../crm/perfil";
-import { puedeEsperar, sinContestarPorChat } from "../datos/sin-contestar";
+import { enTandas, losSinContestar, puedeEsperar, sinContestarPorChat } from "../datos/sin-contestar";
 import { ErrorDatos } from "../monitoreo/errores";
 import {
   digitosBuscados,
@@ -28,13 +28,39 @@ const MAX_FILAS = 1000;
 /**
  * Los chats con clientes, del más reciente al más viejo, cada uno con su último mensaje de verdad (los borradores no cuentan)
  * en la misma consulta: así ninguno queda sin vista previa por viejo que sea. Con la sesión del corredor (RLS).
+ *
+ * `conLosQueEsperan`: si hay más de los que caben, al final van también los que esperan al corredor, por viejos que sean. Si no, con
+ * muchos chats alguien que espera desaparece de «Te esperan» sin que nadie lo note.
  */
 export async function bandejaDe(
   supabase: SupabaseClient,
   corredorId: string,
-  { limite = 200, cerrados = false, ahora = new Date() }: { limite?: number; cerrados?: boolean; ahora?: Date } = {},
+  { limite = 200, cerrados = false, ahora = new Date(), conLosQueEsperan = false }: { limite?: number; cerrados?: boolean; ahora?: Date; conLosQueEsperan?: boolean } = {},
 ): Promise<ChatEnLista[]> {
-  return leerLista(supabase, corredorId, { limite, cerrados, ahora });
+  const recientes = await leerLista(supabase, corredorId, { limite, cerrados, ahora });
+  if (!conLosQueEsperan || recientes.length < limite) return recientes;
+  const ya = new Set(recientes.map((c) => c.id));
+  const faltan = (await losQueEsperan(supabase, corredorId, ahora)).filter((id) => !ya.has(id));
+  const viejos = await Promise.all(enTandas(faltan).map((ids) => leerLista(supabase, corredorId, { limite: ids.length, cerrados, ahora, ids })));
+  return [...recientes, ...viejos.flat()];
+}
+
+/** Los chats que esperan al corredor: quien pidió hablar, lo que hay por revisar y lo que nadie ha contestado. Los mismos del menú. */
+async function losQueEsperan(supabase: SupabaseClient, corredorId: string, ahora: Date): Promise<string[]> {
+  const [escaladas, borradores, sinContestar] = await Promise.all([
+    supabase.from("conversaciones").select("id").eq("corredor_id", corredorId).eq("estado", "escalada"),
+    supabase.from("mensajes").select("conversacion_id").eq("corredor_id", corredorId).eq("estado_borrador", "pendiente"),
+    losSinContestar(supabase, corredorId, ahora),
+  ]);
+  const error = escaladas.error ?? borradores.error;
+  if (error) throw new ErrorDatos("leer_bandeja", error.code, "");
+  return [
+    ...new Set([
+      ...(escaladas.data ?? []).map((c) => c.id as string),
+      ...(borradores.data ?? []).map((b) => b.conversacion_id as string),
+      ...sinContestar.map((s) => s.conversacionId),
+    ]),
+  ];
 }
 
 async function leerLista(

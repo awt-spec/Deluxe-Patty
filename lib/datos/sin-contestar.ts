@@ -88,7 +88,8 @@ export async function losSinContestar(supabase: SupabaseClient, corredorId: stri
     .order("ultimo_mensaje_cliente_at", { ascending: false })
     .order("created_at", { referencedTable: "mensajes", ascending: false })
     .limit(1, { referencedTable: "mensajes" })
-    .limit(100);
+    // Todos los de esas dos semanas (hasta lo que la base da de una vez): con menos, los que más llevan esperando eran los primeros en faltar.
+    .limit(1000);
   if (error) throw new ErrorDatos("leer_sin_contestar", error.code, "");
   type Fila = { id: string; contactos: Embebido<SinContestar["cliente"]>; mensajes: UltimoMensaje[] };
   const dudosos = ((data ?? []) as unknown as Fila[]).filter((c) => puedeEsperar(c.mensajes[0] ?? null));

@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { almacenLocal } from "@/lib/panel/almacen";
 import { hora } from "@/lib/panel/formato-panel";
 import { cuandoCorto } from "@/lib/panel/inicio-reglas";
-import { SIN_CASA, loGuardado, type Guardado, type TipoGuardado } from "@/lib/redes/guardado-estratega";
+import { SIN_CASA, loGuardado, type Guardado, type TipoGuardado } from "@/lib/redes/en-navegador";
 import { rutaPieza, rutaRedes } from "@/lib/redes/rutas";
 import { IconoCamara, IconoCerrar, IconoDocumento, IconoIdea, IconoLapiz, IconoMegafono } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";

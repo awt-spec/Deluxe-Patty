@@ -16,7 +16,8 @@ import { aplicarVideo, sugerenciasDe, type EstadoVideo, type TurnoChat } from "@
 import { nombreDeArchivo } from "@/lib/redes/compartir";
 import { COLORES_NEUTROS, ESTILOS_LISTA, ESTILOS_VIDEO, coloresDelVideo, estiloPorDefecto, type EstiloVideo } from "@/lib/redes/estilo-video";
 import { mejoresReales, type OpcionFoto } from "@/lib/redes/fotos";
-import { claveEstratega, videoGuardado } from "@/lib/redes/guardado-estratega";
+import { claveEstratega } from "@/lib/redes/en-navegador";
+import { videoGuardado } from "@/lib/redes/guardado-estratega";
 import { MIN_FOTOS_VIDEO } from "@/lib/redes/material";
 import { FORMATOS_VIDEO, MAX_FOTOS_VIDEO, TOTAL_MAX, agregarFoto, ajustar, aplicarGuion, cambiarFoto, duracionTotal, guionPorDefecto, moverA, quitar, type FormatoVideo } from "@/lib/redes/video";
 import { pedirVideoRedes, proponerGuionVideo } from "./acciones";

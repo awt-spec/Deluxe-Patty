@@ -11,7 +11,7 @@ import { Tarjeta } from "@/app/panel/ui/piezas";
 import { almacenLocal, leerAlmacen } from "@/lib/panel/almacen";
 import { resumenListo } from "@/lib/panel/movil";
 import { MAX_PEDIDO, type PestanaChat, type TurnoChat } from "@/lib/redes/chat";
-import { guardarEnNavegador } from "@/lib/redes/guardado-estratega";
+import { guardarEnNavegador } from "@/lib/redes/en-navegador";
 import { useNotaDeVoz } from "./nota-de-voz";
 
 // "Pídeselo a …": el corredor dice con sus palabras (o con una nota de voz) qué cambiar, y la pestaña aplica lo que devuelve el
