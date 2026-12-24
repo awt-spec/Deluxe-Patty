@@ -510,23 +510,19 @@
       grid-area: 2 / 2 / auto / -1;
       -webkit-line-clamp: 1;
     }
-    /* "atrasado 4 días · lo que hay que decirle", en un renglón. */
+    /* Con los dos botones al lado queda poco ancho: para qué hay que llamar cabe en dos renglones. */
     .u-aviso-con-botones > .u-aviso-fila {
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 5px;
+      grid-template-columns: minmax(0, 1fr);
       padding-right: 6px;
     }
-    .u-aviso-con-botones .u-aviso-titulo {
-      grid-area: 1 / 1 / auto / -1;
+    .u-aviso-con-botones :is(.u-aviso-titulo, .u-aviso-detalle) {
+      grid-column: 1;
+    }
+    .u-aviso-con-botones .u-aviso-detalle {
+      -webkit-line-clamp: 2;
     }
     .u-aviso-con-botones .u-aviso-derecha {
-      grid-area: 2 / 1;
-    }
-    .u-aviso-con-botones .u-aviso-fila:has(.u-aviso-detalle) > .u-aviso-derecha > .u-aviso-cuando::after {
-      content: " ·";
-    }
-    .u-aviso-con-botones .u-aviso-fila:not(:has(.u-aviso-cuando)) .u-aviso-detalle {
-      grid-column: 1 / -1;
+      display: none;
     }
     .u-aviso-item > .u-aviso-hecho {
       width: 44px;

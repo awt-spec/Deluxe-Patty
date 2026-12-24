@@ -129,11 +129,6 @@ export function CampoElegir({
     setTexto(null);
   }
 
-  /** Escribió algo, no eligió y siguió de largo. No se guarda así: iría lo de antes, y nadie lo notaría. */
-  const suelto = texto !== null && !abierta;
-  const malo = suelto ? ELIGE : motivoDe(formulario, nombre);
-  useLayoutEffect(() => entrada.current?.setCustomValidity(suelto ? ELIGE : ""), [suelto]);
-
   const actual = opciones.find((o) => o.valor === elegido) ?? null;
   const preparadas = useMemo(() => opciones.map((o) => ({ o, t: paraBuscar(`${o.nombre} ${o.detalle ?? ""} ${o.buscar ?? ""}`) })), [opciones]);
   const consulta = useDeferredValue(texto ?? "");
@@ -141,6 +136,13 @@ export function CampoElegir({
   const visibles = halladas.slice(0, A_LA_VISTA);
   const alcance = Math.min(marcada, Math.max(0, visibles.length - 1));
   useJuntoAlCampo(abierta, caja, lista);
+
+  /** Escribió algo, no eligió y siguió de largo. No se guarda así: iría lo de antes, y nadie lo notaría. */
+  const suelto = texto !== null && !abierta;
+  // Si nada se llama así, elegir de la lista no ayuda: se repite lo que ella decía.
+  const falta = suelto ? (preparadas.some((x) => coincide(x.t, texto)) ? ELIGE : sinResultados) : "";
+  const malo = falta || motivoDe(formulario, nombre);
+  useLayoutEffect(() => entrada.current?.setCustomValidity(falta), [falta]);
 
   // Al vaciar el formulario después de guardar, este también.
   useEffect(() => {

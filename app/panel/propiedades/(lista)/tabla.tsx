@@ -237,7 +237,7 @@ function Estado({ c, conQuien }: { c: Casa; conQuien: boolean }) {
     <span className="u-casas-linea">
       <Chip tono={TONO_ESTADO[c.estado]}>{nombreEstado(c.estado)}</Chip>
       {conQuien && c.reserva?.cliente && (
-        <small className="u-corto" title={c.reserva.cliente}>
+        <small className="u-casas-dos" title={c.reserva.cliente}>
           {c.reserva.anotada ? "por" : "negocia"} {c.reserva.cliente}
         </small>
       )}

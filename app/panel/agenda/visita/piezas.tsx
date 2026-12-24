@@ -265,7 +265,8 @@ export function CambiarCasa({
               <input type="hidden" name="id" value={id} />
               <ElegirCasa casas={lista.casas} cliente={{ ...cliente, nombre: quien }} valor={elegida} alCambiar={setElegida} cambiando />
               <p className="u-suave">A {quien} no le llega ningún aviso.</p>
-              <BotonEnviar texto={elegida ? "Guardar" : "Dejarla sin casa"} pendiente="Guardando…" tipo="primario" ancho="todo" />
+              {/* Si no tenía casa y todavía no se elige ninguna, no hay nada que guardar. */}
+              {(elegida || casa) && <BotonEnviar texto={elegida ? "Guardar" : "Dejarla sin casa"} pendiente="Guardando…" tipo="primario" ancho="todo" />}
             </Formulario>
           )}
         </div>

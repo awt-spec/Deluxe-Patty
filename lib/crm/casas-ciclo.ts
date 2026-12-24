@@ -215,6 +215,9 @@ export function avisoDelAnuncio(situacion: SituacionDelAnuncio, hecho: "pausado"
 /** La nota del recordatorio de quien se quedó sin la casa. */
 export const notaOfrecerOtra = (casa: { titulo: string; operacion: string }) => `Ofrecerle otra casa: se ${casa.operacion === "alquiler" ? "alquiló" : "vendió"} ${casa.titulo}`;
 
+/** Encuentra24 no se pone al día solo: hay que decirlo donde sea que se cambie el precio. */
+export const ANUNCIO_CON_EL_DE_ANTES = "El anuncio de Encuentra24 sigue con el de antes: cámbialo allá.";
+
 /** El precio nuevo, cuánto cambió, a quién vale la pena contárselo y dónde más hay que cambiarlo. */
 export function avisoDePrecio(nuevo: PrecioDeCasa, antes: CasaConPrecio, e: { interesados: string[]; anuncio: SituacionDelAnuncio }): string {
   const quedo = `Listo: quedó en ${montoClaro(nuevo.precio, nuevo.moneda)}${antes.operacion === "alquiler" ? " al mes" : ""}`;
@@ -224,7 +227,7 @@ export function avisoDePrecio(nuevo: PrecioDeCasa, antes: CasaConPrecio, e: { in
   return [
     `${quedo} (antes ${montoClaro(antes.precio, antes.moneda)}).`,
     cambio && `${cambio < 0 ? "Bajó" : "Subió"} ${porcentaje(Math.abs(cambio))}${contarle}.`,
-    A_LA_VISTA.includes(e.anuncio) && "El anuncio de Encuentra24 sigue con el de antes: cámbialo allá.",
+    A_LA_VISTA.includes(e.anuncio) && ANUNCIO_CON_EL_DE_ANTES,
   ]
     .filter(Boolean)
     .join(" ");

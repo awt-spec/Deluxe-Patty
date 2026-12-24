@@ -272,6 +272,18 @@ describe("quién espera respuesta", () => {
     expect(atencionDe).toHaveBeenCalledWith(db, corredor, AHORA);
   });
 
+  it("los cierres: la comisión que falta se dice como falta, no como $0; y «1 día», no «1 días»", async () => {
+    atencionDe.mockResolvedValue([]);
+    const [suyo] = db.tablas.contactos!;
+    const linea = async (cambio: object) => {
+      Object.assign(suyo!, { etapa: "cerrado", cierre_precio: 450000, cierre_moneda: "USD", cierre_at: "2026-12-22", ...cambio });
+      return (await contextoPatty(deps, db as never, corredor, AHORA)).split("\n").find((l) => l.startsWith("- Laura Ficticia: "));
+    };
+    expect(await linea({ cierre_comision: null, etapa_at: hace(1) })).toMatch(/\(hace 1 día\).*\(sin comisión anotada\)/);
+    expect(await linea({ cierre_comision: 22500, etapa_at: hace(2) })).toMatch(/\(hace 2 días\).*\(comisión \$22\.500/);
+    expect(await linea({ cierre_comision: 0, etapa_at: hace(0) })).toMatch(/\(desde hoy\).*\(comisión \$0/);
+  });
+
   it("si no se pudo leer no dice «ninguno», contesta con lo demás y no deja datos en el registro", async () => {
     atencionDe.mockRejectedValue(new Error("base caída +50688880001"));
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});

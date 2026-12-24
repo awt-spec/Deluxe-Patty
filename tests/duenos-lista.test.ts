@@ -11,6 +11,7 @@ import {
   nombreLista,
   ordenDeLista,
   otrasEtapas,
+  paraFiltrar,
   porMetro,
   precioDueno,
   quePlegar,
@@ -92,6 +93,16 @@ describe("qué parte de la lista se mira", () => {
     expect(ids("descartado")).toEqual(["se-cayo", "era-corredor"]);
     expect(ids("abiertos")).toEqual(["nuevo-hoy", "nuevo-viejo", "escrito", "respondio", "visitada", "fin-de-mes"]);
     expect(ETAPAS_DUENO.flatMap((e) => ids(e.clave))).toHaveLength(8);
+  });
+
+  it("los filtros solo ofrecen lo que se puede encontrar: los descartados cuentan donde se ven", () => {
+    const en = (lista: Parameters<typeof enLaLista>[1]) => paraFiltrar(todos, enLaLista(todos, lista, ahora, ZONA)).map((d) => d.id);
+    expect(en("todos")).toEqual(ids("todos"));
+    // Al pasar de una etapa a otra ofrecen lo mismo: lo elegido sigue puesto.
+    expect(en("contactado")).toEqual(en("todos"));
+    expect(en("captado")).toEqual(en("todos"));
+    expect(en("descartado")).toHaveLength(todos.length);
+    expect(en("cayeron")).toHaveLength(todos.length);
   });
 
   it("la dirección: una etapa, una cifra o, si no se entiende, todos", () => {

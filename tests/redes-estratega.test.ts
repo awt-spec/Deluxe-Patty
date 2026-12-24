@@ -275,8 +275,10 @@ describe("Nada de cifras que no están en la ficha", () => {
     // Los nombres de Meta van solo entre paréntesis, para encontrar esa cifra allá.
     expect(md.match(/.{0,15}(?:CTR|frecuencia).?/g)).toEqual(["(Meta le dice CTR)", "(Meta le dice frecuencia)"].map((x) => expect.stringContaining(x)));
     // Tampoco en los consejos del post ni en los pasos para pagar la publicación.
-    const consejos = [...postDemo("Casa en Escazú", casa, contacto).mejorar, ...pasosInstagram(pautaDemo(casa), casa, { diario: 18, dias: 14 })].join("\n");
-    expect(consejos.match(/gancho|creativo|engagement|embudo|\bCTA\b/gi) ?? []).toEqual([]);
+    const gasto = { diario: 18, dias: 14 };
+    const post = ["Casa en Escazú", "Casa en Escazú. Escríbeme por WhatsApp."].flatMap((t) => postDemo(t, casa, contacto).mejorar);
+    const consejos = [...post, ...pasosInstagram(pautaDemo(casa), casa, gasto), ...pasosAdsManager(pautaDemo(casa), casa, gasto)].join("\n");
+    expect(consejos.match(/gancho|creativo|engagement|embudo|\bCTA\b|llamado a la acción|frecuencia|alcance/gi) ?? []).toEqual([]);
   });
 
   it("el documento guardado se puede volver a leer: su calendario y sus partes", () => {

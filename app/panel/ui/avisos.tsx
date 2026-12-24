@@ -54,6 +54,8 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
   // La nota de un recordatorio ya dice qué hacer («Llamarla con la respuesta del dueño»): ahí basta con el nombre.
   const soloNombre = !!a.quien && !!breve;
   const enBreve = soloNombre && !(a.recordatorioDe && a.detalle) && breve;
+  // En el teléfono, cuánto va atrasado un recordatorio se lee de corrido con su nota.
+  const atraso = a.recordatorioDe && a.cuando;
   const dentro = (
     <>
       {!a.telefono && <CajaIcono Icono={Icono} tono={tono} />}
@@ -70,11 +72,15 @@ export function FilaAviso({ a, alTocar }: { a: AvisoPanel; alTocar?: () => void 
         </span>
         {(a.detalle || enBreve) && (
           <span className="u-aviso-detalle">
-            {enBreve && (
+            {(enBreve || atraso) && (
               <span className="u-solo-tel">
-                <b className="u-aviso-breve" data-tono={tono}>
-                  {enBreve}
-                </b>
+                {enBreve && (
+                  <b className="u-aviso-breve" data-tono={tono}>
+                    {enBreve}
+                  </b>
+                )}
+                {enBreve && atraso && " · "}
+                {atraso && <span className="u-aviso-cuando">{atraso}</span>}
                 {a.detalle && " · "}
               </span>
             )}

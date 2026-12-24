@@ -2022,9 +2022,10 @@ form[aria-busy="true"] .ad-boton[type="submit"] {
   .ad-fila-accion .ad-boton {
     width: 100%;
   }
-  .ad-roles,
-  .ad-usuario .ad-detalle {
+  .ad-roles {
     padding-left: 0;
+  }
+  .ad-usuario .ad-detalle {
     margin-left: 0;
   }
   .ad-super .ad-boton {

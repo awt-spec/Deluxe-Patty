@@ -386,7 +386,7 @@ export function pasosInstagram(p: Pauta | null, casa: CasaEstratega | null, pres
     "Abre la publicación o el reel que mejor te funcionó (el que tenga más guardados o mensajes) y toca «Promocionar».",
     `En «Objetivo» elige «${objetivo.boton}»${p?.objetivo === "mensajes" || !p ? " y luego WhatsApp" : ""}.`,
     `En «Público» toca «Crear tu propio público»: ubicación ${zonas}${local?.radioKm ? ` (con un radio de ${local.radioKm} km)` : ""}, edad ${edades}${local?.intereses.length ? ` e intereses como ${local.intereses.slice(0, 4).join(", ")}` : ""}. Ponle un nombre para reusarlo.`,
-    `En «Presupuesto y duración» pon ${usd(presupuesto.diario)} por día durante ${plural(presupuesto.dias, "día", "días")}. Instagram te muestra su propio estimado de alcance.`,
+    `En «Presupuesto y duración» pon ${usd(presupuesto.diario)} por día durante ${plural(presupuesto.dias, "día", "días")}. Instagram te muestra a cuánta gente calcula que llega.`,
     "Revisa el pago, toca «Promocionar publicación» y espera la aprobación (suele tardar unas horas).",
     ...(vivienda.length
       ? [
@@ -409,13 +409,13 @@ export function pasosAdsManager(p: Pauta | null, casa: CasaEstratega | null, pre
     `Presupuesto: ${usd(presupuesto.diario)} diarios; calendario de ${plural(presupuesto.dias, "día", "días")} con fecha de fin (así nunca gasta de más).`,
     `Público: ${zonas}${local?.radioKm ? ` (radio ${local.radioKm} km)` : ""}${local?.paises.length ? `; países: ${local.paises.join(", ")}` : ""}; edad ${edades}${local?.intereses.length ? `; intereses: ${local.intereses.join(", ")}` : ""}.`,
     `Ubicaciones: «Manuales» y deja ${ubicaciones.join(", ")}.`,
-    `Anuncio: usa la publicación existente (conserva los comentarios y «me gusta») o sube el creativo; ${p?.titular ? `titular «${p.titular}»` : "un titular corto"} y el botón «Enviar mensaje de WhatsApp».`,
+    `Anuncio: usa la publicación existente (conserva los comentarios y «me gusta») o sube la foto o el video; ${p?.titular ? `titular «${p.titular}»` : "un titular corto"} y el botón «Enviar mensaje de WhatsApp».`,
     ...(vivienda.length
       ? [
           `Para ${conY(vivienda)} crea otra campaña aparte: en «Categorías especiales de anuncios» marca «Vivienda» (Meta la exige ahí para anuncios de casas) y elige el país completo, porque con ella no deja escoger edad ni un radio chico. Reparte el mismo presupuesto entre las dos.`,
         ]
       : []),
-    "Publica. Revisa cada 3 o 4 días el costo por mensaje y la frecuencia; cambia el creativo cada dos o tres semanas.",
+    "Publica. Cada 3 o 4 días revisa cuánto te cuesta cada mensaje; cada dos o tres semanas, cambia la foto o el video.",
   ];
 }
 

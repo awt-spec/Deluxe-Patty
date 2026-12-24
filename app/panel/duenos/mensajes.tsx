@@ -42,7 +42,7 @@ export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde
   const { asistente } = useDuenos();
   const [p, setP] = useState<Preparados | null>(() => GUARDADOS.leer(d.id));
   const [canal, setCanal] = useState<CanalMensaje>(d.estado === "contactado" ? "seguimiento" : d.telefono ? "whatsapp" : "formulario");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ texto: string; vieja?: boolean } | null>(null);
   const [ocupado, empezar] = useTransition();
 
   const guardar = (x: Preparados) => {
@@ -54,11 +54,11 @@ export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde
     empezar(async () => {
       try {
         const motivo = await preparar(d.id);
-        if (motivo) setError(motivo);
+        if (motivo) setError({ texto: motivo });
         else setP(GUARDADOS.leer(d.id));
       } catch (e) {
         unstable_rethrow(e);
-        setError(clasificarFalla(e) === "vieja" ? mensajeDeFalla("vieja") : "No pude preparar los mensajes. Revisa tu conexión y vuelve a intentarlo.");
+        setError(clasificarFalla(e) === "vieja" ? { texto: mensajeDeFalla("vieja"), vieja: true } : { texto: "No pude preparar los mensajes. Revisa tu conexión y vuelve a intentarlo." });
       }
     });
   };
@@ -85,7 +85,15 @@ export function MensajesDueno({ d, deUna }: { d: DuenoVista; /** Se pidió desde
       )}
       {error && (
         <Nota tono="ambar" Icono={IconoAlerta} rol="alert">
-          {error}
+          {error.texto}
+          {error.vieja && (
+            <>
+              {" "}
+              <button type="button" className="u-enlace" onClick={() => window.location.reload()}>
+                Recargar la página
+              </button>
+            </>
+          )}
         </Nota>
       )}
       {p && (

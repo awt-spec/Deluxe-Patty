@@ -6,11 +6,12 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { fechaCortaEn } from "@/lib/formato";
 import { haceCuanto, MAX_NOTAS_DUENO, medidorConfianza, nombreEtapa } from "@/lib/panel/duenos";
 import { porDueno, validarDatosDueno, type DatosDueno } from "@/lib/panel/duenos-guardado";
-import { medidasDueno, porMetro, precioDueno, quePlegar, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
+import { aQuien, medidasDueno, porMetro, precioDueno, quePlegar, queSigue, type DuenoVista } from "@/lib/panel/duenos-lista";
 import { clasificarFalla, mensajeDeFalla } from "@/lib/panel/fallas";
 import { bien } from "@/lib/panel/resultado";
+import { telefonoE164 } from "@/lib/whatsapp/telefono";
 import { BotonEnviar } from "../boton-enviar";
-import { IconoAlerta, IconoEnlace } from "../iconos";
+import { IconoAlerta, IconoEnlace, IconoTelefono } from "../iconos";
 import { avisar } from "../ui/aviso-flotante";
 import { CampoArea, CampoTexto } from "../ui/campos";
 import { Formulario } from "../ui/formulario";
@@ -84,6 +85,7 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
   const { principal, segunda } = queSigue(d, ahora, zona);
   const m = medidorConfianza(d.puntaje, d.esDueno);
   const plegar = quePlegar(d.estado);
+  const telefono = telefonoE164(d.telefono);
   const mensajes = useId();
   useEffect(() => {
     if (aMensajes) document.getElementById(mensajes)?.scrollIntoView({ block: "start" });
@@ -103,6 +105,11 @@ function Ficha({ d, aMensajes }: { d: DuenoVista; aMensajes: boolean }) {
         <div className="u-duenos-ficha-chips">
           <ChipDueno d={d} />
           <DesdeCuando d={d} />
+          {telefono && (
+            <BotonEnlace href={`tel:${telefono}`} chico Icono={IconoTelefono} etiqueta={`Llamar ${aQuien(d)}`}>
+              Llamar
+            </BotonEnlace>
+          )}
           <BotonEnlace href={d.url} fuera chico Icono={IconoEnlace} dataPatty="duenos-ver-e24">
             Ver en Encuentra24
           </BotonEnlace>

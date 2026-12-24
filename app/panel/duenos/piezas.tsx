@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { telefonoBonito } from "@/lib/crm/perfil";
 import { ETAPAS_DUENO, haceCuanto, medidorConfianza, nombreEtapa, type AccionDueno } from "@/lib/panel/duenos";
 import { aQuien, otrasEtapas, quieto, SIN_TITULO, textoCorto, type DuenoVista } from "@/lib/panel/duenos-lista";
-import { IconoAlerta, IconoAtras, IconoCasa, IconoCerrar, IconoCheck, IconoDocumento, IconoEnlace, IconoFlecha, IconoLlave, IconoMas } from "../iconos";
+import { telefonoE164 } from "@/lib/whatsapp/telefono";
+import { IconoAlerta, IconoAtras, IconoCasa, IconoCerrar, IconoCheck, IconoDocumento, IconoEnlace, IconoFlecha, IconoLlave, IconoMas, IconoTelefono } from "../iconos";
 import { Menu, OpcionMenu } from "../ui/menu";
 import { Chip, type Tono } from "../ui/piezas";
 import { useDuenos } from "./contexto";
@@ -133,10 +135,11 @@ export function BotonDueno({
 
 const ORDEN = ETAPAS_DUENO.map((e) => e.clave as string);
 
-/** Lo demás que se puede hacer con un dueño: moverlo a cualquier etapa, abrir su anuncio o quitarlo de la lista. */
+/** Lo demás que se puede hacer con un dueño: moverlo a cualquier etapa, llamarlo, abrir su anuncio o quitarlo de la lista. */
 export function MenuDueno({ d, enFicha = false, lado }: { d: DuenoVista; enFicha?: boolean; lado?: "izquierda" | "derecha" }) {
   const { abrir, mover, pasar, corredor, descartar } = useDuenos();
   const fuera = d.estado === "descartado";
+  const telefono = telefonoE164(d.telefono);
   return (
     <Menu boton={<IconoMas tamano={20} />} etiqueta={`Más para ${nombrePropio(d)}`} className={enFicha ? "u-boton u-duenos-mas" : "u-boton-icono"} lado={lado}>
       <p className="u-menu-titulo">{fuera ? "Devolverlo a" : "Moverlo a"}</p>
@@ -150,6 +153,15 @@ export function MenuDueno({ d, enFicha = false, lado }: { d: DuenoVista; enFicha
         <OpcionMenu Icono={IconoDocumento} alTocar={() => abrir(d.id)}>
           Ver su ficha
         </OpcionMenu>
+      )}
+      {telefono && (
+        <a href={`tel:${telefono}`} className="u-menu-opcion">
+          <IconoTelefono tamano={19} />
+          <span className="u-menu-texto">
+            Llamar
+            <small>{telefonoBonito(telefono)}</small>
+          </span>
+        </a>
       )}
       <OpcionMenu href={d.url} fuera Icono={IconoEnlace}>
         Ver en Encuentra24

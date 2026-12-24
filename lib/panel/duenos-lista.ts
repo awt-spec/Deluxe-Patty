@@ -94,6 +94,15 @@ export function enLaLista<T extends ParaLista>(duenos: readonly T[], lista: List
   });
 }
 
+/**
+ * De quiénes salen las opciones de los filtros: los mismos en todas las etapas, para que lo elegido siga puesto al pasar de una a otra, y los
+ * descartados solo donde se ven. Si no, «Todos» ofrece una zona en la que no hay nadie.
+ */
+export function paraFiltrar<T extends ParaLista>(duenos: readonly T[], visibles: readonly T[]): T[] {
+  const conDescartados = visibles.some((d) => d.estado === "descartado");
+  return duenos.filter((d) => conDescartados || d.estado !== "descartado");
+}
+
 /** Donde se espera algo del dueño, primero el que más lleva en su etapa; en lo demás, lo último que se movió. */
 export const ordenDeLista = (lista: ListaDuenos): "asc" | "desc" => (CONVERSANDO.includes(lista) || lista === "conversando" || lista === "captado" ? "asc" : "desc");
 

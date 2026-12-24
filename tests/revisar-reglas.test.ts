@@ -4,7 +4,7 @@ import { porQueEncaja, type CasaPropuesta, type ClientePropuesta } from "@/lib/c
 import { cuantosSon, type AvisoPanel } from "@/lib/panel/atencion-reglas";
 import type { Chat } from "@/lib/panel/chat";
 import { aFormulario, bien, esSeguro, mal, type Resultado } from "@/lib/panel/resultado";
-import { abrirEnFila, altoDeCaja, anclaDeCasa, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, loDeAntes, loQueSigue, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
+import { abrirEnFila, altoDeCaja, anclaDeCasa, casaPedida, casasDeRevisar, conEscrito, cuantoBaja, desdeCual, hechosDe, listaDeCodigos, loDeAntes, loQueSigue, nombresRepetidos, parDe, RENGLONES_DE_AVISO, resumenRevisar, resumenSobre, siguienteDe, sinPreguntarDosVeces, textosPorChat, vistaDe, type DudaLeida, type GrupoDeCasa } from "@/lib/panel/revisar-reglas";
 import { contadoresDe } from "@/lib/panel/secciones";
 
 // Miércoles 23 de diciembre de 2026, 11:00 a. m. en Costa Rica.
@@ -50,6 +50,13 @@ describe("qué pestaña se abre", () => {
   it("también la de una sola casa, la que enlaza Inicio", () => {
     expect(vistaDe({ ancla: `#${anclaDeCasa("0b5a27bb")}` }, hay)).toBe("casas");
     expect(vistaDe({ ancla: "#casado" }, hay)).toBe("respuestas");
+  });
+  it("baja hasta esa casa solo cuando su pestaña ya se ve: escondida no hay a dónde bajar", () => {
+    const ancla = `#${anclaDeCasa("0b5a27bb")}`;
+    expect(casaPedida("casas", ancla)).toBe("casa-0b5a27bb");
+    expect(casaPedida("respuestas", ancla)).toBeNull();
+    expect(casaPedida("casas", "#casas-para-clientes")).toBeNull();
+    expect(casaPedida("casas", "")).toBeNull();
   });
   it("con ?chat= abre a esa persona, aunque ya no espere nada", () => expect(vistaDe({ chat: "x" }, { respuestas: 0, casas: 3 })).toBe("respuestas"));
   it("sin pedir nada: primero quien espera; si nadie espera, las casas", () => {

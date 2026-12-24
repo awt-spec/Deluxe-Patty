@@ -1203,6 +1203,11 @@
   font-size: var(--u-letra-chica);
   color: var(--u-tinta-3);
 }
+.u-agenda-antes > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
 
 /* ---- Teléfono ---- */
 @media (max-width: 899px) {

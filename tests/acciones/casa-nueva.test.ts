@@ -66,6 +66,21 @@ describe("cambiar un bloque de una casa", () => {
     expect(lacasa().precio).toBe(450000);
   });
 
+  it("con el anuncio puesto, otro precio dice que allá sigue el de antes, igual que el lápiz de la cabecera", async () => {
+    const allá = "El anuncio de Encuentra24 sigue con el de antes: cámbialo allá.";
+    const anuncio = (estado: string, propiedad_id: string = ID.casa, corredor_id: string = ID.deluxe) => ({ id: `${estado}-${corredor_id}`, corredor_id, propiedad_id, estado });
+    db.tablas.anuncios_e24 = [anuncio("activo"), anuncio("eliminado")];
+    expect(await bloque("precio", { precio: "430 mil", moneda: "USD" })).toMatchObject({ ok: true, aviso: `Precio: $430.000. ${allá}` });
+    // Otro dato no tiene nada que ver con el precio de allá.
+    expect(await bloque("medidas", { habitaciones: "4" })).toMatchObject({ ok: true, aviso: "Guardado." });
+    // Uno vencido o de otro corredor no lo ve nadie; sin pasar por el panel, basta el enlace.
+    db.tablas.anuncios_e24 = [anuncio("vencido"), anuncio("activo", ID.casa, ID.otro)];
+    expect(await bloque("precio", { precio: "420 mil", moneda: "USD" })).toMatchObject({ ok: true, aviso: "Precio: $420.000." });
+    db.tablas.anuncios_e24 = [];
+    lacasa().url_e24 = "https://www.encuentra24.com/costa-rica-es/casa/1";
+    expect(await bloque("precio", { precio: "410 mil", moneda: "USD" })).toMatchObject({ ok: true, aviso: `Precio: $410.000. ${allá}` });
+  });
+
   it("al deshacer el paso a lote vuelven también los cuartos y los baños", async () => {
     const r = await bloque("tipo", { operacion: "venta", tipo: "lote" });
     expect(lacasa()).toMatchObject({ tipo: "lote", habitaciones: null, banos: null, m2_construccion: null });

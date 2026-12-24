@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
+import { dondeMasEsta, type OtraPestana } from "@/lib/panel/agenda-otras";
+import { Enlace } from "../../ui/piezas";
 
 // Lo escrito en el buscador y la zona elegida solo están en la dirección (la tabla los anota ahí, sin volver a pedir la pantalla): al
 // cambiar de pestaña o de casa se llevan, para no perderlos.
@@ -29,6 +31,28 @@ export function ConLoPuesto({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
+    </div>
+  );
+}
+
+/** Lo escrito puede estar en otra pestaña: sin decirlo, «Ninguna visita coincide» se lee como que con esa persona no hay visitas. */
+export function EnOtrasPestanas({ otras }: { otras: OtraPestana[] }) {
+  const puesto = useSearchParams();
+  const hay = dondeMasEsta(otras, puesto.get("q") ?? "", puesto.get("zona"));
+  return (
+    <div role="status">
+      {hay.length > 0 && (
+        <div className="u-agenda-antes">
+          <span>En otras pestañas:</span>
+          <ConLoPuesto>
+            {hay.map((o) => (
+              <Enlace key={o.href} href={o.href}>
+                {o.nombre} ({o.cuantas})
+              </Enlace>
+            ))}
+          </ConLoPuesto>
+        </div>
+      )}
     </div>
   );
 }

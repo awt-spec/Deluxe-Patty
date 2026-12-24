@@ -31,6 +31,9 @@ export function vistaDe(pedido: { ver?: string | null; chat?: string | null; anc
   return hay.respuestas === 0 && hay.casas > 0 ? "casas" : "respuestas";
 }
 
+/** La casa que pide la dirección, cuando su pestaña ya está a la vista: escondida no hay a dónde bajar. */
+export const casaPedida = (vista: VistaRevisar, ancla: string): string | null => (vista === "casas" && ancla.startsWith(`#${anclaDeCasa("")}`) ? ancla.slice(1) : null);
+
 /** Lo que hay que hacer cuando ya no queda nadie por revisar: lo mismo que cuentan Inicio y la campana, sin los que esperan (van arriba). */
 export const loQueSigue = (avisos: AvisoPanel[]): AvisoPanel[] => tareasDe(avisos).filter((a) => a.urgencia !== "ya");
 

@@ -279,7 +279,7 @@ describe("Con dos pantallas a la vez", () => {
     const r = await pausarAnuncio(formulario({ id: A }));
     const datos = bienDe(r).deshacer!;
     for (const [campo, malo] of [["estado", "eliminado"], ["estado", "borrador"], ["estado", "x"], ["vence_en", "mañana"], ["aviso", "ayer"]]) {
-      expect(malDe(await deshacerAnuncio(aFormulario({ ...datos, [campo]: malo }))).error).toBe("No se pudo deshacer.");
+      expect(malDe(await deshacerAnuncio(aFormulario({ ...datos, [campo]: malo }))).error).toBe("No se pudo deshacer. Inténtalo de nuevo.");
     }
     expect(anuncio().estado).toBe("pausado");
   });

@@ -56,7 +56,7 @@ export function ChipVisita({ v, ahora }: { v: VisitaAgenda; ahora: Date }) {
 }
 
 /** "Curridabat · Casa moderna cerca de Plaza del Sol" */
-export const dondeEs = (v: VisitaAgenda) => (v.casa ? [zonaDeCasa(v.casa), v.casa.titulo].filter(Boolean).join(" · ") : "Sin casa todavía");
+export const dondeEs = (v: VisitaAgenda) => (v.casa ? [zonaDeCasa(v.casa), v.casa.titulo].filter(Boolean).join(" · ") : "Sin casa anotada");
 
 /** Una visita en un renglón, para la lista de un día (Semana en el teléfono y Mes). Toda la fila la abre; el título de la casa no cabe: va la zona. */
 export function RenglonVisita({ v, ahora, zona }: { v: VisitaAgenda; ahora: Date; zona: string }) {

@@ -101,7 +101,8 @@ export default async function RedesSociales({ searchParams }: { searchParams: Pr
           items={PARTES_REDES.map((p) => ({ id: p.id, nombre: p.nombre, href: rutaRedes(p.id, elegida?.id), dataPatty: `estratega-pestana-${p.id}` }))}
         />
       </Cabecera>
-      {parte === "casas" ? (
+      {parte === "casas" || (!casas.length && !pedida && parte !== "post") ? (
+        // Sin casas no hay para cuál armar la pauta, la estrategia ni las fotos: se dice cómo agregar una.
         <Casas casas={casas.map(paraLista)} primero={primero} corredorId={corredor.id} asistente={asistente} ahora={new Date().toISOString()} zona={corredor.zona_horaria} />
       ) : (
         <>

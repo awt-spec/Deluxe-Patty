@@ -5,6 +5,7 @@ import { minutosEntre } from "@/lib/agenda/zonas";
 import { resumenMes } from "@/lib/agenda/resumen-mes";
 import type { EstadoCita } from "@/lib/datos/tipos";
 import type { VisitaAgenda, VisitaAnterior } from "@/lib/panel/agenda-datos";
+import { dondeMasEsta } from "@/lib/panel/agenda-otras";
 import {
   TITULOS_LISTA,
   VER,
@@ -29,6 +30,7 @@ import {
   noDaTiempo,
   nombreDeLista,
   nombreDeMes,
+  otrasPestanas,
   plantones,
   ponerEnElDia,
   rangoDe,
@@ -438,6 +440,25 @@ describe("Todas", () => {
     expect(quedan({ q: "dp-000123 curridabat" })).toEqual(["b"]);
     expect(quedan({ zona: "Escazú", estado: "sin_anotar" })).toEqual(["c"]);
     expect(quedan({ ver: "proximas" })).toEqual(["d"]);
+  });
+  it("lo escrito que está en otra pestaña se dice, con las que salen al abrirla", () => {
+    const de = (nombre: string) => ({ cliente: { ...todas[0]!.cliente, nombre } });
+    const con = [
+      visita("a", "2026-12-24T09:00", "Escazú", "confirmada", 60, de("Ana Solís")),
+      visita("b", "2026-12-15T09:00", "Curridabat", "cancelada", 60, de("Ana Solís")),
+      visita("c", "2026-12-23T08:00", "Escazú", "confirmada", 60, de("Natalia Quesada")),
+      visita("d", "2026-12-12T09:00", "Escazú", "realizada", 60, de("Natalia Quesada")),
+    ];
+    const donde = (ver: (typeof VER)[number]["id"], q: string, zona: string | null = null) => dondeMasEsta(otrasPestanas(con, ver, AHORA), q, zona).map((o) => `${o.nombre} ${o.cuantas}`);
+    // En «Pasadas» no hay ninguna de Ana: está en las otras dos.
+    expect(donde("pasadas", "solis")).toEqual(["Próximas 1", "Canceladas 1"]);
+    expect(donde("pasadas", "solis", "Escazú")).toEqual(["Próximas 1"]);
+    // «Sin anotar» es parte de «Pasadas»: ahí están esa y otra más.
+    expect(donde("sin_anotar", "natalia")).toEqual(["Pasadas 2"]);
+    expect(donde("pasadas", "natalia")).toEqual([]);
+    // Sin nada escrito no dice nada, y lo que no hay en ninguna, tampoco.
+    expect(donde("pasadas", "  ")).toEqual([]);
+    expect(donde("pasadas", "zutano")).toEqual([]);
   });
   it("lo que se baja se llama como lo que se está viendo", () => {
     const de = (q: Record<string, string>, codigo?: string) => nombreDeLista(leerPedido(q, HOY), "pasadas", codigo ? { codigo } : null, HOY, CR);

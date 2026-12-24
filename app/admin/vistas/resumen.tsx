@@ -19,6 +19,8 @@ export interface DatosResumen {
 
 const ICONO_TONO = { mal: <IconoAlerta tamano={20} />, poco: <IconoAlerta tamano={20} />, info: <IconoInfo tamano={20} /> };
 const NOMBRE_TONO = { mal: "Urgente", poco: "Revisar", info: "Para saber" };
+/** Los demás, en Corredores. Vienen primero los activos. */
+const CORREDORES_A_LA_VISTA = 6;
 
 export function VistaResumen({ filas, atencion, alertas, alertas24h, ahora = new Date() }: DatosResumen) {
   const activos = filas.filter((f) => f.c.activo);
@@ -77,7 +79,7 @@ export function VistaResumen({ filas, atencion, alertas, alertas24h, ahora = new
                     <strong>{a.titulo}</strong>
                     <p>{a.texto}</p>
                   </div>
-                  <Link href={a.href} className={`ad-boton chico${a.tono === "mal" ? " primario" : ""}`}>
+                  <Link href={a.href} className={`ad-boton chico${i === 0 && a.tono === "mal" ? " primario" : ""}`}>
                     {a.accion}
                   </Link>
                 </li>
@@ -117,7 +119,7 @@ export function VistaResumen({ filas, atencion, alertas, alertas24h, ahora = new
         icono={<IconoPersonas tamano={20} />}
         acciones={
           <Link href="/admin/corredores" className="ad-boton chico">
-            Ver todos <IconoFlecha tamano={16} />
+            {filas.length > CORREDORES_A_LA_VISTA ? `Ver los ${filas.length}` : "Ver todos"} <IconoFlecha tamano={16} />
           </Link>
         }
       >
@@ -125,7 +127,7 @@ export function VistaResumen({ filas, atencion, alertas, alertas24h, ahora = new
           <Vacio icono={<IconoPersonas tamano={28} />} titulo="Todavía no hay corredores" />
         ) : (
           <ul className="ad-mini-corredores">
-            {filas.map((f) => {
+            {filas.slice(0, CORREDORES_A_LA_VISTA).map((f) => {
               const e = estadoCorredor(f);
               const w = estadoWhatsApp(f);
               return (

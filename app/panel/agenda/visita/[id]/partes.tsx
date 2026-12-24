@@ -205,26 +205,30 @@ export function LoUltimoQuePaso({ v, historia, zona, ahora }: { v: VisitaAgenda;
 
 // --- La casa --------------------------------------------------------------------------------------
 
-export function QueCasa({ v, ficha, cambiable }: Con & { /** Todavía no pasa: la casa se puede cambiar. */ cambiable: boolean }) {
+export function QueCasa({ v, ficha, ahora, cambiable }: Con & { /** No está cancelada: la casa se puede cambiar. */ cambiable: boolean }) {
   const quien = primerNombre(v.cliente);
   const cliente = quienLaVe(v, ficha);
   const c = v.casa;
-  if (!c)
+  if (!c) {
+    const empezo = Date.parse(v.inicio) <= ahora.getTime();
     return (
       <Tarjeta titulo="Qué casa" id="casa" className="u-visita-casa">
         <Vacio
           Icono={IconoCasa}
-          titulo="Todavía no se sabe qué casa va a ver"
+          titulo={empezo || !cambiable ? "No se anotó qué casa era" : "Todavía no se sabe qué casa va a ver"}
           accion={
-            <CambiarCasa id={v.id} casa={null} cliente={cliente} quien={quien} tipo="suave">
-              Elegir la casa
-            </CambiarCasa>
+            cambiable && (
+              <CambiarCasa id={v.id} casa={null} cliente={cliente} quien={quien} tipo="suave">
+                Elegir la casa
+              </CambiarCasa>
+            )
           }
         >
-          Con la casa te digo a qué hora salir.
+          {cambiable && (empezo ? "Al elegirla, esta visita sale también en la ficha de esa casa." : "Con la casa te digo a qué hora salir.")}
         </Vacio>
       </Tarjeta>
     );
+  }
   const casa = { ...c, ...ficha.casa };
   const datos = datosDeLaCasa(casa);
   const de = (clave: string) => datos.find((d) => d.clave === clave)?.texto ?? null;

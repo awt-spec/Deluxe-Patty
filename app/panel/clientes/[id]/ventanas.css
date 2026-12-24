@@ -31,6 +31,11 @@
   color: var(--u-tinta-2);
 }
 
+/* Escribió otro nombre encima y no lo eligió: lo que se compara es de la persona de antes. */
+.u-cliente-unir > .u-campo[data-error] ~ * {
+  display: none;
+}
+
 /* Dos fichas para comparar: se toca la que se queda. */
 .u-cliente-par {
   display: grid;

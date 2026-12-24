@@ -61,14 +61,17 @@ export default async function Visita({ params, searchParams }: Props) {
   const comoLlegar = (tipo?: "primario") => (lugar && (porVenir || esAhora) ? <ComoLlegar lugar={lugar} donde={donde} tipo={tipo} /> : null);
   // Sin casa, o sin saber dónde queda, no hay camino que dar: lo que toca es decirlo.
   const tipoDeIr = momento === "ir" ? "primario" : undefined;
+  const elegirCasa = (tipo?: "primario", chico = false) => (
+    <CambiarCasa id={v.id} casa={null} cliente={quienLaVe(v, ficha)} quien={quien} tipo={tipo} chico={chico}>
+      Elegir la casa
+    </CambiarCasa>
+  );
   const faltaLugar = !porVenir || lugar ? null : v.casa ? (
     <BotonEnlace href={`/panel/propiedades/${v.casa.id}`} tipo={tipoDeIr}>
       Poner la zona
     </BotonEnlace>
   ) : (
-    <CambiarCasa id={v.id} casa={null} cliente={quienLaVe(v, ficha)} quien={quien} tipo={tipoDeIr}>
-      Elegir la casa
-    </CambiarCasa>
+    elegirCasa(tipoDeIr)
   );
   const comoTeFue = <ComoTeFue visita={anotada} tipo="primario" />;
   // Con otra casa si esta ya la vio; con la misma si no llegó o se canceló, que es cuando toca buscarle otro día.
@@ -107,7 +110,7 @@ export default async function Visita({ params, searchParams }: Props) {
         }
       />
 
-      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={sinPartirHora(horaConArticulo(fin, zona))}>
+      <Camino v={v} parada={parada} base={corredor.zona_base ?? null} donde={donde} ahora={ahora} esAhora={esAhora} hasta={sinPartirHora(horaConArticulo(fin, zona))} elegirCasa={elegirCasa(undefined, true)}>
         {momento === "confirmar" && <ConfirmarVisita id={v.id} avisarle={avisarleDe("confirmar", v, corredor, ahora)} ancho="todo" />}
         {momento === "cancelada" && <RecuperarVisita id={v.id} quien={quien} />}
       </Camino>
@@ -161,6 +164,7 @@ function Camino({
   ahora,
   esAhora,
   hasta,
+  elegirCasa,
   children,
 }: {
   v: VisitaAgenda;
@@ -171,6 +175,8 @@ function Camino({
   esAhora: boolean;
   /** "la 1:00 p. m." */
   hasta: string;
+  /** Para la que no tiene: abre la lista ahí mismo. */
+  elegirCasa: React.ReactNode;
   /** Solo en el teléfono. */
   children: React.ReactNode;
 }) {
@@ -193,9 +199,10 @@ function Camino({
             {esAhora && <p className="u-visita-camino-hora">Es ahora: termina a {hasta}</p>}
             {va && (
               <p className={va.arreglo ? undefined : "u-visita-camino-hora"}>
-                {sinPartir(va.texto)} {va.arreglo && <Enlace href={v.casa ? va.arreglo.href : "#casa"}>{va.arreglo.texto}</Enlace>}
+                {sinPartir(va.texto)} {va.arreglo && v.casa && <Enlace href={va.arreglo.href}>{va.arreglo.texto}</Enlace>}
               </p>
             )}
+            {va?.arreglo && !v.casa && <div className="u-visita-camino-elegir">{elegirCasa}</div>}
             {tarde && (
               <p>
                 {sinPartir(tarde)} <Enlace href={`/panel/agenda/visita/${v.id}/mover`}>Moverla a otra hora</Enlace>

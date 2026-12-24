@@ -482,6 +482,10 @@
   gap: 12px;
   padding: 22px 32px 18px;
 }
+/* Sin nada que dibujar, el aviso va junto al centro: repartido en todo el alto, el botón salía altísimo. */
+.u-cerebro-mapa-todo > .u-vacio {
+  align-content: center;
+}
 .u-cerebro-mapa {
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;

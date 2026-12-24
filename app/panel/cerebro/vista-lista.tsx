@@ -68,7 +68,7 @@ export function ListaPreguntaron({ datos: d, periodo, ahora }: { datos: Datos; p
         ]}
         ordenInicial={{ clave: "cuando", direccion: "desc" }}
         filas={d.preguntaron.map((p) => filaDePregunta(p, ahora, d.zona))}
-        sinResultados={`Nadie preguntó eso ${frasePeriodo(periodo)}.`}
+        sinResultados={d.preguntaron.length ? `Nadie preguntó eso ${frasePeriodo(periodo)}.` : `Nadie te ha escrito ${frasePeriodo(periodo)}.`}
       />
     </Tarjeta>
   );

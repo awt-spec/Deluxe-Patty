@@ -218,7 +218,7 @@ const altoDe = (min: number): Alto => (min < 30 ? "chico" : min < 60 ? "medio" :
 function Bloque({ v, ahora, zona, alto, tarde = 0, deAnoche = false }: { v: VisitaAgenda; ahora: Date; zona: string; alto: Alto; tarde?: number; /** Empezó el día anterior. */ deAnoche?: boolean }) {
   const { tono, texto } = estadoDeVisita(v, ahora);
   const nombre = nombreDe(v.cliente);
-  const donde = v.casa ? (zonaDeCasa(v.casa) ?? "Falta la zona") : "Sin casa todavía";
+  const donde = v.casa ? (zonaDeCasa(v.casa) ?? "Falta la zona") : "Sin casa anotada";
   const cuando = deAnoche ? `Hasta ${horaConArticulo(new Date(v.fin), zona)}` : hora(v.inicio, zona);
   const aLaVista = alto === "chico" ? sinMitad(cuando) : cuando;
   const enTira = alto === "tira";

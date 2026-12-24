@@ -81,8 +81,8 @@ export function Elegida({ supabase, corredor, v, fecha, ahora }: { supabase: Sup
             </>
           ) : (
             <>
-              <span className="u-suave">Todavía no se sabe qué casa va a ver.</span>
-              <Enlace href={`/panel/agenda/visita/${v.id}`}>Elegir la casa</Enlace>
+              <span className="u-suave">{viene ? "Todavía no se sabe qué casa va a ver." : "No se anotó qué casa era."}</span>
+              {v.estado !== "cancelada" && <Enlace href={`/panel/agenda/visita/${v.id}`}>Elegir la casa</Enlace>}
             </>
           )}
         </span>

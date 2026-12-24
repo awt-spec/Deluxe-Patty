@@ -36,6 +36,9 @@
   gap: 2px;
   min-width: 0;
 }
+.u-visita-camino-elegir {
+  margin-top: 8px;
+}
 .u-visita-camino-hora {
   font-size: 17px;
   font-weight: 650;
@@ -234,6 +237,8 @@
 
 .u-visita-hoja {
   padding: var(--u-tarjeta-relleno);
+  /* Se abre también desde una tarjeta vacía, que va centrada. */
+  text-align: start;
 }
 
 @media (max-width: 899px) {

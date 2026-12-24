@@ -15,6 +15,7 @@ import {
   mayuscula,
   nombreDe,
   nombreDeMes,
+  otrasPestanas,
   SALIO,
   textoDeVisita,
   VER,
@@ -31,7 +32,7 @@ import { Enlace, Nota, Pestanas } from "../../ui/piezas";
 import { Tabla, type ColumnaTabla, type FilaTabla } from "../../ui/tabla";
 import { ComoTeFue } from "../como-te-fue";
 import { BotonConfirmar, MenuVisita } from "./acciones-visita";
-import { ConLoPuesto, ElegirCasa } from "./filtros";
+import { ConLoPuesto, ElegirCasa, EnOtrasPestanas } from "./filtros";
 import { ChipVisita, dondeEs, opcionesDe, type PropsVista } from "./piezas";
 
 // Todas las visitas en una tabla: las que vienen, las que faltan por confirmar o por anotar, las que pasaron y las que se cancelaron.
@@ -115,6 +116,7 @@ export async function VistaTodas({ supabase, corredor, pedido, ahora, hoy }: Pro
           columnas={columnas(vienen)}
           filas={suyas.map((v) => fila(v, { corredor, ahora, hoy, ver }))}
         />
+        <EnOtrasPestanas otras={otrasPestanas(visitas, ver, ahora).map(({ id, ...otra }) => ({ ...otra, href: enlaceAgenda({ ...deAqui, ver: id }) }))} />
         {hayAntes && (
           <div className="u-agenda-antes">
             <span>{pedido.todo ? "Las de los últimos cinco años." : `Desde el ${fechaCorta(desde)}.`}</span>
@@ -195,7 +197,7 @@ function fila(v: VisitaAgenda, { corredor, ahora, hoy, ver }: { corredor: Corred
           </span>
         </span>
       ) : (
-        <span className="u-suave">Sin casa todavía</span>
+        <span className="u-suave">Sin casa anotada</span>
       ),
       zona: donde ?? <span className="u-suave">{v.casa ? "Falta la zona" : ""}</span>,
       estado: <ChipVisita v={v} ahora={ahora} />,

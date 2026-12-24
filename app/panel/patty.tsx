@@ -50,7 +50,8 @@ export function Patty({ nombre, corredor }: { nombre: string; corredor: string }
     abridor.current = activo instanceof HTMLElement && activo !== document.body ? activo : null;
     charla.alAbrir();
     if (esTelefono()) {
-      window.history.pushState({ ...window.history.state, patty: true }, "");
+      // Si se recargó con el chat abierto, esa entrada ya está: con otra, «Atrás» tendría que tocarse dos veces.
+      if (!window.history.state?.patty) window.history.pushState({ ...window.history.state, patty: true }, "");
       empujada.current = window.location.href;
     }
     mostrar();

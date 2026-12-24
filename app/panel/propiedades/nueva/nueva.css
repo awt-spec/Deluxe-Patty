@@ -490,13 +490,16 @@
   font-size: var(--u-letra-chica);
 }
 .u-casanueva-renglon-valor {
+  display: -webkit-box;
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--u-tinta);
+  overflow-wrap: anywhere;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 .u-casanueva-renglon-valor[data-vacio] {
   color: var(--u-tinta-3);

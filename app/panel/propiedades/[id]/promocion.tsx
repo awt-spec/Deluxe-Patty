@@ -120,7 +120,7 @@ function LoDemas() {
   const guardado = (useGuardado(f.corredorId) ?? []).filter((g) => g.casaId === f.id);
   const hecho = (tipo: keyof typeof TIPO) => guardado.find((g) => g.tipo === tipo);
   const filas = [
-    { tipo: "video", titulo: "Video", detalle: "Con sus fotos y sus datos, listo para subir", href: rutaPieza(f.id, "video"), se: !f.sinFotosPropias },
+    { tipo: "video", titulo: "Video", detalle: "Con sus fotos y sus datos", href: rutaPieza(f.id, "video"), se: !f.sinFotosPropias },
     { tipo: "texto", titulo: "Texto para publicar", detalle: "Lo cambias a mano o con ayuda", href: rutaPieza(f.id, "texto"), se: true },
     { tipo: "estrategia", titulo: "Estrategia de redes", detalle: "Qué publicar, cuándo y para quién", href: rutaRedes("estrategia", f.id), se: true, dataPatty: "casa-estrategia" },
     // Estas se hacen desde Redes sociales: aquí solo salen si ya están.

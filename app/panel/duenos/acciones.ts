@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { conPunto } from "@/lib/agenda/formato";
 import { RechazoModelo } from "@/lib/asistente/cerebro";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
@@ -36,7 +37,8 @@ export async function pedirCodigoExtension(_previo: EstadoCodigo): Promise<Estad
   if (corredor.activo === false) return { error: "En la demo no se conecta la extensión." };
   try {
     return { codigo: await nuevoCodigo(crearAlmacenExtension(createAdminClient()), corredor.id) };
-  } catch {
+  } catch (e) {
+    console.error(JSON.stringify({ evento: "error_codigo_extension", corredorId: corredor.id, error: errorSeguro(e) }));
     return { error: "No se pudo crear el código. Vuelve a intentarlo." };
   }
 }
@@ -155,6 +157,8 @@ const COLUMNAS_LEAD =
 
 type Sesion = Awaited<ReturnType<typeof sesionConCorredor>>;
 const quien = (l: Lead) => l.nombre_anunciante?.trim() || "Este dueño";
+/** A mitad de la frase. */
+const este = (l: Lead) => l.nombre_anunciante?.trim() || "este dueño";
 const anunciante = (l: Lead) => ({ nombre: l.nombre_anunciante, cuenta: l.anunciante_e24_id, telefono: l.telefono });
 const rutaCasa = (id: string) => `/panel/propiedades/${id}`;
 
@@ -329,7 +333,7 @@ export async function deshacerDueno(f: FormData): Promise<Resultado> {
   if (!lead) return mal(motivo);
   const estado = texto(f, "estado");
   const cuando = texto(f, "estado_at");
-  if ((!esEtapaDueno(estado) && estado !== "descartado") || Number.isNaN(Date.parse(cuando))) return mal("No se pudo deshacer.");
+  if ((!esEtapaDueno(estado) && estado !== "descartado") || Number.isNaN(Date.parse(cuando))) return mal("No se pudo deshacer. Inténtalo de nuevo.");
   if (lead.estado_contacto !== texto(f, "desde")) {
     refrescar();
     return mal(`${yaVa(lead)}: no lo cambié.`);
@@ -358,7 +362,7 @@ export async function deshacerDueno(f: FormData): Promise<Resultado> {
   const bloqueo = texto(f, "bloqueo");
   if (ES_ID.test(bloqueo)) await quitarBloqueo(s, bloqueo);
   refrescar(casa || lead.propiedad_id);
-  return bien(`Listo: ${quien(lead)} está otra vez en «${nombreEtapa(estado)}».`, casa ? { ir: `/panel/duenos?etapa=${estado}` } : {});
+  return bien(`Listo: ${este(lead)} está otra vez en «${nombreEtapa(estado)}».`, casa ? { ir: `/panel/duenos?etapa=${estado}` } : {});
 }
 
 /** La ficha del dueño: `lead` y los que vengan de `telefono`, `nombre` y `notas` (vacío borra; el que no viene no se toca). */
@@ -399,7 +403,7 @@ export async function guardarDueno(f: FormData): Promise<Resultado> {
   refrescar(lead.propiedad_id);
   const campo = { telefono: "telefono", nombre_anunciante: "nombre", notas: "notas" } as const;
   const que = { telefono: "el teléfono", nombre_anunciante: "el nombre", notas: "las notas" } as const;
-  return bien(`Guardé ${cambian.length === 1 ? que[cambian[0]!] : "los datos"} de ${quien({ ...lead, ...valores })}.`, {
+  return bien(conPunto(`Guardé ${cambian.length === 1 ? que[cambian[0]!] : "los datos"} de ${este({ ...lead, ...valores })}`), {
     deshacer: { lead: lead.id, seguro: "si", ...Object.fromEntries(cambian.map((k) => [campo[k], lead[k] ?? ""])) },
   });
 }

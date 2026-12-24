@@ -96,6 +96,20 @@
   padding-block: 8px;
   white-space: normal;
 }
+/* Como la barra de Agendar: en una pantalla bajita quedaba bajo el borde, con el aviso de las visitas que ya hay. No mueve nada al salir. */
+@media (min-width: 900px) {
+  .u-horario-enviar[data-fijo] {
+    position: sticky;
+    z-index: 27;
+    bottom: 16px;
+    margin: -9px;
+    padding: 8px;
+    border: 1px solid var(--u-borde);
+    border-radius: var(--u-radio);
+    background: var(--u-superficie);
+    box-shadow: var(--u-sombra-alta);
+  }
+}
 
 /* --- Esto entendí --- */
 .u-horario-cita {

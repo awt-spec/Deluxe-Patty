@@ -97,7 +97,7 @@ export function postDemo(caption: string, casa: CasaEstratega | null, contacto: 
     ],
     mejorar: [
       "Empieza con una frase que dé ganas de seguir leyendo, porque es lo que se ve antes de «más»: cómo es estar ahí, no «hermosa propiedad».",
-      tieneCta ? "Deja un solo llamado a la acción, a WhatsApp." : "Falta un llamado a la acción: termina con «Escríbeme por WhatsApp».",
+      tieneCta ? "Pide una sola cosa al final: que te escriban por WhatsApp." : "No dice qué hacer: termina con «Escríbeme por WhatsApp».",
       "Usa de 3 a 6 hashtags de la zona y del tipo de propiedad.",
     ],
     versiones: versiones.map((v) => armarVersion(v, casa, contacto)),

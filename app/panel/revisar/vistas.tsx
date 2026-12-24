@@ -1,8 +1,8 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState, type MouseEvent, type ReactNode } from "react";
-import { ANCLA_CASAS, vistaDe, type HechoDeArriba } from "@/lib/panel/revisar-reglas";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { ANCLA_CASAS, casaPedida, vistaDe, type HechoDeArriba } from "@/lib/panel/revisar-reglas";
 import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Cabecera, Pagina, Pestanas } from "../ui/piezas";
 import { useAncla } from "./ancla";
@@ -19,6 +19,13 @@ export function Vistas({ resumen, esperan, casas, porRevisar, paraClientes }: { 
   const [abierta, setAbierta] = useState({ clave, vista: vistaDe(pedido, { respuestas: esperan, casas }) });
   if (abierta.clave !== clave) setAbierta({ clave, vista: vistaDe(pedido, { respuestas: esperan, casas }) });
   const { vista } = abierta;
+
+  // La casa que se tocó en Inicio o en «Lo que sigue», ya abierta y con su pestaña a la vista. El navegador no la encuentra solo: al llegar,
+  // lo primero que se dibuja es el esqueleto.
+  const casa = casaPedida(vista, ancla);
+  useEffect(() => {
+    if (casa) document.getElementById(casa)?.scrollIntoView();
+  }, [casa]);
 
   const pasar = (e: MouseEvent<HTMLElement>) => {
     const pestana = (e.target as HTMLElement).closest("a");

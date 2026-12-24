@@ -245,6 +245,12 @@ describe("la ficha del dueño: teléfono, nombre y notas", () => {
     expect(ana()).toMatchObject({ telefono: null, nombre_anunciante: "Ana Mora", notas: "Vieja nota" });
   });
 
+  it("el aviso se lee bien sin nombre y con uno que termina en punto", async () => {
+    con({ nombre_anunciante: null });
+    expect(bienDe(await guardarDueno(formulario({ lead: ANA, telefono: "8888-1234" }))).aviso).toBe("Guardé el teléfono de este dueño.");
+    expect(bienDe(await guardarDueno(formulario({ lead: ANA, nombre: "Ileana P." }))).aviso).toBe("Guardé el nombre de Ileana P.");
+  });
+
   it("solo toca los campos que vienen: guardar el teléfono no borra las notas", async () => {
     con({ notas: "Vieja nota" });
     bienDe(await guardarDueno(formulario({ lead: ANA, telefono: "+1 305 555 0199" })));
@@ -370,14 +376,20 @@ describe("corredores conocidos", () => {
   });
 
   it("quitar se puede deshacer y no promete que el mismo anuncio vuelve", async () => {
-    const created_at = "2026-11-02T15:00:00.000Z";
-    armar({ corredores_bloqueados: [{ id: "b1", corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", anunciante_e24_id: null, created_at }] });
-    const r = bienDe(await quitarCorredor(formulario({ id: "b1" })));
+    // Tal como la da la base, con sus millonésimas: los que se agregan juntos tienen la misma.
+    const [id, created_at] = ["80000000-0000-4000-8000-000000000001", "2026-11-02T15:00:00.869765+00:00"];
+    armar({ corredores_bloqueados: [{ id, corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", anunciante_e24_id: null, created_at }] });
+    const r = bienDe(await quitarCorredor(formulario({ id })));
     expect(r.aviso).toBe("Quité a María Solís. Lo que publique desde ahora puede salir como dueño directo.");
     expect(base.tablas.corredores_bloqueados).toEqual([]);
     bienDe(await deshacer(r, deshacerConocido));
-    // Con su fecha: vuelve a su lugar en la lista, no de primero.
-    expect(base.tablas.corredores_bloqueados).toMatchObject([{ corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", created_at }]);
+    // Con su fecha y su id: vuelve a su mismo renglón, no de primero.
+    expect(base.tablas.corredores_bloqueados).toMatchObject([{ id, corredor_id: ID.deluxe, nombre: "María Solís", telefono: "+50688881234", empresa: "RE/MAX", created_at }]);
+  });
+
+  it("un nombre que termina en punto no lleva dos", async () => {
+    armar({ corredores_bloqueados: [{ id: "b1", corredor_id: ID.deluxe, nombre: "Ileana P.", telefono: null, empresa: null, anunciante_e24_id: null, created_at: "2026-11-02T15:00:00.000Z" }] });
+    expect(bienDe(await quitarCorredor(formulario({ id: "b1" }))).aviso).toMatch(/^Quité a Ileana P\. Lo que publique/);
   });
 
   it("al quitar uno sin nombre dice su teléfono como se lee", async () => {

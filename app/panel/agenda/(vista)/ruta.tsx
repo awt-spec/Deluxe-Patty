@@ -160,7 +160,7 @@ function Visita({ v, parada, elegida, fecha, corredor, ahora }: { v: VisitaAgend
                 <span className="u-suave">{datosDeCasa(v.casa)}</span>
               </>
             ) : (
-              <span className="u-suave">Todavía no se sabe qué casa va a ver.</span>
+              <span className="u-suave">{viene ? "Todavía no se sabe qué casa va a ver." : "No se anotó qué casa era."}</span>
             )}
           </span>
         </div>

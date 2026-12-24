@@ -14,6 +14,8 @@ let lugares = new Map<string, number>();
 let vuelta: { a: string; top: number } | null = null;
 /** La pantalla a la que se retrocedió: si no se sabe por dónde iba, decide el navegador. */
 let atras = "";
+/** El último «Atrás» que se atendió. */
+let atendido: Event | null = null;
 
 const esLugar = (x: unknown): x is [string, number] => Array.isArray(x) && typeof x[0] === "string" && Number.isFinite(x[1]);
 
@@ -24,6 +26,13 @@ export function seVuelve(href: string) {
   const a = direccion(new URL(href, window.location.href));
   const top = lugares.get(a);
   vuelta = top === undefined ? null : { a, top };
+}
+
+function alRetroceder(e: Event) {
+  if (e === atendido) return;
+  atendido = e;
+  seVuelve(window.location.href);
+  atras = direccion(window.location);
 }
 
 /** Si la página se cargó entera (se recargó, o «Atrás» vuelve a otra carga), los lugares quedaron guardados en la pestaña. */
@@ -57,8 +66,11 @@ function bajarA(top: number): () => void {
   const empezo = performance.now();
   let dibujada = 0;
   let cuadro = 0;
+  // Lo que aparezca mientras tanto (una tarjeta que se dibuja un instante después) no corre la página.
+  document.documentElement.style.overflowAnchor = "none";
   const soltar = () => {
     cancelAnimationFrame(cuadro);
+    document.documentElement.style.overflowAnchor = "";
     for (const e of TOCAR) window.removeEventListener(e, soltar);
   };
   const ir = () => {
@@ -93,17 +105,12 @@ export function SinSaltar({ vez }: { vez: unknown }) {
       lugares.delete(aqui);
       lugares.set(aqui, window.scrollY);
     };
-    const alVolver = () => {
-      seVuelve(window.location.href);
-      atras = direccion(window.location);
-    };
     window.addEventListener("scroll", anotar, { passive: true });
-    // En la captura, para que vaya antes que Next: él dibuja la pantalla ahí mismo, y abajo ya tiene que saberse a dónde se vuelve.
-    window.addEventListener("popstate", alVolver, true);
+    window.addEventListener("popstate", alRetroceder);
     window.addEventListener("pagehide", guardar);
     return () => {
       window.removeEventListener("scroll", anotar);
-      window.removeEventListener("popstate", alVolver, true);
+      window.removeEventListener("popstate", alRetroceder);
       window.removeEventListener("pagehide", guardar);
     };
   }, []);
@@ -121,6 +128,8 @@ export function SinSaltar({ vez }: { vez: unknown }) {
     const previa = pantalla.current;
     pantalla.current = ruta;
     if (previa === null) recordar();
+    // Next atiende «Atrás» primero y puede dibujar la pantalla ahí mismo, antes de que le toque a `alRetroceder`.
+    if (window.event?.type === "popstate") alRetroceder(window.event);
     const aqui = direccion(window.location);
     const [v, retrocede] = [vuelta, atras === aqui];
     vuelta = null;

@@ -70,10 +70,10 @@ describe("tarjeta de un dueño", () => {
     const m = mensajeParaDueno({ nombre: "Ana María Mora", titulo: "Casa en Escazú", zona: "Escazú", corredor: "Deluxe Properties" });
     expect(m).toMatch(/^Hola, Ana, buenas\./);
     expect(m).toContain("Deluxe Properties");
-    expect(m).toContain("«Casa en Escazú» en Escazú en Encuentra24");
+    expect(m).toContain("Vi en Encuentra24 su anuncio «Casa en Escazú». ");
     expect(m).toMatch(/no le vuelvo a escribir/);
     expect(m.replace("Encuentra24", "")).not.toMatch(/\d/);
-    expect(mensajeParaDueno({})).toMatch(/^Hola, buenas\. Soy corredora/);
+    expect(mensajeParaDueno({})).toMatch(/^Hola, buenas\. Trabajo en bienes raíces\. Vi en Encuentra24 su anuncio\. /);
   });
 
   it("qué tan seguro es que sea el dueño y hace cuánto", () => {

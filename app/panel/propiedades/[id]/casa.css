@@ -1183,6 +1183,11 @@ a.u-casa-persona-nombre:hover {
   .u-casa-historia {
     order: 2;
   }
+  /* «En el panel desde el 25 de agosto»: la fecha es lo que se quiere saber, no se corta. */
+  .u-casa-historia .u-plegable-resumen {
+    white-space: normal;
+    text-wrap: balance;
+  }
   .u-casa-escribir {
     width: 100%;
   }

@@ -748,6 +748,9 @@
 .u-duenos-ficha-chips > .u-boton {
   margin-left: auto;
 }
+.u-duenos-ficha-chips > .u-boton + .u-boton {
+  margin-left: 0;
+}
 .u-duenos-seccion {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

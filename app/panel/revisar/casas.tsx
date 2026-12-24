@@ -108,17 +108,12 @@ function Casa({ c, sola, children }: { c: CasaDeRevisar; sola: boolean; children
   // En el teléfono cada casa llega plegada, menos la que se pidió desde Inicio; en la computadora se ven todas abiertas.
   const [tocada, setTocada] = useState<boolean | null>(null);
   const abierta = tocada ?? (sola || pedida);
-  const renglon = useRef<HTMLLIElement>(null);
-  // Al llegar, lo primero que se dibuja es el esqueleto: la casa todavía no existía y el navegador no la encontró.
-  useEffect(() => {
-    if (pedida) renglon.current?.scrollIntoView();
-  }, [pedida]);
   const [todos, setTodos] = useState(false);
   const lista = useId();
   const visibles = todos || clientes.length <= CLIENTES_A_LA_VISTA + 1 ? clientes : clientes.slice(0, CLIENTES_A_LA_VISTA);
   const aCuantos = clientes.length === 1 ? `Le sirve a ${aQuien(clientes[0]!)}` : `Le sirve a ${clientes.length} clientes`;
   return (
-    <li ref={renglon} id={anclaDeCasa(casa.id)} className="u-tarjeta u-revisar-casa" data-casa={casa.id} data-abierta={abierta ? "si" : undefined}>
+    <li id={anclaDeCasa(casa.id)} className="u-tarjeta u-revisar-casa" data-casa={casa.id} data-abierta={abierta ? "si" : undefined}>
       <div className="u-revisar-casa-cabeza">
         <span className="u-revisar-casa-foto">{casa.foto ? <Miniatura src={casa.foto} ancho={320} loading="lazy" /> : <IconoCasa tamano={26} />}</span>
         <div className="u-revisar-casa-texto">

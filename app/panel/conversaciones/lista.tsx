@@ -16,6 +16,7 @@ import { BotonEnlace, Enlace, FotoRedonda, Nota, Numero, Vacio } from "../ui/pie
 import { useAhora } from "./ahora";
 import { useHuellaDeLaLista } from "./huella-lista";
 import { chatAbierto, cuantosPorFiltro, direccionDeChat, direccionDeLista, enUnaFila, filtroDe, filtrosALaVista, hallarAqui, juntarHallados, quienLoDijo, resumenDeChats, type Hallado } from "./lista-reglas";
+import { useLugarDeLaLista } from "./lugar-lista";
 import { buscarEnChats } from "./pedir";
 import "./chats.css";
 
@@ -197,14 +198,26 @@ export function ListaDeChats({
     };
   }, [q, intento]);
 
-  const elegir = (nuevo: FiltroChat) => {
-    setVer(nuevo);
-    window.history.replaceState(null, "", sola ? direccionDeLista(nuevo) : direccionDeChat(abierto, { ver: nuevo }));
-  };
-
-  // En la computadora, el chat abierto queda a la vista en la lista aunque se haya llegado a él por otro lado.
   const rollo = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
+  /** Es otra lista (un filtro, algo que se busca): se ve desde el principio, y no por donde iba la de antes. */
+  const alPrincipio = () => {
+    rollo.current?.scrollTo({ top: 0, behavior: "instant" });
+    if (window.matchMedia(TELEFONO).matches) window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  const elegir = (nuevo: FiltroChat) => {
+    setVer(nuevo);
+    alPrincipio();
+    window.history.replaceState(null, "", sola ? direccionDeLista(nuevo) : direccionDeChat(abierto, { ver: nuevo }));
+  };
+  const buscar = (texto: string) => {
+    setQ(texto);
+    alPrincipio();
+  };
+
+  // Va antes que lo de abajo: si desde ese lugar ya se ve el chat abierto, la lista no se mueve.
+  useLugarDeLaLista(rollo, ruta);
+  // En la computadora, el chat abierto queda a la vista en la lista aunque se haya llegado a él por otro lado.
   useEffect(() => {
     if (abierto && !window.matchMedia(TELEFONO).matches) rollo.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
   }, [abierto]);
@@ -237,7 +250,7 @@ export function ListaDeChats({
   const Titulo = sola ? "h1" : "h2";
   const nivel = sola ? "h2" : "h3";
   const quitarBusqueda = () => {
-    setQ("");
+    buscar("");
     campo.current?.focus();
   };
 
@@ -260,7 +273,7 @@ export function ListaDeChats({
             enterKeyHint="search"
             maxLength={80}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => buscar(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape" && q) {
                 e.preventDefault();

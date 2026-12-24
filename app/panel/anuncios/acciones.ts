@@ -194,7 +194,7 @@ export async function deshacerAnuncio(f: FormData): Promise<Resultado> {
   const [estado, vence, aviso] = [texto(f, "estado"), texto(f, "vence_en"), texto(f, "aviso")];
   const borrador = estado === "borrador" && leido.a.e24_id === SIN_PUBLICAR(leido.a.id).e24_id;
   const valido = (borrador || ["activo", "vencido", "pausado"].includes(estado)) && (!vence || esFechaValida(vence)) && (!aviso || !Number.isNaN(Date.parse(aviso)));
-  if (!valido) return mal("No se pudo deshacer.");
+  if (!valido) return mal("No se pudo deshacer. Inténtalo de nuevo.");
   const fallo = await guardar(
     leido,
     { estado, vence_en: vence || null, aviso_vencimiento_enviado_at: aviso || null, ...(borrador ? { e24_id: null, url: null } : {}) },

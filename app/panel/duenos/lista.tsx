@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { telefonoBonito } from "@/lib/crm/perfil";
 import { ETAPAS_DUENO, esEtapaDueno, medidorConfianza, nombreEtapa, type PasoEmbudo } from "@/lib/panel/duenos";
-import { DIAS_SIN_MOVIMIENTO, dudaDeDueno, enLaLista, medidasDueno, nombreLista, ordenDeLista, porMetro, precioDueno, queSigue, quieto, type DuenoVista, type ListaDuenos } from "@/lib/panel/duenos-lista";
+import { DIAS_SIN_MOVIMIENTO, dudaDeDueno, enLaLista, medidasDueno, nombreLista, ordenDeLista, paraFiltrar, porMetro, precioDueno, queSigue, quieto, type DuenoVista, type ListaDuenos } from "@/lib/panel/duenos-lista";
 import { paraBuscar } from "@/lib/panel/formato-panel";
 import { IconoAgenda, IconoAjustes, IconoBuscar, IconoCasa, IconoCerrar, IconoChats, IconoDesplegar, IconoEnviar, IconoLlave, IconoTablero } from "../iconos";
 import { useMedia } from "../redes/navegador";
@@ -104,7 +104,7 @@ function TablaDuenos({ lista, visibles }: { lista: ListaDuenos; visibles: DuenoV
       buscar="Buscar casa, zona o dueño"
       sinResultados="No hay ningún dueño así."
       porPagina={25}
-      filtros={filtrosPara(duenos)}
+      filtros={filtrosPara(paraFiltrar(duenos, visibles))}
       ordenInicial={{ clave: "etapa", direccion: ordenDeLista(lista) }}
       columnas={COLUMNAS}
       filas={visibles.map((d) => fila(d, ahora, zona, alAbrir.get(d.id)))}
@@ -117,7 +117,8 @@ const COLUMNAS = [
   { clave: "precio", titulo: "Precio", orden: "desc" as const, tel: "no" as const },
   { clave: "dueno", titulo: "Dueño", orden: "asc" as const, tel: "no" as const },
   { clave: "seguro", titulo: "¿Es el dueño?", orden: "desc" as const, tel: "no" as const },
-  { clave: "etapa", titulo: "Etapa", orden: "desc" as const, tel: "no" as const },
+  // Se ordena por la fecha: las etapas ya están arriba, cada una con su lista.
+  { clave: "etapa", titulo: "Etapa y fecha", orden: "desc" as const, tel: "no" as const },
   { clave: "sigue", titulo: "Qué sigue", tel: "no" as const },
   { clave: "mas", titulo: "Más", lado: "derecha" as const, tel: "no" as const },
 ];

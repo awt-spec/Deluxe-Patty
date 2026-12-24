@@ -2,6 +2,11 @@
 @layer legado, u-base, u-kit;
 
 .u-duenos-conocido-nombre {
+  /* Si se pegó un párrafo entero, su renglón no se come la lista. */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-weight: 600;
   color: var(--u-tinta);
 }

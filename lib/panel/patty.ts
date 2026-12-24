@@ -17,6 +17,7 @@ import type { Dependencias } from "../asistente/procesar";
 import { monedaDe, montoExacto } from "../crm/dinero";
 import { NOMBRE_ETAPA, resumenBusca, type Busca, type Etapa } from "../crm/perfil";
 import type { Corredor, PresupuestoIA } from "../datos/tipos";
+import { plural } from "../formato";
 import { energiaDePresupuesto } from "../ia/energia";
 import { inicioDeMes, resumirNegocio, seccionNegocio, type EntradaNegocio, type FilaClienteNegocio } from "./negocio-patty";
 import { errorSeguro } from "../monitoreo/errores";
@@ -126,13 +127,13 @@ export async function contextoPatty(
   }[]).map((c) => {
     const dias = Math.floor((ahora.getTime() - Date.parse(c.etapa_at)) / 86_400_000);
     return [
-      `- ${c.nombre ?? c.telefono}: ${NOMBRE_ETAPA[c.etapa]} (hace ${dias} días)`,
+      `- ${c.nombre ?? c.telefono}: ${NOMBRE_ETAPA[c.etapa]} (${dias < 1 ? "desde hoy" : `hace ${plural(dias, "día", "días")}`})`,
       resumenBusca(c.busca ?? {}) ? `busca ${resumenBusca(c.busca)}` : null,
       c.seguimiento_fecha ? `recordatorio ${c.seguimiento_fecha <= hoy ? "para hoy o vencido" : c.seguimiento_fecha}: ${c.seguimiento_nota ?? "escribirle"}` : null,
       c.motivo_perdida ? `se perdió: ${c.motivo_perdida}` : null,
       c.oferta_monto ? `ofreció ${montoExacto(Number(c.oferta_monto), monedaDe(c.oferta_moneda))}` : null,
       c.cierre_precio
-        ? `cerró en ${montoExacto(Number(c.cierre_precio), monedaDe(c.cierre_moneda))} (comisión ${montoExacto(Number(c.cierre_comision ?? 0), monedaDe(c.cierre_moneda))})`
+        ? `cerró en ${montoExacto(Number(c.cierre_precio), monedaDe(c.cierre_moneda))} (${c.cierre_comision === null ? "sin comisión anotada" : `comisión ${montoExacto(Number(c.cierre_comision), monedaDe(c.cierre_moneda))}`})`
         : null,
       ultimas.get(c.id)?.length ? `lo último: ${ultimas.get(c.id)!.join("; ")}` : null,
     ]

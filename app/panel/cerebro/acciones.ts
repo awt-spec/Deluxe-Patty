@@ -108,7 +108,7 @@ export async function volverAUsarlo(f: FormData): Promise<Resultado> {
 /** Lo que manda «Deshacer»: las filas como estaban (`filas`, de la acción que las cambió). */
 export async function deshacerCambio(f: FormData): Promise<Resultado> {
   const filas = leerFilasDeshacer(texto(f, "filas"));
-  if (!filas) return mal("No se pudo deshacer.");
+  if (!filas) return mal("No se pudo deshacer. Inténtalo de nuevo.");
   const { supabase, corredor } = await sesionConCorredor();
   if (!(await intentar("deshacer", corredor.id, () => restaurar(supabase, corredor.id, filas)))) return mal("No se pudo deshacer. Vuelve a intentarlo en un momento.");
   alDia();

@@ -46,7 +46,16 @@ function Pasos({ cliente, otro, alCerrar }: { cliente: string; otro: string; alC
   const [elegido, setElegido] = useState(otro);
   const url = `/panel/clientes/${encodeURIComponent(cliente)}/para-unir`;
   return (
-    <div className="u-cliente-ventana">
+    <div
+      className="u-cliente-unir u-cliente-ventana"
+      // Escribió otro nombre encima y no lo eligió: lo comparado es de la persona de antes, y unir no se deshace. Los estilos ya lo
+      // esconden, pero en el teléfono el mismo toque que sale del campo alcanza a llegarle al botón.
+      onSubmitCapture={(e) => {
+        if (!e.currentTarget.querySelector(":scope > .u-campo[data-error]")) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
       {!otro && (
         <Pedido<Candidato[]> url={url}>
           {(candidatos) => (

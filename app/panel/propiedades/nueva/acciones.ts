@@ -7,6 +7,7 @@ import type { Consumo } from "@/lib/asistente/costo";
 import { dependenciasPara } from "@/lib/asistente/dependencias";
 import { mensajeFallaIA, registrarFallaIA } from "@/lib/asistente/falla-ia";
 import { hayPresupuestoHoy } from "@/lib/asistente/limites";
+import { ANUNCIO_CON_EL_DE_ANTES } from "@/lib/crm/casas-ciclo";
 import type { Corredor, Propiedad } from "@/lib/datos/tipos";
 import { ErrorDatos, errorSeguro } from "@/lib/monitoreo/errores";
 import { siguienteCodigo } from "@/lib/panel/formularios";
@@ -83,6 +84,20 @@ function porCompletar(casa: Propiedad, cambios: Partial<Propiedad>) {
   return esencialesQueFaltan(casa).length ? esencialesQueFaltan({ ...casa, ...cambios }) : null;
 }
 
+/** Con otro precio, lo que queda por hacer en Encuentra24 si el anuncio sigue puesto. Lo mismo dice el lápiz de la cabecera (cambiarPrecio). */
+async function loDeEncuentra24(supabase: SupabaseClient, corredorId: string, casa: Propiedad, cambios: Partial<Propiedad>): Promise<string> {
+  if (casa.precio === null || !("precio" in cambios || "moneda" in cambios)) return "";
+  const { data, error } = await supabase.from("anuncios_e24").select("estado").eq("corredor_id", corredorId).eq("propiedad_id", casa.id).neq("estado", "eliminado").limit(20);
+  if (error) {
+    // El precio se guarda igual: solo falta este recordatorio.
+    console.error(JSON.stringify({ evento: "error_leer_anuncio_de_la_casa", corredorId, error: errorSeguro(new ErrorDatos("leer_anuncio_de_la_casa", error.code, "")) }));
+    return "";
+  }
+  const suyos = (data ?? []) as { estado: string }[];
+  const sigue = suyos.some((a) => a.estado === "activo") || (suyos.length === 0 && !!casa.url_e24);
+  return sigue ? ` ${ANUNCIO_CON_EL_DE_ANTES}` : "";
+}
+
 async function guardarBloque(f: FormData, completar = false): Promise<Resultado> {
   const { supabase, corredor } = await sesionConCorredor();
   const id = String(f.get("id") ?? "");
@@ -114,7 +129,9 @@ async function guardarBloque(f: FormData, completar = false): Promise<Resultado>
     const porQueNo = cambios.estado === "activa" ? porQueNoSeOfrece(enElSitio) : null;
     if (porQueNo) return mal(porQueNo, "estado");
   }
-  const listo = esVuelta ? bien("Listo, quedó como estaba.") : bien(avisar(avisoDeCambios(leido.cambios, casa, leido.nota)), { deshacer: { id, ...deshacerBloque(bloque, cambios, casa) } });
+  const listo = esVuelta
+    ? bien("Listo, quedó como estaba.")
+    : bien(avisar(avisoDeCambios(leido.cambios, casa, leido.nota)) + (await loDeEncuentra24(supabase, corredor.id, casa, cambios)), { deshacer: { id, ...deshacerBloque(bloque, cambios, casa) } });
   const { error } = await supabase.from("propiedades").update(cambios).eq("corredor_id", corredor.id).eq("id", id);
   if (error) return motivoDeLaBase("guardar_casa", corredor.id, error);
   refrescar(id);

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { conPunto } from "@/lib/agenda/formato";
 import { nombreEtapa } from "@/lib/panel/duenos";
 import { bien, mal, type Resultado } from "@/lib/panel/resultado";
 import { sesionConCorredor } from "@/lib/panel/sesion";
@@ -46,7 +47,7 @@ export async function escribirOtraVez(f: FormData): Promise<Resultado> {
   revalidatePath("/panel/duenos");
   revalidatePath("/panel");
   if (!guardado?.length) return mal("Ese dueño cambió de etapa mientras tanto. Actualicé la lista.");
-  return bien(`Anotado: hoy le escribiste otra vez a ${quien}.`, {
+  return bien(conPunto(`Anotado: hoy le escribiste otra vez a ${quien}`), {
     deshacer: { lead: id, desde: "contactado", estado: "contactado", estado_at: lead.estado_at as string, dueno: "si" },
   });
 }

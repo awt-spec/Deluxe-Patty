@@ -535,6 +535,15 @@ export function filtrar(visitas: VisitaAgenda[], f: { ver: Ver; zona?: string | 
   return lista.sort((a, b) => (ms(a.inicio) - ms(b.inicio)) * (haciaAdelante(f.ver) ? 1 : -1));
 }
 
+/** Las otras pestañas, con lo que hace falta para saber si lo escrito está ahí. «Sin confirmar» y «Sin anotar» no cuentan: son parte de estas. */
+export const otrasPestanas = (visitas: VisitaAgenda[], ver: Ver, ahora: Date) =>
+  VER.filter(({ id }) => id === "proximas" || id === "pasadas" || id === "canceladas")
+    .map((otra) => ({
+      ...otra,
+      visitas: visitas.filter((v) => entraEn(otra.id, v, ahora)).map((v) => ({ texto: textoDeVisita(v), zona: (v.casa && zonaDeCasa(v.casa)) || null, aqui: entraEn(ver, v, ahora) })),
+    }))
+    .filter((otra) => otra.visitas.some((v) => !v.aqui));
+
 // --- La lista para bajar ------------------------------------------------------------------------------
 
 /** Cómo se llama lo que se está viendo: "Visitas del 21 al 27 de diciembre", "Visitas pasadas de diciembre de 2026". */
