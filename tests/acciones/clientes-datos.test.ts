@@ -157,7 +157,7 @@ describe("qué busca", () => {
   });
 });
 
-describe("su nombre y su correo", () => {
+describe("sus datos de contacto", () => {
   const guardar = con(acciones.guardarContacto);
 
   it("cambia los que vengan, el correo en minúsculas, y se puede deshacer", async () => {
@@ -179,10 +179,66 @@ describe("su nombre y su correo", () => {
     expect(m.escrituras()).toEqual([]);
   });
 
-  it("el teléfono no se cambia aunque venga: con él se le reconoce en WhatsApp", async () => {
-    const m = montar();
-    await guardar({ nombre: "Laura M.", telefono: "+50688009999" });
-    expect(m.cliente()).toMatchObject({ nombre: "Laura M.", telefono: "+50688000001" });
+  it("cómo llegó: a quien le recomendaron ella y escribió por WhatsApp se le anota; a quien trajo un anuncio no se le cambia", async () => {
+    const m = montar({ origen: "whatsapp" });
+    const r = await guardar({ origen: "referido" });
+    expect(m.cliente().origen).toBe("referido");
+    await deshacer(r);
+    expect(m.cliente().origen).toBe("whatsapp");
+    expect(await guardar({ origen: "vecino" })).toMatchObject({ ok: false, campo: "origen" });
+    const deAnuncio = montar({ origen: "anuncio", anuncio_id: "80000000-0000-4000-8000-000000000001" });
+    await guardar({ nombre: "Laura M.", origen: "referido" });
+    expect(deAnuncio.cliente()).toMatchObject({ nombre: "Laura M.", origen: "anuncio" });
+  });
+
+  describe("su teléfono", () => {
+    const conChat = (escribio: string | null, corredor: string = ID.deluxe) => {
+      const m = montar();
+      m.tablas.conversaciones = [{ id: "c1", corredor_id: corredor, contacto_id: ID.cliente, ultimo_mensaje_cliente_at: escribio }];
+      return m;
+    };
+
+    it("se corrige a quien nunca ha escrito, aunque ella ya le haya mandado algo, y se puede deshacer", async () => {
+      const m = conChat(null);
+      const r = await guardar({ telefono: "8800 9999" });
+      expect(r).toMatchObject({ ok: true, aviso: "Listo, guardé sus datos." });
+      expect(m.cliente()).toMatchObject({ nombre: "Laura Méndez", telefono: "+50688009999" });
+      await deshacer(r);
+      expect(m.cliente().telefono).toBe("+50688000001");
+    });
+
+    it("a quien ya escribió no se le cambia: por él se sabe de quién es cada mensaje", async () => {
+      const m = conChat("2026-12-20T15:00:00Z");
+      expect(await guardar({ nombre: "Laura M.", telefono: "8800 9999" })).toMatchObject({ ok: false, campo: "telefono", error: expect.stringMatching(/^Ya te escribió/) });
+      expect(m.escrituras()).toEqual([]);
+      expect(await guardar({ nombre: "Laura M.", telefono: "8800 0001" })).toMatchObject({ ok: true });
+      expect(m.cliente()).toMatchObject({ nombre: "Laura M.", telefono: "+50688000001" });
+    });
+
+    it("ni vacío, ni mal escrito, ni el de otro cliente, ni el de ella", async () => {
+      const m = montar();
+      const otro = "10000000-0000-4000-8000-000000000077";
+      m.tablas.contactos!.push(clienteCrm({ id: otro, nombre: "Ana Mora", telefono: "+50688000077" }), clienteCrm({ id: "10000000-0000-4000-8000-000000000078", telefono: "+50688000078", es_corredor: true }));
+      expect(await guardar({ telefono: " " })).toMatchObject({ ok: false, campo: "telefono", error: "Escribe el teléfono." });
+      expect(await guardar({ telefono: "8800 99" })).toMatchObject({ ok: false, campo: "telefono", error: expect.stringMatching(/^Revisa el teléfono/) });
+      expect(await guardar({ telefono: "8800 0077" })).toMatchObject({ ok: false, campo: "telefono", error: "Ya tienes a Ana Mora con ese teléfono.", enlace: { href: `/panel/clientes/${otro}` } });
+      expect(await guardar({ telefono: "8800 0078" })).toMatchObject({ ok: false, campo: "telefono", error: "Ese es tu propio número." });
+      expect(m.escrituras()).toEqual([]);
+    });
+
+    it("si no se puede ver si ya escribió, no lo cambia", async () => {
+      const m = conChat(null);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const { supabase } = estado.sesion!;
+      const leer = supabase.from;
+      vi.spyOn(supabase, "from").mockImplementation((tabla) => {
+        const q = leer(tabla);
+        if (tabla === "conversaciones") q.then = ((ok: (r: unknown) => unknown) => Promise.resolve({ data: null, error: { code: "57014" } }).then(ok)) as typeof q.then;
+        return q;
+      });
+      expect(await guardar({ telefono: "8800 9999" })).toMatchObject({ ok: false, error: "No se pudo guardar. Vuelve a intentarlo." });
+      expect(m.cliente().telefono).toBe("+50688000001");
+    });
   });
 });
 
@@ -215,7 +271,7 @@ it("con un cliente de otro corredor ninguna hace nada", async () => {
   const pedidos: [Accion, Record<string, string>][] = [
     [acciones.anotarActividad, { tipo: "llamada", texto: "x", siguiente: "1" }],
     [acciones.guardarBusca, { zonas: "Escazú" }],
-    [acciones.guardarContacto, { nombre: "x", email: "x@ejemplo.com" }],
+    [acciones.guardarContacto, { nombre: "x", email: "x@ejemplo.com", telefono: "8800 9999" }],
     [acciones.guardarNotas, { notas: "x" }],
   ];
   for (const [accion, campos] of pedidos) expect(await con(accion)({ cliente: ID.clienteAjeno, seguro: "si", ...campos }), accion.name).toEqual(NO_LO_ENCONTRE);

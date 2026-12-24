@@ -1,10 +1,11 @@
 import "server-only";
-import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
+import { Document, Image, Page, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
 import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas } from "../fichas/diseno";
 import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
 import {
+  castigoAlGuion,
   EncabezadoDelgado,
   FilaCifras,
   LETRA,
@@ -13,6 +14,7 @@ import {
   PieDePagina,
   Rombo,
   TarjetaCifra,
+  Text,
   tipografiaDe,
 } from "../fichas/piezas-pdf";
 import { rutaDeMarca } from "../marcas/archivo";
@@ -102,7 +104,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
         {b.filas.map((f, j) => (
           <View key={j} wrap={false} style={{ flexDirection: "row", backgroundColor: j % 2 ? suave : blanco, borderTopWidth: j === 0 ? 0 : 0.5, borderTopColor: linea }}>
             {f.map((valor, k) => (
-              <Text key={k} style={{ ...celda(k), fontSize: chica, color: tinta, fontWeight: k === 0 ? 500 : 400 }}>
+              <Text key={k} hyphenationPenalty={castigoAlGuion(valor)} style={{ ...celda(k), fontSize: chica, color: tinta, fontWeight: k === 0 ? 500 : 400 }}>
                 <Linea texto={valor} color={c.profundo} />
               </Text>
             ))}
@@ -141,7 +143,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
               <Rombo color={c.principal} arriba={5} />
             </View>
           )}
-          <Text style={{ flex: 1, fontSize: 10.2, lineHeight: 1.45 }}>
+          <Text hyphenationPenalty={castigoAlGuion(p.texto)} style={{ flex: 1, fontSize: 10.2, lineHeight: 1.45 }}>
             <Linea texto={p.texto} color={c.profundo} />
           </Text>
         </View>
@@ -195,13 +197,13 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           return (
             <View key={i} wrap={false} style={{ backgroundColor: suave, borderLeftWidth: 3, borderLeftColor: c.principal, borderRadius: 3, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 14 }}>
               <Text style={{ ...etiqueta, color: c.soporte, marginBottom: 5 }}>En resumen</Text>
-              <Text style={{ fontSize: 11.5, lineHeight: 1.5, color: c.profundo }}>
+              <Text hyphenationPenalty={castigoAlGuion(b.texto)} style={{ fontSize: 11.5, lineHeight: 1.5, color: c.profundo }}>
                 <Linea texto={b.texto} color={c.profundo} />
               </Text>
             </View>
           );
         return (
-          <Text key={i} orphans={3} widows={3} style={{ fontSize: 10.2, marginBottom: 8, lineHeight: 1.5 }}>
+          <Text key={i} hyphenationPenalty={castigoAlGuion(b.texto)} orphans={3} widows={3} style={{ fontSize: 10.2, marginBottom: 8, lineHeight: 1.5 }}>
             <Linea texto={b.texto} color={c.profundo} />
           </Text>
         );
@@ -218,7 +220,7 @@ function DocumentoPatty({ titulo, texto, diagramas, marca: marcaDato, corredor, 
           <View key={i} wrap={false} style={{ flexDirection: "row", marginVertical: 8 }}>
             <View style={{ width: 3, backgroundColor: c.principal, borderRadius: 1 }} />
             <View style={{ flex: 1, backgroundColor: suave, paddingVertical: 10, paddingHorizontal: 14, borderTopRightRadius: 3, borderBottomRightRadius: 3 }}>
-              <Text style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: t.serif ? 11.5 : 10.5, lineHeight: 1.5, color: c.profundo }}>
+              <Text hyphenationPenalty={castigoAlGuion(b.texto)} style={{ fontFamily: t.titulo, fontStyle: t.serif ? "italic" : "normal", fontSize: t.serif ? 11.5 : 10.5, lineHeight: 1.5, color: c.profundo }}>
                 <Linea texto={b.texto} color={c.profundo} />
               </Text>
             </View>

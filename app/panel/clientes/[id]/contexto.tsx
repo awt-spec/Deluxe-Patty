@@ -58,7 +58,7 @@ function conElFoco(): HTMLElement | null {
   return suyo instanceof HTMLElement ? suyo : null;
 }
 
-type DeLasVentanas = Pick<Ficha, "id" | "alias" | "nombre" | "telefono" | "telefonoBonito" | "email" | "etapa" | "chat" | "asistente" | "porCancelar" | "repetido" | "perdida" | "comparables" | "recordatorio">;
+type DeLasVentanas = Pick<Ficha, "id" | "alias" | "nombre" | "telefono" | "telefonoBonito" | "email" | "etapa" | "chat" | "escribio" | "origen" | "asistente" | "porCancelar" | "repetido" | "perdida" | "comparables" | "recordatorio">;
 
 export function FichaDeCliente({ f, ver, children }: { f: DeLasVentanas; ver: Vista; children: React.ReactNode }) {
   const { id, alias, etapa } = f;

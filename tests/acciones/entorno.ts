@@ -93,6 +93,8 @@ function consulta(db: SupabaseFalso, tabla: string): Consulta {
   const enLista: [string, unknown[]][] = [];
   // ilike sin comodines (como lo usan registrarDuda y ensenarAlCerebro): igual sin mayúsculas.
   const parecidos: [string, string][] = [];
+  /** `.not(columna, "is", null)`: las que tienen algo ahí. */
+  const conDato: string[] = [];
   let op: Escritura["op"] | "select" = "select";
   let valores: unknown;
   let contar = false;
@@ -103,6 +105,7 @@ function consulta(db: SupabaseFalso, tabla: string): Consulta {
       (f) =>
         filtros.every(([c, v]) => f[c] === v) &&
         enLista.every(([c, l]) => l.includes(f[c])) &&
+        conDato.every((c) => f[c] !== null) &&
         parecidos.every(([c, v]) => String(f[c] ?? "").toLowerCase() === v.replace(/\\(.)/g, "$1").toLowerCase()),
     );
 
@@ -149,7 +152,7 @@ function consulta(db: SupabaseFalso, tabla: string): Consulta {
     gt: () => q,
     lte: () => q,
     lt: () => q,
-    not: () => q,
+    not: (c: unknown, op: unknown, v: unknown) => (op === "is" && v === null && conDato.push(c as string), q),
     or: () => q,
     is: () => q,
     order: () => q,

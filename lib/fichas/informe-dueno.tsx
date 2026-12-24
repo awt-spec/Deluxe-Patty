@@ -1,11 +1,11 @@
 import "server-only";
-import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
+import { Document, Image, Page, View, renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement, ReactNode } from "react";
 import { contarPaginas } from "./diseno";
 import { prepararLetras } from "./letras";
 import type { CifraInforme, ElegidoInforme, InformeDueno } from "./informe-texto";
 import { marcaNeutra, type Marca } from "./marca";
-import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, Rombo, TarjetaCifra, tipografiaDe } from "./piezas-pdf";
+import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, Rombo, TarjetaCifra, Text, tipografiaDe } from "./piezas-pdf";
 
 // El informe para el dueño en papel: una página, dos si hay mucho que contar, con la marca del corredor y las mismas piezas de la
 // ficha. Solo dibuja: qué se cuenta, y sin nombres de compradores, lo decide informe-texto.ts.

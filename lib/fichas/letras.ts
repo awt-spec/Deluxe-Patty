@@ -1,5 +1,6 @@
 import { Font } from "@react-pdf/renderer";
 import { registrarFuentes } from "./ficha";
+import { anotarSignos } from "./signos";
 
 let listas: Promise<void> | null = null;
 
@@ -31,4 +32,7 @@ async function alistarSignos() {
       if (signo && !signo.codePoints.length) signo.codePoints = [codigo];
     }
   }
+  // Títulos y textos van en letras distintas, con la misma de respaldo: sirve lo que está en las dos o en la de respaldo.
+  const [textos, titulos, respaldo] = ["Inter", "Playfair", "InterExt"].map((familia) => new Set(archivos.filter((letra) => letra.fontFamily === familia).flatMap((letra): number[] => letra.data?.characterSet ?? [])));
+  anotarSignos([...respaldo!, ...[...textos!].filter((signo) => titulos!.has(signo))]);
 }

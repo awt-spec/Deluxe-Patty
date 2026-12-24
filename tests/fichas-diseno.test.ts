@@ -1,9 +1,10 @@
 import { inflateSync } from "node:zlib";
+import { Font } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
-import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas, esCifra, MAX_FOTOS_GALERIA, reticulaGaleria, tamanoTitulo } from "@/lib/fichas/diseno";
-import { cifrasFicha, parrafosDescripcion, precioFicha } from "@/lib/fichas/ficha";
+import { anchosColumnas, cifrasClave, columnasNumericas, contarPaginas, esCifra, MAX_FOTOS_GALERIA, partirPalabra, reticulaGaleria, tamanoTitulo } from "@/lib/fichas/diseno";
+import { cifrasFicha, parrafosDescripcion, precioFicha, registrarFuentes } from "@/lib/fichas/ficha";
 import { fotosDeFicha, generarFicha } from "@/lib/fichas/generar";
 import { MARCA_DELUXE, marcaNeutra } from "@/lib/fichas/marca";
 import { fichaDePropiedad } from "@/lib/fichas/comando";
@@ -221,4 +222,15 @@ describe("PDF armados (casos borde)", () => {
     // Portada completa + al menos 3 páginas de tabla.
     expect(contarPaginas(largo)).toBeGreaterThanOrEqual(4);
   }, 60_000);
+});
+
+// Un enlace pegado en la descripción cruzaba el cuadro de «Ubicación» y se salía de la hoja, en la ficha que se le manda al cliente.
+it("un enlace baja de renglón en vez de salirse de la hoja; las palabras de siempre no se parten", () => {
+  for (const palabra of ["Multiplaza", "₡100.000.000.000", "contemporánea,", ""]) expect(partirPalabra(palabra)).toEqual([palabra]);
+  const enlace = "https://www.ejemplo.test/casa-con-vista-en-escazú?id=1234567890";
+  const partes = partirPalabra(enlace);
+  expect(partes.length).toBeGreaterThan(3);
+  expect(partes.join("")).toBe(enlace);
+  registrarFuentes();
+  expect(Font.getHyphenationCallback()?.(enlace)).toEqual(partes);
 });

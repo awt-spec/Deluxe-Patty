@@ -1,13 +1,14 @@
 import "server-only";
-import { Document, Image, Page, Text, View, renderToBuffer, type DocumentProps, type TextProps } from "@react-pdf/renderer";
+import { Document, Image, Page, View, renderToBuffer, type DocumentProps, type TextProps } from "@react-pdf/renderer";
 import type { PropsWithChildren, ReactElement, ReactNode } from "react";
 import { diaLargo } from "../agenda/formato";
 import { montoClaro, porcentaje } from "../crm/contable";
 import type { Moneda, Montos } from "../crm/dinero";
 import type { FilaCierre } from "../crm/resultados";
+import { PALABRA_LARGA } from "../fichas/diseno";
 import { prepararLetras } from "../fichas/letras";
 import { marcaNeutra, type Marca } from "../fichas/marca";
-import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, tipografiaDe } from "../fichas/piezas-pdf";
+import { EncabezadoDelgado, FilaCifras, LETRA, MARGEN_PAGINA as M, mezclar, PieDePagina, Text, tipografiaDe } from "../fichas/piezas-pdf";
 import { rutaDeMarca } from "../marcas/archivo";
 import type { DatosResultados } from "./resultados-datos";
 import {
@@ -59,13 +60,9 @@ const SIN = "—";
 
 // --- Piezas -------------------------------------------------------------------------------------------------------
 
-/** Un nombre pegado, sin espacios, taparía la columna de al lado: solo una palabra así de larga se puede cortar. */
-const PALABRA_LARGA = /\S{20,}/;
-const enTrozos = (palabra: string): string[] => palabra.match(/.{1,8}/gu) ?? [palabra];
-
 /** El signo ₡ viene en otro archivo de letra y react-pdf parte el renglón justo ahí, con un guion: el castigo de 10.000 se lo prohíbe. */
 const Texto = ({ children, ...p }: PropsWithChildren<TextProps>) => (
-  <Text {...(typeof children === "string" && PALABRA_LARGA.test(children) ? { hyphenationCallback: enTrozos } : { hyphenationPenalty: 10_000 })} {...p}>
+  <Text {...(typeof children === "string" && PALABRA_LARGA.test(children) ? {} : { hyphenationPenalty: 10_000 })} {...p}>
     {children}
   </Text>
 );

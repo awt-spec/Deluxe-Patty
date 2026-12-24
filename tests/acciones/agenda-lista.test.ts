@@ -113,7 +113,7 @@ describe("Descargar la lista", () => {
     expect(nombre).toBe("Visitas del martes 17 de noviembre.csv");
     expect(titulos).toMatch(/Día;Hora;Termina;Cliente;Teléfono/);
     expect(filas).toHaveLength(2);
-    expect(filas[0]).toMatch(/^17\/11\/2026;.*Marta Ríos;\+50688880004;Casa en Río Oro;DP-2;Río Oro/);
+    expect(filas[0]).toMatch(/^17\/11\/2026;.*Marta Ríos;\+506 8888 0004;Casa en Río Oro;DP-2;Río Oro/);
   });
   it("en Todas, con la pestaña, la zona, el resultado y lo escrito en el buscador", async () => {
     expect((await bajar("?vista=lista&ver=pasadas")).filas).toHaveLength(2);

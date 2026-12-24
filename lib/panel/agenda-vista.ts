@@ -565,7 +565,7 @@ export function filaDeLista(v: VisitaAgenda, ahora: Date, zona: string): CeldaEx
     horaCorta(new Date(v.inicio), zona),
     horaCorta(new Date(v.fin), zona),
     v.cliente.nombre,
-    v.cliente.telefono,
+    telefonoBonito(v.cliente.telefono),
     v.casa?.titulo,
     v.casa?.codigo,
     v.casa && zonaDeCasa(v.casa),

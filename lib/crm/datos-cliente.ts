@@ -31,6 +31,14 @@ export function leerCorreo(v: unknown): Leido<string | null> {
   return { ok: true, valor: leido.valor.toLowerCase() };
 }
 
+/** Con el código del país. Nadie se queda sin uno: por él se sabe quién escribe. */
+export function leerTelefono(v: unknown): Leido<string> {
+  const escrito = String(v ?? "").trim();
+  if (!escrito) return { ok: false, motivo: "Escribe el teléfono." };
+  const valor = normalizarTelefono(escrito);
+  return valor ? { ok: true, valor } : { ok: false, motivo: "Revisa el teléfono: 8 números, o con + y el código si es de otro país, así: +1 305 555 0199." };
+}
+
 export interface ClienteNuevo {
   telefono: string;
   nombre: string | null;
@@ -46,16 +54,9 @@ export function leerClienteNuevo(
   f: FormData,
   hoy: string,
 ): { ok: true; cliente: ClienteNuevo; desconocidas: string[]; duda: string | null } | { ok: false; motivo: string; campo: string } {
-  const telefono = normalizarTelefono(texto(f, "telefono"));
   const mal = (campo: string, motivo: string) => ({ ok: false as const, motivo, campo });
-  if (!telefono) {
-    return mal(
-      "telefono",
-      texto(f, "telefono").trim()
-        ? "Revisa el teléfono: 8 números, o con + y el código si es de otro país, así: +1 305 555 0199."
-        : "Escribe el teléfono.",
-    );
-  }
+  const telefono = leerTelefono(f.get("telefono"));
+  if (!telefono.ok) return mal("telefono", telefono.motivo);
   const nombre = leerNombre(f.get("nombre"));
   if (!nombre.ok) return mal("nombre", nombre.motivo);
   const email = leerCorreo(f.get("email"));
@@ -68,7 +69,7 @@ export function leerClienteNuevo(
   return {
     ok: true,
     cliente: {
-      telefono,
+      telefono: telefono.valor,
       nombre: nombre.valor,
       email: email.valor,
       origen: ORIGENES.find((o) => o.valor === texto(f, "origen"))?.valor ?? "otro",

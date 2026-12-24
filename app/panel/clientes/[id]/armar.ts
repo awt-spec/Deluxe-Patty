@@ -5,7 +5,7 @@ import { casaYaCerrada, fechaCierre, type Cliente } from "@/lib/crm/cartera";
 import { datosDelNegocio, liquidacionCierre, montoClaro, porcentaje, type FilaContable } from "@/lib/crm/contable";
 import { monedaDe, type Moneda } from "@/lib/crm/dinero";
 import { sinPartirHora } from "@/lib/crm/lista-clientes";
-import { NOMBRE_ETAPA, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
+import { NOMBRE_ETAPA, origenCon, telefonoBonito, type Etapa } from "@/lib/crm/perfil";
 import { nombreDelDia } from "@/lib/crm/seguimiento";
 import { estadoDeVisita, mayuscula } from "@/lib/panel/agenda-vista";
 import { haceDias, haceRato } from "@/lib/panel/atencion-reglas";
@@ -115,6 +115,7 @@ export function armarFicha(l: Leido, ahora: Date) {
   const { vienen, pasadas } = repartirVisitas(visitas, ahora);
   const ofrecio = Number(c.oferta_monto ?? 0) > 0 ? cuandoOfrecio(l.actividades) : null;
   const llego = comoLlego(c.origen, l.delSitio);
+  const seSabe = !!l.anuncio || origenCon(c.origen, l.delSitio) === "sitio";
   const dijo = loUltimoQueDijo(l, ahora);
   const conSuNombre = { id: c.id, nombre: comoSeLlama(c) };
   const paraAnotar = (v: VisitaSuya) => porAnotar({ id: v.id, inicio: v.inicio, estado: v.estado, cliente: conSuNombre, casa: v.titulo ? { titulo: v.titulo } : null, comoFue: v.comoFue }, zona);
@@ -181,6 +182,10 @@ export function armarFicha(l: Leido, ahora: Date) {
     interes: interesEn(c.interes),
     asistente,
     chat: c.chat,
+    /** Alguna vez escribió por WhatsApp: su número ya no se cambia. */
+    escribio: !!l.escribio,
+    /** Cómo llegó, para corregirlo. null si se sabe de seguro: por un anuncio o por el sitio web. */
+    origen: seSabe ? null : (c.origen ?? "otro"),
     llego: { como: llego.corto, frase: llego.frase, hace: haceTiempo(diasEntreFechas(dia(c.created_at), hoy)), cuando: nombreDelDia(dia(c.created_at), hoy), anuncio: l.anuncio && { id: l.anuncio.id, titulo: l.anuncio.titulo?.trim() || "Ver el anuncio" } },
     repetido: l.repetido && { id: l.repetido.otro.id, nombre: comoSeLlama(l.repetido.otro), telefono: telefonoBonito(l.repetido.otro.telefono), por: l.repetido.por },
     busca: c.busca,

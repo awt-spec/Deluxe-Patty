@@ -1,11 +1,26 @@
-import { Path, Svg, Text, View } from "@react-pdf/renderer";
-import type { ReactNode } from "react";
+import { Path, Svg, Text as TextoPdf, View, type TextProps } from "@react-pdf/renderer";
+import { Children, type PropsWithChildren, type ReactNode } from "react";
+import { PALABRA_LARGA } from "./diseno";
 import type { Marca } from "./marca";
+import { soloLoQueSeDibuja } from "./signos";
 
 // Piezas compartidas por los dos PDF (la ficha de la propiedad y el documento de Patty) para que se vean de la
 // misma familia: íconos dibujados, tarjeta de cifra, viñeta de la marca, encabezado delgado y pie con "N de M".
 
 export type Colores = Marca["colores"];
+
+/** El signo ₡ viene en otro archivo de letra y react-pdf parte el renglón justo ahí, con un guion: el castigo de 10.000 se lo prohíbe. */
+export const castigoAlGuion = (texto: string): number | undefined => (PALABRA_LARGA.test(texto) ? undefined : 10_000);
+
+/**
+ * El texto de todos los PDF, en lugar del de react-pdf: sin los emojis que sus letras no saben dibujar (signos.ts) y sin partir los
+ * montos. Si lo escrito va dentro de otra pieza, no lo ve: hay que darle su `hyphenationPenalty`.
+ */
+export const Text = ({ children, ...p }: PropsWithChildren<TextProps>) => (
+  <TextoPdf hyphenationPenalty={castigoAlGuion(Children.toArray(children).filter((x) => typeof x === "string").join(""))} {...p}>
+    {Children.map(children, (x) => (typeof x === "string" ? soloLoQueSeDibuja(x) : x))}
+  </TextoPdf>
+);
 
 /**
  * Letra del texto. El símbolo ₡ solo viene en el archivo "latin-ext" de Inter (`InterExt`): sin él de respaldo, el PDF escribe

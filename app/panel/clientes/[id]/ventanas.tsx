@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ORIGENES } from "@/lib/crm/datos-cliente";
 import { monedaDe } from "@/lib/crm/dinero";
 import { LIMITES } from "@/lib/panel/texto-libre";
 import { BotonEnviar } from "../../boton-enviar";
-import { CampoDinero, CampoTexto } from "../../ui/campos";
+import { CampoDinero, CampoLista, CampoTexto } from "../../ui/campos";
 import { Dialogo } from "../../ui/dialogo";
 import { CampoElegir } from "../../ui/elegir";
 import { Formulario } from "../../ui/formulario";
@@ -24,18 +25,23 @@ interface Ventana {
   alCerrar: () => void;
 }
 
-export function CorregirDatos({ abierta, alCerrar, f }: Ventana & { f: Pick<Ficha, "id" | "nombre" | "email" | "telefonoBonito"> }) {
+export function CorregirDatos({ abierta, alCerrar, f }: Ventana & { f: Pick<Ficha, "id" | "nombre" | "email" | "telefonoBonito" | "escribio" | "origen"> }) {
   return (
     <Dialogo abierto={abierta} alCerrar={alCerrar} titulo={f.nombre ? "Corregir sus datos" : "¿Cómo se llama?"}>
       <Formulario accion={guardarContacto} alDeshacer={deshacerCambio} alListo={alCerrar} className="u-cliente-ventana">
         <input type="hidden" name="cliente" value={f.id} />
         <CampoTexto nombre="nombre" etiqueta="Nombre" valor={f.nombre ?? ""} maximo={LIMITES.nombre} marcador="Laura Méndez" />
         <CampoTexto nombre="email" etiqueta="Correo" tipo="email" modo="email" opcional valor={f.email ?? ""} marcador="laura@ejemplo.com" />
-        <div className="u-campo">
-          <span className="u-campo-nombre">Teléfono</span>
-          <span className="u-num">{f.telefonoBonito}</span>
-          <p className="u-campo-ayuda">No se cambia: por él se sabe de quién es cada mensaje. Si ahora usa otro, agrégalo como cliente nuevo y únelo con este.</p>
-        </div>
+        {f.escribio ? (
+          <div className="u-campo">
+            <span className="u-campo-nombre">Teléfono</span>
+            <span className="u-num">{f.telefonoBonito}</span>
+            <p className="u-campo-ayuda">No se cambia: por él se sabe de quién es cada mensaje. Si ahora usa otro, agrégalo como cliente nuevo y únelo con este.</p>
+          </div>
+        ) : (
+          <CampoTexto nombre="telefono" etiqueta="Teléfono" tipo="tel" modo="tel" obligatorio valor={f.telefonoBonito} ayuda="Se puede corregir mientras no te escriba desde ese número." />
+        )}
+        {f.origen && <CampoLista nombre="origen" etiqueta="¿Cómo llegó?" opciones={[...ORIGENES]} valor={f.origen} ayuda="Con esto se sabe de dónde vienen los que cierran." />}
         <Botones alCerrar={alCerrar} texto="Guardar" pendiente="Guardando…" />
       </Formulario>
     </Dialogo>

@@ -471,7 +471,7 @@ describe("Todas", () => {
   it("la lista para bajar trae una columna por título, con la fecha y el teléfono como se leen", () => {
     const fila = filaDeLista(visita("a", "2026-12-23T08:00", "Curridabat", "realizada", 45, { comoFue: "Le gustó", notas: "Trae a la mamá" }), AHORA, CR);
     expect(fila).toHaveLength(TITULOS_LISTA.length);
-    expect(fila).toEqual(["23/12/2026", "8:00 a. m.", "8:45 a. m.", "Laura Mora", "+50688000001", "Casa en Curridabat", "DP-000123", "Curridabat", "$350.000", "Se hizo", "Le gustó", "Trae a la mamá"]);
+    expect(fila).toEqual(["23/12/2026", "8:00 a. m.", "8:45 a. m.", "Laura Mora", "+506 8800 0001", "Casa en Curridabat", "DP-000123", "Curridabat", "$350.000", "Se hizo", "Le gustó", "Trae a la mamá"]);
     expect(filaDeLista(visita("b", "2026-12-23T08:00", false), AHORA, CR).slice(5, 9)).toEqual([undefined, undefined, null, null]);
   });
 });

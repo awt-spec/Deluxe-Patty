@@ -3,6 +3,7 @@ import { telefonoBonito } from "@/lib/crm/perfil";
 import { haceRato, lugarDe } from "@/lib/panel/atencion-reglas";
 import { contraLista, type Trato } from "@/lib/panel/inicio-reglas";
 import { textoPaso } from "@/lib/panel/paso";
+import { EnlaceRapido } from "../ui/enlace-rapido";
 import { Chip, Enlace } from "../ui/piezas";
 
 // Lo que se está negociando: quién, por cuál casa, cuánto ofrece contra lo que pide, cuánto le deja al corredor y qué sigue. En
@@ -15,7 +16,24 @@ const CIERRE_DE_CASA: Record<string, { texto: string; tono: "verde" | "gris" }> 
   inactiva: { texto: "La casa está pausada", tono: "gris" },
 };
 
+/** Los que caben sin tapar lo demás de Inicio: los que más comisión dejan. */
+const A_LA_VISTA = 8;
+
 export function Tratos({ tratos, ahora, zona }: { tratos: Trato[]; ahora: Date; zona: string }) {
+  const faltan = tratos.length - A_LA_VISTA;
+  return (
+    <>
+      <Tabla tratos={faltan > 0 ? tratos.slice(0, A_LA_VISTA) : tratos} ahora={ahora} zona={zona} />
+      {faltan > 0 && (
+        <EnlaceRapido href="/panel/clientes?etapa=negociando" className="u-tareas-ver">
+          Ver {faltan} más
+        </EnlaceRapido>
+      )}
+    </>
+  );
+}
+
+function Tabla({ tratos, ahora, zona }: { tratos: Trato[]; ahora: Date; zona: string }) {
   return (
     <table className="u-inicio-tratos">
       <caption className="u-oculto">Clientes que están negociando</caption>

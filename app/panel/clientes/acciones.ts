@@ -5,7 +5,7 @@ import { fechaIso, fechaLocal } from "@/lib/agenda/tiempo";
 import { ANOTAR, TEXTO_MAXIMO, type TipoActividad } from "@/lib/crm/actividades";
 import { avisoZonas, leerBusca } from "@/lib/crm/busca";
 import { avisoCasaSigue, contextoDe, dudaDeOtroCierre, planearCierre, type CasaDelCierre } from "@/lib/crm/cerrar";
-import { leerClienteNuevo, leerCorreo, leerNombre } from "@/lib/crm/datos-cliente";
+import { leerClienteNuevo, leerCorreo, leerNombre, leerTelefono, ORIGENES } from "@/lib/crm/datos-cliente";
 import { monedaDe } from "@/lib/crm/dinero";
 import { leerMotivo, nombreCorto, planearEtapa } from "@/lib/crm/etapas";
 import { planearOferta } from "@/lib/crm/oferta";
@@ -222,7 +222,30 @@ export async function guardarBusca(f: FormData): Promise<Resultado> {
 
 // ---- Sus datos y notas
 
-/** `nombre` y `email`: cambia los que vengan. El teléfono no: con él se le reconoce en WhatsApp. */
+/** Por qué no se le puede poner ese teléfono, o null si se puede. */
+async function noSePone(c: Caso, telefono: string): Promise<Resultado | null> {
+  const { data, error } = await c.supabase
+    .from("conversaciones")
+    .select("id")
+    .eq("corredor_id", c.corredor.id)
+    .eq("contacto_id", c.cliente.id)
+    .not("ultimo_mensaje_cliente_at", "is", null)
+    .limit(1);
+  if (error) {
+    registrar("leer_chat", c.corredor.id, error.code);
+    return mal(NO_SE_GUARDO);
+  }
+  if (data.length) return mal("Ya te escribió desde el número que tiene. Si ahora usa otro, agrégalo como cliente nuevo y únelo con este.", "telefono");
+  const ya = await clienteConTelefono(c.supabase, c.corredor.id, telefono);
+  if (!ya) return null;
+  if (ya.es_corredor) return mal("Ese es tu propio número.", "telefono");
+  return mal(`Ya tienes a ${comoSeLlama(ya)} con ese teléfono.`, "telefono", { enlace: { href: `/panel/clientes/${ya.id}`, texto: "Abrir su ficha" } });
+}
+
+/**
+ * `nombre`, `email`, `telefono` y `origen`: cambia los que vengan. El teléfono, solo a quien nunca ha escrito (por él se sabe de quién es
+ * cada mensaje); cómo llegó, salvo a quien trajo un anuncio, que eso se sabe de seguro.
+ */
 export async function guardarContacto(f: FormData): Promise<Resultado> {
   return conCliente(f, async (c) => {
     const cambios: Record<string, unknown> = {};
@@ -236,6 +259,20 @@ export async function guardarContacto(f: FormData): Promise<Resultado> {
       const email = leerCorreo(f.get("email"));
       if (!email.ok) return mal(email.motivo, "email");
       cambios.email = email.valor;
+    }
+    if (f.has("telefono")) {
+      const telefono = leerTelefono(f.get("telefono"));
+      if (!telefono.ok) return mal(telefono.motivo, "telefono");
+      if (telefono.valor !== c.cliente.telefono) {
+        const no = await noSePone(c, telefono.valor);
+        if (no) return no;
+        cambios.telefono = telefono.valor;
+      }
+    }
+    if (f.has("origen") && !c.cliente.anuncio_id) {
+      const origen = ORIGENES.find((o) => o.valor === f.get("origen"));
+      if (!origen) return mal("Elige cómo llegó.", "origen");
+      cambios.origen = origen.valor;
     }
     return guardar(c, "guardar_contacto", { cambios, aviso: "Listo, guardé sus datos." });
   });

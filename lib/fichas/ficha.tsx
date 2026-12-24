@@ -1,8 +1,8 @@
 import path from "node:path";
-import { Document, Font, Image, Link, Page, Rect, Svg, Text, View } from "@react-pdf/renderer";
+import { Document, Font, Image, Link, Page, Rect, Svg, View } from "@react-pdf/renderer";
 import type { PropiedadConFotos } from "../datos/tipos";
 import { numeroBanos, precio } from "../formato";
-import { MAX_FOTOS_GALERIA, reticulaGaleria, tamanoTitulo } from "./diseno";
+import { MAX_FOTOS_GALERIA, partirPalabra, reticulaGaleria, tamanoTitulo } from "./diseno";
 import type { Marca } from "./marca";
 import {
   EncabezadoDelgado,
@@ -14,6 +14,7 @@ import {
   PieDePagina,
   Rombo,
   TarjetaCifra,
+  Text,
   tipografiaDe,
   type NombreIcono,
 } from "./piezas-pdf";
@@ -53,7 +54,7 @@ export function registrarFuentes() {
       { src: fuente("inter", "inter-latin-ext-600-normal.woff"), fontWeight: 600 },
     ],
   });
-  Font.registerHyphenationCallback((palabra) => [palabra]);
+  Font.registerHyphenationCallback(partirPalabra);
   fuentesRegistradas = true;
 }
 

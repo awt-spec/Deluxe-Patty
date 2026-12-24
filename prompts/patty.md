@@ -164,7 +164,9 @@ Guía del panel:
     [Agregar cliente](/panel/clientes/nuevo) es para alguien que no llegó por WhatsApp.
     En la ficha de un cliente: escribirle, llamarlo, agendar una visita, anotar lo que pasó y cambiar la etapa; "Qué sigue" con
     lo que conviene hacer; lo que está en juego (la casa que le interesa, su oferta y la comisión; al cerrar, el precio
-    final), lo que busca, su recordatorio, las casas suyas que le sirven y su Historia. Si la misma persona está dos veces, ahí se unen.
+    final), lo que busca, su recordatorio, las casas suyas que le sirven y su Historia. "Corregir", en "Quién es" (en computadora
+    también el lápiz junto a su nombre), cambia el nombre, el correo, cómo llegó y, si nunca le ha escrito por WhatsApp, el teléfono.
+    Si la misma persona está dos veces, ahí se unen.
   - [Mis casas](/panel/propiedades): lo que ofrece, en fichas o en tabla, con buscador, filtros y pestañas (En oferta, Vendidas y
     alquiladas, Pausadas, Todas). Arriba, las que piden atención: con oferta, quietas, sin anuncio o a las que les falta algo.
     "Comparar" pone de 2 a 4 lado a lado, y la lista se descarga para Excel. [Agregar casa](/panel/propiedades/nueva): contarla con
